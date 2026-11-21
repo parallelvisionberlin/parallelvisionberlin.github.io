@@ -1,4 +1,4 @@
-name: Release Amatista Playground Worker
+name: Release Amatista Studio Worker
 
 on:
   push:
@@ -73,10 +73,10 @@ jobs:
           let ready=false;
           for(let i=0;i<6;i++){
             const res=await fetch(site+'/health',{signal:AbortSignal.timeout(20000)}),data=await res.json();
-            if(res.ok&&data.ok&&data.amatistaPlayground==='20261121-private-workspace-1'){ready=true;break;}
+            if(res.ok&&data.ok&&data.amatistaPlayground==='20261121-private-workspace-1'&&data.amatistaStudio==='20261121-name-v2'){ready=true;break;}
             await new Promise(done=>setTimeout(done,5000));
           }
-          if(!ready)throw Error('Amatista health marker not live.');
+          if(!ready)throw Error('Amatista Studio health marker not live.');
           const unauthorized=await fetch(site+'/api/admin/partners/amatista-playground',{signal:AbortSignal.timeout(20000)});
           if(unauthorized.ok)throw Error('Owner endpoint was accessible without a session.');
           const token=(process.env.CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
