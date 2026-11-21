@@ -38,6 +38,11 @@ if(grid&&collection){
       }
       grid.dataset.category=category;
       count.textContent=visible.length+' Moods';
+      // The hero remains a separate visual: browsing filters changes its
+      // photography, but never selects a Mood or starts a generation.
+      window.dispatchEvent(new CustomEvent('pv-mood-group-change',{
+        detail:{category}
+      }));
     }
     for(const name of MOOD_DISCOVERY_GROUPS){
       const button=document.createElement('button');
