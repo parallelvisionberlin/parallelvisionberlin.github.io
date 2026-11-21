@@ -236,7 +236,35 @@
 .precision-strength output{min-width:28px;text-align:right}
 #precision-generate{background:#d7ddc2;color:#171814;border:0;border-radius:10px;padding:11px 20px;min-height:46px;min-width:155px;font-size:13px;font-weight:700;white-space:nowrap}
 #precision-generate:hover:not(:disabled){background:#edf0e3}
-#precision-generate span{margin-left:6px}
+/* Fixed action label with quiet provider-confirmed price. Never swap the
+   label to 'Working' during generation or change the button width. */
+#precision-generate{position:relative;display:flex;align-items:center;justify-content:center;gap:0;text-align:center}
+#precision-generate #precision-generate-action{display:block;margin:0;font-size:12.5px;font-weight:570;letter-spacing:-.01em;white-space:nowrap}
+#precision-generate .precision-generate-price{position:absolute;right:12px;top:50%;transform:translateY(-50%);margin:0;font-size:10px;line-height:1.1;font-weight:400;white-space:nowrap;opacity:.72;letter-spacing:0}
+#precision-generate .precision-generate-price:empty{display:none}
+/* The original is never hidden while a remote edit runs. Place the
+   non-interactive status overlay over the image itself, like Video. */
+.precision-image-progress[hidden]{display:none!important}
+.precision-image-progress{
+  position:absolute;z-index:11;top:18px;left:18px;pointer-events:none;
+  display:flex;align-items:center;gap:10px;max-width:calc(100% - 36px);
+  padding:10px 13px;background:rgba(20,22,23,.84);color:#f4f4ef;
+  border:1px solid rgba(255,255,255,.21);border-radius:10px;
+  box-shadow:0 7px 24px rgba(0,0,0,.2);backdrop-filter:blur(12px);
+}
+.precision-image-progress-spinner{display:block;box-sizing:border-box;width:18px;height:18px;flex:none;
+  border:2px solid rgba(255,255,255,.22);border-top-color:#efefe9;border-radius:50%;
+  animation:pv-precision-job-spin .95s linear infinite}
+.precision-image-progress-copy{display:flex;flex-direction:column;min-width:0;gap:2px}
+.precision-image-progress-copy strong{font-size:12px;line-height:1.3;font-weight:600;letter-spacing:-.01em}
+.precision-image-progress-copy small{font-size:10px;line-height:1.4;color:#d0d2d1;font-weight:400}
+.precision-source-holder.is-edit-processing::before{
+  content:'';position:absolute;z-index:9;left:0;top:0;height:2px;width:30%;pointer-events:none;
+  background:linear-gradient(90deg,transparent,#e9e9e4,transparent);
+  animation:pv-precision-image-scan 2s ease-in-out infinite}
+@keyframes pv-precision-image-scan{0%{left:-30%;opacity:.4}50%{opacity:.95}100%{left:100%;opacity:.4}}
+@media(prefers-reduced-motion:reduce){.precision-image-progress-spinner,.precision-source-holder.is-edit-processing::before{animation:none!important}}
+@media(max-width:540px){.precision-image-progress{top:9px;left:9px;padding:8px 10px;gap:7px;max-width:calc(100% - 18px)}.precision-image-progress-copy small{font-size:9px}}
 .precision-status-text{font-size:11.5px;line-height:1.4;color:#c3c5cb;margin:0;flex:0 1 auto}
 .precision-status-text:empty{display:none}
 .precision-status-text.is-error{color:#f5af9c}
