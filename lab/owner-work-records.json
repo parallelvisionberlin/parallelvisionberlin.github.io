@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-21",
+  "updatedAt": "2026-11-22",
   "handoffs": [
     {
       "id": "owner",
@@ -4793,6 +4793,63 @@
         "Do not restore withdrawn public artist pages."
       ],
       "updatedAt": "2026-11-21T19:37:19.109Z"
+    },
+    {
+      "id": "seedance-extend-output-pricing-20261122",
+      "title": "Seedance 2.5 Extend: output-only pricing and honest provider hold",
+      "component": "Video Studio / Seedance 2.5 / Extend pricing and D1 credits",
+      "status": "needs_verification",
+      "summary": "2026-11-22: User showed a 5s, 480p Extend review quoting $2.583 supplier maximum and asked to correct the overstated price. SpicyAPI's published base Seedance 2.5 Extend contract bills only the generated duration, unlike Reference which includes source clip seconds. The observed $2.583 matches (30+5)*$0.0738 maximum; estimated final output cost is $0.369. PR #1114 implements Worker-verified published-rate bound quotes, a server-only output-seconds version marker, fixed customer retail credits (60 for 5s 480p at 160 credits/USD), SQLite parity trigger and owner UI expected-versus-maximum display. Existing supplier maximum remains reserved for budget admission. No generative operation was paid for this change.",
+      "nextAction": "Finish focused Node, SQL and owner/customer browser checks. Preserve existing 0065 Reference and 0064 Transform. Review/merge exact PR with squash title 'Release Seedance Extend output retail' to trigger guarded one-time 0066 D1 migration before Worker deployment. Verify Worker health videoExtendRetailCharge 20261122-output-seconds-v1, D1 guard and bindings, Cloudflare Pages exact frontend asset, and signed-in quote-only screen. No paid generation or real customer debit without explicit authorisation.",
+      "baselineSha": "780cc7921e107a07c7cb4b8d319210b61472e2ed",
+      "reviewedSha": null,
+      "branch": "fix/seedance-extend-output-pricing-20261122",
+      "files": [
+        "lab-worker/worker.mjs",
+        "lab-worker/job-pricing.mjs",
+        "lab-worker/migrations/0066-extend-output-seconds-retail.sql",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/video-extend-owner-quote.js",
+        "tests/lab-seedance-extend-retail.test.mjs",
+        "tests/lab-seedance.test.mjs",
+        "tests/lab-extend-character-ui.mjs",
+        ".github/workflows/lab-seedance-tests.yml",
+        ".github/workflows/release-seedance-extend-output-retail-once.yml"
+      ],
+      "links": [
+        {
+          "label": "PR #1114",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1114"
+        },
+        {
+          "label": "SpicyAPI standard Extend contract",
+          "url": "https://spicyapi.ai/models/seedance-2-5/video-extend"
+        }
+      ],
+      "tests": [],
+      "deployment": {
+        "state": "not_published",
+        "environment": "GitHub PR branch. Production Cloudflare Pages and Worker release unverified.",
+        "sourceSha": null,
+        "observedAt": "2026-11-22",
+        "limitations": [
+          "No paid provider call or real customer debit.",
+          "Supplier's final settlement is not independently verified for a new paid job."
+        ]
+      },
+      "blockers": [
+        "Release must apply migration 0066 before deploying the new Worker. Worker and D1 version confirmation required.",
+        "All supplier price changes must reject the quote rather than use stale fixed rates. Existing quotes cannot be reused after pricing change.",
+        "Video integration workflow has an older 54px/64px Generate dock assertion unrelated to pricing."
+      ],
+      "doNotRepeat": [
+        "No Higgsfield fallback in Extend.",
+        "Do not charge original source length in Extend. Reference-to-Video is separately priced.",
+        "Do not alter original media, composition, locked Studio UI or other models.",
+        "Do not run paid provider generations automatically."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
