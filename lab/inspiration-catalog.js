@@ -3,6 +3,7 @@
 import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261117-owner1';
 import {OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
+import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
 const categories=INSPIRATION_FILTERS;
 const priority=['lost-highway','desert-stop','raver','eros-lingerie','hotel-intimacy','post-human','desert-sculptures','chrome-skin','berlin-club','italian-1963','tokyo-4am','red-room'];
 const rank=new Map(priority.map((id,index)=>[id,index]));
@@ -15,13 +16,15 @@ const originals=[...document.querySelectorAll('#pv-guest-cards > [data-guest-moo
   original:true
 }));
 const existingNames=new Set(originals.map(item=>item.title.toLowerCase()));
-const entries=[...originals,...sorted.filter(item=>!existingNames.has(item.title.toLowerCase()))];
+// Publication is a display-only gate. Do not delete draft prompt recipes or data.
+const publishedSceneIds=new Set(PUBLISHED_INSPIRATION_SCENE_IDS);
+const entries=[...originals,...sorted.filter(item=>publishedSceneIds.has(item.id)&&!existingNames.has(item.title.toLowerCase()))];
 function photo(item){
   const img=document.createElement('img');
   img.src=item.cover;img.alt='';img.loading='lazy';img.decoding='async';
   return img;
 }
-// Only photographs verified in the existing PV LAB archive. A missing second
+// Only photographs from the curated owner archive. A missing second
 // shot is intentionally left static rather than substituted with another mood.
 const originalHoverFrames=Object.freeze({
   '90s-cinema':'./mood-previews/90s-cinema-record-shop-20261010.webp',
