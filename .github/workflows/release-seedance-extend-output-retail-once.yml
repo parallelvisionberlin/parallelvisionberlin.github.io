@@ -1,9 +1,9 @@
-name: Release PV LAB Seedance Extend output pricing once
+name: Release PV LAB Seedance Extend safe pricing once
 on:
   push:
     branches: [main]
     paths:
-      - lab-worker/migrations/0066-extend-output-seconds-retail.sql
+      - lab-worker/migrations/0067-extend-conservative-maximum.sql
 permissions:
   contents: read
 concurrency:
@@ -12,7 +12,7 @@ concurrency:
 jobs:
   release:
     # Deliberate reviewed release, not an automatic deploy on every Worker change.
-    if: startsWith(github.event.head_commit.message, 'Release Seedance Extend output retail')
+    if: startsWith(github.event.head_commit.message, 'Release Seedance Extend conservative maximum')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -24,7 +24,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22.16.0'
-      - name: Verify Extend output pricing, billing parity and unaffected video routes
+      - name: Verify conservative Extend quote, billing parity and unaffected video routes
         run: |
           set -euo pipefail
           node --check lab-worker/worker.mjs
@@ -57,7 +57,7 @@ jobs:
           if(!db.ok||!snapshot.success||arr.length!==3)throw Error('Previous Reference/Transform/quote parity migration not live; refusing Extend migration.');
           console.log('PASS: existing pricing guards and Worker bindings verified.');
           NODE
-      - name: Apply Extend debit migration and deploy exact Worker while retaining variables
+      - name: Restore full-maximum debit before deploying reviewed Worker
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -65,7 +65,7 @@ jobs:
           workingDirectory: lab-worker
           wranglerVersion: '4'
           preCommands: |
-            wrangler d1 execute parallel-vision-lab --remote --file migrations/0066-extend-output-seconds-retail.sql --yes
+            wrangler d1 execute parallel-vision-lab --remote --file migrations/0067-extend-conservative-maximum.sql --yes
           command: deploy --keep-vars
       - name: Verify live pricing version, SQL guards and unchanged bindings
         env:
@@ -77,7 +77,7 @@ jobs:
           for(let attempt=0;attempt<8;attempt++){
             const res=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/health',{signal:AbortSignal.timeout(15000)});
             const body=await res.json();
-            if(res.ok&&body.ok&&body.videoExtendRetailCharge==='20261122-output-seconds-v1'){live=true;break;}
+            if(res.ok&&body.ok&&body.videoExtendPricing==='20261122-conservative-supplier-max-v1'){live=true;break;}
             await new Promise(resolve=>setTimeout(resolve,3000));
           }
           if(!live)throw Error('Worker output-pricing version not verified on live endpoint.');
@@ -89,16 +89,16 @@ jobs:
           if(canonical!==readFileSync(process.env.RUNNER_TEMP+'/seedance-extend-bindings.json','utf8'))throw Error('Production bindings changed during the release.');
           const db=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
             method:'POST',headers:{...headers,'Content-Type':'application/json'},
-            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('lab_charge_job','lab_extend_fixed_price_validity','lab_reference_fixed_price_validity','lab_transform_fixed_price_validity','lab_assert_generation_quote_cost') ORDER BY name"}),
+            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('lab_charge_job','lab_extend_unverified_discount_guard','lab_reference_fixed_price_validity','lab_transform_fixed_price_validity','lab_assert_generation_quote_cost') ORDER BY name"}),
             signal:AbortSignal.timeout(20000)});
           const result=await db.json(),rows=result.result?.[0]?.results||[],by=Object.fromEntries(rows.map(x=>[x.name,x.sql||'']));
           if(!db.ok||!result.success||rows.length!==5||
-            !by.lab_charge_job.includes('extendFixedChargeVersion')||
+            by.lab_charge_job.includes('extendFixedChargeVersion')||
             !by.lab_charge_job.includes('referenceBillableVideoSeconds')||
-            !by.lab_extend_fixed_price_validity.includes('output-seconds-v1')||
+            !by.lab_extend_unverified_discount_guard.includes('output-seconds-v1')||
             !by.lab_reference_fixed_price_validity.includes('reference-seconds-v1')||
             !by.lab_transform_fixed_price_validity.includes('source-seconds-v1')||
             !by.lab_assert_generation_quote_cost.includes('customerChargeCredits'))
             throw Error('Production debit and guard parity is not verified.');
-          console.log('PASS: Extend output-seconds pricing Worker and SQL are live; original bindings, Reference and Transform protections preserved. No paid generation performed.');
+          console.log('PASS: conservative Extend supplier-max pricing Worker and SQL are live; original bindings, Reference and Transform protections preserved. No paid generation performed.');
           NODE
