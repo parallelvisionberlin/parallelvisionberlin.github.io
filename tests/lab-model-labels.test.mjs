@@ -33,6 +33,8 @@ const cases=[
   [{engine:'soul',model:'alibaba/qwen-image-2512-lora/text-to-image'},'PV Soul'],
   [{engine:'fal',mode:'controlled-pose',model:'fal-ai/flux-general'},'FLUX Controlled Pose'],
   [{engine:'fal',mode:'controlled-repair',model:'fal-ai/flux-general/inpainting'},'FLUX Precision Edit'],
+  [{engine:'precision-spicy',provider:'spicy',mode:'controlled-repair',precisionOperation:'anatomy',model:'alibaba/qwen-image-2.1/edit'},'Qwen Image 2.1 Edit'],
+  [{engine:'precision-spicy',provider:'spicy',mode:'controlled-repair',precisionOperation:'remove',model:'spicyapi/object-eraser-v1/edit'},'Object Eraser'],
   [{engine:'fashion',model:'fal-ai/fashn/tryon/v1.6'},'FASHN Try-On'],
   [{engine:'fashion',model:'tryon-max'},'FASHN Try-On Max']
 ];
@@ -46,6 +48,9 @@ test('A stale selected engine cannot override a confirmed different provider mod
  assert.equal(imageModelLabel({engine:'gemini',model:'alibaba/qwen-image-3.0/edit'}),'Qwen Image 3.0');
  assert.equal(imageModelLabel({engine:'seedream',model:'another-provider/new-model'}),'Image model');
  assert.equal(imageModelLabel({engine:'soulpro',soulProModel:'ideogram45',model:'higgsfield-ai/soul/v2/image-to-image'}),'Higgsfield Soul 2');
+});
+test('Routed Spicy provider takes precedence over a stale FLUX edit mode',()=>{
+  assert.equal(imageModelLabel({engine:'fal',mode:'controlled-repair',model:'alibaba/qwen-image-2.1/edit'}),'Qwen Image 2.1 Edit');
 });
 test('Unknown or incomplete records are never silently called Seedream Pro',()=>{
  for(const unknown of [{},null,{engine:'experimental',model:'next-gen/something'},{provider:'spicy'}])

@@ -1,5 +1,6 @@
 import {SAM_CANDIDATE_LIMIT,SAM_CLICK_MISS,samClickCandidate,preferSamCandidate,samForegroundCandidate,samBackgroundCandidate} from './sam-click-mask.js?v=20261108-regions1';
 import {createSelectionFeedback} from './selection-feedback.js?v=20261108-picker1';
+import {hasDistantMaskRegions} from './retouch-mask-regions.js?v=20261121-anatomy-mask1';
 /* Precision Edit: large base canvas, SAM 3 point segmentation, mask brushes,
    non-destructive FLUX inpainting and original-pixel client-side compositing. */
 export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,owner,falReady,magicReady=falReady,customer=()=>false,onJob,onExit}){
@@ -12,7 +13,8 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   const mask=document.createElement('canvas'),maskCtx=mask.getContext('2d',{willReadFrequently:true});
   const feedback=createSelectionFeedback({holder:$('precision-source-holder'),stage:$('precision-stage')});
   const undoStack=[],maxUndo=12,finalizing=new Map();
-  let externalMode=false, selectionTargetPrompt='', selectionMetricsCache=undefined;
+  let externalMode=false, selectionTargetPrompt='', selectionMetricsCache=undefined,distantRegionCache=undefined;
+  const multiAreaMessage='Two distant areas are selected. Repair one anatomical defect at a time. Use Mask eraser to clear the other area.';
   let editOperation='legacy'; // Compatibility default for existing standalone Retouch and customers.
   const operationModes=[
     {id:'remove',label:'Remove',hint:'Erase only the painted selection. Rebuild the background.'},
@@ -151,7 +153,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(base)paintZoom();
   }
   const maskChanged=()=>{
-    selectionMetricsCache=undefined;editEpoch++;selected=hasSelection();renderMask();
+    selectionMetricsCache=undefined;distantRegionCache=undefined;editEpoch++;selected=hasSelection();renderMask();
     // A previous quote is bound to a specific mask PNG. Never allow it to
     // survive further selection edits, brush strokes or undo.
     pending=null;quoteFailure=false;clearTimeout(quoteTimer);quoteTimer=null;refreshButtons();
@@ -163,6 +165,12 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     // Sample the whole image uniformly. Even a small brush mark is kept.
     let hits=0;for(let i=3;i<image.length;i+=4)if(image[i]>64){hits++;if(hits>2)return true;}
     return false;
+  }
+  function hasDistantAnatomyMasks(){
+    if(!base||!selected||editOperation!=='anatomy'||externalMode)return false;
+    if(distantRegionCache===undefined)
+      distantRegionCache=hasDistantMaskRegions(maskCtx.getImageData(0,0,mask.width,mask.height));
+    return distantRegionCache;
   }
   function selectionMetrics(){
     if(!base||!selected||!mask.width||!mask.height)return null;
@@ -236,7 +244,8 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     $('precision-undo').disabled=!undoStack.length||taskBusy;
     const highRisk=!!(base&&base.width*base.height>=exportRiskPixels);
     const exportReady=!highRisk||$('precision-allow-jpeg').checked;
-    const ready=!externalMode&&isOpen()&&have&&selected&&
+    const unsafeMultiArea=hasDistantAnatomyMasks();
+    const ready=!unsafeMultiArea&&!externalMode&&isOpen()&&have&&selected&&
       (editOperation==='remove'||!!$('precision-prompt').value.trim())&&
       !taskBusy&&owner()&&(editOperation!=='legacy'||falReady())&&exportReady;
     operationRow.hidden=operationHint.hidden=externalMode||view.classList.contains('is-guided-replace')||customer();
@@ -244,7 +253,8 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       button.setAttribute('aria-pressed',String(button.dataset.precisionOperation===editOperation));
       button.disabled=taskBusy;
     }
-    operationHint.textContent=operationModes.find(m=>m.id===editOperation)?.hint||'';
+    operationHint.textContent=unsafeMultiArea?multiAreaMessage:operationModes.find(m=>m.id===editOperation)?.hint||'';
+    operationHint.classList.toggle('is-mask-warning',unsafeMultiArea);
     // Strength is a FLUX-only control; the Spicy masked endpoints do not accept it.
     $('precision-strength').hidden=editOperation!=='legacy';
     const quoted=ready&&pending&&Number.isSafeInteger(pending.creditCost)&&pending.creditCost>0&&pending.expiresAt>Date.now()+5000;
@@ -328,7 +338,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     setStatus('Selection inverted. Only the purple area will change. Erase over anything else to keep.');
   }
   function resetSelection(){
-    feedback.clear();selectionMetricsCache=undefined;editEpoch++;maskCtx.clearRect(0,0,mask.width,mask.height);
+    feedback.clear();selectionMetricsCache=undefined;distantRegionCache=undefined;editEpoch++;maskCtx.clearRect(0,0,mask.width,mask.height);
     undoStack.length=0;selected=false;pending=null;quoteFailure=false;clearTimeout(quoteTimer);quoteTimer=null;
     renderMask();refreshButtons();
     view.dispatchEvent(new Event('precision-selection-change'));
@@ -518,6 +528,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   }
   async function prepareQuote(){
     if(externalMode||!base||!selected||taskBusy||quoteBusy||!owner()||(editOperation==='legacy'&&!falReady()))return;
+    if(hasDistantAnatomyMasks()){setStatus(multiAreaMessage,true);return;}
     const prompt=$('precision-prompt').value.trim();
     if(!prompt&&editOperation!=='remove')return;
     const allowJpegFallback=$('precision-allow-jpeg').checked;
@@ -617,6 +628,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   }
   async function submit(){
     if(externalMode||taskBusy)return;
+    if(hasDistantAnatomyMasks()){setStatus(multiAreaMessage,true);return;}
     if(!pending){quoteFailure=false;await prepareQuote();return;}
     if(Date.now()>=pending.expiresAt-5000){
       pending=null;quoteFailure=false;refreshButtons();setStatus('Refreshing the credit price…');return;
@@ -754,6 +766,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(base?.bitmap)base.bitmap.close();base=null;
     if(resultBitmap)resultBitmap.close();resultBitmap=null;resultBlob=null;workingId=null;
     sourceCanvas.width=overlay.width=mask.width=0;sourceCanvas.height=overlay.height=mask.height=0;
+    distantRegionCache=undefined;
     undoStack.length=0;selected=false;pending=null;taskBusy=false;resetZoom();
     queueRevision++;pendingPolls.clear();latestJobId=null;latestJobOperation='legacy';setJobFeedback();
     $('precision-allow-jpeg').checked=false;$('precision-export-option').hidden=true;
@@ -934,7 +947,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     clearTimeout(quoteTimer);quoteTimer=null;
     // Switching modes preserves the photo and mask; never reuse a stale quote.
     $('precision-prompt').value=next==='anatomy'
-      ?'Correct only the selected anatomical defects. Remove duplicated or malformed limbs and reconstruct natural, realistic anatomy consistent with the surrounding body, pose and lighting. Preserve everyone else and the original texture.':'';
+      ?'Repair only this selected anatomical defect. Correct the extra or malformed body part in this area and reconstruct plausible, natural anatomy. Match the surrounding skin texture, fabric, lighting and grain. Preserve the original pose and everything outside the selection.':'';
     $('precision-prompt').placeholder=next==='remove'?'Optional: what should disappear?':
       next==='anatomy'?'Describe what anatomy needs correcting…':'Describe the local retouch…';
     refreshButtons();

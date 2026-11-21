@@ -9,6 +9,8 @@ const exactModelNames=Object.freeze([
   [/^bytedance-seed\/seedream-5-0-flash(?:\/|$)/,'Seedream Flash'], // Historical OpenRouter records
   [/^bytedance\/seedream-5\.0-flash\//,'Seedream Flash'],
   [/^alibaba\/qwen-image-3\.0\//,'Qwen Image 3.0'],
+  [/^alibaba\/qwen-image-2\.1\/edit$/,'Qwen Image 2.1 Edit'],
+  [/^spicyapi\/object-eraser-v1\/edit$/,'Object Eraser'],
   [/^alibaba\/z-image-spicy\//,'Z-Image Spicy'],
   [/^fal-ai\/kling-image\/v3\//,'Kling V3'],
   [/^krea\/v3\/(?:edit|text-to-image)$/,'Krea 3'],
@@ -55,13 +57,13 @@ export function imageModelLabel(settings={}){
   if(engine==='fashion'||provider==='fashn'||model.includes('/fashn/')){
     return model.includes('tryon-max')||model==='tryon-max'?'FASHN Try-On Max':'FASHN Try-On';
   }
+  // The verified routed model is stronger evidence than a reused editing
+  // mode. Qwen masked edits also use mode=controlled-repair, but are NOT FLUX.
+  for(const [pattern,label] of exactModelNames)if(pattern.test(model))return label;
   if(engine==='fal'||mode==='controlled-pose'||mode==='controlled-repair'){
+    // Legacy fal.ai Precision Edit records sometimes omit model.
     return mode==='controlled-repair'||model.includes('inpainting')?'FLUX Precision Edit':'FLUX Controlled Pose';
   }
-
-  // If the saved engine and model contradict each other, the actual routed
-  // provider model takes precedence: do not falsely call a Lite result Pro.
-  for(const [pattern,label] of exactModelNames)if(pattern.test(model))return label;
 
   // Use the engine only when the provider has not assigned a model yet
   // (e.g., a pending generation). An unknown recorded route must not
