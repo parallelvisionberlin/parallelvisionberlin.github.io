@@ -1,3 +1,10 @@
+## Naming update, 2026-11-21
+- Canonical visible name: **Amatista Studio**. Opal Evolution remains the collaboration brand.
+- Canonical route: `lab/amatista-studio.html`; `lab/amatista-playground.html` now redirects to it to preserve old links.
+- The internal backend workspace slug `amatista-playground` is deliberately unchanged: no change to Clerk role hashing, authorizations, referral identity or persisted finance data.
+- Both partner and Owner navigation now point to the canonical Amatista Studio URL. Worker `workspace.name` matches; release workflow checks an additive version marker and verifies Cloudflare bindings.
+- The original naming and release records below are historical and not the current display name.
+
 # Amatista’s Playground / Opal Evolution
 
 ## Scope and source / 2026-11-21
