@@ -34,7 +34,17 @@ async function workspace({failure='',width=1440,initial=[],quoteDelay=0}={}){
   if(path==='/api/quotes'){
    if(quoteDelay)await new Promise(r=>setTimeout(r,quoteDelay));
    if(failure==='quote')return send({error:'Provider quote unavailable. No generation submitted.'},502);
-   const q={provider:data.settings.provider==='higgsfield'?'Higgsfield':'SpicyAPI',priceIsEstimate:data.settings.provider==='higgsfield',id:id(sequence++),creditCost:222,estimatedUsd:0.036,maxUsd:0.036,expiresAt:Date.now()+(failure==='expired'?-1:180000),settings:{...data.settings,mode:failure==='wrong-model'?(data.settings.mode==='upscale'?'image':'upscale'):data.settings.mode,referenceSourceIds:data.referenceSourceIds||[],referenceVideoIds:data.referenceVideoIds||[],referenceAudioIds:data.referenceAudioIds||[],lastSourceId:data.lastSourceId||null,model:data.settings.engine==='seedance'?'bytedance/seedance-2.5/'+({start:'image-to-video',text:'text-to-video',reference:'reference-to-video',extend:'video-extend'})[data.settings.mode]:'alibaba/wan-3.0/image-to-video',transferNotes:[]}};
+   const isExtend=data.settings.engine==='seedance'&&data.settings.mode==='extend'&&!(data.referenceSourceIds||[]).length;
+   const rate={'480p':73800,'720p':165900,'1080p':408200}[data.settings.resolution]||73800;
+   const usd=isExtend?(30+data.settings.duration)*rate/1000000:0.036;
+   const quotedCredits=isExtend?Math.ceil(data.settings.duration*rate*160/1000000):222;
+   const q={provider:data.settings.provider==='higgsfield'?'Higgsfield':'SpicyAPI',priceIsEstimate:data.settings.provider==='higgsfield',
+     id:id(sequence++),creditCost:quotedCredits,estimatedUsd:usd,maxUsd:usd,expiresAt:Date.now()+(failure==='expired'?-1:180000),
+     settings:{...data.settings,...(isExtend?{extendFixedChargeVersion:'output-seconds-v1'}:{}),
+       mode:failure==='wrong-model'?(data.settings.mode==='upscale'?'image':'upscale'):data.settings.mode,
+       referenceSourceIds:data.referenceSourceIds||[],referenceVideoIds:data.referenceVideoIds||[],
+       referenceAudioIds:data.referenceAudioIds||[],lastSourceId:data.lastSourceId||null,
+       model:data.settings.engine==='seedance'?'bytedance/seedance-2.5/'+({start:'image-to-video',text:'text-to-video',reference:'reference-to-video',extend:'video-extend'})[data.settings.mode]:'alibaba/wan-3.0/image-to-video',transferNotes:[]}};
    quotes.set(q.id,{q,data});return send(q);
   }
   if(path==='/api/jobs'&&method==='POST'){
@@ -83,6 +93,23 @@ try{
   const extendQuote=x.requests.filter(r=>r.path==='/api/quotes').at(-1).data;
   assert.equal(extendQuote.settings.mode,'extend');assert.equal(extendQuote.settings.provider,'spicy');assert.deepEqual(extendQuote.referenceVideoIds,[clipId]);
   assert.deepEqual(extendQuote.referenceSourceIds,[]);assert.equal(count(x,'/api/jobs'),0);
+  // Inspect the same owner/customer review panel as the real 5s/480p problem,
+  // without confirming or performing any paid supplier work.
+  await page.click('#generate');
+  await page.locator('#quote-dialog').waitFor({state:'visible'});
+  const price=await page.locator('#quote-price').innerText();
+  const limit=await page.locator('#quote-limit').innerText();
+  if(role==='owner'){
+    assert.equal(price,'~$2.8574','Only the 7s 1080p output is the estimated cost');
+    assert.match(limit,/\$15\.1034/,'Provider maximum must be visible separately');
+    assert.match(limit,/7s of new footage/);
+  }else{
+    assert.equal(price,'458 PV credits','Customers see fixed generated-seconds charge');
+    assert.match(limit,/Fixed PV LAB charge: 458 credits/);
+  }
+  assert.equal(x.accepted(),0,'Quote review cannot submit automatically');
+  await page.locator('#quote-dialog [data-close="quote-dialog"]').click();
+  await page.locator('#quote-dialog').waitFor({state:'hidden'});
   await page.click('#scene-video-open');
   await page.locator('#scene-grid .scene-card-select').click();
   await page.locator('.scene-feature-attach').click();
