@@ -1,0 +1,47 @@
+/* Existing Mood Atlas photography/grid remains unchanged. Filters sit in
+   document flow above the cards, never over images or hero headline. */
+.mc-explore-page .mc-mood-family-filters{
+  display:flex;align-items:center;gap:clamp(14px,2.1vw,28px);
+  min-height:50px;box-sizing:border-box;max-width:100%;
+  padding:5px 0 12px;margin:0;
+  overflow-x:auto;overscroll-behavior-x:contain;
+  scrollbar-width:none;white-space:nowrap;
+}
+.mc-explore-page .mc-mood-family-filters::-webkit-scrollbar{display:none}
+.mc-explore-page .mc-mood-family-filters button{
+  appearance:none;flex:0 0 auto;min-height:35px;padding:9px 0 8px;
+  border:0;border-bottom:1px solid transparent;border-radius:0;
+  background:transparent;color:#aeb8ae;cursor:pointer;
+  font:500 12px/1.1 'DM Sans',Arial,sans-serif;letter-spacing:.015em;
+  transition:border-color .15s,color .15s;
+}
+.mc-explore-page .mc-mood-family-filters button:hover{color:#f7fbf6}
+.mc-explore-page .mc-mood-family-filters button[aria-pressed="true"]{
+  color:#f8f9f6;border-bottom-color:#f8f9f6
+}
+.mc-explore-page .mc-mood-family-filters button:focus-visible{
+  outline:2px solid #d6ff00;outline-offset:3px
+}
+.mc-explore-page .mc-mood-family-count{
+  margin:0 0 0 auto;padding:0;color:#929c93;
+  font:500 10px/1.1 'DM Sans',Arial,sans-serif;
+  letter-spacing:.07em;white-space:nowrap
+}
+.mc-explore-page .mc-look-card[hidden]{display:none!important}
+.mc-explore-page .mc-mood-effect-label{
+  position:absolute;top:10px;right:10px;z-index:3;display:block;
+  box-sizing:border-box;padding:5px 7px;
+  border:1px solid #ffffff52;border-radius:3px;
+  background:rgba(10,12,11,.76);color:#f5f5f1;
+  font:600 9px/1 'DM Sans',Arial,sans-serif;letter-spacing:.08em;
+  white-space:nowrap;pointer-events:none;
+}
+@media(max-width:600px){
+  .mc-explore-page .mc-mood-family-filters{min-height:45px;gap:17px;padding:4px 0 9px}
+  .mc-explore-page .mc-mood-family-filters button{font-size:11px;min-height:34px}
+  .mc-explore-page .mc-mood-family-count{display:none}
+  .mc-explore-page .mc-mood-effect-label{top:7px;right:7px;padding:4px 5px;font-size:8px}
+}
+@media(prefers-reduced-motion:reduce){
+  .mc-explore-page .mc-mood-family-filters button{transition:none}
+}
