@@ -527,7 +527,7 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   f.db.prepare("INSERT INTO lab_credit_entries VALUES('opal_purchase','user_AmatistaBuyer',1000,'purchase','opal:purchase',?)").run(Date.now());
   const res=await partnerDashboardRoute(f.request('?workspace=amatista-playground'),f.env,'user_Amatista');
   const data=await res.json();
-  assert.equal(data.workspace.name,'Amatista’s Playground');
+  assert.equal(data.workspace.name,'Amatista Studio');
   assert.deepEqual(data.totals,{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:1});
   assert.equal(data.customers[0].email,'opalbuyer@example.test');
   assert.equal(data.commissions,null);
@@ -544,7 +544,7 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   assert.equal(f.db.prepare("SELECT balance_credits FROM lab_customers WHERE id='user_Amatista'").get().balance_credits,0);
 });
 test('Amatista Playground has complete private navigation without unagreed finance UI',()=>{
-  const html=readFileSync(new URL('../lab/amatista-playground.html',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../lab/amatista-studio.html',import.meta.url),'utf8');
   const js=readFileSync(new URL('../lab/amatista-playground.js',import.meta.url),'utf8');
   const css=readFileSync(new URL('../lab/amatista-playground.css',import.meta.url),'utf8');
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
@@ -552,7 +552,7 @@ test('Amatista Playground has complete private navigation without unagreed finan
   for(const match of js.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(match[1]),'Missing target: '+match[1]);
   for(const view of ['inicio','clientes','invitaciones','guia'])assert.match(html,new RegExp('id="opal-'+view+'"'));
   assert.match(html,/noindex,nofollow,noarchive/);
-  assert.match(html,/Amatista’s Playground/);
+  assert.match(html,/Amatista Studio/);
   assert.match(html,/account-menu/);
   assert.match(css,/@media\(max-width:660px\)/);
   assert.doesNotMatch(html,/50%|20%|comisión registrada|Transferencias los días/);
