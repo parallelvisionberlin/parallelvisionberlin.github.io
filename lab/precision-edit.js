@@ -512,6 +512,13 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       if(epoch!==editEpoch||base!==originalBase)return;
       if(!quoted?.quoteId||!quoted.ticket||!Number.isSafeInteger(quoted.creditCost)||quoted.creditCost<1)
         throw new Error('The server did not confirm a PV LAB credit price. Nothing was charged.');
+      if(editOperation==='remove'||editOperation==='anatomy'){
+        const expectedModel=editOperation==='remove'?'spicyapi/object-eraser-v1/edit':'alibaba/qwen-image-2.1/edit';
+        // Frontend and Worker can publish at different times. Never accept an
+        // old FLUX quote for a new Spicy model or send it to /api/jobs.
+        if(quoted.operation!==editOperation||quoted.model!==expectedModel)
+          throw new Error('This edit model is not live on the backend yet. No generation was submitted or charged.');
+      }
       pending={...body,quoteId:quoted.quoteId,ticket:quoted.ticket,expiresAt:quoted.expiresAt,creditCost:quoted.creditCost};
       quoteFailure=false;setStatus('');
     }catch(e){
