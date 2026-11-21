@@ -10,7 +10,7 @@ const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.paralle
 
 async function api(path){
   const response=await request(path),body=await response.json().catch(()=>({}));
-  if(!response.ok)throw Error(response.status===403?'Esta cuenta no tiene acceso a Amatista’s Playground.':body.error||'No pudimos cargar este espacio.');
+  if(!response.ok)throw Error(response.status===403?'Esta cuenta no tiene acceso a Amatista Studio.':body.error||'No pudimos cargar este espacio.');
   return body;
 }
 function status(message){$('partner-status').textContent=message;}
