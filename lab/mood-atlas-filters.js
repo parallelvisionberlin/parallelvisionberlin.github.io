@@ -8,6 +8,7 @@ const collection=grid?.parentElement;
 if(grid&&collection){
   const originalCards=[...grid.querySelectorAll(':scope > .mc-look-card[data-mood-id]')];
   const knownIds=new Set(originalCards.map(card=>card.dataset.moodId));
+  const originalNumbers=new Map(originalCards.map(card=>[card,card.querySelector('.mc-look-index')?.textContent||'']));
   // Avoid partial filters if HTML and the taxonomy drift apart.
   if(originalCards.length===18&&knownIds.size===18&&originalCards.every(card=>moodDiscoveryGroup(card.dataset.moodId))){
     const nav=document.createElement('nav');
@@ -27,6 +28,10 @@ if(grid&&collection){
       const rest=originalCards.filter(card=>!visible.includes(card));
       grid.append(...ordered,...rest);
       for(const card of originalCards)card.hidden=!visible.includes(card);
+      for(const [index,card] of ordered.entries()){
+        const number=card.querySelector('.mc-look-index');
+        if(number)number.textContent=category==='All'?originalNumbers.get(card):String(index+1).padStart(2,'0');
+      }
       for(const [name,button] of buttons){
         button.setAttribute('aria-pressed',String(name===category));
         button.classList.toggle('is-active',name===category);
