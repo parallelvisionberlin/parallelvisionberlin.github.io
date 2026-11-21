@@ -1,4 +1,5 @@
 import test from 'node:test';
+import {readFileSync} from 'node:fs';
 import assert from 'node:assert/strict';
 import {objectEraserInput,SPICY_OBJECT_ERASER_MODEL} from '../lab-worker/object-eraser.mjs';
 import {precisionEditRoute} from '../lab-worker/precision-edit.mjs';
@@ -88,4 +89,11 @@ test('Unknown modes cannot be used as a generic image-to-image proxy',async()=>{
   const x=fixture('anything','');
   await assert.rejects(precisionEditRoute(x.req,x.env,owner,new URL(url),x.d),e=>e.status===400);
   assert.equal(x.requests.length,0);assert.equal(x.writes.length,0);
+});
+
+test('Frontend refuses a FLUX quote for Remove/Anatomy during staggered deployment',()=>{
+  const source=readFileSync(new URL('../lab/precision-edit.js',import.meta.url),'utf8');
+  assert.match(source,/quoted\.operation!==editOperation\|\|quoted\.model!==expectedModel/);
+  assert.match(source,/No generation was submitted or charged/);
+  assert.match(source,/spicy\?\{quoteId:snapshot\.quoteId,confirm:true\}:snapshot/);
 });
