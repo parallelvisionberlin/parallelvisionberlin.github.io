@@ -227,7 +227,24 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   viewAll.type='button';viewAll.className='pv-inspiration-view-all';
   viewAll.textContent='Explore all';viewAll.setAttribute('aria-label','Explore all Inspiration looks');
   viewAll.addEventListener('click',openAll);shell.append(viewAll);
+  // Anchor the category row to the same visible header line as "Explore all".
+  // Previous absolute -39px positioning could end up across the photos when
+  // guest / signed-in layouts changed. This measures the actual live heading
+  // control instead, without resizing the cards or moving the prompt deck.
+  const alignFilters=()=>{
+    if(!shell.getClientRects().length||!viewAll.getClientRects().length||
+      getComputedStyle(filterRail).display==='none')return;
+    const buttonRect=viewAll.getBoundingClientRect();
+    const shellRect=shell.getBoundingClientRect();
+    const railHeight=filterRail.getBoundingClientRect().height||33;
+    filterRail.style.top=Math.round(buttonRect.top-shellRect.top+(buttonRect.height-railHeight)/2)+'px';
+  };
+  const anchorObserver=new ResizeObserver(alignFilters);
+  anchorObserver.observe(shell);
+  anchorObserver.observe(viewAll);
+  window.addEventListener('resize',alignFilters,{passive:true});
+  requestAnimationFrame(alignFilters);
 }
 const stylesheet=document.createElement('link');
-stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261121-filter1';
+stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261121-filterrow2';
 document.head.append(stylesheet);
