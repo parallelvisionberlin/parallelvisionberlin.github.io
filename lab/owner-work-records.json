@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-18T23:41:32.781Z",
+  "updatedAt": "2026-11-21T19:20:22.256Z",
   "handoffs": [
     {
       "id": "owner",
@@ -4715,6 +4715,67 @@
       ],
       "updatedAt": "2026-11-19",
       "evidence": []
+    },
+    {
+      "id": "amatista-playground",
+      "title": "Amatista’s Playground / Opal Evolution",
+      "component": "PV LAB private partner workspace",
+      "status": "in_progress",
+      "summary": "Spanish private editorial desk for an individually verified partner and the existing Owner. Dashboard records referrals and customer activity; no commissions, vouchers, balances or payout rights are activated.",
+      "nextAction": "Run focused partner/account CI and security checks, then review and merge, verify Worker and Cloudflare Pages release, and verify real Clerk partner sign-in.",
+      "baselineSha": "2e9e6fb3e64022861eca770b85b024339df4174f",
+      "branch": "feat/amatista-playground-20261121",
+      "files": [
+        "lab/amatista-playground.html",
+        "lab/amatista-playground.css",
+        "lab/amatista-playground.js",
+        "lab/account-menu.js",
+        "lab/owner.html",
+        "lab/owner.js",
+        "lab-worker/partner-dashboard.mjs",
+        "lab-worker/worker.mjs",
+        "tests/lab-partner-dashboard.test.mjs",
+        ".github/workflows/pv-lab-partner-dashboard.yml",
+        "lab/AMATISTA-PLAYGROUND-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/amatista-playground-20261121/lab/AMATISTA-PLAYGROUND-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Static JS/HTML/CSS and access-route contract",
+          "result": "passed",
+          "scope": "JS parse; unique HTML controls; matching control IDs; explicit owner allowlist; no unapproved finance copy."
+        },
+        {
+          "label": "Partner, Owner and role-isolation CI",
+          "result": "not_run",
+          "scope": "Synthetic approved-email and referred-client tests on branch pending."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio and PV LAB Worker",
+        "limitations": [
+          "No PR checks, merge or Cloudflare production verification completed.",
+          "The collaborator's real signed-in session is not tested."
+        ]
+      },
+      "evidence": [],
+      "blockers": [
+        "Verified collaborator account must sign in at least once for first data activation.",
+        "Commercial terms and promotional credit budget remain unapproved and inactive."
+      ],
+      "doNotRepeat": [
+        "Do not enable existing Bellini/Robin commission rates for Amatista.",
+        "Do not update payout migrations or grant credits without explicit financial authorization.",
+        "Do not restore withdrawn public artist pages."
+      ],
+      "updatedAt": "2026-11-21T19:20:22.255Z"
     }
   ]
 }
