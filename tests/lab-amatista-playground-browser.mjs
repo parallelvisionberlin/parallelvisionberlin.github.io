@@ -31,7 +31,7 @@ try{
     if(!allowed||owner!==path.startsWith('/api/admin/'))return send({error:'Denied'},403);
     if(waiting)return send({workspace:{slug:'amatista-playground',name:'Amatista Studio'},ownerView:true,awaitingPartner:true});
     return send({workspace:{slug:'amatista-playground',name:'Amatista Studio'},ownerView:owner,
-      shareUrl:'https://pvlab.studio/?ref=ABCDEFGH',referralUrl:'https://pvlab.studio/?ref=ABCDEFGH',
+      shareUrl:'https://pvlab.studio/amatista',referralUrl:'https://pvlab.studio/?ref=ABCDEFGH',
       totals:{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:2},
       customers:[{registeredAt:Date.now(),email:'buyer@example.test',paid:1,subscribed:0,purchases:2,closed:0}],nextOffset:null,commissions:null});
    }
@@ -43,7 +43,7 @@ try{
   await page.locator('#opal-shell:not([hidden])').waitFor();
   assert.equal(await page.locator('#opal-registered').textContent(),'1');count++;
   assert.equal(await page.getByRole('tab').count(),4);count++;
-  assert.equal(await page.locator('#opal-referral-url').inputValue(),'https://pvlab.studio/?ref=ABCDEFGH');count++;
+  assert.equal(await page.locator('#opal-referral-url').inputValue(),'https://pvlab.studio/amatista');count++;
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);count++;
   await page.locator('#account-menu summary').click();
   assert.equal(await page.locator('[data-account-partner]').isVisible(),true);count++;
