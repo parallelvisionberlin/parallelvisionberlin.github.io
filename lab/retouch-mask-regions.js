@@ -2,7 +2,8 @@
 // in a single paid generation. The mask pixels are not sent anywhere.
 // Uses a bounded 128x128 occupancy grid to identify meaningful, separate marks.
 // Nearby brush dabs in one hand/foot are intentionally allowed.
-export function hasDistantMaskRegions({data,width,height}={}){
+export function hasDistantMaskRegions(image){
+  const {data,width,height}=image||{};
   if(!data||!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1
     ||data.length<width*height*4)return false;
   const columns=Math.min(128,width),rows=Math.min(128,height);
