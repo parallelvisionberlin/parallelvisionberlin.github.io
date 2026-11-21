@@ -223,6 +223,8 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       button.disabled=taskBusy;
     }
     operationHint.textContent=operationModes.find(m=>m.id===editOperation)?.hint||'';
+    // Strength is a FLUX-only control; the Spicy masked endpoints do not accept it.
+    $('precision-strength').hidden=editOperation!=='legacy';
     const quoted=ready&&pending&&Number.isSafeInteger(pending.creditCost)&&pending.creditCost>0&&pending.expiresAt>Date.now()+5000;
     $('precision-generate').disabled=!ready||(!quoted&&!quoteFailure);
     $('precision-change-photo').hidden=!have;
