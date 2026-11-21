@@ -154,7 +154,7 @@ CREATE TRIGGER lab_extend_fixed_price_validity BEFORE INSERT ON jobs
 WHEN NEW.state<>'draft' AND EXISTS(SELECT 1 FROM lab_customers WHERE id=NEW.owner_id)
  AND json_valid(NEW.params)
  AND json_extract(NEW.params,'$.extendFixedChargeVersion')='output-seconds-v1'
- AND NOT (
+ AND NOT COALESCE((
     json_extract(NEW.params,'$.type')='video'
     AND json_extract(NEW.params,'$.provider')='spicy'
     AND json_extract(NEW.params,'$.engine')='seedance'
@@ -173,7 +173,7 @@ WHEN NEW.state<>'draft' AND EXISTS(SELECT 1 FROM lab_customers WHERE id=NEW.owne
         WHEN '480p' THEN 73800
         WHEN '720p' THEN 165900
         WHEN '1080p' THEN 408200 ELSE 0 END)
- )
+ ),0)
 BEGIN
  SELECT RAISE(ABORT,'Invalid Extend output-seconds price; nothing submitted');
 END;
