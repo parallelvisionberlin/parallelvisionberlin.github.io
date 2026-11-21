@@ -1,26 +1,34 @@
 /* Existing Mood Atlas photography/grid remains unchanged. Filters sit in
    document flow above the cards, never over images or hero headline. */
+/* The category selector belongs to the collection, not inside the hero or
+   over card photography. Editorial typography, subtle luminous hover. */
 .mc-explore-page .mc-mood-family-filters{
-  display:flex;align-items:center;gap:clamp(14px,2.1vw,28px);
-  min-height:50px;box-sizing:border-box;max-width:100%;
-  padding:5px 0 12px;margin:0;
+  display:flex;align-items:center;gap:clamp(19px,2.1vw,34px);
+  min-height:72px;box-sizing:border-box;max-width:100%;
+  padding:17px 0 13px;margin:0 0 15px;
+  border-bottom:1px solid rgba(248,248,248,.16);
   overflow-x:auto;overscroll-behavior-x:contain;
   scrollbar-width:none;white-space:nowrap;
 }
 .mc-explore-page .mc-mood-family-filters::-webkit-scrollbar{display:none}
 .mc-explore-page .mc-mood-family-filters button{
-  appearance:none;flex:0 0 auto;min-height:35px;padding:9px 0 8px;
-  border:0;border-bottom:1px solid transparent;border-radius:0;
-  background:transparent;color:#aeb8ae;cursor:pointer;
-  font:500 12px/1.1 'DM Sans',Arial,sans-serif;letter-spacing:.015em;
-  transition:border-color .15s,color .15s;
+  appearance:none;position:relative;flex:0 0 auto;
+  min-height:38px;padding:9px 0 10px;
+  border:0;border-bottom:2px solid transparent;border-radius:0;
+  background:transparent;color:#b4bbb8;cursor:pointer;
+  font:600 13px/1.15 'DM Sans',Arial,sans-serif;letter-spacing:.002em;
+  text-shadow:none;
+  transition:color .18s,text-shadow .18s,border-color .18s;
 }
-.mc-explore-page .mc-mood-family-filters button:hover{color:#f7fbf6}
+.mc-explore-page .mc-mood-family-filters button:hover{
+  color:#fbfffa;text-shadow:0 0 12px rgba(231,255,234,.55);
+}
 .mc-explore-page .mc-mood-family-filters button[aria-pressed="true"]{
-  color:#f8f9f6;border-bottom-color:#f8f9f6
+  color:#fafcf9;border-bottom-color:#e8f6e7;
+  text-shadow:0 0 10px rgba(224,255,223,.25);
 }
 .mc-explore-page .mc-mood-family-filters button:focus-visible{
-  outline:2px solid #d6ff00;outline-offset:3px
+  outline:2px solid #d8ffd2;outline-offset:3px
 }
 /* No duplicate "18 Moods" UI count; screen readers still hear filter results. */
 .mc-explore-page .mc-mood-family-count{
@@ -29,8 +37,10 @@
 }
 .mc-explore-page .mc-look-card[hidden]{display:none!important}
 @media(max-width:600px){
-  .mc-explore-page .mc-mood-family-filters{min-height:45px;gap:17px;padding:4px 0 9px}
-  .mc-explore-page .mc-mood-family-filters button{font-size:11px;min-height:34px}
+  .mc-explore-page .mc-mood-family-filters{
+    min-height:62px;gap:20px;padding:10px 0 11px;margin-bottom:12px
+  }
+  .mc-explore-page .mc-mood-family-filters button{font-size:13px;min-height:37px}
 }
 @media(prefers-reduced-motion:reduce){
   .mc-explore-page .mc-mood-family-filters button{transition:none}
