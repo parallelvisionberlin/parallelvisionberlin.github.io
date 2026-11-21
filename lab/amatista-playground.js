@@ -145,10 +145,7 @@ async function refresh(){
     $('opal-shell').hidden=false;
     showView(location.hash.slice(1),false);
     if(ownerWaiting)status('Vista de administrador disponible. Amatista debe iniciar sesión con su correo verificado para activar su red y su enlace.');
-    else{
-      status('');
-      if(!document.getElementById('opal-clientes').hidden)await loadCustomers();
-    }
+    else status('');
     if(current===revision&&ownerWaiting)renderClients();
   }catch(error){if(current===revision){$('opal-shell').hidden=true;status(error.message);}}
 }
