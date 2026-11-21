@@ -5,28 +5,29 @@ import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryKind,moodDiscovery
 
 const grid=document.getElementById('mc-look-grid');
 const collection=grid?.parentElement;
-if(grid&&collection){
+const nav=collection?.querySelector(':scope > .mc-mood-family-filters');
+if(grid&&collection&&nav){
   const originalCards=[...grid.querySelectorAll(':scope > .mc-look-card[data-mood-id]')];
   const knownIds=new Set(originalCards.map(card=>card.dataset.moodId));
   const originalNumbers=new Map(originalCards.map(card=>[card,card.querySelector('.mc-look-index')?.textContent||'']));
   // Avoid partial filters if HTML and the taxonomy drift apart.
-  if(originalCards.length===18&&knownIds.size===18&&originalCards.every(card=>moodDiscoveryGroup(card.dataset.moodId))){
-    const nav=document.createElement('nav');
-    nav.className='mc-mood-family-filters';
-    nav.setAttribute('aria-label','Explore Moods by effect');
-    const buttons=new Map();
-    const count=document.createElement('span');
-    count.className='mc-mood-family-count';
-    count.setAttribute('aria-live','polite');
-    nav.append(count);
-    function choose(category){
+  const buttons=new Map([...nav.querySelectorAll('button[data-mood-family]')]
+    .map(button=>[button.dataset.moodFamily,button]));
+  const count=nav.querySelector('.mc-mood-family-count');
+  if(originalCards.length===18&&knownIds.size===18&&
+    originalCards.every(card=>moodDiscoveryGroup(card.dataset.moodId))&&
+    count&&buttons.size===MOOD_DISCOVERY_GROUPS.length&&
+    MOOD_DISCOVERY_GROUPS.every(name=>buttons.has(name))){
+    function choose(category,initial=false){
       const visible=originalCards.filter(card=>category==='All'||moodDiscoveryGroup(card.dataset.moodId)===category);
       // Restore the approved photo sequence in All. Fallen Angel leads only the
       // transformation family, with keyboard and reading order matching the visual order.
       const ordered=category==='Transformations'?
         [...visible].sort((a,b)=>(a.dataset.moodId==='fallen-angel'?-1:b.dataset.moodId==='fallen-angel'?1:0)):visible;
       const rest=originalCards.filter(card=>!visible.includes(card));
-      grid.append(...ordered,...rest);
+      // Initial All is already correct in server HTML. Moving 18 card nodes
+      // on hydration causes needless reflow and may shift the first paint.
+      if(!initial)grid.append(...ordered,...rest);
       for(const card of originalCards)card.hidden=!visible.includes(card);
       for(const [index,card] of ordered.entries()){
         const number=card.querySelector('.mc-look-index');
@@ -44,15 +45,8 @@ if(grid&&collection){
         detail:{category}
       }));
     }
-    for(const name of MOOD_DISCOVERY_GROUPS){
-      const button=document.createElement('button');
-      button.type='button';
-      button.textContent=name;
-      button.setAttribute('aria-pressed',String(name==='All'));
+    for(const [name,button] of buttons)
       button.addEventListener('click',()=>choose(name));
-      nav.insertBefore(button,count);
-      buttons.set(name,button);
-    }
     for(const card of originalCards){
       const id=card.dataset.moodId;
       // Keep the photography unobstructed. Type is conveyed through the
@@ -63,7 +57,6 @@ if(grid&&collection){
         card.setAttribute('aria-label','Explore '+name+' creative transformation. Add your photograph.');
       }
     }
-    collection.insertBefore(nav,grid);
-    choose('All');
+    choose('All',true);
   }
 }
