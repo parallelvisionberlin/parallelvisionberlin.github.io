@@ -27,7 +27,7 @@ test('Mood Atlas classifies all 18 existing Moods without changing their backend
   assert.equal(moodDiscoveryGroup('synthetic-romance'),'Transformations');
   assert.equal(moodDiscoveryKind('berlin-rave'),'Creative transformation');
   assert.match(moodDiscoveryDisclosure('fisheye-2000'),/higher intensity.*surroundings/);
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-editorial-nav1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-captions-above-fold1/);
   assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/);
 });
 
@@ -94,8 +94,26 @@ test('Mood family navigation is an editorial gallery row, and selection changes 
   assert.match(hero,/prefers-reduced-motion: reduce/,'keeps accessible motion preference');
   assert.match(html,/explore-moods-hero\.js\?v=20261121-category-hero1/);
   assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/);
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-editorial-nav1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-captions-above-fold1/);
   assert.doesNotMatch(filters,/fetch\(|submit|\/api\//);
   assert.match(read('explore-moods.js'),/card\.onclick=\(\)=>showMood\(selected\)/,
     'Mood card still opens the existing editor');
+});
+
+test('Mood Atlas moves the first card captions above the desktop fold without changing thumbnails',()=>{
+  const html=read('moods.html');
+  const css=read('mood-atlas-filters.css');
+  const original=read('explore-moods-editorial.css');
+  assert.match(css,/min-height:56px;box-sizing:border-box;max-width:100%/);
+  assert.match(css,/padding:9px 0 5px;margin:0 0 6px/);
+  assert.match(css,/@media\(min-width:1101px\)\{/);
+  assert.match(css,/height:clamp\(296px,calc\(23vw - 38px\),326px\)/);
+  assert.match(css,/padding-top:clamp\(22px,2vw,32px\)/);
+  assert.match(css,/margin-top:14px/);
+  assert.match(css,/margin-top:12px;margin-bottom:13px/);
+  assert.match(original,/\.mc-explore-page \.mc-look-photo\{\s*position:relative;inset:auto;aspect-ratio:1/,
+    'square photography stays at the approved size');
+  assert.match(original,/\.mc-explore-page \.mc-look-card \.mc-look-copy\{\s*position:static/,
+    'captions remain below, not overlaid on the artwork');
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-captions-above-fold1/);
 });

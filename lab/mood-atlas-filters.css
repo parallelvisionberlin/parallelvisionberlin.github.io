@@ -4,8 +4,8 @@
    over card photography. Editorial typography, subtle luminous hover. */
 .mc-explore-page .mc-mood-family-filters{
   display:flex;align-items:center;gap:clamp(19px,2.1vw,34px);
-  min-height:72px;box-sizing:border-box;max-width:100%;
-  padding:17px 0 13px;margin:0 0 15px;
+  min-height:56px;box-sizing:border-box;max-width:100%;
+  padding:9px 0 5px;margin:0 0 6px;
   border-bottom:1px solid rgba(248,248,248,.16);
   overflow-x:auto;overscroll-behavior-x:contain;
   scrollbar-width:none;white-space:nowrap;
@@ -44,4 +44,20 @@
 }
 @media(prefers-reduced-motion:reduce){
   .mc-explore-page .mc-mood-family-filters button{transition:none}
+}
+
+
+/* At typical laptop/desktop heights, the approved square card photos pushed
+   their captions below the initial viewport. Shorten empty vertical space
+   above the gallery instead of shrinking photos or moving captions over them.
+   Preserve the headline size, CTA dimensions and the hero slideshow. */
+@media(min-width:1101px){
+  .mc-explore-page .mc-explore-masthead{
+    height:clamp(296px,calc(23vw - 38px),326px);
+  }
+  .mc-explore-page .mc-explore-hero-copy{
+    padding-top:clamp(22px,2vw,32px);
+  }
+  .mc-explore-page .mc-explore-hero-copy h1{margin-top:14px}
+  .mc-explore-page .mc-explore-intro{margin-top:12px;margin-bottom:13px}
 }
