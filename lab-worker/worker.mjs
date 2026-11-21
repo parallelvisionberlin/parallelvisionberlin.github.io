@@ -1510,7 +1510,7 @@ async function route(request,env,ctx) {
   if(url.pathname.startsWith('/api/webhooks/spicy/wakeup/'))return receiveSpicyMoodWakeup(request,env,ctx);
   if(url.pathname==='/api/webhooks/spicy'&&request.method==='POST')return receiveSpicyMoodCallback(request,env,ctx);
   if(!url.pathname.startsWith('/api/'))fail(404,'Not found.');
-  if(/^\/api\/partners\/(vitolas|bellini|robin)\/link$/.test(url.pathname))return publicPartnerLink(request,env);
+  if(/^\/api\/partners\/(vitolas|bellini|robin|amatista)\/link$/.test(url.pathname))return publicPartnerLink(request,env);
   const identity=await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
   const {id:owner,issuer:authIssuer}=identity,path=url.pathname,method=request.method;
   if(path.startsWith('/api/migration/')){
