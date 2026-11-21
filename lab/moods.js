@@ -1,4 +1,5 @@
 import {WON_KAR_NIGHT,prepareWonKarNight} from './won-kar-night.js?v=20261106v1';
+import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryKind,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
 import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1';
 import {EIGHTIES_TAPE_RECIPE} from './80s-film-recipe.js?v=20261024v3';
 import {prepareDreamBlurBasePrompt} from './dream-blur-base.js?v=20261024v1&dreamBlurExposure=20261102v2';
@@ -747,7 +748,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     'sumi-ink':'Black ink on warm washi'
   };
   const tabs=new Map(),cards=new Map();
-  for(const name of ['All','Cinema','Fashion','Analog','Experimental','My Moods']){
+  for(const name of [...MOOD_DISCOVERY_GROUPS,'My Moods']){
     const tab=document.createElement('button');tab.type='button';tab.className='moods-filter';tab.textContent=name;
     tab.onclick=()=>{category=name;grid.scrollTop=0;render();fitGridViewport();fitPanelViewport();};filters.append(tab);tabs.set(name,tab);
   }
@@ -762,9 +763,14 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   function appendMoodCard(mood,onChoose){
     const card=document.createElement('button');card.type='button';card.className='moods-card';
     card.setAttribute('aria-label','Select '+mood.name);if(!onChoose)card.setAttribute('aria-pressed','false');
-    card.title=mood.description;card.setAttribute('aria-description',mood.description);
+    card.title=mood.description;card.setAttribute('aria-description',moodDiscoveryGroup(mood.id)?mood.description+' '+moodDiscoveryDisclosure(mood.id):mood.description);
     const media=document.createElement('span');media.className='moods-card-media moods-look-'+mood.id;
     const image=document.createElement('img');image.src=moodPreviewURL(mood);image.onerror=()=>{image.onerror=null;image.src=mood.preview;};image.alt='';image.loading='lazy';image.decoding='async';media.append(image);
+    if(moodDiscoveryGroup(mood.id)){
+      const kind=document.createElement('span');kind.className='moods-kind';
+      kind.textContent=moodDiscoveryKind(mood.id)==='Creative transformation'?'TRANSFORM':'PHOTO';
+      kind.setAttribute('aria-hidden','true');media.append(kind);
+    }
     const info=document.createElement('span');info.className='moods-card-copy';
     const title=document.createElement('strong');title.textContent=mood.name;
     const subtitle=document.createElement('small');subtitle.textContent=onChoose?mood.description:mood.ownerOnly?'PV Soul · Owner test':captions[mood.id]||mood.description;info.append(title,subtitle);
@@ -792,12 +798,14 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   function render(){
     syncOwnerCards();
     const nightFlashFinishCard=cards.get(nightFlashFinishId);
-    if(nightFlashFinishCard)nightFlashFinishCard.hidden=!getOwner()||!['All','Fashion'].includes(category);
+    if(nightFlashFinishCard)nightFlashFinishCard.hidden=!getOwner()||!['All','Photography'].includes(category);
     for(const [name,tab] of tabs){tab.classList.toggle('is-selected',category===name);tab.setAttribute('aria-pressed',String(category===name));}
     for(const mood of [...MOODS,...(getOwner()?OWNER_MOODS:[]),...personalMoods]){
       const key=mood.category==='My Moods'?'custom:'+mood.id:mood.id,card=cards.get(key);
       if(!card)continue;
-      const hidden=category!=='All'&&category!==mood.category;
+      const group=mood.category==='My Moods'?'My Moods':moodDiscoveryGroup(mood.id)||
+        (mood.category==='Experimental'?'Transformations':mood.category==='Analog'?'Photography':mood.category);
+      const hidden=category!=='All'&&category!==group;
       card.hidden=hidden;if(card.customWrap)card.customWrap.hidden=hidden;
       card.classList.toggle('is-selected',key===selected);
       card.setAttribute('aria-pressed',String(key===selected));

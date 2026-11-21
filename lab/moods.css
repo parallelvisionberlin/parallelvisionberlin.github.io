@@ -329,3 +329,14 @@
 
 /* Berlin Rave: show the face, exaggerated shoulders and layered leather, not a midriff crop. */
 .moods-look-berlin-rave img{object-position:50% 12%;filter:none}
+
+
+/* Small, honest functional marker inside existing Mood cards. It does not
+   resize the thumbnails or add rows to the composer prompt deck. */
+#image-composer .moods-card-media .moods-kind{
+  position:absolute;top:6px;right:6px;z-index:2;display:block;
+  padding:4px 5px;border:1px solid #ffffff4d;border-radius:3px;
+  background:#101112bd;color:#f3f5f2;
+  font:600 8px/1 'DM Sans',Arial,sans-serif;letter-spacing:.06em;
+  pointer-events:none;white-space:nowrap;
+}
