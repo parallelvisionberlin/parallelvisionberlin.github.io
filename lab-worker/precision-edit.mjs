@@ -85,6 +85,8 @@ async function quotedEdit(request,env,owner,d){
   const operation=typeof data.operation==='string'?data.operation:'legacy';
   if(operation!=='legacy'&&!precisionSpicyModel(operation))d.fail(400,'Unknown Retouch operation.');
   if(operation!=='legacy'&&d.customer)d.fail(403,'New masked Retouch tools are currently available only to the PV LAB owner.');
+  if(operation!=='legacy'&&(working.bytes>10*1024*1024||mask.bytes>10*1024*1024))
+    d.fail(413,'Masked SpicyAPI edits need a working photograph and mask of at most 10 MiB each. Nothing charged.');
   const prompt=String(data.prompt||'').trim();
   if(operation!=='remove'&&(!prompt||prompt.length>5000))d.fail(400,'Add a direction of up to 5,000 characters.');
   if(operation==='remove'&&prompt.length>1000)d.fail(400,'Remove direction exceeds 1,000 characters.');
