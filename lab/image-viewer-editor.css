@@ -118,3 +118,15 @@
 #image-lightbox .viewer-editor-sidebar *{box-sizing:border-box}
 #image-lightbox.is-viewer-editing .precision-stage{width:100%;max-width:min(100%,calc(var(--precision-source-fit-height,100vh)*var(--viewer-source-aspect,1)))}
 #image-lightbox.is-viewer-editing #precision-source-canvas{width:100%;height:auto}
+
+/* Shared mask tools: Remove (Object Eraser) / Repair anatomy (Qwen) / legacy FLUX.
+   The selector lives in the original Edit sidebar; Replace keeps its own deck. */
+.precision-operation-choices[hidden],.precision-operation-hint[hidden]{display:none!important}
+.precision-operation-choices{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin:0 0 8px;min-width:0}
+.precision-operation-choices button{min-width:0;min-height:40px;padding:9px 6px;border:1px solid #424446;border-radius:8px;background:#202122;color:#ebebe8;font:600 12px/1.3 'DM Sans',sans-serif;cursor:pointer}
+.precision-operation-choices button[aria-pressed=true]{border-color:#edede6;background:#edede6;color:#141516}
+.precision-operation-choices button[data-precision-operation=legacy]{grid-column:1/-1;min-height:30px;background:transparent;border-color:#2e3030;color:#a4a8a8;font-size:11px}
+.precision-operation-choices button[data-precision-operation=legacy][aria-pressed=true]{background:#3b3c3c;color:#fff;border-color:#666}
+.precision-operation-choices button:focus-visible{outline:2px solid #a0a4a3;outline-offset:2px}
+.precision-operation-hint{margin:0 0 14px;color:#9da1a0;font:400 11px/1.5 'DM Sans',sans-serif}
+#image-lightbox.is-viewer-editing .precision-operation-choices{margin-top:-4px}
