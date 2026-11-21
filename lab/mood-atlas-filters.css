@@ -22,16 +22,15 @@
 .mc-explore-page .mc-mood-family-filters button:focus-visible{
   outline:2px solid #d6ff00;outline-offset:3px
 }
+/* No duplicate "18 Moods" UI count; screen readers still hear filter results. */
 .mc-explore-page .mc-mood-family-count{
-  margin:0 0 0 auto;padding:0;color:#929c93;
-  font:500 10px/1.1 'DM Sans',Arial,sans-serif;
-  letter-spacing:.07em;white-space:nowrap
+  position:absolute;width:1px;height:1px;padding:0;margin:-1px;
+  overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0
 }
 .mc-explore-page .mc-look-card[hidden]{display:none!important}
 @media(max-width:600px){
   .mc-explore-page .mc-mood-family-filters{min-height:45px;gap:17px;padding:4px 0 9px}
   .mc-explore-page .mc-mood-family-filters button{font-size:11px;min-height:34px}
-  .mc-explore-page .mc-mood-family-count{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   .mc-explore-page .mc-mood-family-filters button{transition:none}
