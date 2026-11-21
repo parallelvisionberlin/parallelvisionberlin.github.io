@@ -212,7 +212,7 @@ test('Extend rejects identity photos without contacting Higgsfield or modifying 
    headers:{'Content-Type':'image/png','X-Filename':'identity.png'}});
  assert.equal(upload.status,201);const image=(await upload.json()).id;
  const video=await reference(env,'video',authToken);
- const settings={...sd('extend'),prompt:'The sculpture turns slowly.',duration:7,resolution:'1080p',audio:false,
+ const settings={...sd('extend'),prompt:'The sculpture turns slowly.',duration:7,resolution:'480p',audio:false,
   referenceVideos:[{name:'camera.mp4',seconds:3,note:'Keep camera movement.'}]};
  const data={sourceId:video,referenceVideoIds:[video],referenceSourceIds:[image],settings};
  const snapshot=()=>({
@@ -238,7 +238,7 @@ test('Extend rejects identity photos without contacting Higgsfield or modifying 
  assert.equal(quotedRequest.input.image_urls,undefined);
  assert.equal(quotedRequest.input.reference_image_urls,undefined);
  assert.equal(q.settings.extendFixedChargeVersion,'output-seconds-v1');
- assert.equal(q.creditCost,458,'7 generated 1080p seconds, not 37 reserved seconds');
+ assert.equal(q.creditCost,83,'7 generated 480p seconds, not 37 reserved seconds');
  assert.deepEqual(snapshot(),{...initial,quotes:initial.quotes+1});
  createCount=0;createMode='ok';providerState='queued';
  const confirmed=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}});
