@@ -57,7 +57,22 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   };
   // Video-style progress card driven by the real job lifecycle, not a fake ETA.
   const setJobFeedback=(phase=null,operation=latestJobOperation)=>{
-    const card=$('precision-job-feedback');
+    const card=$('precision-job-feedback'),imageBadge=$('precision-image-progress'),
+      sourceHolder=$('precision-source-holder');
+    const active=['submitting','queued','running','saving'].includes(phase);
+    // The source image deliberately stays available for further brush edits.
+    // Make its processing state visible on the image, without intercepting
+    // pointer events or hiding an already paid-for original.
+    imageBadge.hidden=!active||!base||sourceHolder.hidden;
+    sourceHolder.classList.toggle('is-edit-processing',!imageBadge.hidden);
+    if(!imageBadge.hidden){
+      const labels={
+        remove:{submitting:'Sending removal',queued:'Removal queued',running:'Removing selected area',saving:'Finishing removal'},
+        anatomy:{submitting:'Sending repair',queued:'Repair queued',running:'Repairing selected area',saving:'Finishing repair'},
+        legacy:{submitting:'Sending retouch',queued:'Retouch queued',running:'Retouching selection',saving:'Finishing retouch'}
+      };
+      $('precision-image-progress-title').textContent=(labels[operation]||labels.legacy)[phase]||'Editing image';
+    }
     if(!phase){card.hidden=true;card.removeAttribute('data-phase');return;}
     const name=operation==='remove'?'Object Eraser':operation==='anatomy'?'Qwen 2.1':'Classic Retouch';
     const states={
@@ -261,8 +276,14 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     $('precision-generate').disabled=!ready||(!quoted&&!quoteFailure);
     $('precision-change-photo').hidden=!have;
     $('precision-tool-magic').title=customer()?'Included with Retouch. Up to 5 automatic selections per photo and 12 per day.':'Click a subject to select it automatically.';
-    $('precision-generate').textContent=taskBusy?'Working…':quoted?'Generate · '+pending.creditCost+' credits':'Generate';
-    $('precision-generate').title=quoted?'Create one '+(editOperation==='remove'?'Remove':editOperation==='anatomy'?'Repair Anatomy':'Classic Retouch')+' image for '+pending.creditCost+' credits.':'Preparing a secure PV LAB credit quote.';
+    const actionLabel=editOperation==='remove'?'Remove area':editOperation==='anatomy'?'Repair area':'Apply retouch';
+    // Stable, action-specific button text: price appears as quiet metadata
+    // only after the Worker returns an approved live quote. Job progress
+    // belongs in the status card, never by replacing the action label.
+    $('precision-generate-action').textContent=actionLabel;
+    $('precision-generate-price').textContent=quoted?pending.creditCost+' credits':'';
+    $('precision-generate').title=quoted?actionLabel+' for '+pending.creditCost+' credits.':'Price must be confirmed before the edit can be submitted.';
+    $('precision-generate').setAttribute('aria-label',quoted?actionLabel+', '+pending.creditCost+' credits':actionLabel);
     if(ready&&!quoted&&!quoteBusy&&!quoteFailure&&!quoteTimer)
       quoteTimer=setTimeout(()=>{quoteTimer=null;void prepareQuote();},550);
     if(!ready&&quoteTimer){clearTimeout(quoteTimer);quoteTimer=null;}
@@ -408,6 +429,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     const stage=$('precision-stage');stage.style.aspectRatio=String(w)+' / '+String(h);
     resetZoom();
     maskCtx.clearRect(0,0,w,h);resetSelection();workingId=null;resultBlob=null;
+    setJobFeedback();
     if(resultBitmap){resultBitmap.close();resultBitmap=null;}
     lastResultSourceId=null;resultJob=null;
     resultCanvas.hidden=true;$('precision-output-empty').hidden=false;
