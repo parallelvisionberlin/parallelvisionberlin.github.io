@@ -112,9 +112,17 @@ try{
   await page.waitForFunction(()=>window.pvJobs.length>0,{timeout:10000});
   assert.equal(await page.locator('#precision-tool-brush').isEnabled(),true,
     'Paid submission must release the editing controls while the job is in Queue');
-  assert.match(await page.locator('#precision-status-text').textContent(),/Queued/i);
+  const progress=page.locator('#precision-job-feedback');
+  await progress.waitFor({state:'visible'});
+  assert.equal(await progress.getAttribute('data-phase'),'queued');
+  assert.equal(await page.locator('#precision-job-feedback-title').textContent(),'In queue');
+  assert.equal(await progress.locator('.precision-job-feedback-ring').count(),1,'Visible circular status matches Video');
+  assert.equal(await page.locator('#precision-status-text').textContent(),'',
+    'Queued work must not duplicate the progress card as a tiny status line');
   await page.waitForFunction(()=>!!window.pvComposite,{timeout:18000});
   await page.locator('#precision-result-canvas').waitFor({state:'visible',timeout:10000});
+  assert.equal(await progress.getAttribute('data-phase'),'completed','Spinner stops after final composite is saved');
+  assert.equal(await page.locator('#precision-job-feedback-title').textContent(),'Edit ready');
   assert.equal(await page.locator('#precision-result-canvas').isVisible(),true);
   assert.equal(await page.locator('#precision-download').isEnabled(),true);
   const colors=await page.evaluate(async()=>{

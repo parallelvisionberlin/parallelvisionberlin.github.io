@@ -32,7 +32,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   let selected=false,resultBlob=null,resultBitmap=null,disposed=false,workingId=null,session=0;
   let resultJob=null;
   let resultFormat='png',lastResultSourceId=null,zoom=1,panX=0,panY=0,panDrag=null,spaceHeld=false;
-  let queueRevision=0,editEpoch=0,latestJobId=null;
+  let queueRevision=0,editEpoch=0,latestJobId=null,latestJobOperation='legacy';
   const pendingPolls=new Map();
   const exportRiskPixels=5000000;
   // An existing Parallel Vision editorial is used only as a free sample input.
@@ -52,6 +52,28 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   const setStatus=(message,error=false)=>{
     $('precision-status-text').textContent=message||'';
     $('precision-status-text').classList.toggle('is-error',error);
+  };
+  // Video-style progress card driven by the real job lifecycle, not a fake ETA.
+  const setJobFeedback=(phase=null,operation=latestJobOperation)=>{
+    const card=$('precision-job-feedback');
+    if(!phase){card.hidden=true;card.removeAttribute('data-phase');return;}
+    const name=operation==='remove'?'Object Eraser':operation==='anatomy'?'Qwen 2.1':'Classic Retouch';
+    const states={
+      submitting:['Submitting',name+' · Sending your approved edit.'],
+      queued:['In queue',name+' · Queued. You can keep working.'],
+      running:['Generating',name+' · Processing your edit. You can keep working.'],
+      saving:['Finalizing',name+' · Preserving original pixels outside your selection.'],
+      completed:['Edit ready',name+' · Saved to History.'],
+      failed:['Edit failed',name+' · Check Queue for details. No automatic retry.'],
+      uncertain:['Check Queue',name+' · Status needs review. Do not submit twice.']
+    };
+    const [title,detail]=states[phase]||states.uncertain;
+    if(!card.hidden&&card.dataset.phase===phase&&
+       $('precision-job-feedback-title').textContent===title&&
+       $('precision-job-feedback-detail').textContent===detail)return;
+    $('precision-job-feedback-title').textContent=title;
+    $('precision-job-feedback-detail').textContent=detail;
+    card.dataset.phase=phase;card.hidden=false;
   };
   const isOpen=()=>!view.hidden;
   // Fit the complete original photograph to the available panel height.
@@ -537,15 +559,21 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
         const answer=await api('/api/jobs/'+encodeURIComponent(job.id));
         job=answer?.job;if(!job)throw new Error('The queued edit could not be refreshed. Check Queue.');
         if(i%4===0)onJob(job);
+        if(initial.id===latestJobId&&isOpen()&&['queued','running','saving'].includes(job.status))
+          setJobFeedback(job.status);
       }
       if(revision!==queueRevision)return;
       if(job.status==='completed'){
+        if(initial.id===latestJobId&&isOpen())setJobFeedback('saving');
         if(sourceEpoch===editEpoch&&isOpen())setStatus('Finishing the original-preserving composite…');
         const final=await finalize(job);onJob(final);
         const sameEdit=initial.id===latestJobId&&sourceEpoch===editEpoch&&isOpen()&&base&&base.id===final.settings.precisionOriginalId;
         if(sameEdit){
           const output=await assetBlob(final.outputId);
-          if(sourceEpoch!==editEpoch||revision!==queueRevision)return;
+          if(sourceEpoch!==editEpoch||revision!==queueRevision){
+            if(revision===queueRevision&&initial.id===latestJobId&&isOpen())setJobFeedback('completed');
+            return;
+          }
           resultBlob=output;resultFormat=final.settings?.precisionOutputFormat==='jpeg'?'jpeg':'png';
           lastResultSourceId=final.outputId;resultJob=final;
           if(resultBitmap)resultBitmap.close();
@@ -554,8 +582,10 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
             'Retouch ready as JPEG. High-quality export re-encodes pixels beyond the edited area.':
             'Retouch ready. Pixels outside the selected area are preserved from the original.');
         }
+        if(initial.id===latestJobId&&isOpen())setJobFeedback('completed');
       }else if(sourceEpoch===editEpoch&&initial.id===latestJobId&&isOpen()){
         if(job.status==='failed'||job.status==='resolved'){
+          setJobFeedback('failed');
           $('precision-result-label').textContent='EDIT FAILED';
           if(!resultBlob){
             $('precision-output-empty').querySelector('strong').textContent='This edit did not complete.';
@@ -563,15 +593,24 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
           }
           setStatus(job.error||'This edit failed. No automatic resubmission.',true);
         }else if(job.status==='uncertain'){
+          setJobFeedback('uncertain');
           $('precision-result-label').textContent='CHECK QUEUE';
           setStatus('Provider status uncertain. Check Queue before trying again.',true);
         }else{
+          setJobFeedback('queued');
           setStatus('Edit still processing in Queue. You can continue working.');
         }
+      }else if(initial.id===latestJobId&&isOpen()){
+        if(job.status==='failed'||job.status==='resolved')setJobFeedback('failed');
+        else if(job.status==='uncertain')setJobFeedback('uncertain');
+        else setJobFeedback('queued');
       }
     }catch(error){
-      if(revision===queueRevision&&sourceEpoch===editEpoch&&isOpen())
-        setStatus('The job remains in Queue, but its automatic follow-up needs attention: '+error.message,true);
+      if(revision===queueRevision&&initial.id===latestJobId&&isOpen()){
+        setJobFeedback('uncertain');
+        if(sourceEpoch===editEpoch)
+          setStatus('The job remains in Queue, but its automatic follow-up needs attention: '+error.message,true);
+      }
     }finally{
       pendingPolls.delete(initial.id);
     }
@@ -583,7 +622,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       pending=null;quoteFailure=false;refreshButtons();setStatus('Refreshing the credit price…');return;
     }
     const snapshot={...pending};pending=null;
-    taskBusy=true;refreshButtons();setStatus('Submitting one '+(snapshot.operation==='remove'?'Object Eraser':snapshot.operation==='anatomy'?'Qwen anatomy repair':'FLUX inpainting')+' job…');
+    taskBusy=true;refreshButtons();
+    setJobFeedback('submitting',snapshot.operation);
+    setStatus('');
     try{
       const spicy=snapshot.operation==='remove'||snapshot.operation==='anatomy';
       // Existing SpicyAPI jobs path reserves one approved quote, debits once,
@@ -595,19 +636,20 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       onJob(job);
       // Later submissions take ownership of the preview; older jobs are always
       // retained in History and cannot overwrite an active editing session.
-      editEpoch++;latestJobId=job.id;
+      editEpoch++;latestJobId=job.id;latestJobOperation=snapshot.operation;
       $('precision-result-label').textContent='IN QUEUE';
       if(!resultBlob){
         $('precision-output-empty').querySelector('strong').textContent='Edit in Queue';
         $('precision-output-empty').querySelector('p').textContent='Your edit is processing. You can keep working here.';
       }
-      setStatus('Queued. You can start another edit without waiting for this result.');
+      setJobFeedback(['queued','running','saving'].includes(job.status)?job.status:'queued');setStatus('');
       if(!pendingPolls.has(job.id)){
         pendingPolls.set(job.id,true);
         // Follow-up and lossless compositing continue without holding the deck.
         void monitorSubmittedJob(job,queueRevision,editEpoch);
       }
     }catch(error){
+      setJobFeedback('uncertain',snapshot.operation);
       setStatus('Generation was not confirmed. Check Queue before trying again: '+error.message,true);
     }finally{
       taskBusy=false;refreshButtons();
@@ -713,7 +755,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(resultBitmap)resultBitmap.close();resultBitmap=null;resultBlob=null;workingId=null;
     sourceCanvas.width=overlay.width=mask.width=0;sourceCanvas.height=overlay.height=mask.height=0;
     undoStack.length=0;selected=false;pending=null;taskBusy=false;resetZoom();
-    queueRevision++;pendingPolls.clear();latestJobId=null;
+    queueRevision++;pendingPolls.clear();latestJobId=null;latestJobOperation='legacy';setJobFeedback();
     $('precision-allow-jpeg').checked=false;$('precision-export-option').hidden=true;
     $('precision-source-holder').hidden=true;$('precision-drop').hidden=false;
     $('precision-result-canvas').hidden=true;$('precision-output-empty').hidden=false;
