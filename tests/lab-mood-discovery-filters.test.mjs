@@ -27,8 +27,8 @@ test('Mood Atlas classifies all 18 existing Moods without changing their backend
   assert.equal(moodDiscoveryGroup('synthetic-romance'),'Transformations');
   assert.equal(moodDiscoveryKind('berlin-rave'),'Creative transformation');
   assert.match(moodDiscoveryDisclosure('fisheye-2000'),/higher intensity.*surroundings/);
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-captions-above-fold1/);
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-stable-first-paint1/);
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-stable-first-paint1/);
 });
 
 test('Mood filtering keeps original gallery cards and direct Mood interactions',()=>{
@@ -38,11 +38,11 @@ test('Mood filtering keeps original gallery cards and direct Mood interactions',
   const moods=read('moods.js');
   const studio=read('studio.html');
   assert.match(js,/originalCards=\[\.\.\.grid\.querySelectorAll/);
-  assert.match(js,/if\(originalCards\.length===18&&knownIds\.size===18/);
+  assert.match(js,/if\(originalCards\.length===18&&knownIds\.size===18&&/);
   assert.match(js,/grid\.append\(\.\.\.ordered,\.\.\.rest\)/);
   assert.match(js,/card\.hidden=!visible\.includes\(card\)/);
   assert.match(js,/a\.dataset\.moodId==='fallen-angel'/);
-  assert.match(js,/choose\('All'\)/);
+  assert.match(js,/choose\('All',true\)/);
   assert.match(js,/originalNumbers\.get\(card\)/);
   assert.match(js,/String\(index\+1\)\.padStart\(2,'0'\)/);
   assert.doesNotMatch(js,/\.click\(|\.submit\(|fetch\(|\/api\//);
@@ -71,7 +71,7 @@ test('Mood Atlas removes redundant collection strip and uses a white Try a Mood 
   assert.match(html,/explore-moods-editorial\.css\?v=20261121-white-cta-no-strip1/,'CSS cache is refreshed');
   assert.match(css,/\.mc-explore-page \.mc-discovery-actions a:first-child\{\s*color:#101112;background:#f5f5f2;border-color:#f5f5f2/,'CTA is neutral white');
   assert.match(css,/\.mc-explore-page \.mc-overline \.mc-signal\{[\s\S]*?background:#f5f5f2/,'hero accent is white');
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/,'new filters remain');
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-stable-first-paint1/,'new filters remain');
 });
 
 test('Mood family navigation is an editorial gallery row, and selection changes only its hero',()=>{
@@ -93,8 +93,8 @@ test('Mood family navigation is an editorial gallery row, and selection changes 
   assert.match(hero,/controls\.hidden=next!=='All'/,'no pause control on static categories');
   assert.match(hero,/prefers-reduced-motion: reduce/,'keeps accessible motion preference');
   assert.match(html,/explore-moods-hero\.js\?v=20261121-category-hero1/);
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/);
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-captions-above-fold1/);
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-stable-first-paint1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-stable-first-paint1/);
   assert.doesNotMatch(filters,/fetch\(|submit|\/api\//);
   assert.match(read('explore-moods.js'),/card\.onclick=\(\)=>showMood\(selected\)/,
     'Mood card still opens the existing editor');
@@ -115,5 +115,29 @@ test('Mood Atlas moves the first card captions above the desktop fold without ch
     'square photography stays at the approved size');
   assert.match(original,/\.mc-explore-page \.mc-look-card \.mc-look-copy\{\s*position:static/,
     'captions remain below, not overlaid on the artwork');
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-captions-above-fold1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-stable-first-paint1/);
+});
+
+test('Mood filters reserve their space in initial HTML and never shift cards on hydration',()=>{
+  const html=read('moods.html');
+  const js=read('mood-atlas-filters.js');
+  const css=read('mood-atlas-filters.css');
+  const nav=html.match(/<nav class="mc-mood-family-filters"[\s\S]*?<\/nav>/)?.[0];
+  assert.ok(nav,'navigation is present in initial HTML instead of inserted asynchronously');
+  assert.ok(html.indexOf('class="mc-mood-family-filters"')<html.indexOf('id="mc-look-grid"'),
+    'the gallery has its category-row space from the first paint');
+  assert.equal((nav.match(/data-mood-family=/g)||[]).length,5);
+  for(const name of MOOD_DISCOVERY_GROUPS)
+    assert.match(nav,new RegExp('data-mood-family="'+name+'"'));
+  assert.match(nav,/data-mood-family="All" aria-pressed="true"/);
+  assert.match(nav,/class="mc-mood-family-count" role="status" aria-live="polite">18 Moods/);
+  assert.match(js,/collection\?\.querySelector\(':scope > \.mc-mood-family-filters'\)/);
+  assert.doesNotMatch(js,/document\.createElement\('nav'\)|collection\.insertBefore\(nav,grid\)|nav\.insertBefore\(/,
+    'do not inject an entire category row after render');
+  assert.match(js,/if\(!initial\)grid\.append\(\.\.\.ordered,\.\.\.rest\)/,
+    'only reorder after a real user filter change');
+  assert.match(js,/choose\('All',true\)/,'first paint must keep source DOM order');
+  assert.match(css,/min-height:56px;box-sizing:border-box/);
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-stable-first-paint1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-stable-first-paint1/);
 });
