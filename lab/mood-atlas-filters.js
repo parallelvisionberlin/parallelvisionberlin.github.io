@@ -52,6 +52,10 @@ if(grid&&collection){
       label.title=moodDiscoveryDisclosure(id);
       card.querySelector('.mc-look-photo')?.append(label);
       card.setAttribute('aria-description',moodDiscoveryDisclosure(id));
+      if(moodDiscoveryKind(id)==='Creative transformation'){
+        const name=card.querySelector('.mc-look-copy strong')?.textContent?.trim()||'this Mood';
+        card.setAttribute('aria-label','Explore '+name+' creative transformation. Add your photograph.');
+      }
     }
     collection.insertBefore(nav,grid);
     choose('All');
