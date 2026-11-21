@@ -68,6 +68,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       uncertain:['Check Queue',name+' · Status needs review. Do not submit twice.']
     };
     const [title,detail]=states[phase]||states.uncertain;
+    if(!card.hidden&&card.dataset.phase===phase&&
+       $('precision-job-feedback-title').textContent===title&&
+       $('precision-job-feedback-detail').textContent===detail)return;
     $('precision-job-feedback-title').textContent=title;
     $('precision-job-feedback-detail').textContent=detail;
     card.dataset.phase=phase;card.hidden=false;
@@ -567,7 +570,10 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
         const sameEdit=initial.id===latestJobId&&sourceEpoch===editEpoch&&isOpen()&&base&&base.id===final.settings.precisionOriginalId;
         if(sameEdit){
           const output=await assetBlob(final.outputId);
-          if(sourceEpoch!==editEpoch||revision!==queueRevision)return;
+          if(sourceEpoch!==editEpoch||revision!==queueRevision){
+            if(revision===queueRevision&&initial.id===latestJobId&&isOpen())setJobFeedback('completed');
+            return;
+          }
           resultBlob=output;resultFormat=final.settings?.precisionOutputFormat==='jpeg'?'jpeg':'png';
           lastResultSourceId=final.outputId;resultJob=final;
           if(resultBitmap)resultBitmap.close();
@@ -636,7 +642,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
         $('precision-output-empty').querySelector('strong').textContent='Edit in Queue';
         $('precision-output-empty').querySelector('p').textContent='Your edit is processing. You can keep working here.';
       }
-      setJobFeedback(job.status==='running'?'running':'queued');setStatus('');
+      setJobFeedback(['queued','running','saving'].includes(job.status)?job.status:'queued');setStatus('');
       if(!pendingPolls.has(job.id)){
         pendingPolls.set(job.id,true);
         // Follow-up and lossless compositing continue without holding the deck.
