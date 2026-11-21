@@ -221,7 +221,10 @@ export async function precisionEditRoute(request,env,owner,url,d){
       const maskUrl=await d.signedInput(env,url,q.mask.id,86400);
       const input=q.operation==='remove'
         ?objectEraserInput({imageUrl,maskUrl,prompt:q.p.prompt})
-        :qwen21MaskedRetouchInput({imageUrl,maskUrl,prompt:q.p.prompt,resolution:'1k'});
+        :qwen21MaskedRetouchInput({imageUrl,maskUrl,prompt:q.p.prompt,
+          // Avoid upscaling a 1K repaint back into a 2048px photograph:
+          // the higher detail tier is quoted live before the owner approves.
+          resolution:Math.max(q.p.sourceWidth,q.p.sourceHeight)>=1600?'2k':'1k'});
       const payload={model:q.p.model,input};
       const vendor=await d.vendorRequest('/jobs/quote',key,payload);
       const estimate=d.micros(vendor?.estimatedCost),maximum=d.micros(vendor?.maxCharge);
