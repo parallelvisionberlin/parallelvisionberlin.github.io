@@ -146,7 +146,7 @@ document.addEventListener('click',event=>{
 <link rel="stylesheet" href="./studio.css?v=20261018-owner-effects-nav1&reference-nav=1">
 <link rel="stylesheet" href="./image-studio.css?v=20261031-gallery-view1&packPreview=20261014-1&modelMenuFit=20261014-breathing2&budgetOutside=20261014-1">
 <link rel="stylesheet" href="./image-replacement.css?v=20261106-replacement1">
-<link rel="stylesheet" href="./precision-edit.css?v=20261023-retouch-route-isolation1">
+<link rel="stylesheet" href="./precision-edit.css?v=20261121-job-progress1">
 <link rel="stylesheet" href="./film-finish.css?v=20261013-deluxe2&ownerNightFlash=20261107-subject1">
 <link rel="stylesheet" href="./moods.css?v=20261011-header-align2&hkOriginals=20261018v2&filmDeck=2&moodFilters=20261121v1">
 <link rel="stylesheet" href="./hong-kong-variations.css?v=20261018-real1">
@@ -462,6 +462,13 @@ document.addEventListener('click',event=>{
       </div>
       <div class="precision-deck-meta">
         <div class="precision-status"><strong>Precision Edit <span>/ FLUX Inpainting</span></strong><span id="precision-price-note">Add photo · Select area · Describe edit · Generate</span></div>
+        <div id="precision-job-feedback" class="precision-job-feedback" role="status" aria-live="polite" aria-atomic="true" hidden>
+          <span class="precision-job-feedback-ring" aria-hidden="true"></span>
+          <div class="precision-job-feedback-copy">
+            <strong id="precision-job-feedback-title">In queue</strong>
+            <span id="precision-job-feedback-detail">Your edit is processing. You can keep working.</span>
+          </div>
+        </div>
         <p id="precision-status-text" class="precision-status-text" role="status" aria-live="polite"></p>
         <label id="precision-export-option" class="precision-export-option" hidden>
           <input id="precision-allow-jpeg" type="checkbox">
