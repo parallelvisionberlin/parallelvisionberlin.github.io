@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {INSPIRATION_SCENES} from '../lab/inspiration-catalog-data.js';
 import {INSPIRATION_FILTERS,inspirationCategories} from '../lab/inspiration-filter-groups.js';
+import {PUBLISHED_INSPIRATION_SCENE_IDS,INSPIRATION_REVIEW_NOTES} from '../lab/inspiration-approved-cards.js';
 
 const read=path=>readFileSync(new URL('../lab/'+path,import.meta.url),'utf8');
 
@@ -174,4 +175,46 @@ test('filtered gallery preserves the original All carousel and never edits Image
   assert.match(css,/top:-39px;left:clamp\(340px,28vw,420px\);right:108px/);
   assert.match(css,/button\[hidden\]\{display:none!important\}/);
   assert.doesNotMatch(js,/submitImage|generateImage|createGeneration|createCheckout|\/api\//);
+});
+
+test('Explore all hides misleading photo/title pairs while preserving every original recipe',()=>{
+  const catalog=read('inspiration-catalog.js');
+  const carousel=read('inspiration-carousel.js');
+  const originalIds=['dream-blur','90s-cinema','fashion-editorial','fisheye-2000',
+    'chrome-couture','hong-kong-nights','dreamcore','80s-film'];
+  const approved=new Set(PUBLISHED_INSPIRATION_SCENE_IDS);
+  assert.equal(approved.size,13,'13 approved supplemental concepts, no duplication');
+  assert.equal(INSPIRATION_SCENES.length,48,'do not remove or rewrite any draft prompt');
+  assert.ok(PUBLISHED_INSPIRATION_SCENE_IDS.every(id=>INSPIRATION_SCENES.some(item=>item.id===id)),
+    'every published concept exists with its original direction');
+  const published=[...originalIds.map(id=>({id,original:true})),
+    ...INSPIRATION_SCENES.filter(item=>approved.has(item.id))];
+  assert.equal(published.length,21,'eight original Moods and thirteen reviewed concepts');
+  const covers=published.filter(item=>!item.original).map(item=>item.cover);
+  assert.equal(new Set(covers).size,covers.length,'no repeated primary image among reviewed concepts');
+  const categorySizes=new Map(INSPIRATION_FILTERS.slice(1).map(name=>[name,0]));
+  for(const item of published)
+    for(const category of inspirationCategories(item))
+      categorySizes.set(category,categorySizes.get(category)+1);
+  assert.ok([...categorySizes.values()].every(count=>count>=2),
+    'Every category retains multiple real cards');
+  for(const id of ['tokyo-4am','red-room','velvet-corridor','hotel-balcony','night-drive',
+    'dressing-room','brutalist-runway','early-morning-city','blue-hour','golden-dust',
+    'cloud-line','mexico-heights','hiroshima-room','private-cinema','berlin-2063']){
+    assert.ok(INSPIRATION_REVIEW_NOTES[id],'document the mismatch for '+id);
+    assert.ok(!approved.has(id),'do not publish misleading cover for '+id);
+  }
+  assert.match(catalog,/publishedSceneIds\.has\(item\.id\)/);
+  assert.match(catalog,/PUBLISHED_INSPIRATION_SCENE_IDS/);
+  assert.match(catalog,/sorted\.slice\(0,7\)/,'keep the existing carousel order');
+  assert.ok(INSPIRATION_SCENES.slice().sort((a,b)=>{
+    const priority=['lost-highway','desert-stop','raver','eros-lingerie',
+      'hotel-intimacy','post-human','desert-sculptures'];
+    const rank=id=>{const at=priority.indexOf(id);return at<0?100:at;};
+    return rank(a.id)-rank(b.id);
+  }).slice(0,7).every(item=>approved.has(item.id)),
+  'every existing featured concept remains in the curated gallery');
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-curated1/);
+  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261121-curated1/);
+  assert.doesNotMatch(catalog,/fetch\(|\/api\/|submitImage|createGeneration/);
 });
