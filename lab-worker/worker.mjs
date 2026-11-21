@@ -2169,7 +2169,7 @@ async function route(request,env,ctx) {
         // If its quote changes, never display an invented discount or debit
         // the customer's old maximum under an incorrect retail policy.
         const publishedMaximum=extendProviderMaximumMicros(p);
-        if(!publishedMaximum||!isFixedExtendRetail(p)||Math.abs(maximum-publishedMaximum)>10000)
+        if(!publishedMaximum||!isFixedExtendRetail(p)||maximum!==publishedMaximum)
           fail(409,'Seedance Extend supplier price changed. No generation or customer debit occurred. Review the provider rate before continuing.');
       }
       if((customer||isFixedReferenceRetail(p))&&p.engine==='seedance'&&p.mode==='reference'&&p.referenceVideoIds?.length){
@@ -2266,7 +2266,7 @@ async function route(request,env,ctx) {
     // Refuse historical mixed-Extend quotes even when they were issued before
     // this release. A fresh SpicyAPI quote is mandatory before spending.
     if(params.engine==='seedance'&&params.mode==='extend'&&
-       (!isFixedExtendRetail(params)||Math.abs(q.estimate_microusd-extendProviderMaximumMicros(params))>10000||
+       (!isFixedExtendRetail(params)||q.estimate_microusd!==extendProviderMaximumMicros(params)||
         params.provider!=='spicy'||q.vendor_quote_id==='higgsfield-video-extend'||
         params.referenceSourceIds?.length||savedPayload.model!=='bytedance/seedance-2.5/video-extend'||
         !!savedPayload.input?.image_urls))
