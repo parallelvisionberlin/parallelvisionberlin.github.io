@@ -124,9 +124,9 @@ test('Seedance Extend uses the SpicyAPI bound quote and preserves one source vid
  const r=await req(env,'/api/quotes',{method:'POST',data});assert.equal(r.status,200,await r.clone().text());
  const q=await r.json();
  assert.equal(q.provider,'SpicyAPI');assert.equal(q.settings.provider,'spicy');assert.equal(q.settings.mode,'extend');
- assert.equal(q.settings.extendFixedChargeVersion,'output-seconds-v1');
+ assert.equal(q.settings.extendFixedChargeVersion,undefined);
  assert.equal(q.maxUsd,5.8065);
- assert.equal(q.creditCost,133,'Customer-equivalent quoted credits cover output seconds only');
+ assert.equal(q.creditCost,930,'Supplier maximum remains the displayed customer price until source billing is verified');
  assert.equal(calls.filter(c=>c.url.endsWith('/jobs/quote')).length,before+1);assert.equal(createCount,0);
  assert.equal(quotedRequest.model,'bytedance/seedance-2.5/video-extend');
  assert.equal(quotedRequest.input.duration_seconds,5);assert.equal(quotedRequest.input.resolution,'720p');
@@ -237,8 +237,8 @@ test('Extend rejects identity photos without contacting Higgsfield or modifying 
  assert.equal(quotedRequest.model,'bytedance/seedance-2.5/video-extend');
  assert.equal(quotedRequest.input.image_urls,undefined);
  assert.equal(quotedRequest.input.reference_image_urls,undefined);
- assert.equal(q.settings.extendFixedChargeVersion,'output-seconds-v1');
- assert.equal(q.creditCost,83,'7 generated 480p seconds, not 37 reserved seconds');
+ assert.equal(q.settings.extendFixedChargeVersion,undefined);
+ assert.equal(q.creditCost,437,'7s 480p Extend is conservatively priced at its 37-second supplier maximum');
  assert.deepEqual(snapshot(),{...initial,quotes:initial.quotes+1});
  createCount=0;createMode='ok';providerState='queued';
  const confirmed=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}});

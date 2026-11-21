@@ -34,7 +34,6 @@ import {readProviderPolicyDetails} from './model-policy-preferences.js?v=2026102
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
 import {transformEditQuoteEstimate} from './video-transform-quote.js?v=20261119-quote-hold1';
 import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v=20261119-owner-v1';
-import {seedanceExtendOwnerEstimate} from './video-extend-owner-quote.js?v=20261122-output-v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1';
 import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
@@ -4189,30 +4188,29 @@ $('generate').onclick=async()=>{if(tool==='image')return submitImageSnapshot();
   const videoLabels=customerMode&&!isImage?videoCustomerQuoteLabels(q.creditCost):null;
   const editEstimate=transformEditQuoteEstimate(q);
   const referenceOwnerEstimate=!customerMode?seedanceReferenceOwnerEstimate(q):null;
-  const extendOwnerEstimate=!customerMode?seedanceExtendOwnerEstimate(q):null;
-  const fixedExtendRetail=customerMode&&q.settings.mode==='extend'&&q.settings.extendFixedChargeVersion==='output-seconds-v1'&&Number.isSafeInteger(q.creditCost)&&q.creditCost>=7;
+  const conservativeExtend=q.settings.type==='video'&&q.settings.engine==='seedance'&&q.settings.mode==='extend'&&q.settings.provider==='spicy';
   const fixedTransformRetail=customerMode&&q.settings.mode==='transform'&&q.settings.transformFixedChargeVersion==='source-seconds-v1'&&Number.isSafeInteger(q.creditCost)&&q.creditCost>=7;
   // Never expose supplier preauthorization mechanics in the customer price review.
   // Customers must still see the actual maximum PV credits debited on confirmation:
   // showing only the estimated final cost would misrepresent the temporary debit.
-  $('quote-price').textContent=extendOwnerEstimate?'~'+money(extendOwnerEstimate.estimatedUsd):referenceOwnerEstimate?money(referenceOwnerEstimate.estimatedUsd):fixedExtendRetail?q.creditCost.toLocaleString()+' PV credits':fixedTransformRetail?q.creditCost.toLocaleString()+' PV credits':editEstimate?(customerMode?'Up to '+quotedCredits:'~'+money(editEstimate.estimatedUsd)):(videoLabels?.primary||(customerMode?quotedCredits:money(q.estimatedUsd)));
-  $('quote-limit').textContent=extendOwnerEstimate
-    ?`Expected final supplier cost for ${extendOwnerEstimate.generatedSeconds}s of new footage: ${money(extendOwnerEstimate.estimatedUsd)} USD. SpicyAPI's larger maximum authorization is ${money(extendOwnerEstimate.maxUsd)} USD; unused funds should be released after settlement. Actual cost remains provider-reported.`
-    :fixedExtendRetail?`${q.settings.duration}s of newly generated footage. Fixed PV LAB charge: ${q.creditCost.toLocaleString()} credits. Source video is not an additional billed segment under the published Extend rate.`
+  $('quote-price').textContent=conservativeExtend?(customerMode?q.creditCost.toLocaleString()+' PV credits':'Up to '+money(q.maxUsd)):referenceOwnerEstimate?money(referenceOwnerEstimate.estimatedUsd):fixedTransformRetail?q.creditCost.toLocaleString()+' PV credits':editEstimate?(customerMode?'Up to '+quotedCredits:'~'+money(editEstimate.estimatedUsd)):(videoLabels?.primary||(customerMode?quotedCredits:money(q.estimatedUsd)));
+  $('quote-limit').textContent=conservativeExtend
+    ?(customerMode?`Upper-bound PV LAB charge: ${q.creditCost.toLocaleString()} credits for ${q.settings.duration}s generated plus up to 30s original video context. This is the amount charged on confirmation; no automatic partial credit refund is promised for lower provider settlement.`
+      :`SpicyAPI maximum authorization: ${money(q.maxUsd)} USD. Standard Seedance 2.5 may also bill up to 30 seconds of your source clip, in addition to ${q.settings.duration}s of new footage. The final supplier charge is confirmed only at settlement; unused reservation should be released.`)
     :referenceOwnerEstimate
     ?`Expected provider usage: ${referenceOwnerEstimate.billableVideoSeconds}s motion reference + ${referenceOwnerEstimate.outputSeconds}s generated. SpicyAPI temporarily reserves ${money(referenceOwnerEstimate.maxUsd)} USD, then releases any unused amount after settlement.`
     :fixedTransformRetail?`${Number(q.settings.sourceDurationSeconds).toFixed(1)}s original video · ${q.settings.transformBillableSeconds} billed seconds. One fixed PV LAB credit charge.`:editEstimate
     ?(customerMode?`Estimated final cost: ${editEstimate.estimatedCredits.toLocaleString()} PV credits for ${editEstimate.billedSeconds}s of source video. Unused credits return to your balance automatically after completion.`
       :`Expected final cost for ${editEstimate.billedSeconds}s of source at ${q.settings.resolution}. Internal supplier authorization limit: ${money(q.maxUsd)} USD.`)
     :(videoLabels?.detail||(customerMode?`Maximum charged before generation: ${quotedCredits}`:q.priceIsEstimate?`Estimated provider charge: ${money(q.maxUsd)} USD`:`Quoted maximum: ${money(q.maxUsd)} USD`));
-  $('confirm-generation').textContent=fixedExtendRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:fixedTransformRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:editEstimate?(customerMode?`Generate · up to ${quotedCredits}`:'Confirm & generate'):(videoLabels?.confirm||'Confirm & generate');
+  $('confirm-generation').textContent=conservativeExtend&&customerMode?`Generate · ${q.creditCost.toLocaleString()} credits`:fixedTransformRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:editEstimate?(customerMode?`Generate · up to ${quotedCredits}`:'Confirm & generate'):(videoLabels?.confirm||'Confirm & generate');
   $('quote-expiry').textContent='Valid until '+new Date(q.expiresAt).toLocaleTimeString()+'. No automatic repricing. '+(q.settings.transferNotes||[]).join(' ');
-  $('quote-provider-caution').textContent=extendOwnerEstimate
-    ?'The large supplier authorization is not the expected final charge. The estimate uses the published output-seconds rate and a provider-verified bound maximum. Final settlement may differ; PV LAB never automatically submits another paid generation.'
+  $('quote-provider-caution').textContent=conservativeExtend
+    ?'Supplier documentation conflicts about whether source-video context is billed on this Seedance Extend route. This quote reserves the full verified maximum; treat it as the worst-case charge until the provider settles. No paid job starts without your confirmation.'
     :referenceOwnerEstimate
     ?'Expected cost is calculated from verified source duration and the provider quote, not a final SpicyAPI settlement. The provider can temporarily hold the quoted maximum; its final charge can differ. A completed generation may still be charged even if you dislike the result.'
     :'Your prompt and selected inputs are shared with the provider only after confirmation. Provider estimates and final billed amounts may differ. A result you dislike can still be charged. PV LAB never automatically submits a second generation.';
-  $('quote-notice').textContent=fixedExtendRetail?'This is the total PV LAB credit charge for one successful Extend generation, not the supplier reservation. Failed jobs follow the existing refund policy.':fixedTransformRetail?'This is the total PV LAB credit charge for this edit. No additional credit hold or later debit is taken from your balance. Failed jobs are refunded under the generation policy.':editEstimate&&customerMode
+  $('quote-notice').textContent=conservativeExtend?'The full quoted amount is reserved for provider capacity. It may be the final charge. Failed generations follow the existing refund policy.':fixedTransformRetail?'This is the total PV LAB credit charge for this edit. No additional credit hold or later debit is taken from your balance. Failed jobs are refunded under the generation policy.':editEstimate&&customerMode
     ?'A successful edit is billed according to the original video length. Remaining PV credits return automatically after the provider confirms the final cost. A completed generation is charged even if you dislike the result.'
     :(editEstimate?'A supplier preauthorization is separate from the final measured usage. ':'')+(q.notice||'');
   $('confirm-generation').disabled=false;$('quote-dialog').showModal();

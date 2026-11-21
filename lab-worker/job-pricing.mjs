@@ -8,28 +8,6 @@ export const TRANSFORM_FIXED_RETAIL_VERSION='source-seconds-v1';
 // Reference-to-Video vendor reserves all 30 potential input seconds. Retail is
 // for verified source-video seconds plus selected output seconds, not that hold.
 export const REFERENCE_FIXED_RETAIL_VERSION='reference-seconds-v1';
-export const EXTEND_FIXED_RETAIL_VERSION='output-seconds-v1';
-// Base Seedance 2.5 Extend: the published provider contract bills the newly
-// generated segment. The live supplier quote may temporarily reserve 30s
-// input allowance + generated seconds. Never apply this to Reference or Edit.
-export const EXTEND_RATE_MICROS=Object.freeze({'480p':73800,'720p':165900,'1080p':408200});
-export function isFixedExtendRetail(s={}){
-  return s.type==='video'&&s.provider==='spicy'&&s.engine==='seedance'&&
-    s.mode==='extend'&&s.model==='bytedance/seedance-2.5/video-extend'&&
-    s.extendFixedChargeVersion===EXTEND_FIXED_RETAIL_VERSION&&
-    Number.isInteger(s.duration)&&s.duration>=4&&s.duration<=30&&
-    !!EXTEND_RATE_MICROS[s.resolution]&&
-    Array.isArray(s.referenceVideoIds)&&s.referenceVideoIds.length===1&&
-    Array.isArray(s.referenceSourceIds)&&s.referenceSourceIds.length===0;
-}
-export function extendProviderMaximumMicros(s){
-  if(!isFixedExtendRetail(s))return null;
-  return EXTEND_RATE_MICROS[s.resolution]*(30+s.duration);
-}
-export function extendOutputMicros(s){
-  if(!isFixedExtendRetail(s))return null;
-  return EXTEND_RATE_MICROS[s.resolution]*s.duration;
-}
 export function isFixedReferenceRetail(settings={}){
   return settings.type==='video'&&settings.engine==='seedance'&&settings.mode==='reference'&&
     settings.model==='bytedance/seedance-2.5/reference-to-video'&&
@@ -91,12 +69,6 @@ export function creditsForJobMicros(micros,settings={}){
   if(settings.type==='image'&&settings.provider==='fal'&&settings.mode==='upscale'&&settings.upscaleEngine==='seedvr2'&&settings.model==='fal-ai/seedvr/upscale/image'&&(settings.scale===2||settings.scale===4))return settings.scale===2?10:18;
   // Fixed introductory price for exact Google Nano Banana 2.1 routes only.
   if(isNano21Job(settings))return NANO21_CREDITS[settings.resolution];
-  // Seedance Extend's supplier hold is not the bill for a finished segment.
-  // The Worker verifies a current, exact 30s+output bound quote before writing
-  // this server-only marker. Customer retail covers only generated seconds.
-  // The D1 0066 trigger uses the same integer formula.
-  if(isFixedExtendRetail(settings))return Math.max(7,Math.ceil(
-    micros*160*settings.duration/(1000000*(30+settings.duration))));
   // Exact bounded Transform quote remains the 30s provider hold, but PV LAB
   // charges the customer only the source duration. Integer micro-USD parity with
   // migration 0064 prevents floating point drift and rejects forged quotes.
