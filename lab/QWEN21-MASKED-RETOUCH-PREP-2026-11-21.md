@@ -1,5 +1,22 @@
 # Qwen Image 2.1 masked Retouch: integration preparation (2026-11-21)
 
+## Status update: merged implementation candidate, PR #1092 (2026-11-21)
+
+The sections below describe the original **preparation** stage and remain as a
+historical design record. Implementation now exists in the owner-only
+`feature/pvlab-masked-retouch-release-20261121` branch and PR #1092:
+
+- Edit defaults to Remove (SpicyAPI Object Eraser).
+- Repair anatomy is Qwen Image 2.1 masked editing.
+- Legacy FLUX remains optional; Replace Character/Outfit/Object/Location stays unchanged.
+- Backend issues exact SpicyAPI bound quotes and uses existing idempotent job and
+  failure-refund mechanisms with original-pixel masking.
+- Customers cannot access the new models. The owner can use them after frontend
+  publication and the dedicated Worker deploy both verify successfully.
+- **Do not infer the feature is live from the PR or this file**. Confirm the
+  exact `/health.maskedRetouchBeta` marker and public frontend bytes.
+- No real-Qwen anatomy quality benchmark has been verified; maintain owner-only status.
+
 ## Decision / boundary
 
 **Prepared, NOT LIVE.** This branch contains a standalone server-side input adapter with tests. No UI, quote, API route, job submission, credit debit, schema change or deployment is activated.
