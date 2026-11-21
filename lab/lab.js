@@ -4223,7 +4223,7 @@ $('confirm-generation').onclick=async()=>{
   $('confirm-generation').disabled=true;
   const isVideo=q.settings?.type==='video'&&tool==='video';
   if($('quote-dialog').open)$('quote-dialog').close();
-  let accepted=false,cancelled=false;
+  let accepted=false,cancelled=false,submissionAttempted=false;
   await action(async()=>{
     const sessionEpoch=epoch;
     try{
@@ -4239,11 +4239,12 @@ $('confirm-generation').onclick=async()=>{
       showVideoJobStage({settings:q.settings,status:'submitting'});
     }
     for(const quote of q.imageQuotes||[q]){
+      submissionAttempted=true;
       const job=await submitQuotedGeneration(quote,sessionEpoch);accepted=true;
       if(['failed','uncertain','resolved'].includes(job.status))break;
     }
   });
-  if(isVideo&&!accepted&&!cancelled&&owner&&tool==='video')
+  if(isVideo&&submissionAttempted&&!accepted&&!cancelled&&owner&&tool==='video')
     showVideoJobStage({settings:q.settings,status:'uncertain'});
 };
 function limitFor(kind){const n=Number(config.concurrency?.[kind]);return Number.isInteger(n)&&n>0?n:1;}
