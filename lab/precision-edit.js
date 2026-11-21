@@ -2,6 +2,7 @@ import {SAM_CANDIDATE_LIMIT,SAM_CLICK_MISS,samClickCandidate,preferSamCandidate,
 import {createSelectionFeedback} from './selection-feedback.js?v=20261108-picker1';
 import {hasDistantMaskRegions} from './retouch-mask-regions.js?v=20261121-anatomy-mask1';
 import {removePromptRequestsRepair} from './retouch-operation-guard.js?v=20261121-safe-remove1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261121-window1';
 /* Precision Edit: large base canvas, SAM 3 point segmentation, mask brushes,
    non-destructive FLUX inpainting and original-pixel client-side compositing. */
 export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,owner,falReady,magicReady=falReady,customer=()=>false,onJob,onExit}){
@@ -660,12 +661,17 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     }
     const snapshot={...pending};pending=null;
     taskBusy=true;refreshButtons();
-    setJobFeedback('submitting',snapshot.operation);
+    setJobFeedback(null);
     setStatus('');
+    let dispatched=false;
     try{
+      await waitForGenerationWindow({kind:'Retouch',current:()=>owner()&&isOpen()});
+      if(Date.now()>=snapshot.expiresAt)throw new Error('The Retouch price expired. Check the price again. Nothing charged.');
+      setJobFeedback('submitting',snapshot.operation);
       const spicy=snapshot.operation==='remove'||snapshot.operation==='anatomy';
       // Existing SpicyAPI jobs path reserves one approved quote, debits once,
       // and refunds definitely failed provider submissions.
+      dispatched=true;
       const response=await api(spicy?'/api/jobs':'/api/precision/submit',{
         method:'POST',body:spicy?{quoteId:snapshot.quoteId,confirm:true}:snapshot});
       const job=response?.job;
@@ -686,8 +692,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
         void monitorSubmittedJob(job,queueRevision,editEpoch);
       }
     }catch(error){
-      setJobFeedback('uncertain',snapshot.operation);
-      setStatus('Generation was not confirmed. Check Queue before trying again: '+error.message,true);
+      if(isPreSubmitCancelled(error)){setJobFeedback(null);setStatus(error.message);}
+      else if(!dispatched){setJobFeedback(null);setStatus(error.message,true);}
+      else{setJobFeedback('uncertain',snapshot.operation);setStatus('Generation was not confirmed. Check Queue before trying again: '+error.message,true);}
     }finally{
       taskBusy=false;refreshButtons();
     }
