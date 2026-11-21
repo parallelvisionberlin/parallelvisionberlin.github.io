@@ -21,7 +21,10 @@ function clearLink(){
 }
 function setLink(value){
   const url=new URL(value);
-  if(!['https://pvlab.studio','https://www.pvlab.studio'].includes(url.origin)||url.username||url.password||!url.searchParams.has('ref'))
+  const validBranded=url.origin==='https://pvlab.studio'&&url.pathname==='/amatista'&&!url.search&&!url.hash;
+  const validPersonal=['https://pvlab.studio','https://www.pvlab.studio'].includes(url.origin)&&url.pathname==='/'&&
+    /^[A-HJ-NP-Z2-9]{8}$/.test(url.searchParams.get('ref')||'');
+  if(url.username||url.password||!(validBranded||validPersonal))
     throw Error('El enlace todavía no está disponible.');
   $('opal-referral-url').value=url.href;$('opal-invite-url').value=url.href;
   $('opal-copy').disabled=false;$('opal-invite-copy').disabled=false;
