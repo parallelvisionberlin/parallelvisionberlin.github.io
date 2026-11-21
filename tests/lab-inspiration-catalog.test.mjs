@@ -118,7 +118,7 @@ test('Inspiration gallery keeps complete portrait cards and scrolls within the d
   assert.match(css,/aspect-ratio:3\/4/);
   assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(js,/viewAll\.textContent='Explore all'/);
-  assert.match(js,/inspiration-catalog\.css\?v=20261121-filter1/);
+  assert.match(js,/inspiration-catalog\.css\?v=20261121-filterrow2/);
 });
 
 
@@ -172,7 +172,10 @@ test('filtered gallery preserves the original All carousel and never edits Image
   assert.match(js,/cardIds\.has\(item\.id\)/);
   assert.match(js,/button\.addEventListener\('click',\(\)=>showCategory\(category\)\)/);
   assert.match(js,/track\.dispatchEvent\(new Event\('scroll'\)\)/);
-  assert.match(css,/top:-39px;left:clamp\(340px,28vw,420px\);right:108px/);
+  assert.match(css,/top:-40px;left:clamp\(340px,28vw,420px\);right:108px/);
+  assert.match(js,/const alignFilters=\(\)=>\{/);
+  assert.match(js,/buttonRect\.top-shellRect\.top/);
+  assert.match(js,/anchorObserver\.observe\(viewAll\)/);
   assert.match(css,/button\[hidden\]\{display:none!important\}/);
   assert.doesNotMatch(js,/submitImage|generateImage|createGeneration|createCheckout|\/api\//);
 });
@@ -214,7 +217,7 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
     return rank(a.id)-rank(b.id);
   }).slice(0,7).every(item=>approved.has(item.id)),
   'every existing featured concept remains in the curated gallery');
-  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-curated1/);
-  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261121-curated1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-filterrow2/);
+  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261121-filterrow2/);
   assert.doesNotMatch(catalog,/fetch\(|\/api\/|submitImage|createGeneration/);
 });
