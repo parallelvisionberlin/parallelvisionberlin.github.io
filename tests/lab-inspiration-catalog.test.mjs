@@ -118,7 +118,7 @@ test('Inspiration gallery keeps complete portrait cards and scrolls within the d
   assert.match(css,/aspect-ratio:3\/4/);
   assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(js,/viewAll\.textContent='Explore all'/);
-  assert.match(js,/inspiration-catalog\.css\?v=20261121-filter1/);
+  assert.match(js,/inspiration-catalog\.css\?v=20261121-no-rail1/);
 });
 
 
@@ -162,18 +162,25 @@ test('Inspiration visual families classify every existing card without duplicati
   assert.ok(inspirationCategories({id:'tokyo-4am',category:'After Hours'}).includes('Street'));
 });
 
-test('filtered gallery preserves the original All carousel and never edits Image prompt controls',()=>{
+test('Image hero has no floating filter menu; Explore all keeps functional categories',()=>{
   const js=read('inspiration-catalog.js');
   const css=read('inspiration-catalog.css');
-  assert.match(js,/className='pv-inspiration-quick-filters'/);
-  assert.match(js,/const featuredCards=\[\.\.\.track\.querySelectorAll/);
-  assert.match(js,/card\.hidden=!featuredSet\.has\(card\)/);
-  assert.match(js,/inspirationCategories\(scenesById\.get\(id\)\)/);
-  assert.match(js,/cardIds\.has\(item\.id\)/);
-  assert.match(js,/button\.addEventListener\('click',\(\)=>showCategory\(category\)\)/);
-  assert.match(js,/track\.dispatchEvent\(new Event\('scroll'\)\)/);
-  assert.match(css,/top:-39px;left:clamp\(340px,28vw,420px\);right:108px/);
-  assert.match(css,/button\[hidden\]\{display:none!important\}/);
+  const html=read('studio.html');
+  const carousel=read('inspiration-carousel.js');
+  assert.doesNotMatch(js,/pv-inspiration-quick-filters|filterRail|showCategory\(/);
+  assert.doesNotMatch(css,/pv-inspiration-quick-filters|top:-39px;left:clamp/);
+  assert.match(js,/viewAll\.textContent='Explore all'/);
+  assert.match(js,/viewAll\.addEventListener\('click',openAll\)/);
+  assert.match(js,/filters\.className='pv-inspiration-catalog-filters'/);
+  assert.match(js,/for\(const name of categories\)/);
+  assert.match(js,/category!=='All'&&!inspirationCategories\(item\)\.includes\(category\)/);
+  assert.match(js,/button\.onclick=\(\)=>\{category=name;gallery\.scrollTop=0;render\(\);\}/);
+  assert.match(js,/for\(const item of sorted\.slice\(0,7\)\)/);
+  assert.match(js,/installHoverPreview\(button,cover\)/);
+  assert.match(css,/\.inspiration-carousel-shell \.pv-inspiration-view-all\{/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261121-no-rail1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-no-rail1/);
+  assert.match(js,/inspiration-catalog\.css\?v=20261121-no-rail1/);
   assert.doesNotMatch(js,/submitImage|generateImage|createGeneration|createCheckout|\/api\//);
 });
 
@@ -214,7 +221,7 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
     return rank(a.id)-rank(b.id);
   }).slice(0,7).every(item=>approved.has(item.id)),
   'every existing featured concept remains in the curated gallery');
-  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-curated1/);
-  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261121-curated1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-no-rail1/);
+  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261121-no-rail1/);
   assert.doesNotMatch(catalog,/fetch\(|\/api\/|submitImage|createGeneration/);
 });
