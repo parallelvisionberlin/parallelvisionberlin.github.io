@@ -240,6 +240,34 @@
 .precision-status-text{font-size:11.5px;line-height:1.4;color:#c3c5cb;margin:0;flex:0 1 auto}
 .precision-status-text:empty{display:none}
 .precision-status-text.is-error{color:#f5af9c}
+/* Retouch progress reuses Video's circular loading language, with actual
+   queued/running/saving job states. No synthetic percentages or fake ETAs. */
+.precision-job-feedback[hidden]{display:none!important}
+.precision-job-feedback{
+  box-sizing:border-box;display:flex;align-items:center;gap:12px;
+  flex:1 1 100%;width:100%;min-width:0;max-width:100%;
+  padding:13px 14px;margin:3px 0 0;
+  border:1px solid #393c3d;border-radius:10px;
+  background:#1b1d1e;color:#eee;
+}
+.precision-job-feedback-ring{
+  display:block;box-sizing:border-box;width:21px;height:21px;min-width:21px;
+  border:2px solid #62686b;border-top-color:#eee;flex:none;
+  border-radius:50%;animation:pv-precision-job-spin .95s linear infinite;
+}
+.precision-job-feedback-copy{display:flex;flex-direction:column;gap:4px;min-width:0}
+.precision-job-feedback-copy strong{font-size:13px;line-height:1.25;font-weight:650;letter-spacing:-.01em;color:#f2f2ef}
+.precision-job-feedback-copy span{font-size:11px;line-height:1.5;color:#adb1b0;overflow-wrap:anywhere}
+.precision-job-feedback[data-phase=completed] .precision-job-feedback-ring{
+  border-color:#b8bcb8;background:#b8bcb8;animation:none;
+}
+.precision-job-feedback[data-phase=failed] .precision-job-feedback-ring,
+.precision-job-feedback[data-phase=uncertain] .precision-job-feedback-ring{
+  border-color:#c3ac9e;border-top-color:#c3ac9e;animation:none;
+}
+@keyframes pv-precision-job-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.precision-job-feedback-ring{animation:none!important}}
+
 .precision-price-review{position:absolute;z-index:40;bottom:clamp(125px,14vh,176px);right:18px;width:min(350px,calc(100% - 36px));border:1px solid #676c75;border-radius:13px;background:#2b2c31;padding:16px 18px;box-shadow:0 12px 45px #0009}
 .precision-price-review[hidden]{display:none!important}
 .precision-price-review strong{font-size:14px}
