@@ -355,3 +355,6 @@ body:has(#app.retouch-studio-active),
 #app.retouch-studio-active > #video-effects-explore {
   display:none!important;
 }
+
+/* Anatomy only: prevent a single paid edit from repainting unrelated regions. */
+.precision-operation-hint.is-mask-warning{color:#efb7a7!important;font-weight:550}
