@@ -143,3 +143,24 @@ test('Image Generate hides routine progress beneath the button but retains error
   assert.ok(lab.includes("generate.setAttribute('aria-busy',String(imageSubmissionPending))"),
     'Generate must still expose an accessible in-progress state');
 });
+
+
+test('compact Image prompt displays the complete approved hint without changing the deck geometry',()=>{
+  const css=readFileSync('lab/image-deck-surface.css','utf8');
+  const compactStart=css.indexOf('&:is(.pv-welcome-deck,#pv-guest-composer):not(.pv-deck-expanded):not(.has-pv-still-character)');
+  assert.ok(compactStart>=0,'the original compact two-state flow remains available');
+  const compact=css.slice(compactStart,compactStart+2600);
+  assert.match(compact,/grid-template-columns:minmax\(100px,1fr\) max-content 128px!important/,
+    'do not resize or displace any composer controls');
+  assert.match(compact,/grid-template-rows:52px!important/,'keep the one-row 74px frame');
+  assert.match(compact,/height:74px!important;min-height:74px!important;max-height:74px!important/);
+  assert.match(compact,/:is\(#image-composer-prompt,#pv-guest-prompt\):placeholder-shown\s*\{/,
+    'guest and signed-in empty hints use the same treatment');
+  assert.match(compact,/white-space:normal!important/,'full hint wraps, no clipped mid-word');
+  assert.match(compact,/font-size:12\.5px!important/);
+  assert.match(compact,/line-height:16px!important/);
+  assert.match(compact,/padding:5px 4px!important/);
+  assert.match(studio,/image-deck-surface\.css\?[^"]+compactHint=20261121-wrap1/);
+  assert.match(studio,/<textarea\s+id="image-composer-prompt"[^>]*placeholder="What do you imagine\?"/,
+    'approved prompt copy remains unchanged');
+});
