@@ -143,3 +143,4 @@ jobs:
           console.log('AMATISTA_CODED_LINK='+expected);
           console.log('No customer payments, commissions, balances, vouchers or migrations were changed.');
           NODE
+# Re-dispatch existing guarded release after prior GitHub concurrency cancellation, 2026-11-21.
