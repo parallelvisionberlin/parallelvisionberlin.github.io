@@ -116,7 +116,7 @@ export function createAccountMenu(root) {
       'vitolas-studio':{name:'Vitolas Studio',href:'./vitolas-studio.html'},
       'bellini-studio':{name:'Bellini Studios',href:'./bellini-studio.html'},
       'robin-studio':{name:'Robin / König Media',href:'./robin-studio.html'},
-      'amatista-playground':{name:'Amatista’s Playground',href:'./amatista-playground.html'}
+      'amatista-playground':{name:'Amatista Studio',href:'./amatista-studio.html'}
     }[profile?.partnerDashboard?.slug];
     partnerLink.hidden=!(signed&&profile?.customer&&!profile.accountClosed&&partner);
     partnerLink.href=partner?.href||'#';
