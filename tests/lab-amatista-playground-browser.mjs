@@ -37,7 +37,9 @@ try{
    }
    return send({error:'Not found'},404);
   });
-  await page.goto(origin+'/lab/amatista-studio.html');
+  await page.goto(origin+'/lab/amatista-playground.html');
+  await page.waitForURL(/\/lab\/amatista-studio\.html$/);
+  assert.match(page.url(),/\/lab\/amatista-studio\.html$/);count++;
   await page.locator('#opal-shell:not([hidden])').waitFor();
   assert.equal(await page.locator('#opal-registered').textContent(),'1');count++;
   assert.equal(await page.getByRole('tab').count(),4);count++;
