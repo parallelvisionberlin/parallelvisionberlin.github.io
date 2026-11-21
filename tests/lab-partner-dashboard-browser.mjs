@@ -291,7 +291,8 @@ try{
     assert.equal(await page.locator('[data-owner-'+alias+']').evaluateAll(links=>links.length===2&&links.every(link=>!link.hidden)),true);checks++;
     // The Owner Partners lists are intentionally collapsed by default.
     // Open the matching disclosure before asserting its link is visible.
-    const ownerPartners=page.locator(width<=900?'.owner-mobile-partners':'.owner-sidebar .owner-partners');
+    const mobilePartners=page.locator('.owner-mobile-partners');
+    const ownerPartners=await mobilePartners.isVisible()?mobilePartners:page.locator('.owner-sidebar .owner-partners');
     await ownerPartners.locator('summary').click();
     const privateLink=ownerPartners.locator('[data-owner-'+alias+']');
     assert.equal(await privateLink.isVisible(),true);checks++;
