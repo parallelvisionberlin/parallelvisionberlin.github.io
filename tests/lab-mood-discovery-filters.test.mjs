@@ -43,6 +43,8 @@ test('Mood filtering keeps original gallery cards and direct Mood interactions',
   assert.match(js,/card\.hidden=!visible\.includes\(card\)/);
   assert.match(js,/a\.dataset\.moodId==='fallen-angel'/);
   assert.match(js,/choose\('All'\)/);
+  assert.match(js,/originalNumbers\.get\(card\)/);
+  assert.match(js,/String\(index\+1\)\.padStart\(2,'0'\)/);
   assert.doesNotMatch(js,/\.click\(|\.submit\(|fetch\(|\/api\//);
   assert.match(explore,/card\.onclick=\(\)=>showMood\(selected\)/);
   assert.match(css,/\.mc-look-card\[hidden\]\{display:none!important\}/);
