@@ -1,0 +1,55 @@
+name: PV LAB masked Retouch production smoke
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pv-lab-retouch-live-smoke.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  public-smoke:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Check live Worker and public Edit frontend, no authentication or paid calls
+        run: |
+          node --input-type=module <<'NODE'
+          const urls={
+            health:'https://parallel-vision-lab.parallelvision.workers.dev/health',
+            studio:'https://pvlab.studio/lab/studio.html',
+            lab:'https://pvlab.studio/lab/lab.js',
+            editor:'https://pvlab.studio/lab/precision-edit.js?v=20261121-masked-retouch2',
+            viewer:'https://pvlab.studio/lab/image-viewer-editor.js?v=20261121-masked-retouch1'
+          };
+          async function read(name){
+            const r=await fetch(urls[name],{redirect:'follow',headers:{'Cache-Control':'no-cache','User-Agent':'PV-LAB-Release-Smoke/1.0'},signal:AbortSignal.timeout(20000)});
+            console.log(name+': HTTP '+r.status+', content-type '+r.headers.get('content-type'));
+            if(!r.ok)throw Error(name+' is inaccessible: HTTP '+r.status);
+            return r.text();
+          }
+          const health=JSON.parse(await read('health'));
+          if(health.ok!==true||health.maskedRetouchBeta!=='20261121-owner-spicy-mask-v1')
+            throw Error('LIVE WORKER NOT UPDATED: expected maskedRetouchBeta marker, got '+JSON.stringify({ok:health.ok,maskedRetouchBeta:health.maskedRetouchBeta}));
+          console.log('PASS: exact owner-only masked Retouch Worker is live.');
+          const [studio,lab,editor,viewer]=await Promise.all(['studio','lab','editor','viewer'].map(read));
+          if(!studio.includes('image-viewer-editor.css?v=20261121-masked-retouch1'))
+            throw Error('Public studio HTML still references old viewer stylesheet.');
+          if(!lab.includes('precision-edit.js?v=20261121-masked-retouch2')||
+             !lab.includes('image-viewer-editor.js?v=20261121-masked-retouch1'))
+            throw Error('Public studio app still references an old Edit script.');
+          const expected=[
+            "id:'remove',label:'Remove'",
+            "id:'anatomy',label:'Repair anatomy'",
+            'quoted.operation!==editOperation||quoted.model!==expectedModel',
+            "spicy?'/api/jobs':'/api/precision/submit'"
+          ];
+          for(const needle of expected)if(!editor.includes(needle))
+            throw Error('Public Edit script lacks expected safe operation: '+needle);
+          if(!viewer.includes("editor.setOperation(action==='replace'?'legacy':'remove')"))
+            throw Error('Live viewer does not open Remove by default while preserving Replace.');
+          console.log('PASS: public Edit frontend has the correct model selector and exact-quote safeguard.');
+          console.log('Public check only. Authenticated quote, real model generation, credit-ledger and quality require separate account-controlled verification.');
+          NODE
