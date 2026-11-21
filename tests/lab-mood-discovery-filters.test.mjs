@@ -27,8 +27,8 @@ test('Mood Atlas classifies all 18 existing Moods without changing their backend
   assert.equal(moodDiscoveryGroup('synthetic-romance'),'Transformations');
   assert.equal(moodDiscoveryKind('berlin-rave'),'Creative transformation');
   assert.match(moodDiscoveryDisclosure('fisheye-2000'),/higher intensity.*surroundings/);
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-clean-covers1/);
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-clean-covers1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-editorial-nav1/);
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/);
 });
 
 test('Mood filtering keeps original gallery cards and direct Mood interactions',()=>{
@@ -71,5 +71,31 @@ test('Mood Atlas removes redundant collection strip and uses a white Try a Mood 
   assert.match(html,/explore-moods-editorial\.css\?v=20261121-white-cta-no-strip1/,'CSS cache is refreshed');
   assert.match(css,/\.mc-explore-page \.mc-discovery-actions a:first-child\{\s*color:#101112;background:#f5f5f2;border-color:#f5f5f2/,'CTA is neutral white');
   assert.match(css,/\.mc-explore-page \.mc-overline \.mc-signal\{[\s\S]*?background:#f5f5f2/,'hero accent is white');
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-clean-covers1/,'new filters remain');
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/,'new filters remain');
+});
+
+test('Mood family navigation is an editorial gallery row, and selection changes only its hero',()=>{
+  const html=read('moods.html');
+  const css=read('mood-atlas-filters.css');
+  const filters=read('mood-atlas-filters.js');
+  const hero=read('explore-moods-hero.js');
+  assert.match(css,/font:600 13px\/1\.15/,'labels are no longer thin');
+  assert.match(css,/text-shadow:0 0 12px rgba\(231,255,234,\.55\)/,'subtle hover glow');
+  assert.match(css,/border-bottom:1px solid rgba\(248,248,248,\.16\)/,'navigation integrated into collection');
+  assert.match(filters,/window\.dispatchEvent\(new CustomEvent\('pv-mood-group-change'/);
+  assert.match(hero,/window\.addEventListener\('pv-mood-group-change'/);
+  assert.match(hero,/Transformations:\['dreamcore-train'/);
+  assert.match(hero,/Photography:\['pool-memory'/);
+  assert.match(hero,/Cinema:\['90s-cinema'/);
+  assert.match(hero,/Fashion:\['white-suit'/);
+  assert.match(hero,/category==='All'/,'All retains original slideshow');
+  assert.match(hero,/changeToken/,'out-of-order transitions must not overwrite selection');
+  assert.match(hero,/controls\.hidden=next!=='All'/,'no pause control on static categories');
+  assert.match(hero,/prefers-reduced-motion: reduce/,'keeps accessible motion preference');
+  assert.match(html,/explore-moods-hero\.js\?v=20261121-category-hero1/);
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-editorial-nav1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-editorial-nav1/);
+  assert.doesNotMatch(filters,/fetch\(|submit|\/api\//);
+  assert.match(read('explore-moods.js'),/card\.onclick=\(\)=>showMood\(selected\)/,
+    'Mood card still opens the existing editor');
 });
