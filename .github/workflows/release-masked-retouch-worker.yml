@@ -25,7 +25,8 @@ permissions:
   contents: read
 
 concurrency:
-  group: parallel-vision-lab-production
+  # PR checks must not block or cancel production Worker releases.
+  group: ${{ github.event_name == 'pull_request' && 'masked-retouch-pr-checks' || 'parallel-vision-lab-production' }}
   cancel-in-progress: false
 
 jobs:
