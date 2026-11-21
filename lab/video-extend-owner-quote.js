@@ -15,7 +15,7 @@ export function seedanceExtendOwnerEstimate(quote){
   if(!rate||!Number.isFinite(maxUsd)||maxUsd<=0||
      !Number.isSafeInteger(Math.round(maxUsd*1000000)))return null;
   const maxMicros=Math.round(maxUsd*1000000);
-  if(Math.abs(maxMicros-rate*(30+s.duration))>10000)return null;
+  if(maxMicros!==rate*(30+s.duration))return null;
   return {estimatedUsd:rate*s.duration/1000000,maxUsd,
     estimatedReleaseUsd:(maxMicros-rate*s.duration)/1000000,
     generatedSeconds:s.duration};
