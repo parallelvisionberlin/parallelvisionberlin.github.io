@@ -500,3 +500,62 @@ test('Robin referral redirect is bound to pvlab.studio and rejects malicious tar
  assert.equal(destination,'https://pvlab.studio/?ref=ABCDEFGH');
  await assert.rejects(()=>resolveRobinLink(async()=>Response.json({url:'https://attacker.example/?ref=ABCDEFGH'})),/Invitación no válida/);
 });
+
+test('Amatista Playground is isolated, verified and read-only without a commission agreement',async t=>{
+  const f=fixture(t);
+  const synthetic='opal@example.test';
+  const realDigest=crypto.subtle.digest.bind(crypto.subtle),realFetch=globalThis.fetch;
+  t.mock.method(crypto.subtle,'digest',async(algorithm,data)=>{
+    if(algorithm==='SHA-256'&&new TextDecoder().decode(data)===synthetic)
+      return Uint8Array.from('704e983feba0b035ad5efa009f25169f9a02aa00bee834595fdc61af0ca89986'.match(/../g),v=>parseInt(v,16)).buffer;
+    return realDigest(algorithm,data);
+  });
+  t.mock.method(globalThis,'fetch',async(url,...args)=>{
+    if(new URL(url).pathname.endsWith('/user_Amatista'))
+      return Response.json({id:'user_Amatista',primary_email_address_id:'primary',
+        email_addresses:[{id:'primary',email_address:synthetic,verification:{status:'verified'}}]});
+    return realFetch(url,...args);
+  });
+  const ownerUrl=new Request('https://worker.test/api/admin/partners/amatista-playground');
+  const pending=await (await ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Owner')).json();
+  assert.equal(pending.awaitingPartner,true);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
+  f.signup('user_Amatista',synthetic);
+  f.signup('user_AmatistaBuyer','opalbuyer@example.test');
+  f.db.prepare('INSERT INTO lab_referrals(referred_customer_id,referrer_customer_id,attributed_at) VALUES(?,?,?)')
+    .run('user_AmatistaBuyer','user_Amatista',Date.now());
+  f.db.prepare("INSERT INTO lab_credit_entries VALUES('opal_purchase','user_AmatistaBuyer',1000,'purchase','opal:purchase',?)").run(Date.now());
+  const res=await partnerDashboardRoute(f.request('?workspace=amatista-playground'),f.env,'user_Amatista');
+  const data=await res.json();
+  assert.equal(data.workspace.name,'Amatista’s Playground');
+  assert.deepEqual(data.totals,{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:1});
+  assert.equal(data.customers[0].email,'opalbuyer@example.test');
+  assert.equal(data.commissions,null);
+  assert.equal(data.shareUrl,data.referralUrl);
+  assert.match(data.shareUrl,/^https:\/\/pvlab\.studio\/\?ref=[A-Z2-9]{8}$/);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_budgets').get().n,0);
+  await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=vitolas-studio'),f.env,'user_Amatista'),{status:403});
+  await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=amatista-playground'),f.env,'user_Victoria'),{status:403});
+  await assert.rejects(()=>ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Amatista'),{status:403});
+  const owner=await(await ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Owner')).json();
+  assert.equal(owner.ownerView,true);assert.equal(owner.totals.registered,1);
+  assert.equal(owner.customers[0].email,'opalbuyer@example.test');
+  assert.equal(f.db.prepare("SELECT balance_credits FROM lab_customers WHERE id='user_Amatista'").get().balance_credits,0);
+});
+test('Amatista Playground has complete private navigation without unagreed finance UI',()=>{
+  const html=readFileSync(new URL('../lab/amatista-playground.html',import.meta.url),'utf8');
+  const js=readFileSync(new URL('../lab/amatista-playground.js',import.meta.url),'utf8');
+  const css=readFileSync(new URL('../lab/amatista-playground.css',import.meta.url),'utf8');
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size);
+  for(const match of js.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(match[1]),'Missing target: '+match[1]);
+  for(const view of ['inicio','clientes','invitaciones','guia'])assert.match(html,new RegExp('id="opal-'+view+'"'));
+  assert.match(html,/noindex,nofollow,noarchive/);
+  assert.match(html,/Amatista’s Playground/);
+  assert.match(html,/account-menu/);
+  assert.match(css,/@media\(max-width:660px\)/);
+  assert.doesNotMatch(html,/50%|20%|comisión registrada|Transferencias los días/);
+  assert.doesNotMatch(js,/\/vouchers|\/payouts|\/budget/);
+  assert.match(js,/data\.workspace\?\.slug!==slug/);
+});
