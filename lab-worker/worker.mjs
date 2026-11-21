@@ -47,7 +47,7 @@ import {reinterpretParameters,buildReinterpretInput} from './soul-reinterpret.mj
 import {seedanceParameters, prepareSeedance, REFERENCE_MIME, sniffReference} from './seedance.mjs';
 import {seedanceVariantParameters,prepareSeedanceVariant} from './seedance-variants.mjs';
 import {seedreamLiteParameters,seedreamLiteInput,SEEDREAM_LITE_TEXT,SEEDREAM_LITE_EDIT} from './seedream-lite.mjs';
-import {creditsForJobUsd,isFixedTransformRetail,TRANSFORM_FIXED_RETAIL_VERSION,isFixedReferenceRetail,REFERENCE_FIXED_RETAIL_VERSION} from './job-pricing.mjs';
+import {creditsForJobUsd,isFixedTransformRetail,TRANSFORM_FIXED_RETAIL_VERSION,isFixedReferenceRetail,REFERENCE_FIXED_RETAIL_VERSION,isFixedExtendRetail,EXTEND_FIXED_RETAIL_VERSION,extendProviderMaximumMicros} from './job-pricing.mjs';
 import {settledProviderCostMicros} from './spicy-settlement-cost.mjs';
 import {NANO21_MODEL,NANO21_STANDARD_MICROS,nano21Request,nano21ImagePart} from './nano-banana-21.mjs';
 import {FAL_CONTROLLED_POSE,FAL_CONTROLLED_INPAINT,FAL_DWPOSE,controlledPoseParameters,controlledRepairParameters,controlledPoseRefs,controlledRepairRefs,controlledPoseEstimateMicros,controlledRepairEstimateMicros,buildControlledPoseInput,buildRepairInput,isBlockedFalInpaintingResult,falSubmit,falStatus,falResult,falAwait} from './fal-controlled-pose.mjs';
@@ -483,6 +483,11 @@ async function prepareInput(env,owner,data,p,url) {
         p.referenceBillableVideoSeconds=billableTotal;
         p.referenceFixedChargeVersion=REFERENCE_FIXED_RETAIL_VERSION;
       }
+    }
+    if(p.mode==='extend'){
+      // This marker is server-controlled, never accepted from browser settings.
+      // The fresh supplier quote must pass the published-rate bound check.
+      p.extendFixedChargeVersion=EXTEND_FIXED_RETAIL_VERSION;
     }
     if(p.prompt)prepared.input.prompt=p.mode==='extend'?p.prompt:assembledPrompt(p);return prepared;
   }
@@ -1494,7 +1499,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendRetailCharge:'20261122-output-seconds-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -2158,6 +2163,15 @@ async function route(request,env,ctx) {
       const estimate=micros(q.estimatedCost),maximum=micros(q.maxCharge),expiry=Date.parse(q.expiresAt);
       if(p.engine==='seedance'&&p.mode==='transform'&&maximum>TRANSFORM_MAX_ESTIMATE_MICROS)
         fail(409,'SpicyAPI Transform quote exceeds the $20 provider safety limit. Choose a shorter MP4 or lower resolution. Nothing submitted.');
+      if(p.engine==='seedance'&&p.mode==='extend'){
+        // Spicy may preauthorize 30s of original motion plus output duration;
+        // Standard Extend's published price bills generated seconds only.
+        // If its quote changes, never display an invented discount or debit
+        // the customer's old maximum under an incorrect retail policy.
+        const publishedMaximum=extendProviderMaximumMicros(p);
+        if(!publishedMaximum||!isFixedExtendRetail(p)||Math.abs(maximum-publishedMaximum)>10000)
+          fail(409,'Seedance Extend supplier price changed. No generation or customer debit occurred. Review the provider rate before continuing.');
+      }
       if((customer||isFixedReferenceRetail(p))&&p.engine==='seedance'&&p.mode==='reference'&&p.referenceVideoIds?.length){
         // A 30-second vendor preauthorization is NOT a customer price. The
         // maximum must match the live published tier before prorating retail.
@@ -2252,7 +2266,8 @@ async function route(request,env,ctx) {
     // Refuse historical mixed-Extend quotes even when they were issued before
     // this release. A fresh SpicyAPI quote is mandatory before spending.
     if(params.engine==='seedance'&&params.mode==='extend'&&
-       (params.provider!=='spicy'||q.vendor_quote_id==='higgsfield-video-extend'||
+       (!isFixedExtendRetail(params)||Math.abs(q.estimate_microusd-extendProviderMaximumMicros(params))>10000||
+        params.provider!=='spicy'||q.vendor_quote_id==='higgsfield-video-extend'||
         params.referenceSourceIds?.length||savedPayload.model!=='bytedance/seedance-2.5/video-extend'||
         !!savedPayload.input?.image_urls))
       fail(409,'Old or incompatible Extend quote. Remove character photos and review a new SpicyAPI price. Nothing submitted or charged.');
