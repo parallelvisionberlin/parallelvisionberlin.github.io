@@ -19,7 +19,7 @@ test('both Image Inspiration entrances share the approved Chrome Couture and Clo
   assert.equal((html.match(/data-inspiration-nav="prev"/g)||[]).length,2);
   assert.equal((html.match(/data-inspiration-nav="next"/g)||[]).length,2);
   assert.match(html,/inspiration-carousel\.css\?v=20261118-mobile-inertia2/);
-  assert.match(html,/inspiration-carousel\.js\?v=20261121-curated1/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261121-filterrow2/);
   assert.match(html,/id="lab-welcome-presets"/);
   const guest=[...html.matchAll(/data-guest-mood="([^"]+)"/g)].map(match=>match[1]);
   const signed=[...html.matchAll(/data-welcome-mood="([^"]+)"/g)].map(match=>match[1]);
@@ -68,7 +68,7 @@ test('both Inspiration rows support mouse-wheel browsing without trapping page s
   assert.doesNotMatch(js,/lastWheelStep|230/);
   assert.match(read('inspiration-carousel.css'),/scroll-snap-type:none/);
   assert.match(js,/\},\{passive:false\}\)/);
-  assert.match(html,/inspiration-carousel\.js\?v=20261121-curated1&inspirationCatalog=20261121-curated1&noNativeTips=20261118v1/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261121-filterrow2&inspirationCatalog=20261121-filterrow2&noNativeTips=20261118v1/);
 });
 test('vertical wheel gestures glide by pixels, accumulate, and release the page at both ends',()=>{
   const code=read('inspiration-carousel.js').replace(/^import [^\n]+\n/,'');
