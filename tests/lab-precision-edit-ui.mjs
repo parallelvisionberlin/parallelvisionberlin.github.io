@@ -75,6 +75,8 @@ try{
   assert.equal(await page.locator('#precision-source-holder').isVisible(),true);
   assert.equal(await page.locator('#precision-output-empty').isVisible(),true);
   assert.equal(await page.locator('#precision-generate').isDisabled(),true);
+  assert.equal(await page.locator('#precision-generate-action').textContent(),'Apply retouch',
+    'Retouch uses a stable action label, never a generic Generate button');
   assert.equal(await page.locator('#precision-tool-magic').getAttribute('aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>window.pvRequests.length),0,'Opening must not charge or submit any inference');
   assert.equal(await page.locator('#precision-zoom-controls').isVisible(),true,'Loaded photo exposes zoom and pan tools');
@@ -105,7 +107,9 @@ try{
   assert.equal(await page.locator('#precision-undo').isEnabled(),true);
   await page.locator('#precision-undo').click();
   await page.locator('#precision-prompt').fill('Change the selected dark garment to a vivid red material.');
-  await page.waitForFunction(()=>document.querySelector('#precision-generate').textContent.includes('150 credits'));
+  await page.waitForFunction(()=>document.querySelector('#precision-generate-price').textContent.includes('150 credits'));
+  assert.equal(await page.locator('#precision-generate-action').textContent(),'Apply retouch',
+    'Preparing the price never changes the action button label');
   assert.equal(await page.evaluate(()=>window.pvRequests.filter(r=>r.path==='/api/precision/submit').length),0,
     'Preparing the credit quote must not submit inference');
   await page.locator('#precision-generate').click();
@@ -117,12 +121,20 @@ try{
   assert.equal(await progress.getAttribute('data-phase'),'queued');
   assert.equal(await page.locator('#precision-job-feedback-title').textContent(),'In queue');
   assert.equal(await progress.locator('.precision-job-feedback-ring').count(),1,'Visible circular status matches Video');
+  const inImage=page.locator('#precision-image-progress');
+  assert.equal(await inImage.isVisible(),true,'Processing must be visible over the source photograph');
+  assert.equal(await page.locator('#precision-source-canvas').isVisible(),true,'Do not hide original while processing');
+  assert.equal(await page.locator('#precision-generate-action').textContent(),'Apply retouch',
+    'Sending a paid job never changes the action label to Working or Generate');
+  assert.equal(await inImage.locator('.precision-image-progress-spinner').count(),1,
+    'Image-local progress shows an actual spinner, not fake percentages');
   assert.equal(await page.locator('#precision-status-text').textContent(),'',
     'Queued work must not duplicate the progress card as a tiny status line');
   await page.waitForFunction(()=>!!window.pvComposite,{timeout:18000});
   await page.locator('#precision-result-canvas').waitFor({state:'visible',timeout:10000});
   assert.equal(await progress.getAttribute('data-phase'),'completed','Spinner stops after final composite is saved');
   assert.equal(await page.locator('#precision-job-feedback-title').textContent(),'Edit ready');
+  assert.equal(await inImage.isVisible(),false,'Image-local loading state ends after the result is available');
   assert.equal(await page.locator('#precision-result-canvas').isVisible(),true);
   assert.equal(await page.locator('#precision-download').isEnabled(),true);
   const colors=await page.evaluate(async()=>{
