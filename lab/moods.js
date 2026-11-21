@@ -1,5 +1,5 @@
 import {WON_KAR_NIGHT,prepareWonKarNight} from './won-kar-night.js?v=20261106v1';
-import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryKind,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
+import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
 import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1';
 import {EIGHTIES_TAPE_RECIPE} from './80s-film-recipe.js?v=20261024v3';
 import {prepareDreamBlurBasePrompt} from './dream-blur-base.js?v=20261024v1&dreamBlurExposure=20261102v2';
@@ -766,11 +766,6 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     card.title=mood.description;card.setAttribute('aria-description',moodDiscoveryGroup(mood.id)?mood.description+' '+moodDiscoveryDisclosure(mood.id):mood.description);
     const media=document.createElement('span');media.className='moods-card-media moods-look-'+mood.id;
     const image=document.createElement('img');image.src=moodPreviewURL(mood);image.onerror=()=>{image.onerror=null;image.src=mood.preview;};image.alt='';image.loading='lazy';image.decoding='async';media.append(image);
-    if(moodDiscoveryGroup(mood.id)){
-      const kind=document.createElement('span');kind.className='moods-kind';
-      kind.textContent=moodDiscoveryKind(mood.id)==='Creative transformation'?'TRANSFORM':'PHOTO';
-      kind.setAttribute('aria-hidden','true');media.append(kind);
-    }
     const info=document.createElement('span');info.className='moods-card-copy';
     const title=document.createElement('strong');title.textContent=mood.name;
     const subtitle=document.createElement('small');subtitle.textContent=onChoose?mood.description:mood.ownerOnly?'PV Soul · Owner test':captions[mood.id]||mood.description;info.append(title,subtitle);

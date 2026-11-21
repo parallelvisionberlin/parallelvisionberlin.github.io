@@ -50,12 +50,8 @@ if(grid&&collection){
     }
     for(const card of originalCards){
       const id=card.dataset.moodId;
-      const label=document.createElement('span');
-      label.className='mc-mood-effect-label';
-      label.textContent=moodDiscoveryKind(id)==='Creative transformation'?'TRANSFORM':'PHOTO';
-      label.setAttribute('aria-hidden','true');
-      label.title=moodDiscoveryDisclosure(id);
-      card.querySelector('.mc-look-photo')?.append(label);
+      // Keep the photography unobstructed. Type is conveyed through the
+      // selected collection and accessible description, never as an image badge.
       card.setAttribute('aria-description',moodDiscoveryDisclosure(id));
       if(moodDiscoveryKind(id)==='Creative transformation'){
         const name=card.querySelector('.mc-look-copy strong')?.textContent?.trim()||'this Mood';

@@ -27,8 +27,8 @@ test('Mood Atlas classifies all 18 existing Moods without changing their backend
   assert.equal(moodDiscoveryGroup('synthetic-romance'),'Transformations');
   assert.equal(moodDiscoveryKind('berlin-rave'),'Creative transformation');
   assert.match(moodDiscoveryDisclosure('fisheye-2000'),/higher intensity.*surroundings/);
-  assert.match(html,/mood-atlas-filters\.css\?v=20261121-groups1/);
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-groups1/);
+  assert.match(html,/mood-atlas-filters\.css\?v=20261121-clean-covers1/);
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-clean-covers1/);
 });
 
 test('Mood filtering keeps original gallery cards and direct Mood interactions',()=>{
@@ -48,13 +48,16 @@ test('Mood filtering keeps original gallery cards and direct Mood interactions',
   assert.doesNotMatch(js,/\.click\(|\.submit\(|fetch\(|\/api\//);
   assert.match(explore,/card\.onclick=\(\)=>showMood\(selected\)/);
   assert.match(css,/\.mc-look-card\[hidden\]\{display:none!important\}/);
-  assert.match(css,/position:absolute;top:10px;right:10px/);
+  assert.doesNotMatch(js,/mc-mood-effect-label|append\(label\)/,'Artwork has no added PHOTO or TRANSFORM overlay');
+  assert.doesNotMatch(css,/mc-mood-effect-label/,'No overlay styles for public Mood Atlas');
+  assert.doesNotMatch(moods,/moods-kind|kind\.textContent/,'No overlay badges in the Image composer Mood cards');
+  assert.doesNotMatch(read('moods.css'),/moods-kind/,'Composer thumbnails remain unobstructed');
   assert.match(moods,/\[\.\.\.MOOD_DISCOVERY_GROUPS,'My Moods'\]/);
   assert.match(moods,/moodDiscoveryGroup\(mood\.id\)/);
   assert.match(moods,/nightFlashFinishCard\.hidden=!getOwner\(\)\|\|!\['All','Photography'\]/);
-  assert.match(studio,/moods\.css\?v=[^"]+moodFilters=20261121v1/);
-  assert.match(studio,/lab\.js\?v=20261121-moodfilters1/);
-  assert.match(read('lab.js'),/moods\.js\?[^']+moodFilters=20261121v1/);
+  assert.match(studio,/moods\.css\?v=[^"]+moodFilters=20261121-no-badges1/);
+  assert.match(studio,/lab\.js\?v=20261121-moodfilters-clean1/);
+  assert.match(read('lab.js'),/moods\.js\?[^']+moodFilters=20261121-no-badges1/);
 });
 
 
@@ -68,5 +71,5 @@ test('Mood Atlas removes redundant collection strip and uses a white Try a Mood 
   assert.match(html,/explore-moods-editorial\.css\?v=20261121-white-cta-no-strip1/,'CSS cache is refreshed');
   assert.match(css,/\.mc-explore-page \.mc-discovery-actions a:first-child\{\s*color:#101112;background:#f5f5f2;border-color:#f5f5f2/,'CTA is neutral white');
   assert.match(css,/\.mc-explore-page \.mc-overline \.mc-signal\{[\s\S]*?background:#f5f5f2/,'hero accent is white');
-  assert.match(html,/mood-atlas-filters\.js\?v=20261121-groups1/,'new filters remain');
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-clean-covers1/,'new filters remain');
 });
