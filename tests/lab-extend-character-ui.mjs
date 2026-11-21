@@ -37,10 +37,10 @@ async function workspace({failure='',width=1440,initial=[],quoteDelay=0}={}){
    const isExtend=data.settings.engine==='seedance'&&data.settings.mode==='extend'&&!(data.referenceSourceIds||[]).length;
    const rate={'480p':73800,'720p':165900,'1080p':408200}[data.settings.resolution]||73800;
    const usd=isExtend?(30+data.settings.duration)*rate/1000000:0.036;
-   const quotedCredits=isExtend?Math.ceil(data.settings.duration*rate*160/1000000):222;
+   const quotedCredits=isExtend?Math.ceil(usd*160):222;
    const q={provider:data.settings.provider==='higgsfield'?'Higgsfield':'SpicyAPI',priceIsEstimate:data.settings.provider==='higgsfield',
      id:id(sequence++),creditCost:quotedCredits,estimatedUsd:usd,maxUsd:usd,expiresAt:Date.now()+(failure==='expired'?-1:180000),
-     settings:{...data.settings,...(isExtend?{extendFixedChargeVersion:'output-seconds-v1'}:{}),
+     settings:{...data.settings,
        mode:failure==='wrong-model'?(data.settings.mode==='upscale'?'image':'upscale'):data.settings.mode,
        referenceSourceIds:data.referenceSourceIds||[],referenceVideoIds:data.referenceVideoIds||[],
        referenceAudioIds:data.referenceAudioIds||[],lastSourceId:data.lastSourceId||null,
@@ -100,12 +100,12 @@ try{
   const price=await page.locator('#quote-price').innerText();
   const limit=await page.locator('#quote-limit').innerText();
   if(role==='owner'){
-    assert.equal(price,'~$2.8574','Only the 7s 1080p output is the estimated cost');
-    assert.match(limit,/\$15\.1034/,'Provider maximum must be visible separately');
+    assert.equal(price,'Up to $15.1034','Disputed supplier pricing must show the full maximum');
+    assert.match(limit,/SpicyAPI maximum authorization: \$15\.1034/);
     assert.match(limit,/7s of new footage/);
   }else{
-    assert.equal(price,'458 PV credits','Customers see fixed generated-seconds charge');
-    assert.match(limit,/Fixed PV LAB charge: 458 credits/);
+    assert.equal(price,'2,417 PV credits','Customers see the conservative maximum credit charge');
+    assert.match(limit,/Upper-bound PV LAB charge: 2,417 credits/);
   }
   assert.equal(x.accepted(),0,'Quote review cannot submit automatically');
   await page.locator('#quote-dialog [data-close="quote-dialog"]').click();
