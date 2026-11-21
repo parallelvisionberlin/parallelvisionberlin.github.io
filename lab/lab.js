@@ -48,6 +48,7 @@ import { createSoulController } from './soul.js?v=20261014-krea2-training1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261121-window1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
 import {createVideoUpscaler} from './video-upscale.js?v=20261118-large-video2';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
@@ -340,13 +341,14 @@ async function submitMoodGeneration(generation,moodId){
   const feedback=beginImageFeedback(1,q.settings,ratio>0?ratio:16/9);
   let dispatched=false;
   try{
+    await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch});
     feedback.phase('Submitting','Starting '+(moodById(moodId)?.name||'your Mood')+'.');
     dispatched=true;
     await submitQuotedGeneration(q,sessionEpoch);
     feedback.finish();
   }catch(error){
-    feedback.fail(error,dispatched);
-    notify(error.message,true);
+    if(isPreSubmitCancelled(error)){feedback.finish();notify(error.message);}
+    else{feedback.fail(error,dispatched);notify(error.message,true);}
   }finally{
     if(epoch===sessionEpoch){imageSubmissionPending=false;imageSubmissionStage='Sending…';update();}
   }
@@ -3450,7 +3452,7 @@ async function api(path,options={}) {
     if(options.method==='DELETE'||path==='/api/jobs/bulk-delete'){clearAssetCache();void deviceMediaCache.clear();}return value;
   }finally{clearTimeout(timeout);requestControllers.delete(controller);}
 }
-async function action(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){notify(e.name==='AbortError'?'Request interrupted. Refresh history before trying another generation.':e.message,true);}finally{busy=false;update();}}
+async function action(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){if(isPreSubmitCancelled(e))notify(e.message);else notify(e.name==='AbortError'?'Request interrupted. Refresh history before trying another generation.':e.message,true);}finally{busy=false;update();}}
 async function viewMedia(fn){const generation=epoch;try{await fn();}catch(e){if(owner&&generation===epoch)notify(e.message,true);}}
 const soul=createSoulController({api,action,notify,changed:update,owner:()=>owner,modeChanged:()=>setTool('image')});
 const upscaleResultUI=createUpscaleResultUI({
@@ -4216,22 +4218,26 @@ $('confirm-generation').onclick=async()=>{
   if(Date.now()>=q.expiresAt){$('quote-notice').textContent='Quote expired. Close and review a new price.';return;}
   $('confirm-generation').disabled=true;
   const isVideo=q.settings?.type==='video'&&tool==='video';
-  if(isVideo){
-    // Do not briefly re-open a previous result while the new paid job submits.
-    videoHistoryAutoSuppressed=true;
-    autoPreview=null;selectedVideoJob=null;videoStartFrameHandoff=false;
-    if(resultUrl)clearResult();
-    showVideoJobStage({settings:q.settings,status:'submitting'});
-  }
-  let accepted=false;
+  if($('quote-dialog').open)$('quote-dialog').close();
+  let accepted=false,cancelled=false;
   await action(async()=>{
     const sessionEpoch=epoch;
+    try{
+      await waitForGenerationWindow({kind:isVideo?'Video':'Image',current:()=>owner&&epoch===sessionEpoch&&tool===(isVideo?'video':'image')});
+    }catch(error){if(isPreSubmitCancelled(error))cancelled=true;throw error;}
+    if(isVideo){
+      // Preserve the previous result until the cancellation grace period ends.
+      videoHistoryAutoSuppressed=true;
+      autoPreview=null;selectedVideoJob=null;videoStartFrameHandoff=false;
+      if(resultUrl)clearResult();
+      showVideoJobStage({settings:q.settings,status:'submitting'});
+    }
     for(const quote of q.imageQuotes||[q]){
       const job=await submitQuotedGeneration(quote,sessionEpoch);accepted=true;
       if(['failed','uncertain','resolved'].includes(job.status))break;
     }
   });
-  if(isVideo&&!accepted&&owner&&tool==='video')
+  if(isVideo&&!accepted&&!cancelled&&owner&&tool==='video')
     showVideoJobStage({settings:q.settings,status:'uncertain'});
 };
 function limitFor(kind){const n=Number(config.concurrency?.[kind]);return Number.isInteger(n)&&n>0?n:1;}
@@ -4971,6 +4977,9 @@ async function stageViewerReplacement(selection){
         if(provider==='spicy'&&activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type==='image'&&jobProvider(j)==='spicy').length>=limitFor('image'))
           throw Error('Your image queue is full. Try once a generation finishes.');
         if(provider==='gemini'&&activeJobs.some(j=>j.status==='uncertain'&&jobProvider(j)==='gemini')&&!confirm('An earlier Nano Banana request is unconfirmed. This is a new paid generation. Continue?'))throw Error('Cancelled. Nothing submitted.');
+        await waitForGenerationWindow({kind:'Retouch',current:()=>owner&&epoch===requestEpoch&&selection.isCurrent()&&selection.selectionCurrent()});
+        check();
+        if(Date.now()>=priced.expiresAt)throw Error('The edit price expired during the cancellation window. Nothing was charged.');
         attempted=true;
         let response;
         try{
@@ -6082,7 +6091,16 @@ async function submitImageSnapshot(){
     surfaceHistoryJob(job);refreshHistorySoon();
     if(detached)update();
   };
-  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{check();feedback?.phase('Submitting',detail);dispatched=true;return api(path,{method:'POST',body});};
+  let cancellationWindowPassed=false;
+  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{
+    check();
+    if(!cancellationWindowPassed){
+      await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch});
+      cancellationWindowPassed=true;
+    }
+    check();feedback?.phase('Submitting',detail);dispatched=true;
+    return api(path,{method:'POST',body});
+  };
   customerPriceIntentPending=false;
   imageSubmissionPending=true;imageSubmissionStage='Preparing…';update();
   let submitted=0;
@@ -6252,7 +6270,10 @@ async function submitImageSnapshot(){
     }
     check();notify(submitted+' image request'+(submitted===1?'':'s')+' recorded. Results appear in History.');
   }catch(e){if(owner&&epoch===sessionEpoch){
-    if(e.code==='PV_LAB_CREDITS_REQUIRED'){
+    if(isPreSubmitCancelled(e)){
+      feedback?.finish();
+      notify(e.message);
+    }else if(e.code==='PV_LAB_CREDITS_REQUIRED'){
       // A definitive wallet rejection did not submit this image. Leave only
       // the purchase window, without inventing a failed/uncertain History job.
       feedback?.finish();clearImageComposerNotice();
