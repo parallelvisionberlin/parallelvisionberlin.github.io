@@ -179,55 +179,13 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
       originalHoverFrames[button.dataset.guestMood||button.dataset.welcomeMood];
     installHoverPreview(button,cover);
   }
-  // Keep the original featured All carousel exactly as authored. A category
-  // reveals additional matching catalog scenes only on demand.
-  const featuredCards=[...track.querySelectorAll(':scope > button')];
-  const featuredSet=new Set(featuredCards);
-  const cardIds=new Set(featuredCards.map(button=>
-    button.dataset.inspirationConcept||button.dataset.guestMood||button.dataset.welcomeMood));
-  const scenesById=new Map(entries.map(item=>[item.id,item]));
-  const filterRail=document.createElement('div');
-  filterRail.className='pv-inspiration-quick-filters';
-  filterRail.setAttribute('role','group');
-  filterRail.setAttribute('aria-label','Filter Inspiration by visual family');
-  const filterButtons=[];
-  function showCategory(category){
-    if(category!=='All'){
-      for(const item of entries){
-        if(item.original||cardIds.has(item.id)||!inspirationCategories(item).includes(category))continue;
-        const card=carouselCard(item,guest);
-        track.append(card);cardIds.add(item.id);
-        installHoverPreview(card,item.examples?.length>1?item.examples[1].cover:originalHoverFrames[item.id]);
-      }
-    }
-    for(const card of track.querySelectorAll(':scope > button')){
-      if(category==='All'){
-        card.hidden=!featuredSet.has(card);
-      }else{
-        const id=card.dataset.inspirationConcept||card.dataset.guestMood||card.dataset.welcomeMood;
-        card.hidden=!inspirationCategories(scenesById.get(id)).includes(category);
-      }
-    }
-    for(const button of filterButtons)
-      button.setAttribute('aria-pressed',String(button.dataset.category===category));
-    track.scrollLeft=0;
-    // The existing arrow controller recalculates overflow on scroll.
-    track.dispatchEvent(new Event('scroll'));
-  }
-  for(const category of categories){
-    const button=document.createElement('button');
-    button.type='button';button.dataset.category=category;
-    button.textContent=category;
-    button.setAttribute('aria-pressed',String(category==='All'));
-    button.addEventListener('click',()=>showCategory(category));
-    filterRail.append(button);filterButtons.push(button);
-  }
-  shell.append(filterRail);
+  // Family filters belong in the full Explore all gallery, not as a floating
+  // overlay over the Image Studio hero carousel. Featured cards stay intact.
   const viewAll=document.createElement('button');
   viewAll.type='button';viewAll.className='pv-inspiration-view-all';
   viewAll.textContent='Explore all';viewAll.setAttribute('aria-label','Explore all Inspiration looks');
   viewAll.addEventListener('click',openAll);shell.append(viewAll);
 }
 const stylesheet=document.createElement('link');
-stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261121-filter1';
+stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261121-no-rail1';
 document.head.append(stylesheet);
