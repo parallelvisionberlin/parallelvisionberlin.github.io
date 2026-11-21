@@ -72,6 +72,7 @@ test('tampered fixed price, incompatible inputs and unsupported models fail clos
  const f=fixture(t),s=settings();
  assert.throws(()=>f.job('wrong-wallet-price',s,2583000,414),/quote and debit disagree/);
  assert.throws(()=>f.job('extra-photos',{...s,referenceSourceIds:['someone']},2583000,60),/Invalid Extend output-seconds price/);
+ assert.throws(()=>f.job('missing-photo-array',{...s,referenceSourceIds:undefined},2583000,60),/Invalid Extend output-seconds price/);
  assert.throws(()=>f.job('wrong-provider',{...s,provider:'higgsfield'},2583000,60),/Invalid Extend output-seconds price/);
  assert.throws(()=>f.job('unpriced-duration',{...s,duration:31},2583000,60),/Invalid Extend output-seconds price/);
  assert.throws(()=>f.job('tampered-hold',s,2700000,60),/Invalid Extend output-seconds price/);
