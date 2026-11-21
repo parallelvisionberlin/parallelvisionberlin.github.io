@@ -138,7 +138,7 @@ async function generate(event){
   else if(confirmedJob){activeId=activeStates.has(confirmedJob.status)?confirmedJob.id:'';if(!activeId)savePending(null);status('Your generation was received. '+error.message+' Use Refresh to check its result.',true);}
   else{uncertain=true;status(error.message+' Check Image history before starting another generation.',true);}
  }}
- finally{if(version===epoch){submitting=false;update();}}
+ finally{if(version===epoch){submitting=false;update();if(!quote&&!uncertain&&!activeId)scheduleQuote();}}
 }
 async function showResult(job){
  if(!job.outputId)return;
