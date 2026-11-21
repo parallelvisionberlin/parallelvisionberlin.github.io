@@ -50,7 +50,7 @@ import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
 import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261121-window1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
-import {createVideoUpscaler} from './video-upscale.js?v=20261118-large-video2';
+import {createVideoUpscaler} from './video-upscale.js?v=20261121-pre-submit-cancel1';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
 import {createReferencePackStudio} from './reference-pack-studio.js?v=20261018-gallery-create2';
 import {createVideoStartFrameMaker,attachVideoReferenceBrowserDrop,attachVideoReferenceTileDrop} from './video-start-frame-maker.js?v=20261031-reference-tile-drop1';
@@ -4085,6 +4085,10 @@ $('upscale-check-price').onclick=()=>action(async()=>{
 async function submitQuotedGeneration(q, expectedEpoch=epoch) {
   if(!owner||epoch!==expectedEpoch)throw new Error('Session changed.');
   if(!q||!Number.isFinite(q.expiresAt)||Date.now()>=q.expiresAt)throw new Error('Quote expired. No generation submitted. Please try again.');
+  if(tool==='upscale'&&q.settings?.mode==='upscale'){
+    await waitForGenerationWindow({kind:'Upscale',current:()=>owner&&epoch===expectedEpoch&&tool==='upscale'});
+    if(Date.now()>=q.expiresAt)throw new Error('Upscale quote expired before submission. Nothing charged.');
+  }
   // Retain the same quote ID through the session-safe request helper. Never reprice/retry a paid task here.
   const data=await api(q.provider==='Higgsfield'&&q.settings?.type==='image'?'/api/higgsfield/generate':'/api/jobs',{method:'POST',body:{quoteId:q.id,confirm:true}});
   if(q.settings?.type==='image'&&moodDiscoveryOpen)setMoodDiscoveryOpen(false);
@@ -4225,6 +4229,8 @@ $('confirm-generation').onclick=async()=>{
     try{
       await waitForGenerationWindow({kind:isVideo?'Video':'Image',current:()=>owner&&epoch===sessionEpoch&&tool===(isVideo?'video':'image')});
     }catch(error){if(isPreSubmitCancelled(error))cancelled=true;throw error;}
+    if((q.imageQuotes||[q]).some(quote=>!Number.isFinite(quote.expiresAt)||Date.now()>=quote.expiresAt))
+      throw new Error('Price expired during the cancellation window. No generation submitted.');
     if(isVideo){
       // Preserve the previous result until the cancellation grace period ends.
       videoHistoryAutoSuppressed=true;
