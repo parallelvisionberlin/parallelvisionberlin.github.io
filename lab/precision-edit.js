@@ -13,6 +13,21 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   const feedback=createSelectionFeedback({holder:$('precision-source-holder'),stage:$('precision-stage')});
   const undoStack=[],maxUndo=12,finalizing=new Map();
   let externalMode=false, selectionTargetPrompt='', selectionMetricsCache=undefined;
+  let editOperation='legacy'; // Compatibility default for existing standalone Retouch and customers.
+  const operationModes=[
+    {id:'remove',label:'Remove',hint:'Erase only the painted selection. Rebuild the background.'},
+    {id:'anatomy',label:'Repair anatomy',hint:'Correct extra limbs or malformed details inside the selection.'},
+    {id:'legacy',label:'Classic Retouch',hint:'Original FLUX editor. Some adult images may be blocked.'}
+  ];
+  const operationRow=document.createElement('div');
+  operationRow.className='precision-operation-choices';
+  operationRow.setAttribute('role','group');
+  operationRow.setAttribute('aria-label','Edit action');
+  operationRow.hidden=true;
+  operationRow.innerHTML=operationModes.map(m=>'<button type="button" data-precision-operation="'+m.id+'">'+m.label+'</button>').join('');
+  const operationHint=document.createElement('p');operationHint.className='precision-operation-hint';operationHint.hidden=true;
+  view.querySelector('.precision-deck-copy label[for="precision-prompt"]').before(operationRow,operationHint);
+
   let base=null,mode='magic',drawing=false,lastPoint=null,taskBusy=false,pending=null,quoteBusy=false,quoteFailure=false,quoteTimer=null;
   let selected=false,resultBlob=null,resultBitmap=null,disposed=false,workingId=null,session=0;
   let resultJob=null;
@@ -199,13 +214,23 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     $('precision-undo').disabled=!undoStack.length||taskBusy;
     const highRisk=!!(base&&base.width*base.height>=exportRiskPixels);
     const exportReady=!highRisk||$('precision-allow-jpeg').checked;
-    const ready=!externalMode&&isOpen()&&have&&selected&&!!$('precision-prompt').value.trim()&&!taskBusy&&owner()&&falReady()&&exportReady;
+    const ready=!externalMode&&isOpen()&&have&&selected&&
+      (editOperation==='remove'||!!$('precision-prompt').value.trim())&&
+      !taskBusy&&owner()&&(editOperation!=='legacy'||falReady())&&exportReady;
+    operationRow.hidden=operationHint.hidden=externalMode||view.classList.contains('is-guided-replace')||customer();
+    for(const button of operationRow.querySelectorAll('[data-precision-operation]')){
+      button.setAttribute('aria-pressed',String(button.dataset.precisionOperation===editOperation));
+      button.disabled=taskBusy;
+    }
+    operationHint.textContent=operationModes.find(m=>m.id===editOperation)?.hint||'';
+    // Strength is a FLUX-only control; the Spicy masked endpoints do not accept it.
+    $('precision-strength').hidden=editOperation!=='legacy';
     const quoted=ready&&pending&&Number.isSafeInteger(pending.creditCost)&&pending.creditCost>0&&pending.expiresAt>Date.now()+5000;
     $('precision-generate').disabled=!ready||(!quoted&&!quoteFailure);
     $('precision-change-photo').hidden=!have;
     $('precision-tool-magic').title=customer()?'Included with Retouch. Up to 5 automatic selections per photo and 12 per day.':'Click a subject to select it automatically.';
     $('precision-generate').textContent=taskBusy?'Working…':quoted?'Generate · '+pending.creditCost+' credits':'Generate';
-    $('precision-generate').title=quoted?'Create one Retouch image for '+pending.creditCost+' credits.':'Preparing a secure PV LAB credit quote.';
+    $('precision-generate').title=quoted?'Create one '+(editOperation==='remove'?'Remove':editOperation==='anatomy'?'Repair Anatomy':'Classic Retouch')+' image for '+pending.creditCost+' credits.':'Preparing a secure PV LAB credit quote.';
     if(ready&&!quoted&&!quoteBusy&&!quoteFailure&&!quoteTimer)
       quoteTimer=setTimeout(()=>{quoteTimer=null;void prepareQuote();},550);
     if(!ready&&quoteTimer){clearTimeout(quoteTimer);quoteTimer=null;}
@@ -470,9 +495,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     return c;
   }
   async function prepareQuote(){
-    if(externalMode||!base||!selected||taskBusy||quoteBusy||!owner()||!falReady())return;
+    if(externalMode||!base||!selected||taskBusy||quoteBusy||!owner()||(editOperation==='legacy'&&!falReady()))return;
     const prompt=$('precision-prompt').value.trim();
-    if(!prompt)return;
+    if(!prompt&&editOperation!=='remove')return;
     const allowJpegFallback=$('precision-allow-jpeg').checked;
     if(base.width*base.height>=exportRiskPixels&&!allowJpegFallback)return;
     const epoch=editEpoch,originalBase=base;
@@ -482,7 +507,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       if(epoch!==editEpoch||base!==originalBase)return;
       const maskSourceId=await uploadAsset(new File([blob],'precision-selection.png',{type:'image/png'}));
       const strength=Number($('precision-strength').value);
-      const body={originalSourceId,sourceId,maskSourceId,prompt,strength,allowJpegFallback};
+      const body={originalSourceId,sourceId,maskSourceId,prompt,strength,allowJpegFallback,operation:editOperation};
       const quoted=await api('/api/precision/quote',{method:'POST',body});
       if(epoch!==editEpoch||base!==originalBase)return;
       if(!quoted?.quoteId||!quoted.ticket||!Number.isSafeInteger(quoted.creditCost)||quoted.creditCost<1)
@@ -551,9 +576,13 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       pending=null;quoteFailure=false;refreshButtons();setStatus('Refreshing the credit price…');return;
     }
     const snapshot={...pending};pending=null;
-    taskBusy=true;refreshButtons();setStatus('Submitting one paid FLUX inpainting job…');
+    taskBusy=true;refreshButtons();setStatus('Submitting one '+(snapshot.operation==='remove'?'Object Eraser':snapshot.operation==='anatomy'?'Qwen anatomy repair':'FLUX inpainting')+' job…');
     try{
-      const response=await api('/api/precision/submit',{method:'POST',body:snapshot});
+      const spicy=snapshot.operation==='remove'||snapshot.operation==='anatomy';
+      // Existing SpicyAPI jobs path reserves one approved quote, debits once,
+      // and refunds definitely failed provider submissions.
+      const response=await api(spicy?'/api/jobs':'/api/precision/submit',{
+        method:'POST',body:spicy?{quoteId:snapshot.quoteId,confirm:true}:snapshot});
       const job=response?.job;
       if(!job?.id)throw new Error('No job ID was returned. Check Queue before retrying.');
       onJob(job);
@@ -848,6 +877,22 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     externalMode=value===true;editEpoch++;pending=null;quoteFailure=false;
     clearTimeout(quoteTimer);quoteTimer=null;refreshButtons();
   }
+  function setOperation(requested){
+    if(taskBusy)return;
+    const next=customer()?'legacy':operationModes.some(m=>m.id===requested)?requested:'legacy';
+    if(next===editOperation){refreshButtons();return;}
+    editOperation=next;editEpoch++;pending=null;quoteFailure=false;
+    clearTimeout(quoteTimer);quoteTimer=null;
+    // Switching modes preserves the photo and mask; never reuse a stale quote.
+    $('precision-prompt').value=next==='anatomy'
+      ?'Correct only the selected anatomical defects. Remove duplicated or malformed limbs and reconstruct natural, realistic anatomy consistent with the surrounding body, pose and lighting. Preserve everyone else and the original texture.':'';
+    $('precision-prompt').placeholder=next==='remove'?'Optional: what should disappear?':
+      next==='anatomy'?'Describe what anatomy needs correcting…':'Describe the local retouch…';
+    refreshButtons();
+  }
+  for(const button of operationRow.querySelectorAll('[data-precision-operation]')){
+    button.addEventListener('click',()=>setOperation(button.dataset.precisionOperation));
+  }
   async function selectionSnapshot(){
     if(!owner()||!base||!selected||taskBusy)throw Error('Select an area before continuing.');
     if(base.width*base.height>5000000)throw Error('Use a photo up to 5 megapixels for lossless replacement.');
@@ -862,7 +907,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   }
   // No source is opened automatically in the normal gallery. This workspace is opt-in.
   reset();
-  return {open,close,isOpen,selectionMetrics,setSelectionTarget,getSelectionTarget:()=>selectionTargetPrompt,selectBackground,clearSelection:resetSelection,invertSelection,result:()=>resultJob,setMode:selectMode,setExternalMode,selectionSnapshot,hasSelection:()=>selected,isBusy:()=>taskBusy,preview:()=>{
+  return {open,close,isOpen,selectionMetrics,setSelectionTarget,getSelectionTarget:()=>selectionTargetPrompt,selectBackground,clearSelection:resetSelection,invertSelection,result:()=>resultJob,setMode:selectMode,setExternalMode,setOperation,getOperation:()=>editOperation,selectionSnapshot,hasSelection:()=>selected,isBusy:()=>taskBusy,preview:()=>{
     if(owner())return;
     host.classList.add('is-precision-active');view.hidden=false;
     refreshButtons();syncPreviewFit();settleRetouchScroll();
