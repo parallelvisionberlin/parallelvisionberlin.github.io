@@ -146,7 +146,7 @@ document.addEventListener('click',event=>{
 <link rel="stylesheet" href="./studio.css?v=20261018-owner-effects-nav1&reference-nav=1">
 <link rel="stylesheet" href="./image-studio.css?v=20261031-gallery-view1&packPreview=20261014-1&modelMenuFit=20261014-breathing2&budgetOutside=20261014-1">
 <link rel="stylesheet" href="./image-replacement.css?v=20261106-replacement1">
-<link rel="stylesheet" href="./precision-edit.css?v=20261121-mask-guard1">
+<link rel="stylesheet" href="./precision-edit.css?v=20261121-replace-scan1">
 <link rel="stylesheet" href="./film-finish.css?v=20261013-deluxe2&ownerNightFlash=20261107-subject1">
 <link rel="stylesheet" href="./moods.css?v=20261011-header-align2&hkOriginals=20261018v2&filmDeck=2&moodFilters=20261121-no-badges1">
 <link rel="stylesheet" href="./hong-kong-variations.css?v=20261018-real1">
@@ -458,7 +458,7 @@ document.addEventListener('click',event=>{
       </div>
       <div class="precision-bottom">
         <div class="precision-strength" title="Lower strength keeps more of the selected area's existing appearance. Higher strength allows more change, always limited to the selection."><label for="precision-strength">Edit strength <span aria-hidden="true">ⓘ</span></label><input id="precision-strength" type="range" min=".3" max="1" step=".05" value=".75" aria-label="Edit strength. Lower keeps more original detail, higher allows more change"><output id="precision-strength-value">0.75</output></div>
-        <button id="precision-generate" type="button" disabled>Generate</button>
+        <button id="precision-generate" type="button" disabled><span id="precision-generate-action">Apply retouch</span><small id="precision-generate-price" class="precision-generate-price"></small></button>
       </div>
       <div class="precision-deck-meta">
         <div class="precision-status"><strong>Precision Edit <span>/ FLUX Inpainting</span></strong><span id="precision-price-note">Add photo · Select area · Describe edit · Generate</span></div>

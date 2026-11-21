@@ -1,6 +1,7 @@
 import {SAM_CANDIDATE_LIMIT,SAM_CLICK_MISS,samClickCandidate,preferSamCandidate,samForegroundCandidate,samBackgroundCandidate} from './sam-click-mask.js?v=20261108-regions1';
 import {createSelectionFeedback} from './selection-feedback.js?v=20261108-picker1';
 import {hasDistantMaskRegions} from './retouch-mask-regions.js?v=20261121-anatomy-mask1';
+import {removePromptRequestsRepair} from './retouch-operation-guard.js?v=20261121-safe-remove1';
 /* Precision Edit: large base canvas, SAM 3 point segmentation, mask brushes,
    non-destructive FLUX inpainting and original-pixel client-side compositing. */
 export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,owner,falReady,magicReady=falReady,customer=()=>false,onJob,onExit}){
@@ -12,13 +13,20 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   const rc=resultCanvas.getContext('2d');
   const mask=document.createElement('canvas'),maskCtx=mask.getContext('2d',{willReadFrequently:true});
   const feedback=createSelectionFeedback({holder:$('precision-source-holder'),stage:$('precision-stage')});
+  // Reuse the exact light sweep from Replace/Magic Select rather than a
+  // second custom loading effect. The scan never hides or blocks the photo.
+  const generationScan=document.createElement('span');
+  generationScan.className='pv-selection-scan precision-generation-scan';
+  generationScan.setAttribute('aria-hidden','true');generationScan.hidden=true;
+  $('precision-stage').append(generationScan);
   const undoStack=[],maxUndo=12,finalizing=new Map();
   let externalMode=false, selectionTargetPrompt='', selectionMetricsCache=undefined,distantRegionCache=undefined;
   const multiAreaMessage='Two distant areas are selected. Repair one anatomical defect at a time. Use Mask eraser to clear the other area.';
+  const wrongRemoveMessage='Remove erases the painted area. It cannot reshape anatomy. Clear the prompt for mask-only removal, or try Repair Anatomy (experimental).';
   let editOperation='legacy'; // Compatibility default for existing standalone Retouch and customers.
   const operationModes=[
-    {id:'remove',label:'Remove',hint:'Erase only the painted selection. Rebuild the background.'},
-    {id:'anatomy',label:'Repair anatomy',hint:'Correct extra limbs or malformed details inside the selection.'},
+    {id:'remove',label:'Remove',hint:'Erase only the painted selection and rebuild the background. It cannot repair a limb.'},
+    {id:'anatomy',label:'Repair anatomy',hint:'Experimental: attempts local repairs, but overlapping limbs may not reconstruct correctly.'},
     {id:'legacy',label:'Classic Retouch',hint:'Original FLUX editor. Some adult images may be blocked.'}
   ];
   const operationRow=document.createElement('div');
@@ -58,6 +66,10 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   // Video-style progress card driven by the real job lifecycle, not a fake ETA.
   const setJobFeedback=(phase=null,operation=latestJobOperation)=>{
     const card=$('precision-job-feedback');
+    // The actual Replace selection sweep is visible for any pending edit.
+    // It is visual only; all stages come from submitted/polled job states.
+    generationScan.hidden=!['submitting','queued','running','saving'].includes(phase)||
+      !base||$('precision-source-holder').hidden||!isOpen();
     if(!phase){card.hidden=true;card.removeAttribute('data-phase');return;}
     const name=operation==='remove'?'Object Eraser':operation==='anatomy'?'Qwen 2.1':'Classic Retouch';
     const states={
@@ -245,7 +257,8 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     const highRisk=!!(base&&base.width*base.height>=exportRiskPixels);
     const exportReady=!highRisk||$('precision-allow-jpeg').checked;
     const unsafeMultiArea=hasDistantAnatomyMasks();
-    const ready=!unsafeMultiArea&&!externalMode&&isOpen()&&have&&selected&&
+    const wrongRemove=editOperation==='remove'&&removePromptRequestsRepair($('precision-prompt').value);
+    const ready=!unsafeMultiArea&&!wrongRemove&&!externalMode&&isOpen()&&have&&selected&&
       (editOperation==='remove'||!!$('precision-prompt').value.trim())&&
       !taskBusy&&owner()&&(editOperation!=='legacy'||falReady())&&exportReady;
     operationRow.hidden=operationHint.hidden=externalMode||view.classList.contains('is-guided-replace')||customer();
@@ -253,16 +266,23 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       button.setAttribute('aria-pressed',String(button.dataset.precisionOperation===editOperation));
       button.disabled=taskBusy;
     }
-    operationHint.textContent=unsafeMultiArea?multiAreaMessage:operationModes.find(m=>m.id===editOperation)?.hint||'';
-    operationHint.classList.toggle('is-mask-warning',unsafeMultiArea);
+    operationHint.textContent=unsafeMultiArea?multiAreaMessage:wrongRemove?wrongRemoveMessage:
+      operationModes.find(m=>m.id===editOperation)?.hint||'';
+    operationHint.classList.toggle('is-mask-warning',unsafeMultiArea||wrongRemove);
     // Strength is a FLUX-only control; the Spicy masked endpoints do not accept it.
     $('precision-strength').hidden=editOperation!=='legacy';
     const quoted=ready&&pending&&Number.isSafeInteger(pending.creditCost)&&pending.creditCost>0&&pending.expiresAt>Date.now()+5000;
     $('precision-generate').disabled=!ready||(!quoted&&!quoteFailure);
     $('precision-change-photo').hidden=!have;
     $('precision-tool-magic').title=customer()?'Included with Retouch. Up to 5 automatic selections per photo and 12 per day.':'Click a subject to select it automatically.';
-    $('precision-generate').textContent=taskBusy?'Working…':quoted?'Generate · '+pending.creditCost+' credits':'Generate';
-    $('precision-generate').title=quoted?'Create one '+(editOperation==='remove'?'Remove':editOperation==='anatomy'?'Repair Anatomy':'Classic Retouch')+' image for '+pending.creditCost+' credits.':'Preparing a secure PV LAB credit quote.';
+    const action=editOperation==='remove'?'Remove area':editOperation==='anatomy'?'Repair area':'Apply retouch';
+    // Stable operation label. Approved price is quiet metadata, not part of
+    // the animated status, and never changes to an ambiguous "Generate".
+    $('precision-generate-action').textContent=action;
+    $('precision-generate-price').textContent=quoted?pending.creditCost+' credits':'';
+    $('precision-generate').title=quoted?action+', '+pending.creditCost+' credits':
+      wrongRemove?wrongRemoveMessage:'Preparing a secure PV LAB credit quote.';
+    $('precision-generate').setAttribute('aria-label',quoted?action+', '+pending.creditCost+' credits':action);
     if(ready&&!quoted&&!quoteBusy&&!quoteFailure&&!quoteTimer)
       quoteTimer=setTimeout(()=>{quoteTimer=null;void prepareQuote();},550);
     if(!ready&&quoteTimer){clearTimeout(quoteTimer);quoteTimer=null;}
@@ -400,6 +420,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(Math.max(originalRatio,1/originalRatio)>8){bitmap.close();throw new Error('This photograph has an unsupported aspect ratio.');}
     if(base?.bitmap)base.bitmap.close();
     editEpoch++;base={file,id,bitmap,name:file.name||'Original image',width:bitmap.width,height:bitmap.height};
+    // A prior job keeps finalizing in History, but cannot put its sweep
+    // or terminal state over the newly opened photograph.
+    latestJobId=null;setJobFeedback();
     const scale=Math.min(1,2048/Math.max(base.width,base.height));
     const w=Math.max(1,Math.round(base.width*scale)),h=Math.max(1,Math.round(base.height*scale));
     sourceCanvas.width=overlay.width=mask.width=w;
@@ -530,6 +553,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(externalMode||!base||!selected||taskBusy||quoteBusy||!owner()||(editOperation==='legacy'&&!falReady()))return;
     if(hasDistantAnatomyMasks()){setStatus(multiAreaMessage,true);return;}
     const prompt=$('precision-prompt').value.trim();
+    if(editOperation==='remove'&&removePromptRequestsRepair(prompt)){setStatus(wrongRemoveMessage,true);return;}
     if(!prompt&&editOperation!=='remove')return;
     const allowJpegFallback=$('precision-allow-jpeg').checked;
     if(base.width*base.height>=exportRiskPixels&&!allowJpegFallback)return;
@@ -629,6 +653,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   async function submit(){
     if(externalMode||taskBusy)return;
     if(hasDistantAnatomyMasks()){setStatus(multiAreaMessage,true);return;}
+    if(editOperation==='remove'&&removePromptRequestsRepair($('precision-prompt').value)){setStatus(wrongRemoveMessage,true);return;}
     if(!pending){quoteFailure=false;await prepareQuote();return;}
     if(Date.now()>=pending.expiresAt-5000){
       pending=null;quoteFailure=false;refreshButtons();setStatus('Refreshing the credit price…');return;
