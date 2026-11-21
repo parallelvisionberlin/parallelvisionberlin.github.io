@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-21T19:37:19.109Z",
+  "updatedAt": "2026-11-21",
   "handoffs": [
     {
       "id": "owner",
@@ -3767,23 +3767,19 @@
     },
     {
       "id": "seedance-extend-reference-verification",
-      "title": "Seedance Extend with original video and character references",
+      "title": "Seedance 2.5 Extend routing: SpicyAPI only",
       "component": "Video / Seedance 2.5 / Extend",
       "status": "needs_verification",
-      "summary": "PR 1017 is merged. True Seedance Extend with source video plus character/image references is implemented through the existing Higgsfield video-extend API; source-only Extend stays on SpicyAPI. All four owner/customer phone/desktop Extend browser cases and 205 focused local checks passed. Cloudflare Pages production lab.js matches the merged source exactly. Worker rollout is blocked: GitHub automatic deployment is paused, no deploy credential is configured here, and the secure Cloudflare/GitHub sign-in was interrupted. Mixed Extend remains safely disabled until the Worker advertises its new capability.",
-      "nextAction": "Complete authenticated Cloudflare access, publish the reviewed Worker modules while preserving existing bindings, flags and schedules, then verify health seedanceExtendReferences=20261112-extend-refs1, session capability and a real signed-in video-plus-two-photos price review. Do not confirm any paid generation. Resolve the independent 54px/64px browser layout expectation separately.",
+      "summary": "2026-11-21 owner directive: Seedance Extend must use SpicyAPI only. PR #1113 removes the historical Higgsfield video+photos fallback in both frontend and Worker. Source-only Extend retains its SpicyAPI bound-quote/confirmation flow. Extra character photos are incompatible with SpicyAPI's true video-extend endpoint, so Generate/Save are blocked with explicit instructions; original clip and character references remain available if the user switches to Reference (new shot). Old Higgsfield Extend quotes fail before submission. Other Higgsfield Image/Transform code is untouched. This supersedes the 2026-11-12 mixed-Extend design, whose historical checks remain recorded below.",
+      "nextAction": "Review PR #1113 CI: focused backend 16/16 and four desktop/mobile owner/customer browser checks passed. Video integration workflow still reports the previously documented unrelated Generate dock 54px/64px assertion; broad private-lab tests have unrelated Mood/Image failures. Merge only after confirming no new regressions. Verify both Worker and Cloudflare Pages publication, then signed-in source-video-only quote; no real paid generation.",
       "baselineSha": "970588da815ade0ae53bffc5026fe2885a049a00",
-      "reviewedSha": "a8e98c2f8fe56f5afee1b93f75cdcd2825bf92b3",
-      "branch": "fix/seedance-extend-references",
+      "reviewedSha": "d99457158c976e2ccd0d3f2cc8886181b6c53f05",
+      "branch": "fix/seedance-extend-spicy-only-20261121",
       "files": [
         "lab-worker/worker.mjs",
-        "lab-worker/higgsfield-video.mjs",
         "lab/lab.js",
-        "lab/studio.html",
         "tests/lab-seedance.test.mjs",
-        "tests/lab-extend-character-ui.mjs",
-        ".github/workflows/lab-seedance-tests.yml",
-        ".github/workflows/pvlab-video-reference-live-smoke.yml"
+        "tests/lab-extend-character-ui.mjs"
       ],
       "links": [
         {
@@ -3801,6 +3797,10 @@
         {
           "label": "True Extend with references PR 1017",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1017"
+        },
+        {
+          "label": "SpicyAPI-only Extend fix PR 1113",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1113"
         }
       ],
       "tests": [
@@ -3845,19 +3845,35 @@
           "result": "documented",
           "scope": "The pre-existing Generate dock expectation still fails: expected 64px, observed 54px. No approved UI changed to satisfy it. Broader catalog/design fixture failures remain outside this runtime change.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/43228212957/job/131216844472"
+        },
+        {
+          "label": "SpicyAPI Extend routing and customer-credit guard, PR 1113",
+          "result": "passed",
+          "scope": "GitHub Actions lab-seedance.test.mjs and related scoped tests 16/16 passed; tests enforce that video+photos cannot access Higgsfield/SpicyAPI quotes or change customer credits, preserve source-only SpicyAPI quote and explicit submission, and reject historical Higgsfield Extend quotes.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/44959534834"
+        },
+        {
+          "label": "Extend original clip and Alma references browser, PR 1113",
+          "result": "passed",
+          "scope": "All four owner/customer 390px and 1440px cases passed: SpicyAPI quote for source-only Extend, incompatible identity-photo quote blocked, no generation on mode switch, original attachments retained for Reference.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/44959534834"
+        },
+        {
+          "label": "Existing Video full-layout CI",
+          "result": "documented",
+          "scope": "Video job fails the pre-existing fixed 64px Generate dock expectation (actual 54px). Preserve layout and do not change unrelated UI for this routing fix.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/44959534834"
         }
       ],
       "deployment": {
-        "state": "blocked",
-        "environment": "Cloudflare Pages pvlab-studio frontend verified; parallel-vision-lab Worker pending",
-        "sourceSha": "a6fcdb6fa013190528269fd7c73c96a6763b6b26",
-        "observedAt": "2026-11-12",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/131400193436",
+        "state": "not_published",
+        "environment": "GitHub PR only; Cloudflare Pages pvlab-studio and parallel-vision-lab Worker unverified for this fix",
+        "sourceSha": "d99457158c976e2ccd0d3f2cc8886181b6c53f05",
+        "observedAt": "2026-11-21",
         "limitations": [
-          "Cloudflare Pages succeeded for the exact merge; the served versioned lab.js SHA256 matches merged source: 707178742dba13fe84d8282782c6f15e6adaed140bc47107a666a453e5bdf3da.",
-          "Worker /health still lacks seedanceExtendReferences. No Worker production change was made.",
-          "The authenticated production observations recorded earlier concern PR 1009, not the new mixed Extend path.",
-          "No real paid output or continuation quality verified."
+          "Draft PR branch was not merged at this checkpoint.",
+          "No authenticated production quote or paid generation was performed.",
+          "Existing production UI displayed the legacy Higgsfield error on mixed-photo Extend."
         ]
       },
       "evidence": [
@@ -3901,9 +3917,9 @@
         }
       ],
       "blockers": [
-        "Worker publication requires authenticated Cloudflare access. Automatic GitHub Worker deployment is paused because its token is unavailable; secure login was interrupted and no alternative credential is configured.",
-        "Real authenticated mixed Extend price review and paid output remain unverified. No paid generation was run.",
-        "The independent 54px/64px Generate dock assertion and older catalog/design fixtures remain red."
+        "PR #1113 review/merge and exact-head release verification pending.",
+        "Deploying frontend without Worker update does not establish old server route removal; verify both destinations.",
+        "SpicyAPI true Extend endpoint does not accept identity photos. Do not silently drop those attachments or recast Reference mode as a true extension."
       ],
       "doNotRepeat": [
         "Keep the approved hidden Video Save and Image UI.",
@@ -3911,7 +3927,7 @@
         "No paid generations or credit issuance.",
         "Preserve existing Worker bindings, flags, schedules and unrelated source."
       ],
-      "updatedAt": "2026-11-12"
+      "updatedAt": "2026-11-21"
     },
     {
       "id": "road-campaign-inspiration-20261112",
