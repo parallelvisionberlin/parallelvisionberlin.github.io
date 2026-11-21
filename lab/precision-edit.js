@@ -947,7 +947,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     clearTimeout(quoteTimer);quoteTimer=null;
     // Switching modes preserves the photo and mask; never reuse a stale quote.
     $('precision-prompt').value=next==='anatomy'
-      ?'Correct only the selected anatomical defects. Remove duplicated or malformed limbs and reconstruct natural, realistic anatomy consistent with the surrounding body, pose and lighting. Preserve everyone else and the original texture.':'';
+      ?'Repair only this selected anatomical defect. Correct the extra or malformed body part in this area and reconstruct plausible, natural anatomy. Match the surrounding skin texture, fabric, lighting and grain. Preserve the original pose and everything outside the selection.':'';
     $('precision-prompt').placeholder=next==='remove'?'Optional: what should disappear?':
       next==='anatomy'?'Describe what anatomy needs correcting…':'Describe the local retouch…';
     refreshButtons();
