@@ -237,6 +237,20 @@
 #precision-generate{background:#d7ddc2;color:#171814;border:0;border-radius:10px;padding:11px 20px;min-height:46px;min-width:155px;font-size:13px;font-weight:700;white-space:nowrap}
 #precision-generate:hover:not(:disabled){background:#edf0e3}
 #precision-generate span{margin-left:6px}
+/* Clear action title. Quoted credits are secondary, stable and lightweight. */
+#precision-generate{display:flex;align-items:center;justify-content:center;gap:11px;text-align:center}
+#precision-generate #precision-generate-action{margin:0;font-size:12px;line-height:1.2;font-weight:570;letter-spacing:-.01em;white-space:nowrap}
+#precision-generate .precision-generate-price{margin:0;font-size:10px;line-height:1.2;font-weight:400;letter-spacing:0;white-space:nowrap;opacity:.7}
+#precision-generate .precision-generate-price:empty{display:none}
+/* Reuses pv-selection-scan from Replace's selection-feedback.js. */
+#precision-stage>.precision-generation-scan{z-index:7;border-radius:inherit;pointer-events:none}
+#precision-stage>.precision-generation-scan[hidden]{display:none!important}
+/* The scan carries motion. Do not add a second spinning indicator in the deck. */
+.precision-job-feedback-ring{width:7px;height:7px;min-width:7px;flex:0 0 7px;border:0;background:#b8b6c1;animation:none!important}
+.precision-job-feedback[data-phase=failed] .precision-job-feedback-ring,
+.precision-job-feedback[data-phase=uncertain] .precision-job-feedback-ring{background:#c3ac9e}
+@media(max-width:440px){#precision-generate{gap:8px}#precision-generate #precision-generate-action{font-size:11px}#precision-generate .precision-generate-price{font-size:9px}}
+
 .precision-status-text{font-size:11.5px;line-height:1.4;color:#c3c5cb;margin:0;flex:0 1 auto}
 .precision-status-text:empty{display:none}
 .precision-status-text.is-error{color:#f5af9c}
