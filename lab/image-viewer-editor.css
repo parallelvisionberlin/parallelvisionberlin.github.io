@@ -130,3 +130,5 @@
 .precision-operation-choices button:focus-visible{outline:2px solid #a0a4a3;outline-offset:2px}
 .precision-operation-hint{margin:0 0 14px;color:#9da1a0;font:400 11px/1.5 'DM Sans',sans-serif}
 #image-lightbox.is-viewer-editing .precision-operation-choices{margin-top:-4px}
+
+#image-lightbox.is-viewer-editing .precision-strength[hidden],.precision-strength[hidden]{display:none!important}
