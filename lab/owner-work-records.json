@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-21T19:20:22.256Z",
+  "updatedAt": "2026-11-21T19:37:19.109Z",
   "handoffs": [
     {
       "id": "owner",
@@ -4718,11 +4718,11 @@
     },
     {
       "id": "amatista-playground",
-      "title": "Amatista’s Playground / Opal Evolution",
+      "title": "Amatista Studio / Opal Evolution",
       "component": "PV LAB private partner workspace",
       "status": "in_progress",
-      "summary": "Spanish private editorial desk for an individually verified partner and the existing Owner. Dashboard records referrals and customer activity; no commissions, vouchers, balances or payout rights are activated.",
-      "nextAction": "Run focused partner/account CI and security checks, then review and merge, verify Worker and Cloudflare Pages release, and verify real Clerk partner sign-in.",
+      "summary": "Spanish private editorial desk for verified Amatista partner and Owner. Canonical page: /amatista-studio.html. Backend slug remains unchanged to preserve access. No commissions, vouchers or payouts enabled.",
+      "nextAction": "Verify Cloudflare Pages and Worker name change, then test actual signed-in partner and Owner sessions.",
       "baselineSha": "2e9e6fb3e64022861eca770b85b024339df4174f",
       "branch": "feat/amatista-playground-20261121",
       "files": [
@@ -4736,7 +4736,8 @@
         "lab-worker/worker.mjs",
         "tests/lab-partner-dashboard.test.mjs",
         ".github/workflows/pv-lab-partner-dashboard.yml",
-        "lab/AMATISTA-PLAYGROUND-WORK-STATE.md"
+        "lab/AMATISTA-PLAYGROUND-WORK-STATE.md",
+        "lab/amatista-studio.html"
       ],
       "links": [
         {
@@ -4775,7 +4776,7 @@
         "Do not update payout migrations or grant credits without explicit financial authorization.",
         "Do not restore withdrawn public artist pages."
       ],
-      "updatedAt": "2026-11-21T19:20:22.255Z"
+      "updatedAt": "2026-11-21T19:37:19.109Z"
     }
   ]
 }
