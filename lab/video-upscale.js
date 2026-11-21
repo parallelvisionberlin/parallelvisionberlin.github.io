@@ -1,5 +1,6 @@
 import {inspectUpscaleVideoRanges,VIDEO_UPSCALE_MAX_BYTES} from './video-upscale-metadata.js?v=20261118-large-video2';
 import {uploadUpscaleVideo} from './video-source-upload.js?v=20261118-large-video1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261121-window1';
 /* PV LAB / One Upscaler workspace, two media modes.
    Video shares the Image editor's real control and preview columns. The
    existing image controls stay mounted, preserving their inputs and results.
@@ -300,13 +301,16 @@ export function createVideoUpscaler({api,access,onJob,onModeChange}){
          throw Error('No valid bound upscaling price. No job submitted.');
        quote=q;notice('Credits checked. Confirm to start one paid enhancement.');
      }else{
-       const approved=quote;quote=null;submissionUncertain=true;notice('Submitting the confirmed job…');
+       const approved=quote;quote=null;
+       await waitForGenerationWindow({kind:'Video upscale',current:()=>revision===token&&file===original});
+       if(Date.now()>=approved.expiresAt)throw Error('The upscale quote expired before submission. Nothing charged.');
+       submissionUncertain=true;notice('Submitting the confirmed job…');
        const submitted=await api('/api/jobs',{method:'POST',body:{quoteId:approved.id,confirm:true}});
        if(!submitted?.job)throw Error('Submission acknowledgement missing. Check History before retrying.');
        submissionUncertain=false;currentJob=submitted.job;onJob?.(currentJob);
        notice(currentJob.status==='uncertain'?'Status uncertain. Check the provider in History before retrying.':'Enhancement queued in History.',currentJob.status==='uncertain');
      }
-   }catch(error){if(token===revision){notice(submissionUncertain?'Submission response unconfirmed. Check History before starting another job. '+(error.message||''):error.message||'Upscaling could not be started.',true);if(/expired/i.test(error.message||''))quote=null;}}
+   }catch(error){if(token===revision){if(isPreSubmitCancelled(error))notice(error.message);else notice(submissionUncertain?'Submission response unconfirmed. Check History before starting another job. '+(error.message||''):error.message||'Upscaling could not be started.',true);if(/expired/i.test(error.message||''))quote=null;}}
    finally{loading=false;sync();}
  };
  function viewOriginal(){showResult=false;result.pause();sync();}
