@@ -26,11 +26,11 @@ try{
   await page.route('https://parallel-vision-lab.parallelvision.workers.dev/**',route=>{
    const path=new URL(route.request().url()).pathname;
    const send=(data,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(data)});
-   if(path==='/api/session')return send({owner,customer:!owner,accountClosed:false,balanceCredits:0,partnerDashboard:allowed&&!owner?{slug:'amatista-playground',name:'Amatista’s Playground'}:null});
+   if(path==='/api/session')return send({owner,customer:!owner,accountClosed:false,balanceCredits:0,partnerDashboard:allowed&&!owner?{slug:'amatista-playground',name:'Amatista Studio'}:null});
    if(path==='/api/customer/partner'||path==='/api/admin/partners/amatista-playground'){
     if(!allowed||owner!==path.startsWith('/api/admin/'))return send({error:'Denied'},403);
-    if(waiting)return send({workspace:{slug:'amatista-playground',name:'Amatista’s Playground'},ownerView:true,awaitingPartner:true});
-    return send({workspace:{slug:'amatista-playground',name:'Amatista’s Playground'},ownerView:owner,
+    if(waiting)return send({workspace:{slug:'amatista-playground',name:'Amatista Studio'},ownerView:true,awaitingPartner:true});
+    return send({workspace:{slug:'amatista-playground',name:'Amatista Studio'},ownerView:owner,
       shareUrl:'https://pvlab.studio/?ref=ABCDEFGH',referralUrl:'https://pvlab.studio/?ref=ABCDEFGH',
       totals:{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:2},
       customers:[{registeredAt:Date.now(),email:'buyer@example.test',paid:1,subscribed:0,purchases:2,closed:0}],nextOffset:null,commissions:null});
@@ -38,6 +38,8 @@ try{
    return send({error:'Not found'},404);
   });
   await page.goto(origin+'/lab/amatista-playground.html');
+  await page.waitForURL(/\/lab\/amatista-studio\.html$/);
+  assert.match(page.url(),/\/lab\/amatista-studio\.html$/);count++;
   await page.locator('#opal-shell:not([hidden])').waitFor();
   assert.equal(await page.locator('#opal-registered').textContent(),'1');count++;
   assert.equal(await page.getByRole('tab').count(),4);count++;

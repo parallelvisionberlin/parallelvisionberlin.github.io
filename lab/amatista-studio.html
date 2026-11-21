@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101010">
+<title>Amatista Studio / Opal Evolution / PV LAB</title>
+<link rel="icon" href="./branding/pv-mark.png" type="image/png">
+<link rel="stylesheet" href="./public-header.css?v=20261012-unified-header1">
+<link rel="stylesheet" href="./account-menu.css?v=20261022-bold-consistent1">
+<link rel="stylesheet" href="./account.css?v=20261014-delete-account1">
+<link rel="stylesheet" href="./vitolas-studio.css?v=20261025-stable-session1">
+<link rel="stylesheet" href="./amatista-playground.css?v=20261121-amatista-studio2">
+</head>
+<body data-partner-workspace="amatista-playground" class="pv-account-page pv-partner-page pv-amatista-playground">
+<a class="account-skip" href="#partner-main">Ir al espacio</a>
+<header class="landing-header landing-header--moods partner-hero opal-hero">
+  <img class="partner-hero-image" src="./visuals/vitolas/future-beauty-v1.webp" alt="" width="1983" height="793" fetchpriority="high" decoding="async">
+  <div class="lab-home-group">
+    <a class="lab-brand" href="./" aria-label="PV LAB inicio"><span class="lab-wordmark-label">PV LAB</span><img class="lab-wordmark" src="./branding/pvlab-wordmark-bold.svg?v=20261022-bold1" alt="" aria-hidden="true" width="5588" height="1761"></a>
+    <span class="partner-brand-divider" aria-hidden="true"></span>
+    <div class="partner-identity"><p>OPAL EVOLUTION / PRIVATE CREATIVE WORKSPACE</p><h1 id="partner-title">Amatista <em>Studio.</em></h1></div>
+  </div>
+  <div class="landing-header-actions">
+    <button id="partner-signin" class="lab-auth-link" type="button" disabled>Iniciar sesión</button>
+    <details id="account-menu" class="pv-account-menu" hidden>
+      <summary aria-label="Abrir menú de cuenta" aria-expanded="false"><span class="pv-account-avatar" data-account-avatar aria-hidden="true"></span></summary>
+      <div class="pv-account-panel">
+        <a href="./studio.html">Abrir Studio</a>
+        <div class="pv-account-details"><strong data-account-name></strong><small data-account-balance></small></div>
+        <a href="./account.html#balance">Credits &amp; billing</a>
+        <a href="./mood-creator.html#my-moods">My moods</a>
+        <a href="./account.html#referrals" data-account-referrals hidden>Invite friends</a>
+        <a href="./account.html#settings">Settings</a>
+        <button id="partner-signout" data-account-signout type="button">Sign out</button>
+      </div>
+    </details>
+  </div>
+</header>
+<main id="partner-main" class="account-shell partner-shell">
+  <p id="partner-status" class="account-status opal-access-status" role="status" aria-live="polite">Verificando acceso privado…</p>
+  <div id="opal-shell" hidden>
+    <nav class="opal-tabs" role="tablist" aria-label="Amatista Studio">
+      <button type="button" role="tab" data-opal-view="inicio" aria-controls="opal-inicio" aria-selected="true" tabindex="0">Inicio</button>
+      <button type="button" role="tab" data-opal-view="clientes" aria-controls="opal-clientes" aria-selected="false" tabindex="-1">Mi red</button>
+      <button type="button" role="tab" data-opal-view="invitaciones" aria-controls="opal-invitaciones" aria-selected="false" tabindex="-1">Invitar</button>
+      <button type="button" role="tab" data-opal-view="guia" aria-controls="opal-guia" aria-selected="false" tabindex="-1">Guía</button>
+    </nav>
+    <section id="opal-inicio" class="opal-view" role="tabpanel" tabindex="-1" aria-label="Inicio">
+      <div class="opal-intro">
+        <div><p class="opal-kicker">01 / TU ESPACIO DE CREACIÓN</p><h2>Una identidad.<br><i>Infinitas escenas.</i></h2><p>Explora imágenes, editoriales y movimiento para el universo de Opal Evolution. Tu laboratorio creativo dentro de PV LAB, conectado con tus contactos y proyectos.</p></div>
+        <div class="opal-intro-side"><span>PRIVATE EDITION<br>PARALLEL VISION × OPAL EVOLUTION</span><a class="opal-primary" href="./studio.html?tool=image">Entrar al estudio</a></div>
+      </div>
+      <div class="opal-section-heading"><p class="opal-kicker">02 / TU RED</p><h3>Actividad real.</h3><span>Registros y compras atribuidos a tu enlace, sin estimaciones.</span></div>
+      <div class="opal-metrics" aria-label="Actividad de referidos">
+        <div><span>Registros</span><strong id="opal-registered">0</strong><small>Cuentas referidas</small></div>
+        <div><span>Clientes de pago</span><strong id="opal-paying">0</strong><small>Compras verificadas</small></div>
+        <div><span>Suscriptores</span><strong id="opal-subscribed">0</strong><small>Suscripciones activas</small></div>
+        <div><span>Compras</span><strong id="opal-purchases">0</strong><small>Operaciones registradas</small></div>
+      </div>
+      <section class="opal-link-panel" aria-label="Tu enlace personal">
+        <div><p class="opal-kicker">TU ENLACE</p><h3>Comparte tu mundo.</h3><p>Los registros que lleguen con esta referencia aparecerán en Mi red cuando se atribuyan correctamente.</p></div>
+        <div class="opal-link-actions"><label for="opal-referral-url">Enlace personal de invitación</label><div><input id="opal-referral-url" type="url" readonly aria-label="Enlace personal" placeholder="Disponible al activar tu cuenta"><button id="opal-copy" type="button">Copiar</button></div><small id="opal-copy-status" role="status" aria-live="polite"></small></div>
+      </section>
+      <div class="opal-section-heading"><p class="opal-kicker">03 / DIRECCIÓN CREATIVA</p><h3>De una idea a un mundo.</h3></div>
+      <div class="opal-tools">
+        <a href="./studio.html?tool=image"><span>01 / IMAGE</span><strong>Identidad visual</strong><p>Retratos, portadas, variaciones y referencias para construir continuidad.</p><small>Explorar imágenes</small></a>
+        <a href="./full-editorial.html"><span>02 / EDITORIAL</span><strong>Universos de campaña</strong><p>Personaje, vestuario, localización y atmósfera dentro de una misma serie.</p><small>Explorar editoriales</small></a>
+        <a href="./studio.html?tool=video"><span>03 / VIDEO</span><strong>Imagen en movimiento</strong><p>Teasers, visuales y secuencias para música y proyectos creativos.</p><small>Explorar vídeo</small></a>
+      </div>
+    </section>
+    <section id="opal-clientes" class="opal-view" role="tabpanel" tabindex="-1" aria-label="Mi red" hidden>
+      <div class="opal-section-heading"><p class="opal-kicker">NETWORK / OPAL EVOLUTION</p><h2>Mi red.</h2><span>Solo contactos atribuidos a tu referencia, con datos protegidos de cuentas cerradas.</span></div>
+      <div class="opal-filters">
+        <div role="group" aria-label="Filtrar clientes"><button data-opal-filter="all" aria-pressed="true" type="button">Todos</button><button data-opal-filter="registered" aria-pressed="false" type="button">Registrados</button><button data-opal-filter="paying" aria-pressed="false" type="button">De pago</button><button data-opal-filter="subscribed" aria-pressed="false" type="button">Suscritos</button></div>
+        <label>Buscar contacto <input id="opal-search" type="search" placeholder="Correo del contacto" autocomplete="off" maxlength="80"></label>
+      </div>
+      <p id="opal-client-status" class="account-status" role="status" aria-live="polite"></p>
+      <div class="opal-table-wrap"><table><thead><tr><th>Contacto</th><th>Registro</th><th>Estado</th><th>Compras</th></tr></thead><tbody id="opal-client-rows"></tbody></table></div>
+      <div class="opal-table-footer"><span id="opal-client-count">0 contactos</span><button id="opal-more" type="button" disabled>Ver más</button></div>
+    </section>
+    <section id="opal-invitaciones" class="opal-view" role="tabpanel" tabindex="-1" aria-label="Invitar" hidden>
+      <div class="opal-section-heading"><p class="opal-kicker">INVITACIONES / OPAL EVOLUTION</p><h2>Invita con intención.</h2><span>Artistas, marcas, fotógrafos y proyectos que podrían aprovechar una demostración.</span></div>
+      <div class="opal-invite-feature"><div><h3>Tu puerta de entrada a PV LAB.</h3><p>Comparte tu enlace personal, enseña un ejemplo concreto y acompaña a cada contacto hasta su primera creación. Los registros y compras se mostrarán en Mi red.</p><p class="opal-note">Los créditos de cortesía y las comisiones comerciales no están asignados en esta etapa. Cualquier presupuesto o acuerdo se definirá por separado con Parallel Vision.</p></div><div><label for="opal-invite-url">Tu enlace</label><input id="opal-invite-url" type="url" readonly><button id="opal-invite-copy" type="button" class="opal-primary">Copiar invitación</button><small id="opal-invite-status" aria-live="polite" role="status"></small></div></div>
+    </section>
+    <section id="opal-guia" class="opal-view" role="tabpanel" tabindex="-1" aria-label="Guía" hidden>
+      <div class="opal-section-heading"><p class="opal-kicker">WORKFLOW / OPAL EVOLUTION</p><h2>Tu guía.</h2><span>Un punto de partida para crear y desarrollar proyectos profesionales.</span></div>
+      <div class="opal-guide-grid">
+        <article><span>01</span><h3>Empieza por una dirección.</h3><p>Define el objetivo de la pieza, referencias autorizadas, qué rasgos conservar y qué puede cambiar. Evita generar sin una intención clara.</p></article>
+        <article><span>02</span><h3>Prueba antes de ampliar.</h3><p>Selecciona una imagen convincente, revisa anatomía, identidad, materiales y formato. Convierte en vídeo solo lo que ya funciona en imagen.</p></article>
+        <article><span>03</span><h3>Construye un caso.</h3><p>Un artista, un lanzamiento o una marca: prepara una serie coherente y muestra el proceso, la selección final y el valor del resultado.</p></article>
+        <article><span>04</span><h3>Transforma interés en proyecto.</h3><p>Invita a una persona con una necesidad real. Distingue entre suscripción a PV LAB, producción por encargo y formación. Define cualquier servicio o comisión por separado.</p></article>
+      </div>
+      <p class="opal-guide-foot">PARALLEL VISION / BERLIN · OPAL EVOLUTION · PV LAB</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="./amatista-playground.js?v=20261121-opal1"></script>
+</body></html>

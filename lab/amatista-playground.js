@@ -1,6 +1,6 @@
 import {loadLabAccount} from './native-account.js?v=20261012-unified-header1&studioAuth=20261015-1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
-import {createAccountMenu} from './account-menu.js?v=20261121-amatista1';
+import {createAccountMenu} from './account-menu.js?v=20261121-amatista-studio2';
 
 const $=id=>document.getElementById(id);
 const slug='amatista-playground';
@@ -10,7 +10,7 @@ const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.paralle
 
 async function api(path){
   const response=await request(path),body=await response.json().catch(()=>({}));
-  if(!response.ok)throw Error(response.status===403?'Esta cuenta no tiene acceso a Amatista’s Playground.':body.error||'No pudimos cargar este espacio.');
+  if(!response.ok)throw Error(response.status===403?'Esta cuenta no tiene acceso a Amatista Studio.':body.error||'No pudimos cargar este espacio.');
   return body;
 }
 function status(message){$('partner-status').textContent=message;}
