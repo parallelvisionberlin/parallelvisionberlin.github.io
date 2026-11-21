@@ -56,3 +56,17 @@ test('Mood filtering keeps original gallery cards and direct Mood interactions',
   assert.match(studio,/lab\.js\?v=20261121-moodfilters1/);
   assert.match(read('lab.js'),/moods\.js\?[^']+moodFilters=20261121v1/);
 });
+
+
+test('Mood Atlas removes redundant collection strip and uses a white Try a Mood CTA',()=>{
+  const html=read('moods.html');
+  const css=read('explore-moods-editorial.css');
+  assert.doesNotMatch(html,/class="mc-discovery-bar"/,'no duplicate editorial strip on any viewport');
+  assert.doesNotMatch(html,/01 \/ THE MOOD ATLAS|SELECT AN ATMOSPHERE · MAKE IT YOURS/);
+  assert.match(html,/class="mc-explore-collection" id="mood-collection"/);
+  assert.match(html,/href="#mood-collection">Try a Mood<\/a>/,'CTA still scrolls to the gallery');
+  assert.match(html,/explore-moods-editorial\.css\?v=20261121-white-cta-no-strip1/,'CSS cache is refreshed');
+  assert.match(css,/\.mc-explore-page \.mc-discovery-actions a:first-child\{\s*color:#101112;background:#f5f5f2;border-color:#f5f5f2/,'CTA is neutral white');
+  assert.match(css,/\.mc-explore-page \.mc-overline \.mc-signal\{[\s\S]*?background:#f5f5f2/,'hero accent is white');
+  assert.match(html,/mood-atlas-filters\.js\?v=20261121-groups1/,'new filters remain');
+});
