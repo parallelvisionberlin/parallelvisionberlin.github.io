@@ -673,7 +673,7 @@ function linkedSourceIds(row) {
   if(row?.source_id&&UUID.test(row.source_id))ids.add(row.source_id);
   try{
     const p=JSON.parse(row?.params||'{}');
-    for(const key of ['lastSourceId','maskSourceId','repairSourceId','poseMapSourceId','filmOriginalId','replacementRawOutputId'])
+    for(const key of ['lastSourceId','maskSourceId','repairSourceId','precisionOriginalId','poseMapSourceId','filmOriginalId','replacementRawOutputId'])
       if(UUID.test(p[key]||''))ids.add(p[key]);
     for(const key of ['referenceSourceIds','transferSourceIds','referenceVideoIds','referenceAudioIds'])
       if(Array.isArray(p[key]))for(const id of p[key])if(UUID.test(id||''))ids.add(id);
@@ -1496,7 +1496,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedream55:'20261113-seedream55-1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1'});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedream55:'20261113-seedream55-1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -1652,7 +1652,8 @@ async function route(request,env,ctx) {
   });
   if(path.startsWith('/api/precision/'))return precisionEditRoute(request,env,owner,url,{
     customer,fail,body,first,run,source,signedInput,config,storedImageDimensions,falImageBytes,
-    reserveFalImageJob,submitReservedFalJob,jobView,json,limitedBody,sniff,creditsForJobUsd
+    reserveFalImageJob,submitReservedFalJob,jobView,json,limitedBody,sniff,creditsForJobUsd,
+    requireConfigured,vendorRequest,micros
   });
   if(path.startsWith('/api/fashion/'))return json(await fashionRoute(request,env,owner,url,{fail,body,first,run,stmt,jobView,source,signedInput,config,storedImageDimensions,falImageBytes,falSubmit}),path==='/api/fashion/submit'?202:200);
   if(path.startsWith('/api/higgsfield/')){
@@ -2213,6 +2214,18 @@ async function route(request,env,ctx) {
     const q=await first(env,'SELECT * FROM quotes WHERE id=? AND owner_id=? AND expires_at>?',quoteId,owner,now());
     if(!q)fail(409,'Quote expired. Review the cost again.');
     const params=JSON.parse(q.params||'{}'),savedPayload=JSON.parse(q.payload);
+    // Owner-only masked Retouch must never be activated by a customer using
+    // an old quote. Quoted model and job payload are server-owned and immutable.
+    if(params.engine==='precision-spicy'){
+      if(customer||!params.precisionEdit||
+         !['remove','anatomy'].includes(params.precisionOperation)||
+         savedPayload.model!==params.model||
+         savedPayload.model!==(params.precisionOperation==='remove'
+           ?'spicyapi/object-eraser-v1/edit':'alibaba/qwen-image-2.1/edit')||
+         !params.precisionOriginalId||!params.maskSourceId||!params.repairSourceId||
+         !savedPayload.input?.mask_url)
+        fail(403,'This masked Retouch quote is not authorized. Nothing generated or charged.');
+    }
     // Recheck bound quotes at submission, including quotes made before rollout.
     if(customer&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
       const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:params})});
