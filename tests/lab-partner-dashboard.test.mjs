@@ -9,6 +9,7 @@ import {stripeWebhook} from '../lab-worker/customer-billing.mjs';
 import {resolveVitolasLink} from '../lab/vitolas-link.js';
 import {resolveBelliniLink} from '../lab/bellini-link.js';
 import {resolveRobinLink} from '../lab/robin-link.js';
+import {resolveAmatistaLink} from '../lab/amatista-link.js';
 
 test('the working desk keeps all bindings, current branding and full-page tools without modal windows',()=>{
   const html=readFileSync(new URL('../lab/vitolas-studio.html',import.meta.url),'utf8');
@@ -520,6 +521,8 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   const pending=await (await ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Owner')).json();
   assert.equal(pending.awaitingPartner,true);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
+  // A public short link cannot point to a fabricated or someone else's code.
+  await assert.rejects(()=>publicPartnerLink(new Request('https://worker.test/api/partners/amatista/link'),f.env),{status:503});
   f.signup('user_Amatista',synthetic);
   f.signup('user_AmatistaBuyer','opalbuyer@example.test');
   f.db.prepare('INSERT INTO lab_referrals(referred_customer_id,referrer_customer_id,attributed_at) VALUES(?,?,?)')
@@ -531,8 +534,12 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   assert.deepEqual(data.totals,{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:1});
   assert.equal(data.customers[0].email,'opalbuyer@example.test');
   assert.equal(data.commissions,null);
-  assert.equal(data.shareUrl,data.referralUrl);
-  assert.match(data.shareUrl,/^https:\/\/pvlab\.studio\/\?ref=[A-Z2-9]{8}$/);
+  assert.equal(data.shareUrl,'https://pvlab.studio/amatista');
+  assert.match(data.referralUrl,/^https:\/\/pvlab\.studio\/\?ref=[A-HJ-NP-Z2-9]{8}$/);
+  const branded=await (await publicPartnerLink(new Request('https://worker.test/api/partners/amatista/link'),f.env)).json();
+  assert.equal(branded.url,data.referralUrl);
+  assert.deepEqual(Object.keys(branded),['url']);
+  assert.equal(await resolveAmatistaLink(async()=>Response.json(branded)),data.referralUrl);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_budgets').get().n,0);
   await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=vitolas-studio'),f.env,'user_Amatista'),{status:403});
@@ -542,6 +549,13 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   assert.equal(owner.ownerView,true);assert.equal(owner.totals.registered,1);
   assert.equal(owner.customers[0].email,'opalbuyer@example.test');
   assert.equal(f.db.prepare("SELECT balance_credits FROM lab_customers WHERE id='user_Amatista'").get().balance_credits,0);
+  f.db.prepare('INSERT INTO lab_account_closures(customer_id,requested_at) VALUES(?,?)').run('user_Amatista',Date.now());
+  await assert.rejects(()=>publicPartnerLink(new Request('https://worker.test/api/partners/amatista/link'),f.env),{status:503});
+});
+test('Amatista short-link rejects foreign redirects and missing attribution',async()=>{
+  await assert.rejects(()=>resolveAmatistaLink(async()=>Response.json({url:'https://example.org/?ref=ABCDEFGH'})));
+  await assert.rejects(()=>resolveAmatistaLink(async()=>Response.json({url:'https://pvlab.studio/'})));
+  assert.equal(await resolveAmatistaLink(async()=>Response.json({url:'https://pvlab.studio/?ref=ABCDEFGH&bad=1'})),'https://pvlab.studio/?ref=ABCDEFGH');
 });
 test('Amatista Playground has complete private navigation without unagreed finance UI',()=>{
   const html=readFileSync(new URL('../lab/amatista-studio.html',import.meta.url),'utf8');

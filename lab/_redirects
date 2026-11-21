@@ -24,3 +24,6 @@
 /lab/explore-moods.html /moods 301
 /lab/explore-moods-new /moods 301
 /lab/explore-moods-new.html /moods 301
+
+# Amatista's public personal referral entrance; the Worker resolves her verified code.
+/amatista /amatista.html 200

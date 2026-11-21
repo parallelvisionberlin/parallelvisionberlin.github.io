@@ -1,3 +1,10 @@
+## Personal referral URL / November 21, 2026
+- Stable public URL: `https://pvlab.studio/amatista` (page and Worker alias); resolves to Amatista's own referral code only if a verified, open account exists, with recent contact sync. It never falls back to another account.
+- The existing database partner link table is constrained to Vitolas, Bellini and Robin. Amatista's vanity URL intentionally resolves directly from her verified contact and personal referral code. No database migration, no new commission policy or payout rights.
+- The guarded Worker release checks for an existing, verified Amatista account and idempotently provisions one code if absent; it does not create an account, charge money, issue credits or change another partner.
+- If her account does not yet exist or has not refreshed its verified contact, the URL must remain unavailable rather than misattribute leads. Her first verified Studio sign-in creates the code through the existing referral endpoint.
+- **Important:** The referral attribution system and commission accounting are separate. Amatista's 50/20% partnership and payout workflow are not live; do not claim automated commissions or send a new onboarding email before finance approval and implementation.
+
 ## Naming update, 2026-11-21
 - Canonical visible name: **Amatista Studio**. Opal Evolution remains the collaboration brand.
 - Canonical route: `lab/amatista-studio.html`; `lab/amatista-playground.html` now redirects to it to preserve old links.
