@@ -20,3 +20,8 @@
 ## Next action
 - Run GitHub CI, correct failures, merge reviewed changes, and verify Worker and Cloudflare Pages release.
 - Ask Amatista to sign in with her verified account and confirm owner and partner views separately.
+
+## Backend release (separate from Pages)
+- Worker is manual-only in the legacy migration-running workflow; do not use that historical script for this workspace.
+- Scoped one-time publication: .github/workflows/release-amatista-worker.yml (main push of the workflow file only) runs role tests, snapshots live bindings, deploys with `wrangler deploy --keep-vars` and **no D1 migrations**, then confirms a unique read-only health marker, unauthenticated Owner guard and preservation of bindings.
+- Until this release succeeds, the new private page cannot retrieve its backend workspace. A successful Pages check is not proof of Worker publication or real Clerk sign-in.
