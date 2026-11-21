@@ -80,6 +80,17 @@ for(const operation of ['remove','anatomy']){
     assert.equal(p.customerChargeCredits,answer.creditCost);
   });
 }
+test('Large anatomy originals use provider-quoted 2K detail; small originals retain cheaper 1K',async()=>{
+  const big=fixture('anatomy','Repair only this selected anatomical defect.');
+  big.d.storedImageDimensions=()=>({width:2048,height:1152});
+  const response=await precisionEditRoute(big.req,big.env,owner,new URL(url),big.d);
+  assert.equal(big.requests[0].payload.input.resolution,'2k');
+  assert.equal(response.operation,'anatomy');
+  assert.equal(big.requests.length,1,'The only vendor request is for an exact quote, not generation');
+  const small=fixture('anatomy','Repair the selected anatomy.');
+  await precisionEditRoute(small.req,small.env,owner,new URL(url),small.d);
+  assert.equal(small.requests[0].payload.input.resolution,'1k');
+});
 test('Customer cannot quote masked beta jobs or trigger the external provider',async()=>{
   const x=fixture('remove','',true);
   await assert.rejects(precisionEditRoute(x.req,x.env,owner,new URL(url),x.d),e=>e.status===403);
