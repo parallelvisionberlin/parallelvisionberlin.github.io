@@ -132,3 +132,8 @@
 #image-lightbox.is-viewer-editing .precision-operation-choices{margin-top:-4px}
 
 #image-lightbox.is-viewer-editing .precision-strength[hidden],.precision-strength[hidden]{display:none!important}
+
+/* Edit's approved action stays stable; the optional credit amount is smaller. */
+#image-lightbox.is-viewer-editing #precision-generate{display:flex;justify-content:center;align-items:center;position:relative;padding:12px 64px}
+#image-lightbox.is-viewer-editing #precision-generate #precision-generate-action{font-size:12px;font-weight:550;white-space:nowrap}
+#image-lightbox.is-viewer-editing #precision-generate .precision-generate-price{right:11px;font-size:9.5px;font-weight:400;opacity:.7}
