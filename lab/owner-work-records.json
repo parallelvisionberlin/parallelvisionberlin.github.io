@@ -61,6 +61,12 @@
       "title": "Private deletion and archive behavior",
       "path": "lab/ACCOUNT-DELETION-WORK-STATE.md",
       "scope": "Deletion boundaries and finance retention; do not restore removed creative material."
+    },
+    {
+      "id": "wan22-video-lora",
+      "title": "Wan 2.2 Character LoRA video owner beta",
+      "path": "lab/WAN22-LORA-WORK-STATE.md",
+      "scope": "Owner-only trained external LoRA URLs, SpicyAPI video mode, tests and deployment boundary."
     }
   ],
   "records": [
@@ -5082,6 +5088,70 @@
         "Preserve current billing, model pricing, Worker secrets and D1 migrations."
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "wan22-owner-video-lora-20261122",
+      "title": "PV LAB owner Wan 2.2 LoRA Video Studio route",
+      "component": "Video Studio / Worker SpicyAPI",
+      "status": "in_progress",
+      "summary": "Owner requested externally-trained Wan 2.2 high/low character LoRA generation via SpicyAPI. Staged isolated private route for Text or one Start frame (5/8s, 480p/720p), no current customer availability, preserving bound price, credit, idempotency and status behavior. No trained weights or paid supplier calls.",
+      "nextAction": "Publish after focused CI and review; verify Cloudflare exact deploy. Then owner loads Alma WaveSpeed JSON in Video Studio Wan 2.2 Character LoRA, selects Text/Start, reviews live price and explicitly authorizes a 480p 5s paid test. Cross-provider weight compatibility is unverified until real generation.",
+      "baselineSha": "22927cc099a9f27b030e84180d447a0a4573153c",
+      "reviewedSha": null,
+      "branch": "feat/pvlab-wan22-lora-final-20261122",
+      "files": [
+        "lab-worker/wan22-lora.mjs",
+        "lab-worker/worker.mjs",
+        "lab/video-models.js",
+        "lab/video-model-picker.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/video-wan-lora.css",
+        "tests/lab-wan22-lora.test.mjs",
+        "lab/WAN22-LORA-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Wan 2.2 LoRA owner handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/pvlab-owner-wan22-lora-20261122/lab/WAN22-LORA-WORK-STATE.md"
+        },
+        {
+          "label": "PR #1121 · owner-only Wan 2.2 LoRA video",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1121"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Isolated Wan 2.2 LoRA payload and invalid-input smoke",
+          "result": "passed_isolated",
+          "scope": "Evaluated source helper in V8 with a minimal URL parser stub: exact T2V payload; rejects six invalid modes/URL/price fields. Not a full Node test or live provider test."
+        },
+        {
+          "label": "Lab tests, video integration, Video credit preview, static site and approved Image UI contract",
+          "result": "queued_ci",
+          "scope": "GitHub Actions queued for PR #1121 head; no passing CI evidence yet."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio + Lab Worker",
+        "limitations": [
+          "PR not yet merged",
+          "No production deploy claim",
+          "No paid Spicy generation test yet"
+        ]
+      },
+      "blockers": [
+        "PR CI pending; no production publication",
+        "WaveSpeed-trained Alma high/low weights absent; compatibility unverified"
+      ],
+      "doNotRepeat": [
+        "No automatic paid training or supplier generation",
+        "Do not expose private LoRA field to customers",
+        "Do not change existing Wan 3.0 and Seedance"
+      ],
+      "updatedAt": "2026-11-22",
+      "evidence": []
     }
   ]
 }

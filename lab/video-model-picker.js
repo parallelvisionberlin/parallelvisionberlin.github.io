@@ -6,10 +6,11 @@ const GROUPS=[
   {title:'Advanced & high res',ids:['wanprime','seedance4k','omni']}
 ];
 // Keep experimental alternatives accessible, but out of the primary recommendations.
-const MORE_MODELS=['h3','h3spicy','h3max','h3maxfal'];
+const MORE_MODELS=['wanlora','h3','h3spicy','h3max','h3maxfal'];
 const META={
   // "uncensored" is a SpicyAPI provider listing: no extra platform scan.
   // It is not a guarantee that the model accepts every request.
+  wanlora:{description:'Owner beta · trained LoRA · Text or Start · 5/8s',glyph:'W',badge:'LoRA',uncensored:true},
   seedance:{description:'Complex scenes · references & extend · 4–30s',brand:'bytedance',badge:'Premium',uncensored:true},
   wan:{description:'Realistic human motion · start frame or references',glyph:'W',badge:'Recommended',tone:'green',uncensored:true},
   kling3:{description:'Text or start frame · SpicyAPI',glyph:'K',badge:'Pro'},
