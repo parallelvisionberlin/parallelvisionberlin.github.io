@@ -1,9 +1,21 @@
 // Local reference-media preparation. No generation calls and no public media uploads.
-export function createMediaReferences({element,owner,busy,epoch,action,changed,upload,assetFile,videoMax=()=>10,videoMin=()=>2}) {
+export function createMediaReferences({element,owner,busy,epoch,action,changed,upload,assetFile,videoMax=()=>10,videoMin=()=>2,videoCostEnabled=()=>false,quoteDuration=()=>5}) {
   const groups={video:[],audio:[]};
   const limits={video:20*1048576,audio:15*1048576};
   const types={video:['video/mp4','video/quicktime'],audio:['audio/mpeg','audio/wav','audio/x-wav']};
   const release=item=>{if(item.url)URL.revokeObjectURL(item.url);};
+  const billableHint=document.createElement('p');billableHint.className='pv-motion-billable-hint';billableHint.hidden=true;
+  element('video-reference-list').after(billableHint);
+  function syncBillable(){
+    const enabled=videoCostEnabled()&&groups.video.length>0;billableHint.hidden=!enabled;
+    if(!enabled)return;
+    const sourceSeconds=Math.ceil(groups.video.reduce((seconds,item)=>seconds+item.seconds,0));
+    const outputSeconds=Number(quoteDuration())||5;
+    const disproportionate=sourceSeconds>outputSeconds;
+    billableHint.textContent=sourceSeconds+'s motion reference + '+outputSeconds+'s generated = about '+(sourceSeconds+outputSeconds)+' billable seconds. '+
+      (disproportionate?'The reference is longer than the output and increases the cost. Upload a shorter MP4/MOV before generating.':'The entire reference duration is billable, even when the output is short.');
+    billableHint.classList.toggle('is-expensive',disproportionate);
+  }
   function render(kind){
     const box=element(kind+'-reference-list');box.replaceChildren();
     groups[kind].forEach((item,i)=>{
@@ -18,6 +30,7 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
       row.append(label,media,note,controls);box.append(row);
     });
     element(kind+'-ref-count').textContent=groups[kind].length+' / '+(kind==='video'?videoMax():10)+' · '+groups[kind].reduce((n,r)=>n+r.seconds,0).toFixed(1)+' / 30s';
+    if(kind==='video')syncBillable();
   }
   async function inspect(file,kind){
     if(!types[kind].includes(file.type)||!file.size||file.size>limits[kind])throw new Error(kind==='video'?'Use MP4 or MOV references up to 20 MiB each.':'Use MP3 or WAV references up to 15 MiB each.');
@@ -75,6 +88,7 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
   return {
     identity:()=>['video','audio'].map(kind=>groups[kind].map(r=>r.url)),
     firstVideo:()=>groups.video[0]||null,
+    syncBillable,
     // Reuse the normal local video validation for curated owner Effects templates.
     addVideoFiles:files=>add(files,'video'),
     count:()=>groups.video.length+groups.audio.length,
