@@ -72,14 +72,27 @@
   .inspiration-carousel-shell .inspiration-nav{transition:none}
 }
 
-/* PVLAB_MOBILE_IMAGE_INERTIA_20261118: frictionless native finger swipes.
-   Both guest and signed-in Inspiration cards retain their existing sizes. */
+/* PVLAB_MOBILE_IMAGE_INERTIA_20261118: keep native momentum, but avoid
+   WebKit's unstable implicit-column grid during dynamic card reordering.
+   Flex keeps exactly two existing portrait cards in the viewport and does
+   not change desktop geometry, prompts or the fixed Generate dock. */
 @media(max-width:680px){
  #gate .pv-guest-carousel .pv-guest-cards,
  #app.image-studio-active #lab-welcome-start .lab-welcome-carousel .lab-welcome-presets{
+  display:flex!important;
+  flex-wrap:nowrap!important;
+  align-items:stretch!important;
   scroll-snap-type:none!important;
   scroll-behavior:auto!important;
   -webkit-overflow-scrolling:touch;
   overscroll-behavior-x:contain;
+  overflow-anchor:none;
+  touch-action:pan-x pinch-zoom;
+ }
+ .inspiration-carousel-shell .pv-guest-card,
+ .inspiration-carousel-shell .lab-welcome-preset{
+  flex:0 0 calc((100% - var(--inspire-gap))/2)!important;
+  min-width:0!important;
+  scroll-snap-align:none;
  }
 }

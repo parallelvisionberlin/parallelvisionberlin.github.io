@@ -113,26 +113,28 @@ test('Inspiration gallery keeps complete portrait cards and scrolls within the d
   assert.match(css,/grid-auto-rows:max-content/);
   assert.match(css,/align-content:start/);
   assert.match(css,/flex:1 1 auto;min-height:0/);
-  assert.match(css,/padding:24px 32px 42px;overflow-y:auto/);
+  assert.match(css,/padding:24px 32px 42px/);
+  assert.match(css,/\.pv-inspiration-catalog-scroll\{/);
+  assert.match(css,/overflow-x:hidden;overflow-y:auto/);
   assert.match(css,/display:block;flex:0 0 auto;align-self:stretch/);
   assert.match(css,/aspect-ratio:3\/4/);
   assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
   assert.match(js,/viewAll\.textContent='Explore all'/);
-  assert.match(js,/inspiration-catalog\.css\?v=20261121-no-rail1/);
+  assert.match(js,/inspiration-catalog\.css\?v=20261122-touch-audit1/);
 });
 
 
 test('Inspiration cards do not expose native hover titles, while keeping screen-reader labels',()=>{
   const html=read('studio.html');
   const catalog=read('inspiration-catalog.js');
-  const chrome=[...html.matchAll(/<button\\b[^>]*data-(?:guest|welcome)-mood="chrome-couture"[^>]*>/g)].map(m=>m[0]);
+  const chrome=[...html.matchAll(/<button\b[^>]*data-(?:guest|welcome)-mood="chrome-couture"[^>]*>/g)].map(m=>m[0]);
   assert.equal(chrome.length,2,'Public and signed-in Chrome Couture cards exist');
   for(const card of chrome){
-    assert.doesNotMatch(card,/\\btitle=/,'No browser tooltip on the card');
-    assert.match(card,/\\baria-label=/,'Screen reader name remains');
+    assert.doesNotMatch(card,/\btitle=/,'No browser tooltip on the card');
+    assert.match(card,/\baria-label=/,'Screen reader name remains');
   }
-  assert.doesNotMatch(catalog,/button\\.title\\s*=/,'Dynamic Inspiration cards have no browser-native titles');
-  assert.match(catalog,/button\\.setAttribute\\('aria-label'/,'Dynamic cards keep accessible names');
+  assert.doesNotMatch(catalog,/button\.title\s*=/,'Dynamic Inspiration cards have no browser-native titles');
+  assert.match(catalog,/button\.setAttribute\('aria-label'/,'Dynamic cards keep accessible names');
 });
 
 
@@ -174,13 +176,16 @@ test('Image hero has no floating filter menu; Explore all keeps functional categ
   assert.match(js,/filters\.className='pv-inspiration-catalog-filters'/);
   assert.match(js,/for\(const name of categories\)/);
   assert.match(js,/category!=='All'&&!inspirationCategories\(item\)\.includes\(category\)/);
-  assert.match(js,/button\.onclick=\(\)=>\{category=name;gallery\.scrollTop=0;render\(\);\}/);
+  assert.match(js,/button\.onclick=\(\)=>\{category=name;scroller\.scrollTop=0;render\(\);\}/);
+  assert.match(js,/target\?\.click\(\)/);
+  assert.match(js,/showSelectionError\(\)/);
+  assert.match(js,/dialog\.append\(header,filters,status,scroller\)/);
   assert.match(js,/for\(const item of sorted\.slice\(0,7\)\)/);
   assert.match(js,/installHoverPreview\(button,cover\)/);
   assert.match(css,/\.inspiration-carousel-shell \.pv-inspiration-view-all\{/);
-  assert.match(html,/inspiration-carousel\.js\?v=20261121-no-rail1/);
-  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-no-rail1/);
-  assert.match(js,/inspiration-catalog\.css\?v=20261121-no-rail1/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261122-touch-audit1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261122-touch-audit1/);
+  assert.match(js,/inspiration-catalog\.css\?v=20261122-touch-audit1/);
   assert.doesNotMatch(js,/submitImage|generateImage|createGeneration|createCheckout|\/api\//);
 });
 
@@ -221,7 +226,7 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
     return rank(a.id)-rank(b.id);
   }).slice(0,7).every(item=>approved.has(item.id)),
   'every existing featured concept remains in the curated gallery');
-  assert.match(carousel,/inspiration-catalog\.js\?v=20261121-no-rail1/);
-  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261121-no-rail1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261122-touch-audit1/);
+  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261122-touch-audit1/);
   assert.doesNotMatch(catalog,/fetch\(|\/api\/|submitImage|createGeneration/);
 });

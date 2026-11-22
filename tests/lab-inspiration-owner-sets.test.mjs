@@ -54,7 +54,7 @@ test('approved original Image cards have second frame without replacing their pr
     assert.match(html,new RegExp('data-guest-mood="'+mood+'"'));
     assert.match(html,new RegExp('data-welcome-mood="'+mood+'"'));
   }
-  assert.match(html,/inspirationCatalog=20261117-owner1/);
+  assert.match(html,/inspirationCatalog=20261122-touch-audit1/);
 });
 
 test('Raver is a distinct, two-frame Inspiration card and never a new backend Mood',()=>{

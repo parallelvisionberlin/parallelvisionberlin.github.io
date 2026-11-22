@@ -113,9 +113,18 @@ function openAll(){
     header.append(copy,close);
     const filters=document.createElement('div');filters.className='pv-inspiration-catalog-filters';
     filters.setAttribute('role','group');filters.setAttribute('aria-label','Inspiration categories');
+    const scroller=document.createElement('div');scroller.className='pv-inspiration-catalog-scroll';
     const gallery=document.createElement('div');gallery.className='pv-inspiration-catalog-grid';
+    scroller.append(gallery);
+    const status=document.createElement('p');status.className='pv-inspiration-catalog-status';
+    status.setAttribute('role','status');status.hidden=true;
+    const showSelectionError=()=>{
+      status.textContent='Could not load this look. Return to Image Studio and try again.';
+      status.hidden=false;
+    };
     let category='All';
     function render(){
+      status.hidden=true;
       gallery.replaceChildren();
       for(const item of entries){
         if(category!=='All'&&!inspirationCategories(item).includes(category))continue;
@@ -131,8 +140,17 @@ function openAll(){
             const owner=!!document.querySelector('#app.image-studio-active:not([hidden]) #lab-welcome-start:not([hidden])');
             const target=document.querySelector(owner?
               '[data-welcome-mood="'+item.id+'"]':'[data-guest-mood="'+item.id+'"]');
-            dialog.close();target?.click();
+            // Modal dialogs make background controls inert. Close before
+            // invoking the original Mood button; confirm that its existing
+            // synchronous handler applied the selection, or show an error.
+            dialog.close();
+            target?.click();
+            if(target?.getAttribute('aria-pressed')!=='true'){
+              dialog.showModal();
+              showSelectionError();
+            }
           }else if(select(item))dialog.close();
+          else showSelectionError();
         };
         gallery.append(button);
       }
@@ -142,15 +160,16 @@ function openAll(){
     for(const name of categories){
       const button=document.createElement('button');button.type='button';
       button.dataset.category=name;button.textContent=name;button.setAttribute('aria-pressed',String(name===category));
-      button.onclick=()=>{category=name;gallery.scrollTop=0;render();};
+      button.onclick=()=>{category=name;scroller.scrollTop=0;render();};
       filters.append(button);
     }
-    dialog.append(header,filters,gallery);
+    dialog.append(header,filters,status,scroller);
     dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
     dialog.addEventListener('close',()=>restoreFocus?.focus({preventScroll:true}));
     document.body.append(dialog);render();
   }
   restoreFocus=document.activeElement;dialog.showModal();
+  dialog.querySelector('.pv-inspiration-catalog-scroll').scrollTop=0;
 }
 for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   const track=shell.querySelector('.pv-guest-cards,.lab-welcome-presets');
@@ -187,5 +206,5 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   viewAll.addEventListener('click',openAll);shell.append(viewAll);
 }
 const stylesheet=document.createElement('link');
-stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261121-no-rail1';
+stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1';
 document.head.append(stylesheet);

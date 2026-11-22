@@ -4928,6 +4928,67 @@
         "Preserve invoice/Stripe/credits/paid-work safeguards."
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "mobile-inspiration-catalog-regression-20261122",
+      "title": "iPhone Inspiration carousel and Explore all selection regression",
+      "component": "PV LAB Image Studio / mobile Inspiration",
+      "status": "in_progress",
+      "summary": "Owner iPhone screenshots on 22 Nov show card rail slipping offscreen, occasional empty rail, and Explore all apparent clipping. Scoped PR #1119 changes phone-only rail to native two-up flex (no JS-driven touch drag), isolates dialog vertical scroll, resets stale restored horizontal offsets, verifies original Mood selection before dismissing catalog, and exposes failure instead of silent no-op. Prompt, image data, saved assets, models, wallet, price and generation unchanged.",
+      "nextAction": "Review PR #1119 relevant Lab tests, first-image and approved-image/UI checks; inspect failures before merge. After merge verify Cloudflare Pages pvlab-studio exact commit publication, then test the real iPhone Safari card swipe/tap, original and concept prompt selection and full catalog scroll. Do not claim a live repair until verified.",
+      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
+      "reviewedSha": null,
+      "branch": "fix/mobile-inspiration-touch-catalog-20261122",
+      "files": [
+        "lab/inspiration-carousel.css",
+        "lab/inspiration-carousel.js",
+        "lab/inspiration-catalog.css",
+        "lab/inspiration-catalog.js",
+        "lab/studio.html",
+        "tests/lab-inspiration-carousel.test.mjs",
+        "tests/lab-inspiration-catalog.test.mjs",
+        "tests/lab-mobile-mood-entry.mjs"
+      ],
+      "links": [
+        {
+          "label": "PR #1119 iPhone Inspiration interactions",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1119"
+        },
+        {
+          "label": "Inspiration original work state",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/INSPIRATION-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Scoped source and touch-browser regression checks",
+          "result": "pending_ci",
+          "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
+        },
+        {
+          "label": "Production native iPhone Safari",
+          "result": "not_run",
+          "scope": "Owner physical device still required after publication, no paid generation."
+        }
+      ],
+      "deployment": {
+        "state": "unverified",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "PR code is not production publication.",
+          "Screenshots are evidence of failure, not proof of root cause or repair.",
+          "Physical iOS Safari interaction has not yet been reproduced in a browser connected to the device."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not change model selection, credits, billing, upload, History, prompts or provider APIs.",
+        "Keep two-up photos and fixed editor, native kinetic touch, and desktop six-up.",
+        "No paid generations for this visual UI regression."
+      ],
+      "updatedAt": "2026-11-22",
+      "evidence": []
     }
   ]
 }
