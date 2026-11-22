@@ -40,9 +40,19 @@ async function openViewport(width,height){
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/\/lab\/[^/]+\.js(?:\?.*)?$/,route=>{
     const pathname=new URL(route.request().url()).pathname;
+    // The production guest module imports this named sign-in function.
+    // Supply only the auth export in this isolated, unsigned browser.
+    if(pathname.endsWith('/auth-google.js'))
+      return route.fulfill({status:200,contentType:'text/javascript',
+        body:'export function openLabSignIn() {}'});
     if(pathname.endsWith('/studio-guest-image.js')||
        pathname.endsWith('/inspiration-looks.js')||
        pathname.endsWith('/inspiration-carousel.js')||
+       pathname.endsWith('/inspiration-catalog.js')||
+       pathname.endsWith('/inspiration-catalog-data.js')||
+       pathname.endsWith('/inspiration-approved-cards.js')||
+       pathname.endsWith('/inspiration-filter-groups.js')||
+       pathname.endsWith('/inspiration-owner-scenes.js')||
        pathname.endsWith('/studio-mobile-entry.js')||
        pathname.endsWith('/image-editorial-deck.js')||
        pathname.endsWith('/mobile-composer-polish.js'))return route.continue();
@@ -59,6 +69,10 @@ async function openViewport(width,height){
     document.getElementById('app').hidden=true;
   });
   await page.locator('[data-guest-mood="90s-cinema"]').waitFor({state:'visible'});
+  // A visible photo alone is insufficient. The public module must have
+  // actually attached its click handler and filled the editable prompt.
+  await page.waitForFunction(()=>!!window.__pvLabGuestFiles, null,{timeout:5000});
+  assert.deepEqual(errors,[],'No script/bootstrap errors before mobile interaction');
   return {page,context,errors};
 }
 try{
