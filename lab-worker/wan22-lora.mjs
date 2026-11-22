@@ -9,7 +9,7 @@ function weightUrl(raw, label, fail) {
   let uri;
   try { uri = new URL(raw); } catch { fail(400,label+' requires a valid HTTPS URL.'); }
   if (uri.protocol !== 'https:' || uri.username || uri.password || uri.hash ||
-      !uri.hostname.includes('.') || /^(localhost|127\\.|10\\.|192\\.168\\.|169\\.254\\.|0\\.|::1)/i.test(uri.hostname))
+      !uri.hostname.includes('.') || /^(localhost|127\.|10\.|192\.168\.|169\.254\.|0\.|::1)/i.test(uri.hostname))
     fail(400,label+' must be a public HTTPS file URL.');
   return uri.href;
 }
