@@ -15,6 +15,7 @@ import {BROWSER_ORIGINS,LEGACY_ISSUER,STUDIO_ISSUER,originsForClerkSession} from
 import {linkedStudioIdentity,migrationRoute} from './clerk-migration.mjs';
 import {prepareCharacterTransform,characterTransformPrompt,TRANSFORM_MAX_ESTIMATE_MICROS} from './higgsfield-video-transform.mjs';
 import {klingSpicyParameters,prepareKlingSpicyInput} from './kling-spicy.mjs';
+import {wan22LoraParameters,wan22LoraInput} from './wan22-lora.mjs';
 import {ensureCustomer,isLabCustomer,customerSession,customerRoute,stripeWebhook,creditsForUsd,verifyClosureBilling} from './customer-billing.mjs';
 import {recordMoodOfferEvent,pruneMoodOfferEvents} from './mood-offer-funnel.mjs';
 import {canCustomerGenerate} from './customer-rollout.mjs';
@@ -302,6 +303,7 @@ function parseParameters(value) {
   if(value.type!=='image'&&['h3maxfal','omni'].includes(value.engine))return falVideoParameters(value,{fail,referenceLabels});
   if(value.type!=='image'&&value.engine==='seedance')return seedanceParameters(value,{fail,referenceLabels});
   if(value.type!=='image'&&value.engine==='kling3')return klingSpicyParameters(value,{fail});
+  if(value.type!=='image'&&value.engine==='wanlora')return wan22LoraParameters(value,{fail});
   if(value.type!=='image'&&['seedance15','seedance4k'].includes(value.engine))return seedanceVariantParameters(value,{fail});
   if(value.engine&&!['wan','wanprime','h3','h3max','h3spicy'].includes(value.engine)&&value.type!=='image')fail(400,'Unknown video model.');
   const prompt=typeof value.prompt==='string'?value.prompt.trim():'';
@@ -406,6 +408,23 @@ function assembledPrompt(p) {
   return prompt;
 }
 async function prepareInput(env,owner,data,p,url) {
+  if(p.engine==='wanlora'){
+    if(await isLabCustomer(env,owner))fail(403,'Wan 2.2 LoRA is owner-only. Nothing submitted.');
+    if(data.lastSourceId||data.referenceSourceIds?.length||data.referenceVideoIds?.length||
+       data.referenceAudioIds?.length||data.transferSourceIds?.length)
+      fail(400,'Wan 2.2 LoRA accepts Text or one Start frame, not additional references.');
+    let primary=null,imageUrl=null;
+    if(p.mode==='start'){
+      primary=await source(env,owner,data.sourceId);
+      if(!['image/jpeg','image/png','image/webp'].includes(primary.mime))
+        fail(400,'Wan 2.2 Start frame needs a PNG, JPEG or WebP photograph.');
+      if(url)imageUrl=await signedInput(env,url,primary.id,86400);
+    }else if(data.sourceId){
+      fail(400,'Text-to-Video does not accept a start frame.');
+    }
+    p.referenceSourceIds=[];p.lastSourceId=null;
+    return {primary,input:wan22LoraInput(p,{imageUrl})};
+  }
   await validateImageReplacement(env,owner,data,p,{fail,source,falImageBytes,storedImageDimensions});
   if(p.engine==='seedance'&&p.mode==='transform'){
     const {original,images}=await prepareCharacterTransform(env,owner,data,p,{fail,source,sources});
@@ -1693,7 +1712,7 @@ async function route(request,env,ctx) {
     }
     await run(env,"DELETE FROM spend WHERE owner_id=? AND job_id IN (SELECT id FROM jobs WHERE owner_id=? AND state='failed' AND COALESCE(json_extract(params,'$.provider'),'')='fal')",owner,owner);
     const c=await config(env,owner),spent=await first(env,'SELECT COALESCE(SUM(estimate_microusd),0) AS n FROM spend WHERE owner_id=? AND created_at>=?',owner,Math.floor(now()/86400000)*86400000);
-    return json({owner:true,ownerId:owner,version:VERSION,config:{...publicConfig(c,!!env.FAL_KEY),videoEngines:publicConfig(c,!!env.FAL_KEY).videoEngines,higgsfieldEnabled:!!env.HF_CREDENTIALS,seedanceExtendReferencesEnabled:false,higgsfieldPrices:SOUL2_PRICES,geminiEnabled:!!env.GEMINI_API_KEY,soulTrainingEnabled:!!env.FAL_KEY,soulReinterpretEnabled:true,soulPresets:publicSoulPresets(),falEnabled:!!env.FAL_KEY},estimatedSpentToday:spent.n/1000000});
+    return json({owner:true,ownerId:owner,version:VERSION,config:{...publicConfig(c,!!env.FAL_KEY),videoEngines:[...publicConfig(c,!!env.FAL_KEY).videoEngines,'wanlora'],higgsfieldEnabled:!!env.HF_CREDENTIALS,seedanceExtendReferencesEnabled:false,higgsfieldPrices:SOUL2_PRICES,geminiEnabled:!!env.GEMINI_API_KEY,soulTrainingEnabled:!!env.FAL_KEY,soulReinterpretEnabled:true,soulPresets:publicSoulPresets(),falEnabled:!!env.FAL_KEY},estimatedSpentToday:spent.n/1000000});
   }
   if(path==='/api/soul-pro/identity'&&method==='GET'){
     const pack=await first(env,'SELECT id,refs,created_at FROM packs WHERE owner_id=? AND name=? ORDER BY created_at DESC LIMIT 1',owner,SOUL_PRO_IDENTITY_PACK);
@@ -2275,6 +2294,7 @@ async function route(request,env,ctx) {
       const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:params})});
       await checkCustomerPromptSafety(env,checkRequest);
     }
+    if(params.engine==='wanlora'&&customer)fail(403,'Wan 2.2 LoRA is available to the studio owner only.');
     if(params.engine==='klinghf'||/^kling-video\/v3\.0\/pro\//.test(params.model||''))
       fail(409,'Legacy Higgsfield Kling quotes are disabled. Select Kling 3.0 and review a fresh SpicyAPI price. Nothing submitted.');
     if(customer&&params.engine==='seedance'&&params.mode==='reference'&&params.referenceVideoIds?.length&&
