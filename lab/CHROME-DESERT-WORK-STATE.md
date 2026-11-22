@@ -30,3 +30,10 @@
 
 ## Remaining limitation
 - No authenticated customer session or paid image generation was executed in production. Public guest route and the mocked exact-quote contract are verified, but real user billing/provider completion is not claimed.
+
+
+## Mobile handoff refinement / 2026-11-22
+- User-reported problem: on an iPhone, opening `USE THIS WORLD` from the homepage landed on a tall bordered Chrome Desert card with repeated copy, pushing the actual cast picker below the fold.
+- Scoped fix: on browser widths <=600px with a curated world active, replace the full handoff card presentation with a 48px thumbnail, "World selected", the world name and the existing Start from scratch link; hide redundant descriptive copy. At <=360px use a 42px thumbnail. Preserve desktop, normal `?start=1` entry, casting carousel, world reference loading, quote and job creation.
+- Source: `lab/full-editorial-world-preset.css`, versioned stylesheet in `lab/full-editorial.html`; static regression in `tests/lab-chrome-desert-world.test.mjs`.
+- Checks: source assertions pending CI and mobile browser verification. This change does not assert a Cloudflare Pages deployment or a paid generation.
