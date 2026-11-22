@@ -1,3 +1,12 @@
+## Partner-desk layout correction / 2026-11-22
+- User supplied desktop screenshots showing Amatista Studio as a huge creative-landing hero and ~68px zero-count KPIs; asks to restore the established partner workspace flow.
+- Replaced creative intro, Image Deck CTA and the three creation cards with the original five-partner flow: **Resumen / Clientes / Invitaciones / Comisiones / Guía**.
+- Compact desktop 41px maximum KPI numbers (phone 32px), 148px partner header, matching shared Vitolas spacing, panels, borders, navigation and account shell.
+- Overview orders: real personal invitation URL, verified registration/payment/subscriber counts, recent attributed clients, followed by the proper client, invitation and commissions tabs. No invented purchase revenue or payout totals.
+- Commission module remains unavailable on the backend: UI shows owner's agreed 50%/20% terms but explicitly labels the financial report pending activation. No credentials, Stripe accounting, voucher budget or payout mechanism changed. Other partner components remain intact.
+- Test coverage: 5-tab navigation, scoped DOM IDs, absence of Image Deck CTA, mobile/desktop synthetic Owner and collaborator, metric font limit, and partner auth isolation.
+- Publication requires Cloudflare Pages success and real asset inspection. Neither GitHub merge nor synthetic signed-in tests proves a production Clerk session.
+
 ## Personal referral URL / November 21, 2026
 - Stable public URL: `https://pvlab.studio/amatista` (page and Worker alias); resolves to Amatista's own referral code only if a verified, open account exists, with recent contact sync. It never falls back to another account.
 - The existing database partner link table is constrained to Vitolas, Bellini and Robin. Amatista's vanity URL intentionally resolves directly from her verified contact and personal referral code. No database migration, no new commission policy or payout rights.

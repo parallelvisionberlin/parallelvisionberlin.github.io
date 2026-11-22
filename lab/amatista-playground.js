@@ -43,7 +43,7 @@ $('opal-invite-copy').onclick=()=>copyLink('opal-invite-status');
 
 const tabs=[...document.querySelectorAll('[data-opal-view]')];
 function showView(name,write=true){
-  if(!['inicio','clientes','invitaciones','guia'].includes(name))name='inicio';
+  if(!['inicio','clientes','invitaciones','comisiones','guia'].includes(name))name='inicio';
   for(const tab of tabs){const selected=tab.dataset.opalView===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;}
   for(const section of document.querySelectorAll('.opal-view'))section.hidden=section.id!=='opal-'+name;
   if(write){const url=new URL(location.href);url.hash=name==='inicio'?'':name;history.replaceState(null,'',url);}
@@ -115,6 +115,36 @@ for(const button of document.querySelectorAll('[data-opal-filter]'))button.oncli
 };
 $('opal-search').oninput=()=>{clearTimeout(searchDelay);++customerRequest;searchDelay=setTimeout(()=>void loadCustomers(),280);};
 $('opal-more').onclick=()=>void loadCustomers(true);
+for(const button of document.querySelectorAll('[data-opal-jump]')){
+  button.onclick=()=>{
+    const target=button.dataset.opalJump;
+    const requestedFilter=button.dataset.opalFilterJump;
+    if(requestedFilter&&filter!==requestedFilter){
+      filter=requestedFilter;
+      for(const item of document.querySelectorAll('[data-opal-filter]'))
+        item.setAttribute('aria-pressed',String(item.dataset.opalFilter===filter));
+      // Force a refreshed request with the chosen filter, never reuse previous rows.
+      ++customerRequest;clients=[];customerOffset=null;
+    }
+    showView(target);
+  };
+}
+function activityItems(node,people,empty){
+  node.replaceChildren();
+  if(!people.length){const p=document.createElement('p');p.textContent=empty;node.append(p);return;}
+  for(const person of people.slice(0,4)){
+    const item=document.createElement('div');item.className='opal-activity-row';
+    const label=document.createElement('span');
+    label.textContent=person.closed?'Cuenta cerrada':person.email||'Correo pendiente';
+    const when=document.createElement('small');when.textContent=date(person.registeredAt);
+    item.append(label,when);node.append(item);
+  }
+}
+function drawRecent(data){
+  const people=Array.isArray(data)?data:[];
+  activityItems($('opal-latest-signups'),people,'Todavía no hay registros.');
+  activityItems($('opal-latest-purchases'),people.filter(p=>p.paid),'Todavía no hay clientes de pago.');
+}
 
 function reset(){
   ++customerRequest;clearTimeout(searchDelay);
@@ -123,7 +153,7 @@ function reset(){
   for(const button of document.querySelectorAll('[data-opal-filter]'))button.setAttribute('aria-pressed',String(button.dataset.opalFilter==='all'));
   $('opal-shell').hidden=true;
   $('opal-client-status').textContent='';
-  drawTotals(null);clearLink();renderClients();menu.update();
+  drawTotals(null);clearLink();renderClients();drawRecent([]);menu.update();
 }
 async function refresh(){
   const current=++revision;reset();
@@ -144,7 +174,17 @@ async function refresh(){
     ownerWaiting=data.awaitingPartner===true;
     menu.update({signed:true,user:clerk.user,profile:{...profile,partnerDashboard:data.workspace}});
     drawTotals(data.totals);
-    if(!ownerWaiting)setLink(data.shareUrl||data.referralUrl);
+    drawRecent(data.customers);
+    if(ownerWaiting){
+      for(const id of ['opal-registered','opal-paying','opal-subscribed','opal-purchases'])$(id).textContent='—';
+    }else{
+      try{setLink(data.shareUrl||data.referralUrl);}
+      catch{
+        clearLink();
+        $('opal-copy-status').textContent='Enlace pendiente de activación.';
+        $('opal-invite-status').textContent='Enlace pendiente de activación.';
+      }
+    }
     $('opal-shell').hidden=false;
     showView(location.hash.slice(1),false);
     if(ownerWaiting)status('Vista de administrador disponible. Amatista debe iniciar sesión con su correo verificado para activar su red y su enlace.');
