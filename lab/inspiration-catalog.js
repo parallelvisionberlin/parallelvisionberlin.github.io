@@ -140,11 +140,15 @@ function openAll(){
             const owner=!!document.querySelector('#app.image-studio-active:not([hidden]) #lab-welcome-start:not([hidden])');
             const target=document.querySelector(owner?
               '[data-welcome-mood="'+item.id+'"]':'[data-guest-mood="'+item.id+'"]');
-            // Apply while the editor is still mounted, then close only after
-            // the existing Mood handler confirms its prompt was selected.
+            // Modal dialogs make background controls inert. Close before
+            // invoking the original Mood button; confirm that its existing
+            // synchronous handler applied the selection, or show an error.
+            dialog.close();
             target?.click();
-            if(target?.getAttribute('aria-pressed')==='true')dialog.close();
-            else showSelectionError();
+            if(target?.getAttribute('aria-pressed')!=='true'){
+              dialog.showModal();
+              showSelectionError();
+            }
           }else if(select(item))dialog.close();
           else showSelectionError();
         };
