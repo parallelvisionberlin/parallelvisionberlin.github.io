@@ -4869,7 +4869,7 @@
       "component": "Video Studio / Seedance 2.5 Extend / owner cost review + saved History",
       "status": "needs_verification",
       "summary": "2026-11-22 owner request: show the money actually expected to be paid, not SpicyAPI's maximum held balance. PR #1116 inspects the original MP4/MOV from private R2 metadata in the Worker, verifies it against the browser clip label, and presents an expected final supplier charge using source context up to 30s (minimum 4s) + requested output duration at published 480p/720p/1080p rate, ONLY when verified live supplier maximum equals 30s+output. The English supplier page has contradictory wording: this remains an estimate, never a settled invoice. The full supplier hold, daily spending exposure and customer retail credits remain unchanged. History and selected-video inspector show the actual SpicyAPI settledUsd when reported; otherwise they say payment unknown/pending, not paid. No paid generation performed.",
-      "nextAction": "Verify updated scoped backend test with indexed MP4 and four owner/customer phone/desktop browser quote checks. Prior CI on PR #1116 failed because the R2 mock omitted arrayBuffer; mock was corrected in later commit. Review scoped CI, merge, check Cloudflare Pages exact served asset and Worker health videoExtendEstimate 20261122-source-verified-final-estimate-v1; then quote-only authenticated production test with real 5s video. No provider-paid job needed.",
+      "nextAction": "Review focused backend test (first failure was synthetic R2 mock missing arrayBuffer, corrected) and owner/customer browser tests. Merge the approved head by squash with exact title 'Release Seedance Extend final-payment preview' to start guarded Worker release. Workflow preserves bindings and requires deployed conservative 0067 SQL guards. Verify its exact Worker health marker, Cloudflare Pages served bytes and signed-in 5s MP4 quote-only. No paid generation.",
       "baselineSha": "a97d70c0b292b7e83bf642478b0ac463256eccf6",
       "reviewedSha": null,
       "branch": "fix/extend-estimated-final-vs-hold-20261122",
@@ -4881,7 +4881,8 @@
         "tests/lab-seedance-extend-estimate.test.mjs",
         "tests/lab-seedance.test.mjs",
         "tests/lab-extend-character-ui.mjs",
-        ".github/workflows/lab-seedance-tests.yml"
+        ".github/workflows/lab-seedance-tests.yml",
+        ".github/workflows/release-seedance-extend-final-preview-once.yml"
       ],
       "links": [
         {
