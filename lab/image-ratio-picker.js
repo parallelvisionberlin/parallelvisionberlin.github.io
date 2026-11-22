@@ -91,11 +91,25 @@ export function createImageRatioPicker({root,select}={}){
     const buttons=[...menu.querySelectorAll('.pv-ratio-option:not(:disabled)')];
     if(buttons.length)buttons[(index+buttons.length)%buttons.length].focus();
   };
+  const positionMenu=()=>{
+    // Keep the upward-opening menu fully on screen, including narrow phones.
+    const anchor=root.getBoundingClientRect();
+    menu.style.maxHeight=Math.max(100,Math.min(334,Math.floor(anchor.top-14)))+'px';
+    menu.style.left='auto';
+    menu.style.right='0';
+    const popup=menu.getBoundingClientRect();
+    const left=Math.max(8,Math.min(popup.left,window.innerWidth-popup.width-8));
+    if(Math.abs(left-popup.left)>1){
+      menu.style.right='auto';
+      menu.style.left=(left-anchor.left)+'px';
+    }
+  };
   const open=()=>{
     if(trigger.disabled)return;
     sync();
     menu.hidden=false;
     trigger.setAttribute('aria-expanded','true');
+    positionMenu();
     const options=[...menu.querySelectorAll('.pv-ratio-option:not(:disabled)')];
     const selected=options.findIndex(button=>button.dataset.value===select.value);
     focusOption(Math.max(selected,0));
@@ -122,6 +136,7 @@ export function createImageRatioPicker({root,select}={}){
     }else if(event.key==='Tab')close();
   });
   document.addEventListener('pointerdown',event=>{if(!root.contains(event.target))close();});
+  window.addEventListener('resize',()=>{if(!menu.hidden)positionMenu();});
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){close();trigger.focus();}});
   select.addEventListener('input',sync);
   select.addEventListener('change',sync);
