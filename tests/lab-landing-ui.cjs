@@ -12,8 +12,6 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(8766,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PV_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- // Decode the approved production asset locally; do not depend on its CDN.
- await page.route('https://parallelvisionlabel.com/assets/optimized/video/heroafterfabricvideo-poster.webp',route=>route.fulfill({contentType:'image/webp',body:fs.readFileSync('assets/optimized/video/heroafterfabricvideo-poster.webp')}));
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const [width,height] of [[1440,1000],[1753,832],[1440,800],[390,844],[320,740],[768,1024]]){
   await page.setViewportSize({width,height});await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
@@ -93,15 +91,11 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.hero-poster').evaluate(el=>getComputedStyle(el).animationName),'none');
   assert.equal(await page.locator('#motion-toggle').count(),0);
   const current=await page.locator('.hero-poster').evaluate(el=>el.currentSrc);
-  assert.ok(current.endsWith('/assets/optimized/video/heroafterfabricvideo-poster.webp'),'The Fashion After Fabric poster replaces the former hero still');
-  const heroFilm=page.locator('#pv-hero-motion');
-  assert.equal(await heroFilm.count(),1,'The owner-supplied Flesh Zero hero edit is present');
-  const ownerFilm='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/d736bdd1-ff46-4c7a-bfd5-c863bd6e920a.mp4';
-  assert.equal(await heroFilm.getAttribute('data-desktop-src'),ownerFilm);
-  assert.equal(await heroFilm.getAttribute('data-mobile-src'),ownerFilm);
-  assert.equal(await heroFilm.getAttribute('data-loop-end'),'7.9','Skip the exported black section without changing the owner video');
-  assert.equal(await heroFilm.getAttribute('src'),null,'Reduced-motion visitors do not load the hero video');
-  assert.equal(await page.locator('#hero-motion-toggle').isHidden(),true,'Reduced-motion visitors see the static poster without a video control');
+  const heroFile=width<=700?'hero-mobile.webp':'hero-desktop.webp';
+  assert.ok(current.endsWith('/lab/visuals/leather-editorial/'+heroFile),'Restore the original responsive leather-editorial photograph at '+width);
+  assert.equal(await page.locator('.hero-poster').getAttribute('alt'),'Wet-haired fashion portrait in a black leather jacket against a dark backdrop');
+  assert.equal(await page.locator('#pv-hero-motion').count(),0,'No homepage video element remains');
+  assert.equal(await page.locator('#hero-motion-toggle').count(),0,'Remove orphan playback control');
   await page.locator('#tools').scrollIntoViewIfNeeded();await page.locator('.studio-tool-link img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
   await page.locator('#pricing').scrollIntoViewIfNeeded();
   await page.locator('.lab-pricing-mood img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
@@ -319,22 +313,16 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>scrollTo(0,0));
   if(width===1440&&height===1000||width===390)console.log('SILVER_LANDING_'+width+'='+Buffer.from(await page.screenshot({type:'jpeg',quality:75,fullPage:true})).toString('base64'));
  }
- // Normal-motion visitors should see the poster, with no background video request.
+ // Even when motion is allowed, the temporary homepage hero remains a still image.
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.setViewportSize({width:1440,height:1000});
- await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
- const manualHero=page.locator('#pv-hero-motion');
- const manualToggle=page.locator('#hero-motion-toggle');
- assert.equal(await manualHero.getAttribute('src'),null,'Homepage does not download or autoplay the Flesh Zero film by default');
- assert.equal(await manualToggle.isVisible(),true,'Play control remains available for opted-in motion');
- assert.equal(await manualToggle.getAttribute('aria-label'),'Play background video');
- assert.equal(await manualHero.evaluate(el=>getComputedStyle(el).opacity),'0','Static poster remains visible before opt-in');
- await page.route('https://d2ol7oe51mr4n9.cloudfront.net/**/*.mp4',route=>route.abort());
- await manualToggle.click();
- assert.equal(await manualHero.getAttribute('src'),await manualHero.getAttribute('data-desktop-src'),'An explicit Play request loads the original owner-supplied film');
- await page.emulateMedia({reducedMotion:'reduce'});
- assert.equal(await manualHero.getAttribute('src'),null,'Reduced motion returns to the static poster');
- await page.unroute('https://d2ol7oe51mr4n9.cloudfront.net/**/*.mp4');
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:width===1440?1000:844});
+  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
+  await page.locator('.hero-poster').evaluate(img=>img.decode());
+  assert.equal(await page.locator('#pv-hero-motion').count(),0,'No homepage video regardless of motion preference');
+  assert.equal(await page.locator('#hero-motion-toggle').count(),0,'No phantom play control');
+  assert.equal(await page.locator('.hero-poster').evaluate(img=>getComputedStyle(img).animationName),'none');
+ }
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
  for(const card of await page.locator('.studio-tool-link').all()){
