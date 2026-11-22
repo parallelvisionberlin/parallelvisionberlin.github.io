@@ -243,7 +243,8 @@
  .pv-amatista-playground #partner-title{font-size:clamp(23px,6vw,32px);white-space:normal}
  .pv-amatista-playground .partner-shell{padding:0 15px 44px}
  .pv-amatista-playground .opal-tabs{gap:5px;padding:9px 0}
- .pv-amatista-playground .opal-tabs button{font-size:10px;min-height:41px;padding:10px 3px}
+ .pv-amatista-playground .opal-tabs button{font-size:10px;min-height:41px;padding:10px 3px;grid-column:auto}
+ .pv-amatista-playground .opal-tabs button:last-child{grid-column:auto}
  .pv-amatista-playground .opal-view{padding:22px 0 36px}
  .pv-amatista-playground .opal-heading{margin-bottom:19px}
  .pv-amatista-playground .opal-heading h2{font-size:30px}
@@ -256,5 +257,9 @@
  .pv-amatista-playground .opal-activity-grid{grid-template-columns:1fr}
  .pv-amatista-playground .opal-terms,.pv-amatista-playground .opal-guide-grid{grid-template-columns:1fr}
  .pv-amatista-playground .opal-terms>div,.pv-amatista-playground .opal-guide-grid article{padding:22px}
+}
+@media(max-width:370px){
+ .pv-amatista-playground .opal-tabs{overflow-x:auto;grid-template-columns:repeat(5,minmax(71px,1fr));scrollbar-width:thin}
+ .pv-amatista-playground .opal-tabs button{white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.pv-amatista-playground .opal-tabs{scroll-behavior:auto}}
