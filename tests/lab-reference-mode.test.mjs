@@ -76,3 +76,15 @@ test('References-only explicitly wins even if an old draft still carries a Base 
  const full=compileImagePrompt('Create',roles,{moodId:'hong-kong-nights',referenceMode:'references'});
  assert.equal(full,compileImagePrompt('Create',roles,{referenceMode:'references'}));
 });
+
+
+test('blank Base plus Identity defaults to a complete person transfer, not face-only',()=>{
+ const refs=[{role:'base'},{role:'identity'},{role:'identity'}];
+ const settings={type:'image',mode:'image',engine:'seedream55',referenceMode:'base'};
+ const blank=compileImagePrompt('',refs,settings);
+ assert.match(blank,/No written direction: replace the main Base person/);
+ assert.match(blank,/body shape and proportions wherever supported/);
+ const written=compileImagePrompt('Change background only',refs,settings);
+ assert.doesNotMatch(written,/No written direction: replace the main Base person/);
+ assert.match(written,/other roles change only their assigned property/);
+});
