@@ -5082,6 +5082,51 @@
         "Preserve current billing, model pricing, Worker secrets and D1 migrations."
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "image-video-prompt-isolation",
+      "title": "Isolate Image and Video unsent prompt drafts",
+      "component": "Image Studio / Video Studio",
+      "status": "needs_verification",
+      "summary": "Source-root cause confirmed: Image and Video share #prompt, and setTool swapped media but not text; Video direction leaked to Image. Separate in-memory editor drafts and blank Upscaler prompt, without changing explicit History/Mood handoffs or generation, pricing, accounts or visuals.",
+      "nextAction": "Review new PR checks, merge only if appropriate, verify Cloudflare Pages for merged SHA and live Studio version, then test signed-in Image ↔ Wan 3 prompt switching without generating.",
+      "baselineSha": "e325a1fe1ff9b57184bff4c5d2567a5420c31e45",
+      "reviewedSha": null,
+      "branch": "fix/isolate-image-video-prompt-drafts-20261122",
+      "files": [
+        "lab/tool-prompt-drafts.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-tool-prompt-drafts.test.mjs",
+        "lab/VIDEO-CUSTOMER-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/VIDEO-CUSTOMER-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Independent prompt draft regression",
+          "result": "not_run",
+          "scope": "Image ↔ Video, Upscaler, account logout, Image visible mirror and source wiring"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "No paid generation or real signed-in production test yet."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not merge prompts across Image/Video or change intentional History handoffs.",
+        "Do not change Image layout, prompt placeholder, billing or provider behavior."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
