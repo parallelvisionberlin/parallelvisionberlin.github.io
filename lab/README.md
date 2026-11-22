@@ -40,12 +40,6 @@ Audience extension (3 November 2026): `traffic-audience.mjs` and migration `0058
 
 Each verified non-owner Clerk customer receives 200 one-time PV Lab credits through the existing wallet. They can be used for any customer-enabled image or video job, including one video that consumes the entire balance. The backend alone prices and debits jobs and refuses prices above available credits. Previous unfunded customer signups get the bonus on their next authenticated request; a unique ledger receipt prevents repeat grants. Closed customer accounts cannot receive it. The production-only switch is `LAB_WELCOME_CREDITS_ENABLED=true`, absent from the billing sandbox. No new database migration or provider API call is required. See [the welcome credit work state](WELCOME-CREDITS-WORK-STATE.md).
 
-## Wan 2.2 Character LoRA video (owner beta, November 22, 2026)
-
-The owner-only Video Studio option **Wan 2.2 · Character LoRA** runs SpicyAPI `alibaba/wan-2.2-lora/text-to-video` and `alibaba/wan-2.2-lora/image-to-video`. It accepts externally trained, direct-HTTPS high-noise / low-noise LoRA weight URLs and a strength setting, then renders Text or a single Start frame for 5/8 seconds at 480p/720p. T2V ratios are 16:9 or 9:16, I2V follows the start image; video is silent. The customer picker and backend reject this experimental route. Existing SpicyAPI bound quote, paid submission, idempotency, archive and recovery remain authoritative, and no unpriced training is submitted by PV LAB.
-
-**Not live or quality-verified solely by source changes.** External weights must be trained and cross-provider compatibility tested before the owner submits a paid video job. See [Wan 2.2 LoRA owner work state](WAN22-LORA-WORK-STATE.md) for the release checks, scope and limitations.
-
 ## Kling 3.0 customer launch via SpicyAPI (November 7, 2026)
 
 The public Video Studio model **Kling 3.0** now uses SpicyAPI routes `kling/3.0/text-to-video` and `kling/3.0/image-to-video`, 1080p only, 3–15 seconds, optional opening/closing frame and native audio (off by default). Its parameters and signed image inputs are validated in `lab-worker/kling-spicy.mjs`. It uses the existing SpicyAPI `/jobs/quote` and confirmed `/jobs/createTask` pipeline; the live provider maxCharge determines the customer price at the standard 460 credits per provider USD, with the existing wallet debit, idempotency, job-status, and refund handling. No fixed provider rates, browser-side credits, or customer API keys are introduced.
