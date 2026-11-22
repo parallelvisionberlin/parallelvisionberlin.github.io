@@ -181,6 +181,8 @@
 }
 /* History is always explicit; the return action is available inside its header. */
 #app.video-studio-active .pv-video-history-back{display:none}
+/* Video History shares this header with Upscaler; never show its back control there. */
+#app.upscale-studio-active #pv-video-history-back{display:none!important}
 #app.video-studio-active.pv-video-history-selected .pv-video-history-back:not([hidden]){
   display:inline-flex;align-items:center;justify-content:center;gap:6px;
   flex-shrink:0;margin-left:auto;margin-right:12px;padding:6px 9px;
