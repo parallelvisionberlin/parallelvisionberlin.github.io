@@ -45,6 +45,7 @@ import {reinterpretParameters,buildReinterpretInput} from './soul-reinterpret.mj
 /* Parallel Vision Lab. Private owner-only workspace, no public media bucket.
    The hosted provider is opt-in; no provider key or moderation bypass in source. */
 import {seedanceParameters, prepareSeedance, REFERENCE_MIME, sniffReference} from './seedance.mjs';
+import {seedanceExtendCostEstimate,SEEDANCE_EXTEND_ESTIMATE_VERSION} from '../lab/seedance-extend-cost.js';
 import {seedanceVariantParameters,prepareSeedanceVariant} from './seedance-variants.mjs';
 import {seedreamLiteParameters,seedreamLiteInput,SEEDREAM_LITE_TEXT,SEEDREAM_LITE_EDIT} from './seedream-lite.mjs';
 import {creditsForJobUsd,isFixedTransformRetail,TRANSFORM_FIXED_RETAIL_VERSION,isFixedReferenceRetail,REFERENCE_FIXED_RETAIL_VERSION} from './job-pricing.mjs';
@@ -482,6 +483,28 @@ async function prepareInput(env,owner,data,p,url) {
           fail(400,'Use reference video clips with at most 30 billed seconds combined.');
         p.referenceBillableVideoSeconds=billableTotal;
         p.referenceFixedChargeVersion=REFERENCE_FIXED_RETAIL_VERSION;
+      }
+    }
+    if(p.mode==='extend'&&prepared.primary){
+      // Verify source duration from PRIVATE media bytes. Browser labels are not
+      // billing evidence, and unsupported containers must never be guessed.
+      let metadata=null;
+      try{
+        const video=prepared.primary;
+        metadata=await inspectUpscaleVideoRanges(video.bytes,async(offset,length)=>{
+          const chunk=await env.LAB_MEDIA.get(video.object_key,{range:{offset,length}});
+          if(!chunk)throw Error('Original video is missing.');
+          return chunk.arrayBuffer();
+        });
+      }catch{/* No source-derived estimate; provider maximum remains visible. */}
+      if(metadata){
+        const seconds=metadata.duration;
+        if(!Number.isFinite(seconds)||seconds<2||seconds>60)
+          fail(400,'Extend source duration must be between 2 and 60 seconds.');
+        if(Math.abs(seconds-Number(p.referenceVideos?.[0]?.seconds))>0.5)
+          fail(409,'Original video timing changed. Reopen the clip and review a fresh price.');
+        p.extendVerifiedSourceSeconds=seconds;
+        // Do not change customer charge, quote reservation or supplier input.
       }
     }
     if(p.prompt)prepared.input.prompt=p.mode==='extend'?p.prompt:assembledPrompt(p);return prepared;
@@ -1494,7 +1517,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -2167,6 +2190,16 @@ async function route(request,env,ctx) {
         const expectedMax=(rate||0)*(30+p.duration);
         if(!expectedMax||maximum!==expectedMax)
           fail(409,'Seedance Extend supplier price changed. No generation or customer debit occurred. Review the provider rate before continuing.');
+        // An explanatory final-charge estimate is only available when the
+        // source duration was verified and the LIVE supplier hold matches rate.
+        const expected=seedanceExtendCostEstimate({
+          resolution:p.resolution,sourceSeconds:p.extendVerifiedSourceSeconds,
+          outputSeconds:p.duration,maximumMicros:maximum
+        });
+        if(expected){
+          p.extendEstimateVersion=SEEDANCE_EXTEND_ESTIMATE_VERSION;
+          p.extendBillableSourceSeconds=expected.billableSourceSeconds;
+        }
       }
       if((customer||isFixedReferenceRetail(p))&&p.engine==='seedance'&&p.mode==='reference'&&p.referenceVideoIds?.length){
         // A 30-second vendor preauthorization is NOT a customer price. The
