@@ -76,7 +76,7 @@ export function createImageRatioPicker({root,select}={}){
       }));
     }
     const current=activeChoice();
-    caption.textContent=current?.value==='auto'?'Auto':current?.value||select.value||'16:9';
+    caption.textContent=current?.value==='auto'?(current?.textContent.match(/\d+\s*:\s*\d+/)?.[0]||'Auto'):current?.value||select.value||'16:9';
     trigger.title=current?.textContent?.trim()||'Aspect ratio';
     trigger.disabled=select.disabled||root.hidden||!opts.length;
     setShape(icon,current?.value||'16:9',current?.textContent||'');
