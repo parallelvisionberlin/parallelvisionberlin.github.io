@@ -6,7 +6,7 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
   flex:0 0 85px!important;width:85px!important;min-width:85px!important;
   max-width:85px!important;height:34px!important;min-height:34px!important;
   overflow:visible!important;padding:0!important;border:0!important;
-  background:transparent!important;isolation:visible;
+  background:transparent!important;
 }
 html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
 .composer-ratio-shell.pv-ratio-ready::before,
@@ -19,7 +19,7 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
   height:34px!important;padding:0!important;
 }
 html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
-.composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger{
+.composer-ratio-shell.pv-ratio-ready .composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger{
   position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;
   gap:5px;box-sizing:border-box;width:100%;height:34px;min-height:34px;
   padding:0 7px;border:1px solid transparent;border-radius:8px;
@@ -28,11 +28,11 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
   transition:background .15s ease,filter .15s ease,border-color .15s ease;
 }
 html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
-#image-composer-ratio-trigger:hover:not(:disabled){
+.composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger:hover:not(:disabled){
   background:#45474b;filter:brightness(1.15);
 }
 html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
-#image-composer-ratio-trigger[aria-expanded="true"]{
+.composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger[aria-expanded="true"]{
   background:#414449;border-color:#73777b;
 }
 html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
