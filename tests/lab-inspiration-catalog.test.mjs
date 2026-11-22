@@ -79,7 +79,7 @@ test('Inspiration hover frames use verified alternative photographs, not generat
     '90s-cinema':'mood-previews/90s-cinema-record-shop-20261010.webp',
     'fisheye-2000':'mood-references/fisheye-2000/02-fisheye-flash.webp',
     'hong-kong-nights':'mood-references/hong-kong-nights/plaza-grill.webp',
-    dreamcore:'welcome-cards/cloud-spa.webp',
+    dreamcore:'mood-previews/dreamcore-pool-card-20261122.webp',
     '80s-film':'welcome-cards/sun-fade.webp'
   };
   for(const [id,file] of Object.entries(expected)){
@@ -183,8 +183,8 @@ test('Image hero has no floating filter menu; Explore all keeps functional categ
   assert.match(js,/for\(const item of sorted\.slice\(0,7\)\)/);
   assert.match(js,/installHoverPreview\(button,cover\)/);
   assert.match(css,/\.inspiration-carousel-shell \.pv-inspiration-view-all\{/);
-  assert.match(html,/inspiration-carousel\.js\?v=20261122-touch-audit1/);
-  assert.match(carousel,/inspiration-catalog\.js\?v=20261122-touch-audit1/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261122-dreamcore-cover1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261122-dreamcore-cover1/);
   assert.match(js,/inspiration-catalog\.css\?v=20261122-touch-audit1/);
   assert.doesNotMatch(js,/submitImage|generateImage|createGeneration|createCheckout|\/api\//);
 });
@@ -226,7 +226,25 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
     return rank(a.id)-rank(b.id);
   }).slice(0,7).every(item=>approved.has(item.id)),
   'every existing featured concept remains in the curated gallery');
-  assert.match(carousel,/inspiration-catalog\.js\?v=20261122-touch-audit1/);
-  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261122-touch-audit1/);
+  assert.match(carousel,/inspiration-catalog\.js\?v=20261122-dreamcore-cover1/);
+  assert.match(read('studio.html'),/inspiration-carousel\.js\?v=20261122-dreamcore-cover1/);
   assert.doesNotMatch(catalog,/fetch\(|\/api\/|submitImage|createGeneration/);
+});
+
+test('Dreamcore uses the supplied train cover and pool hover in both frontend Image cards',()=>{
+  const html=read('studio.html');
+  const catalog=read('inspiration-catalog.js');
+  const cover='mood-previews/dreamcore-train-card-20261122.webp';
+  const hover='mood-previews/dreamcore-pool-card-20261122.webp';
+  for(const kind of ['guest','welcome']){
+    const card=html.match(new RegExp('<button[^>]*data-'+kind+'-mood="dreamcore"[^>]*>[\\s\\S]*?<\\/button>'))?.[0];
+    assert.ok(card,'Dreamcore '+kind+' card still exists');
+    assert.ok(card.includes('src="./'+cover+'"'),'supplied train is the cover');
+    assert.ok(card.includes('Dreamcore'),'renamed from Cloud Spa');
+    assert.ok(card.includes('Choose Dreamcore'),'accessible selection remains Dreamcore');
+  }
+  assert.ok(catalog.includes("'dreamcore':'./"+hover+"'"));
+  assert.ok(existsSync(new URL('../lab/'+cover,import.meta.url)));
+  assert.ok(existsSync(new URL('../lab/'+hover,import.meta.url)));
+  assert.doesNotMatch(html,/Choose Cloud Spa|>Cloud Spa</);
 });

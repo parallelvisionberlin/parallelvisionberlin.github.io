@@ -30,7 +30,7 @@ const originalHoverFrames=Object.freeze({
   '90s-cinema':'./mood-previews/90s-cinema-record-shop-20261010.webp',
   'fisheye-2000':'./mood-references/fisheye-2000/02-fisheye-flash.webp',
   'hong-kong-nights':'./mood-references/hong-kong-nights/plaza-grill.webp',
-  'dreamcore':'./welcome-cards/cloud-spa.webp',
+  'dreamcore':'./mood-previews/dreamcore-pool-card-20261122.webp',
   '80s-film':'./welcome-cards/sun-fade.webp',
   ...OWNER_ORIGINAL_HOVER_FRAMES
 });
