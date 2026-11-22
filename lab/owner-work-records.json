@@ -4927,6 +4927,60 @@
         "Preserve invoice/Stripe/credits/paid-work safeguards."
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "upscaler-history-back-visibility",
+      "title": "Hide misplaced Video History back button in Upscaler",
+      "component": "PV LAB Upscaler",
+      "status": "needs_verification",
+      "summary": "An unrelated Video History back button appears in the shared mobile Upscaler preview header. Preserve it for Video History but suppress its visibility in Upscaler.",
+      "nextAction": "Review scoped checks and merge; confirm Cloudflare Pages deploys the exact final commit and check mobile Upscaler plus Video History return navigation.",
+      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
+      "reviewedSha": null,
+      "branch": "fix/upscaler-history-back-current-main-20261122",
+      "files": [
+        "lab/video-scene-states.css",
+        "lab/studio.html",
+        "tests/lab-video-scene-states.test.mjs",
+        "lab/UPSCALE-WORK-STATE.md",
+        "lab/owner-work-records.json"
+      ],
+      "links": [
+        {
+          "label": "Scoped Upscaler handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/UPSCALE-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Scoped history visibility source contract",
+          "scope": "Upscaler hides Video History back; Video History retains its return action and production cache version changes.",
+          "result": "not_run"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "sourceSha": null,
+        "limitations": [
+          "No production mobile or signed-in verification yet."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Shared Video History button is present with hidden attribute in studio markup. Upscaler needs a CSS route guard to keep it out of the preview header.",
+          "scope": "Reviewed branch source only",
+          "source": "lab/studio.html",
+          "limitations": []
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not delete the shared Video History button or alter its actual navigation.",
+        "Keep Upscaler layout, models, credits and backend unchanged."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
