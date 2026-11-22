@@ -1,0 +1,105 @@
+/* Higgsfield-style ratio chooser. Visual layer only; native select is authoritative.
+   Scoped to Image Studio web. Native shell and other tools retain their selectors. */
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready{
+  position:relative!important;display:inline-flex!important;align-items:center!important;
+  flex:0 0 85px!important;width:85px!important;min-width:85px!important;
+  max-width:85px!important;height:34px!important;min-height:34px!important;
+  overflow:visible!important;padding:0!important;border:0!important;
+  background:transparent!important;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready::before,
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready::after{content:none!important;display:none!important}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready #image-composer-ratio{
+  position:absolute!important;inset:0!important;opacity:0!important;
+  pointer-events:none!important;width:100%!important;min-width:0!important;
+  height:34px!important;padding:0!important;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready .composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger{
+  position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between;
+  gap:5px;box-sizing:border-box;width:100%;height:34px;min-height:34px;
+  padding:0 7px;border:1px solid transparent;border-radius:8px;
+  background:#323437;color:#ededee;box-shadow:none;
+  font:600 12px/1 'DM Sans',Arial,sans-serif;cursor:pointer;
+  transition:background .15s ease,filter .15s ease,border-color .15s ease;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger:hover:not(:disabled){
+  background:#45474b;filter:brightness(1.15);
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-ready #image-composer-ratio-trigger[aria-expanded="true"]{
+  background:#414449;border-color:#73777b;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-trigger:focus-visible{
+  outline:2px solid #e2e3e4;outline-offset:2px;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-trigger:disabled{opacity:.5;cursor:default}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-preview{width:19px;height:16px;flex:0 0 19px;display:grid;place-items:center}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-shape{display:block;flex:none;box-sizing:border-box;border:1.35px solid currentColor;border-radius:2px}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-caret{width:9px;height:9px;flex:none;opacity:.75;transition:transform .15s ease}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-trigger[aria-expanded="true"] .pv-ratio-caret{transform:rotate(180deg)}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-menu{
+  position:absolute;z-index:1000;right:0;bottom:calc(100% + 8px);
+  box-sizing:border-box;width:166px;max-height:min(334px,calc(100dvh - 85px));
+  overflow-y:auto;overscroll-behavior:contain;padding:6px;
+  border:1px solid #45474a;border-radius:11px;background:#222427;
+  box-shadow:0 18px 40px #0009,0 0 0 1px #ffffff07;
+  scrollbar-color:#606367 transparent;scrollbar-width:thin;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-menu[hidden]{display:none!important}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option{
+  display:flex;align-items:center;gap:10px;box-sizing:border-box;width:100%;
+  height:37px;min-height:37px;padding:0 9px;border:0;border-radius:7px;
+  background:transparent;color:#d8dade;text-align:left;cursor:pointer;
+  font:600 12px/1 'DM Sans',Arial,sans-serif;
+  transition:background .13s ease,filter .13s ease,color .13s ease;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option:hover:not(:disabled),
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option:focus-visible{
+  background:#44474b;color:#fff;filter:brightness(1.15);outline:none;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option.is-selected{background:#36393d;color:#f5f5f6}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option.is-selected:hover{background:#50545a}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option .pv-ratio-preview{color:#cbd0d3}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-name{flex:1;white-space:nowrap}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-check{color:#e8e9ea;opacity:0;font-size:13px}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.pv-ratio-option.is-selected .pv-ratio-check{opacity:1}
+@media(max-width:899px){
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  .composer-ratio-shell.pv-ratio-ready{
+    flex:0 0 58px!important;width:58px!important;min-width:58px!important;max-width:58px!important;
+  }
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  #image-composer-ratio-trigger{gap:3px;padding:0 4px;font-size:10px}
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  .pv-ratio-preview{width:13px;flex-basis:13px}
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  .pv-ratio-caret{width:7px}
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  #image-composer-ratio-menu{right:0;left:auto;width:158px}
+}
+@media(prefers-reduced-motion:reduce){
+  #image-composer-ratio-trigger,.pv-ratio-option,.pv-ratio-caret{transition:none!important}
+}

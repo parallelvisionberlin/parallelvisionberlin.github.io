@@ -1,3 +1,11 @@
+## 2026-11-22 | Visual Image aspect-ratio picker (PR candidate)
+
+- Owner supplied Higgsfield control and PV LAB Image deck screenshots, requesting a compact, dark aspect-ratio popover with shape pictograms and brighter hover feedback. Covers PV Still, Seedream and other Image models via the existing shared ratio select. No new model ratio values.
+- `image-ratio-picker.js` reads the existing model-filtered Image select, mirrors selected value, and dispatches the same input/change events so existing pricing, output-size logic, billing and history remain authoritative. It closes on outside click/Escape and supports keyboard selection. Native shell retains the original select.
+- `image-ratio-picker.css` provides a charcoal upward-opening menu, ratio-shaped outline icons, neutral active check, brighter hover and compact 85px toolbar width (58px mobile). No Image deck outer geometry, Generate, Mood, provider, credit or prompt changes.
+- `studio.html` adds the visual control beside the original select and versioned CSS; `lab.js` connects refresh to its existing composer sync and clears the menu on tool switches. `tests/lab-image-ratio-picker.test.mjs` checks icons, wiring and no-loss select semantics.
+- No paid provider calls. Branch `feature/image-aspect-ratio-menu-20261122`; CI, merge, Cloudflare and authenticated visual behavior require separate verification.
+
 ## 2026-11-22 | Blank Base + Identity → full-person transfer (candidate)
 
 - Owner request: in the Image deck, a Base photo followed by Identity photos and **no typed prompt** should replace the pictured main person's visible identity, skin tone, hairstyle and supported physique, while retaining the Base pose, camera, setting and outfit coverage; photographic quality of the existing environment can improve without redesigning the place.

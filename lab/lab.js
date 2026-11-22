@@ -1,4 +1,5 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
+import {createImageRatioPicker} from './image-ratio-picker.js?v=20261122-hf-size-menu1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
 import {createVideoReferenceUploader} from './video-reference-upload.js?v=20261111-preupload1';
 import {soulNightFlashQuoteMatches} from './night-flash-soul.js?v=20261106v1&wonKarNight=20261106v1&ownerNightFlash=20261107v1';
@@ -57,7 +58,9 @@ import {createReferencePackStudio} from './reference-pack-studio.js?v=20261018-g
 import {createVideoStartFrameMaker,attachVideoReferenceBrowserDrop,attachVideoReferenceTileDrop} from './video-start-frame-maker.js?v=20261031-reference-tile-drop1';
 // General-purpose private image-to-video workspace. Credentials never enter browser storage.
 const API='https://parallel-vision-lab.parallelvision.workers.dev';
-const $=id=>document.getElementById(id), activeStates=new Set(['submitting','queued','running','saving','uncertain']), slotStates=new Set(['submitting','queued','running','uncertain']);
+const $=id=>document.getElementById(id);
+const imageRatioPicker=createImageRatioPicker({root:$('image-composer-ratio-shell'),select:$('image-composer-ratio')});
+const activeStates=new Set(['submitting','queued','running','saving','uncertain']), slotStates=new Set(['submitting','queued','running','uncertain']);
 let customerVideoProfile={},customerCreditBalance=0;
 let clerk, owner=false, ownerAccount=false, customerMode=false, customerGenerationReady=false, customerTrialGenerationPaused=false, customerBillingReady=false, customerImagePricing=null, videoPricing=null, videoPriceClickPending=false, imageRatioExplicit=false, soulRatioExplicit=false, userId='', epoch=0, syncing=false, config={}, file=null, sourceId=null, imageRevision=0, busy=false;
 let imageSubmissionPending=false,imageSubmissionStage='Sending…',customerPriceIntentPending=false;
@@ -2138,7 +2141,7 @@ function syncImageComposer(){
   moodUI.sync({visible:image,locked:busy});
   imageStudio.hidden=!image;
   syncComposerOptions();
-  if(!image){closeComposerAddMenu();return;}
+  if(!image){closeComposerAddMenu();imageRatioPicker.close();return;}
   // Keep the two-mode selection synchronized without adding another toolbar button.
   $('image-reference-mode-wrap').hidden=true;
   $('image-reference-mode').value=imageReferenceMode;$('image-reference-mode').disabled=busy;
@@ -2181,6 +2184,7 @@ function syncImageComposer(){
   $('image-composer-ratio').parentElement.hidden=$('ratio-control').hidden;
   for(const id of ['image-composer-ratio','image-composer-resolution','image-composer-count'])
     $(id).disabled=busy;
+  imageRatioPicker.sync();
   $('image-composer-model').disabled=busy;
   $('image-composer-edit-area').disabled=busy||!owner||customerMode;
   // Retouch now lives in the image viewer; retain this legacy hook for native routing.
