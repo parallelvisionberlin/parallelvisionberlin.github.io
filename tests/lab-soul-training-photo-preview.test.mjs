@@ -38,3 +38,42 @@ test('modal design stays scoped to Soul and is responsive',()=>{
   assert.match(app,/soul\.js\?v=20261122-photo-gallery1/);
   assert.match(html,/lab\.js\?v=20261122-soul-photo-gallery1/);
 });
+
+test('runtime: two picks, duplicates, removing, clearing and dropping use one photo collection',()=>{
+  const elements=new Map(),revoked=[];let nextURL=0;
+  function element(id=''){
+    const flags=new Set();
+    return {id,value:'',checked:false,files:[],textContent:'',hidden:false,readOnly:false,children:[],attributes:{},listeners:{},className:'',
+      classList:{toggle(k,on){if(on)flags.add(k);else flags.delete(k);},contains(k){return flags.has(k);}},
+      setAttribute(k,v){this.attributes[k]=v;},replaceChildren(...items){this.children=items;},append(...items){this.children.push(...items);},
+      addEventListener(k,fn){this.listeners[k]=fn;},contains(){return false;},showModal(){},close(){}};
+  }
+  const document={getElementById(id){if(!elements.has(id))elements.set(id,element(id));return elements.get(id);},createElement:()=>element()};
+  const fakeURL={createObjectURL(){return 'blob:fixture/'+ ++nextURL;},revokeObjectURL(url){revoked.push(url);}};
+  // Only remove the module import. Execute the real controller with provider callbacks stubbed.
+  const factory=new Function('document','URL','Option','setTimeout','clearTimeout',
+    js.replace(/^import .+;\n/,'').replace('export function createSoulController','function createSoulController')+';return createSoulController;');
+  const create=factory(document,fakeURL,function Option(label,value){return {label,value};},()=>0,()=>{});
+  create({api:async()=>({characters:[]}),action:fn=>fn(),notify:()=>{},changed:()=>{},owner:()=>true});
+  const $=id=>document.getElementById(id);
+  const photo=id=>({name:'photo'+id+'.jpg',type:'image/jpeg',size:1000+id,lastModified:1700000000+id});
+  const first=Array.from({length:9},(_,i)=>photo(i));
+  $('soul-photos').files=first;$('soul-photos').onchange();
+  assert.equal($('soul-photo-preview').children.length,9);
+  assert.equal($('soul-photo-count').textContent,'9 / 80');
+  $('soul-photos').files=Array.from({length:11},(_,i)=>photo(i+9));$('soul-photos').onchange();
+  assert.equal($('soul-photo-count').textContent,'20 / 80');
+  assert.ok($('soul-photo-count').classList.contains('is-ready'));
+  $('soul-photos').files=[first[0]];$('soul-photos').onchange();
+  assert.equal($('soul-photo-preview').children.length,20,'same file must not be duplicated');
+  const tile=$('soul-photo-preview').children[4];
+  tile.children.find(x=>x.className==='soul-photo-remove').onclick();
+  assert.equal($('soul-photo-count').textContent,'19 / 80');
+  assert.equal(revoked.length,1,'removal revokes its object URL');
+  $('soul-photo-clear').onclick();
+  assert.equal($('soul-photo-count').textContent,'0 / 80');
+  assert.equal($('soul-photo-preview').hidden,true);
+  assert.equal(revoked.length,20,'all remaining thumbnails release their object URLs');
+  $('soul-photo-drop').listeners.drop({preventDefault(){},stopPropagation(){},dataTransfer:{files:[photo(27),photo(28)]}});
+  assert.equal($('soul-photo-count').textContent,'2 / 80');
+});
