@@ -45,7 +45,7 @@ import {takeMoodHandoff,moodGenerationQuote} from './mood-handoff.js?v=20261012-
 import {saveStudioReturnDraft,readStudioReturnDraft,clearStudioReturnDraft,storedImageFile} from './studio-return-draft.js?v=20261016-moods-return1';
 import {createMediaReferences} from './media-references.js?v=20261031-motion-sound-compact1&priceIdentity=20261029-1&metroEffects=20261111-1';
 import { createSessionRequest } from './session-request.js?v=20261015-canonical-studio1';
-import { createSoulController } from './soul.js?v=20261014-krea2-training1';
+import { createSoulController } from './soul.js?v=20261122-photo-gallery1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';

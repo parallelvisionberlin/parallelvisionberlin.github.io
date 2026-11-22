@@ -163,23 +163,67 @@ export function createSoulController({api,action,notify,changed,owner,modeChange
   $('soul-training-target').onchange=()=>{$('soul-paid-reinterpret').checked=false;trainingPurpose();};
   $('soul-prepare-reinterpret').onclick=()=>{$('soul-training-target').value=selected;$('soul-paid-reinterpret').checked=false;trainingPurpose();$('soul-dialog').showModal();};
 
-  function reset(){clearTimeout(timer);timer=null;characters=[];selected='';soulMode='text';renderSelect();renderCharacters();status('');$('soul-photos').value='';$('soul-photo-count').textContent='0 / 80';}
+  // Keep the actual File objects separate from the picker so additions and removals
+  // always affect the exact ZIP submitted to FAL. Preview URLs stay local to the browser.
+  let trainingPhotos=[];
+  const trainingPhotoUrls=new Map();
+  const photoKey=file=>[file.name,file.size,file.lastModified,file.type].join(':');
+  function renderTrainingPhotos(){
+    const gallery=$('soul-photo-preview'),count=trainingPhotos.length;
+    for(const [file,url] of trainingPhotoUrls)if(!trainingPhotos.includes(file)){URL.revokeObjectURL(url);trainingPhotoUrls.delete(file);}
+    gallery.replaceChildren();
+    trainingPhotos.forEach((file,index)=>{
+      let url=trainingPhotoUrls.get(file);
+      if(!url){url=URL.createObjectURL(file);trainingPhotoUrls.set(file,url);}
+      const tile=document.createElement('div');tile.className='soul-photo-tile';tile.setAttribute('role','listitem');
+      const img=document.createElement('img');img.src=url;img.alt='Training photo '+(index+1)+': '+file.name;img.loading='lazy';img.decoding='async';img.title=file.name;
+      const number=document.createElement('span');number.className='soul-photo-number';number.textContent=String(index+1).padStart(2,'0');
+      const remove=document.createElement('button');remove.type='button';remove.className='soul-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove training photo '+(index+1)+': '+file.name);
+      remove.onclick=()=>{trainingPhotos.splice(index,1);renderTrainingPhotos();status('');};
+      tile.append(img,number,remove);gallery.append(tile);
+    });
+    gallery.hidden=!count;
+    $('soul-photo-clear').hidden=!count;
+    $('soul-photo-drop').classList.toggle('has-photos',count>0);
+    $('soul-photo-count').textContent=count+' / 80';
+    $('soul-photo-count').classList.toggle('is-ready',count>=20);
+    $('soul-photo-guidance').textContent=count>=20?'Ready to train · review the selected photos before submitting.':count?('Add '+(20-count)+' more photo'+(20-count===1?'':'s')+' to reach the 20-photo minimum.'):'Add at least 20 photographs to train.';
+  }
+  function clearTrainingPhotos(){trainingPhotos=[];$('soul-photos').value='';renderTrainingPhotos();}
+  function addTrainingPhotos(files){
+    const seen=new Set(trainingPhotos.map(photoKey));let invalid=0,duplicate=0,excess=0;
+    for(const file of files){
+      if(!['image/jpeg','image/png','image/webp'].includes(file.type)){invalid++;continue;}
+      const key=photoKey(file);
+      if(seen.has(key)){duplicate++;continue;}
+      if(trainingPhotos.length>=80){excess++;continue;}
+      trainingPhotos.push(file);seen.add(key);
+    }
+    renderTrainingPhotos();
+    const warnings=[];
+    if(invalid)warnings.push(invalid+' unsupported file'+(invalid===1?'':'s')+' skipped.');
+    if(duplicate)warnings.push(duplicate+' duplicate'+(duplicate===1?'':'s')+' skipped.');
+    if(excess)warnings.push('Maximum 80 photos; '+excess+' extra file'+(excess===1?' was':'s were')+' not added.');
+    status(warnings.join(' '));
+  }
+  function reset(){clearTimeout(timer);timer=null;characters=[];selected='';soulMode='text';renderSelect();renderCharacters();status('');clearTrainingPhotos();}
 
   $('soul-character').onchange=()=>{selected=$('soul-character').value;renderMode();modeChanged();};
   $('soul-strength').oninput=()=>{$('soul-strength-value').textContent=Number($('soul-strength').value).toFixed(2);changed();};
   $('soul-manage').onclick=()=>{$('soul-dialog').showModal();void load().catch(e=>status(e.message));};
   $('soul-dialog-close').onclick=()=>$('soul-dialog').close();
-  $('soul-photos').onchange=()=>{
-    const n=$('soul-photos').files?.length||0;
-    $('soul-photo-count').textContent=n+' / 80';
-    status(n&&n<20?'Choose at least 20 photos.':n>80?'Use no more than 80 photos.':'');
-  };
+  $('soul-photo-clear').onclick=()=>{clearTrainingPhotos();status('');};
+  $('soul-photos').onchange=()=>{addTrainingPhotos([...($('soul-photos').files||[])]);$('soul-photos').value='';};
+  const soulDrop=$('soul-photo-drop');
+  soulDrop.addEventListener('dragover',event=>{if(event.dataTransfer?.types.includes('Files')){event.preventDefault();event.dataTransfer.dropEffect='copy';soulDrop.classList.add('drag');}});
+  soulDrop.addEventListener('dragleave',event=>{if(!soulDrop.contains(event.relatedTarget))soulDrop.classList.remove('drag');});
+  soulDrop.addEventListener('drop',event=>{event.preventDefault();event.stopPropagation();soulDrop.classList.remove('drag');addTrainingPhotos([...event.dataTransfer.files]);});
 
   $('soul-train').onclick=()=>action(async()=>{
     if(!config.soulTrainingEnabled)throw new Error('FAL training is not configured on the Worker.');
     const trainingTarget=$('soul-training-target').value,krea=trainingTarget==='krea2',reinterpretFor=krea?null:trainingTarget||null;
     if(reinterpretFor&&!$('soul-paid-reinterpret').checked)throw new Error('Approve the separate $2.26 Reinterpret training first.');
-    const name=$('soul-name').value.trim(),files=[...($('soul-photos').files||[])];
+    const name=$('soul-name').value.trim(),files=trainingPhotos.slice();
     if(!name||name.length>80)throw new Error('Give the character a name up to 80 characters.');
     if(files.length<20||files.length>80)throw new Error('Choose 20 to 80 training photos.');
     if(!$('soul-consent').checked)throw new Error('Confirm the training-set rights and adult consent before training.');
@@ -195,7 +239,7 @@ export function createSoulController({api,action,notify,changed,owner,modeChange
     const dataset=await api('/api/soul/datasets',{method:'POST',headers:{'Content-Type':'application/zip','X-Photo-Count':String(files.length)},body:archive});
     status('Submitting '+(krea?'Krea 2':'Qwen / Z-Image')+' 1,000-step character training…');
     const result=await api('/api/soul/characters',{method:'POST',body:{name,datasetId:dataset.id,trainer:krea?'krea2':'qwen2512',confirm:true,...(reinterpretFor?{reinterpretFor,confirmPaidTraining:true}:{})}});
-    $('soul-photos').value='';$('soul-photo-count').textContent='0 / 80';$('soul-consent').checked=false;$('soul-paid-reinterpret').checked=false;
+    clearTrainingPhotos();$('soul-consent').checked=false;$('soul-paid-reinterpret').checked=false;
     status(result.character.state==='uncertain'?'Submission is uncertain. Check the FAL dashboard before starting another training.':'Training queued. You can close this window; status will update automatically.');
     await load();
   });

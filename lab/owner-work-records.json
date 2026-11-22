@@ -3866,7 +3866,7 @@
         }
       ],
       "deployment": {
-        "state": "not_published",
+        "state": "not_started",
         "environment": "GitHub PR only; Cloudflare Pages pvlab-studio and parallel-vision-lab Worker unverified for this fix",
         "sourceSha": "d99457158c976e2ccd0d3f2cc8886181b6c53f05",
         "observedAt": "2026-11-21",
@@ -4798,7 +4798,7 @@
       "id": "seedance-extend-output-pricing-20261122",
       "title": "Seedance 2.5 Extend: output-only pricing and honest provider hold",
       "component": "Video Studio / Seedance 2.5 / Extend pricing and D1 credits",
-      "status": "superseded_pending_safe_release",
+      "status": "needs_verification",
       "summary": "PR #1114's output-only pricing assumption has been withdrawn because SpicyAPI's model documentation conflicts: the English page implies only output duration, but its Oct 13 changelog and localized standard Seedance 2.5 Extend endpoint explicitly charge source context up to 30s plus the generated segment. For a five-second 480p extension $2.583 is the maximum and could be the actual final charge if 30s source is processed; for a five-second source the stated formula implies $0.738. Do NOT promise $0.369 or charge customers only 60 credits until confirmed by provider settlement. PR #1115 reverts discounts, restores max customer wallet parity, clearly labels max and blocks old discounts; migration 0067 restores DB triggers safely.",
       "nextAction": "Review PR #1115 tests and guarded release. Apply migration 0067 before Worker update. Verify production D1 charge and safe-quote version, Cloudflare Pages served version, and authenticated quote-only review. Obtain actual supplier settlement or written confirmation before designing a source-duration-adjusted customer price. Do not silently under- or overstate supplier cost.",
       "baselineSha": "780cc7921e107a07c7cb4b8d319210b61472e2ed",
@@ -4841,7 +4841,7 @@
       ],
       "tests": [],
       "deployment": {
-        "state": "not_published",
+        "state": "not_started",
         "environment": "GitHub PR branch. Production Cloudflare Pages and Worker release unverified.",
         "sourceSha": null,
         "observedAt": "2026-11-22",
@@ -4861,13 +4861,14 @@
         "Do not alter original media, composition, locked Studio UI or other models.",
         "Do not run paid provider generations automatically."
       ],
-      "updatedAt": "2026-11-22"
+      "updatedAt": "2026-11-22",
+      "evidence": []
     },
     {
       "id": "seedance-extend-final-payment-preview-20261122",
       "title": "Seedance Extend: show estimated final provider payment and actual settlement",
       "component": "Video Studio / Seedance 2.5 Extend / owner cost review + saved History",
-      "status": "merged_pending_release_verification",
+      "status": "needs_verification",
       "summary": "2026-11-22 owner request: show the money actually expected to be paid, not SpicyAPI's maximum held balance. PR #1116 inspects the original MP4/MOV from private R2 metadata in the Worker, verifies it against the browser clip label, and presents an expected final supplier charge using source context up to 30s (minimum 4s) + requested output duration at published 480p/720p/1080p rate, ONLY when verified live supplier maximum equals 30s+output. The English supplier page has contradictory wording: this remains an estimate, never a settled invoice. The full supplier hold, daily spending exposure and customer retail credits remain unchanged. History and selected-video inspector show the actual SpicyAPI settledUsd when reported; otherwise they say payment unknown/pending, not paid. No paid generation performed.",
       "nextAction": "PR #1116 merged into main at 56284a65443abd8509736d5713fd8b4a5320764f. Check guarded 'Release PV LAB Seedance Extend final-payment preview' workflow result: requires scoped video/billing/Image checks and existing production conservative 0067 D1 safeguards, deploys Worker --keep-vars only on passing prerequisites. Verify Cloudflare Pages served lab.js and version marker, then authenticated owner quote-only test with real MP4. No paid generation. If workflow fails, fix the scoped failure before publishing.",
       "baselineSha": "a97d70c0b292b7e83bf642478b0ac463256eccf6",
@@ -4901,13 +4902,13 @@
       "tests": [
         {
           "label": "Initial scoped CI backend",
-          "result": "failed_fixture",
+          "result": "failed",
           "scope": "27/28 passed, new source verification test failed because fake R2 response omitted `.arrayBuffer()`, corrected in subsequent branch commit. The original video source test did not prove runtime failure.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/44965444107"
         }
       ],
       "deployment": {
-        "state": "merged_release_unverified",
+        "state": "unverified",
         "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
         "sourceSha": "56284a65443abd8509736d5713fd8b4a5320764f",
         "observedAt": "2026-11-22",
@@ -4927,7 +4928,8 @@
         "Do not reintroduce Higgsfield routing for Extend.",
         "Preserve invoice/Stripe/credits/paid-work safeguards."
       ],
-      "updatedAt": "2026-11-22"
+      "updatedAt": "2026-11-22",
+      "evidence": []
     },
     {
       "id": "mobile-inspiration-catalog-regression-20261122",
@@ -4962,7 +4964,7 @@
       "tests": [
         {
           "label": "Scoped source and touch-browser regression checks",
-          "result": "pending_ci",
+          "result": "not_run",
           "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
         },
         {
@@ -4989,6 +4991,52 @@
       ],
       "updatedAt": "2026-11-22",
       "evidence": []
+    },
+    {
+      "id": "soul-training-photo-preview-20261122",
+      "title": "PV Soul LoRA training modal with visible photo selection",
+      "component": "PV Soul / Characters training dialog",
+      "status": "needs_verification",
+      "summary": "Scoped editorial redesign of the character training dialog with a local in-browser photo grid. Multiple picker selections and drops accumulate into the exact training ZIP; duplicates and over-limit additions are skipped with feedback. Individual removal, Clear all, count/minimum guidance, preview URL cleanup, and success/reset cleanup preserve existing provider logic.",
+      "nextAction": "Run approved Image UI contract and focused training preview tests in PR CI; review phone and desktop modal layout and 20/80 upload behavior, then merge, confirm Cloudflare production, verify published assets, and optionally validate authenticated photo preview without paid training.",
+      "baselineSha": "22927cc099a9f27b030e84180d447a0a4573153c",
+      "branch": "fix/soul-lora-training-photo-preview-20261122",
+      "files": [
+        "lab/soul.js",
+        "lab/soul.css",
+        "lab/studio.html",
+        "lab/lab.js",
+        "tests/lab-soul-training-photo-preview.test.mjs",
+        "lab/owner-work-records.json"
+      ],
+      "tests": [
+        {
+          "label": "Approved Image UI contract and training photo preview",
+          "result": "not_run",
+          "scope": "CI pending; no paid training or real personal photo upload requested."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Code change and PR are not proof of production availability.",
+          "Authenticated owner flow not yet tested."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Never auto-submit a FAL training job.",
+        "Do not alter model rates, provider routes, character weights or existing saved identities."
+      ],
+      "updatedAt": "2026-11-22",
+      "links": [
+        {
+          "label": "PR #1122",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1122"
+        }
+      ]
     }
   ]
 }

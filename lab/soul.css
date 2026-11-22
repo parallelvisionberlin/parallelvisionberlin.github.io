@@ -32,3 +32,64 @@
 #soul-reinterpret-controls{display:grid;gap:8px}
 #soul-reinterpret-controls[hidden],.soul-base-preview[hidden]{display:none}
 #soul-training-target{max-width:100%}
+
+/* Character training: restrained editorial layout; scoped to this modal only. */
+#soul-dialog{width:min(880px,calc(100vw - 28px));max-width:880px;max-height:90dvh;padding:34px 38px 30px;background:#19191b;border:1px solid #454549;box-shadow:0 30px 110px #000b;color:#f2f1ee}
+#soul-dialog .soul-dialog-head{align-items:flex-start;margin-bottom:16px;border-bottom:1px solid #39393b;padding-bottom:20px}
+#soul-dialog .soul-dialog-head .eyebrow{margin:0 0 7px;color:#a3a2a0;font-size:10px;letter-spacing:.16em}
+#soul-dialog .soul-dialog-head h2{font-size:clamp(29px,4vw,39px);line-height:1.1;letter-spacing:-.045em;font-weight:550}
+#soul-dialog .soul-dialog-head .quiet{border-color:#4a4a4d;color:#d8d7d4;min-width:64px}
+#soul-dialog .soul-intro{margin:0 0 10px;max-width:620px;font-size:12px;line-height:1.65;color:#c4c3c1}
+#soul-dialog .soul-training-notes{border-bottom:1px solid #333337;padding-bottom:14px;margin-bottom:24px}
+#soul-dialog .soul-training-notes summary{color:#989794;cursor:pointer;font-size:10px;letter-spacing:.035em}
+#soul-dialog .soul-training-notes p{color:#a8a7a5;font-size:10px;line-height:1.65;margin:10px 0 0}
+#soul-dialog .soul-trainer{gap:16px}
+#soul-dialog .soul-training-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+#soul-dialog .soul-training-fields label{min-width:0}
+#soul-dialog .label{color:#c5c4c1;font-size:10px;letter-spacing:.11em;margin-bottom:8px}
+#soul-dialog .soul-training-fields input,#soul-dialog .soul-training-fields select{background:#0f0f11;border:1px solid #424246;color:#f2f1ee;border-radius:7px;min-height:46px;padding:12px;font-size:12px}
+#soul-dialog .soul-model-detail{margin:-7px 0 2px;font-size:10px;color:#a3a29f;line-height:1.5}
+#soul-dialog .soul-photo-section{padding:19px;border:1px solid #3d3d40;border-radius:12px;background:#111113;min-width:0}
+#soul-dialog .soul-photo-heading{align-items:flex-start;margin-bottom:14px}
+#soul-dialog .soul-photo-heading .label{margin:0 0 5px}
+#soul-dialog .soul-photo-guidance{margin:0;font-size:10px;line-height:1.45;color:#a4a4a3}
+#soul-dialog .soul-photo-actions{display:flex;gap:12px;align-items:center;flex:0 0 auto}
+#soul-dialog #soul-photo-count{font-size:11px;white-space:nowrap;color:#aaa9a6;letter-spacing:.02em}
+#soul-dialog #soul-photo-count.is-ready{color:#dddcd7}
+#soul-dialog #soul-photo-clear{min-height:28px;padding:4px 8px;font-size:10px;border-color:#48484b}
+#soul-dialog .soul-photo-drop{border:1px dashed #555458;border-radius:9px;background:#1e1e21;min-height:111px;gap:5px;transform:none;padding:15px}
+#soul-dialog .soul-photo-drop:hover,#soul-dialog .soul-photo-drop.drag{border-color:#c6c5bf;background:#27272a}
+#soul-dialog .soul-photo-drop.has-photos{min-height:66px;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:7px;padding:12px}
+#soul-dialog .soul-photo-drop .soul-drop-symbol{font-size:21px;line-height:1;font-weight:300;color:#deddd8}
+#soul-dialog .soul-photo-drop strong{font-size:12px;font-weight:500;color:#eeece7}
+#soul-dialog .soul-photo-drop small{font-size:10px;color:#aaa9a6}
+#soul-dialog .soul-photo-drop.has-photos small{width:100%}
+#soul-dialog .soul-photo-preview{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px;margin-top:12px;max-height:345px;overflow-y:auto;overscroll-behavior:contain}
+#soul-dialog .soul-photo-tile{position:relative;min-width:0;aspect-ratio:1/1;border-radius:7px;overflow:hidden;background:#262628;border:1px solid #39393c}
+#soul-dialog .soul-photo-tile img{display:block;width:100%;height:100%;object-fit:cover}
+#soul-dialog .soul-photo-number{position:absolute;left:6px;bottom:5px;padding:2px 4px;background:#111b;color:#fff;font-size:9px;letter-spacing:.08em}
+#soul-dialog .soul-photo-remove{position:absolute;top:5px;right:5px;display:grid;place-items:center;width:27px;height:27px;min-height:0;padding:0;border:1px solid #ffffff55;border-radius:50%;background:#121214d9;color:white;font-size:19px;line-height:1}
+#soul-dialog .soul-photo-remove:hover{background:#38383b}
+#soul-dialog .soul-submit{display:grid;gap:12px;padding-top:4px}
+#soul-dialog .soul-consent{font-size:11px;line-height:1.5;color:#aaa9a6;gap:10px}
+#soul-dialog .soul-consent input{width:16px;height:16px;flex:0 0 16px;accent-color:#e5e3df}
+#soul-dialog #soul-train{min-height:51px;border-radius:7px;background:#e7e6e2;border-color:#e7e6e2;color:#111;font-size:12px;font-weight:650}
+#soul-dialog #soul-train:hover{background:#fff}
+#soul-dialog #soul-train-status{margin:0;min-height:15px;color:#c9c8c5;font-size:10px}
+#soul-dialog .soul-archive-head{margin-top:32px!important;padding-bottom:13px;border-color:#39393c}
+#soul-dialog .soul-archive-head h2{font-size:21px;letter-spacing:-.03em}
+#soul-dialog .soul-character-row{background:#121214;border-color:#343437;border-radius:8px;padding:13px}
+#soul-dialog .soul-character-row strong{font-size:12px;color:#eee}
+#soul-dialog .soul-character-row span{font-size:9px}
+@media(max-width:620px){
+ #soul-dialog{width:calc(100vw - 18px);padding:22px 16px 20px;max-height:92dvh}
+ #soul-dialog .soul-dialog-head{gap:12px;padding-bottom:16px}
+ #soul-dialog .soul-dialog-head h2{font-size:29px}
+ #soul-dialog .soul-training-fields{grid-template-columns:1fr;gap:12px}
+ #soul-dialog .soul-photo-section{padding:12px;border-radius:9px}
+ #soul-dialog .soul-photo-preview{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;max-height:275px}
+ #soul-dialog .soul-photo-heading{flex-wrap:wrap;gap:8px}
+ #soul-dialog .soul-photo-actions{justify-content:space-between;width:100%}
+ #soul-dialog .soul-photo-drop.has-photos{flex-direction:column}
+ #soul-dialog .soul-photo-remove{width:28px;height:28px}
+}
