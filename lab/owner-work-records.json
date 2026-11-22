@@ -4989,6 +4989,46 @@
       ],
       "updatedAt": "2026-11-22",
       "evidence": []
+    },
+    {
+      "id": "soul-training-photo-preview-20261122",
+      "title": "PV Soul LoRA training modal with visible photo selection",
+      "component": "PV Soul / Characters training dialog",
+      "status": "needs_verification",
+      "summary": "Scoped editorial redesign of the character training dialog with a local in-browser photo grid. Multiple picker selections and drops accumulate into the exact training ZIP; duplicates and over-limit additions are skipped with feedback. Individual removal, Clear all, count/minimum guidance, preview URL cleanup, and success/reset cleanup preserve existing provider logic.",
+      "nextAction": "Run approved Image UI contract and focused training preview tests in PR CI; review phone and desktop modal layout and 20/80 upload behavior, then merge, confirm Cloudflare production, verify published assets, and optionally validate authenticated photo preview without paid training.",
+      "baselineSha": "22927cc099a9f27b030e84180d447a0a4573153c",
+      "branch": "fix/soul-lora-training-photo-preview-20261122",
+      "files": [
+        "lab/soul.js",
+        "lab/soul.css",
+        "lab/studio.html",
+        "lab/lab.js",
+        "tests/lab-soul-training-photo-preview.test.mjs",
+        "lab/owner-work-records.json"
+      ],
+      "tests": [
+        {
+          "label": "Approved Image UI contract and training photo preview",
+          "result": "not_run",
+          "scope": "CI pending; no paid training or real personal photo upload requested."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Code change and PR are not proof of production availability.",
+          "Authenticated owner flow not yet tested."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Never auto-submit a FAL training job.",
+        "Do not alter model rates, provider routes, character weights or existing saved identities."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
