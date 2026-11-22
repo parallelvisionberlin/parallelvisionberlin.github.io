@@ -1,4 +1,5 @@
 import { soulTrainingCopy } from './image-tools.js?v=20260930-soul-v05';
+import { soulPromptIdentityMismatch } from './soul-prompt-identity.mjs';
 
 const ACTIVE = new Set(['submitting','queued','training','uncertain']);
 const terminal = state => !ACTIVE.has(state);
@@ -47,6 +48,23 @@ export function createSoulController({api,action,notify,changed,owner,modeChange
   const status=text=>{$('soul-train-status').textContent=text||'';};
   const readyCharacters=()=>characters.filter(c=>c.state==='ready'&&!c.adapterFor);
   const current=()=>characters.find(c=>c.id===selected&&c.state==='ready'&&!c.adapterFor)||null;
+  function promptMismatch(prompt){
+    const active=current();
+    return active?soulPromptIdentityMismatch(prompt,active.name,readyCharacters().map(c=>c.name)):null;
+  }
+  function renderPromptIdentity(prompt,active){
+    const el=$('soul-prompt-identity'),character=current();
+    if(!el)return;
+    if(!active||!character||!String(prompt||'').trim()){el.hidden=true;return;}
+    const issue=promptMismatch(prompt);
+    const provider=character.trainer==='krea2'?'Krea 2':'Qwen';
+    const message=issue
+      ?'Prompt names '+issue.promptName+', but the active trained LoRA is '+character.name+' ('+provider+'). Choose the right LoRA or confirm before generating.'
+      :'Active trained LoRA: '+provider+' · '+character.name+'. The prompt does not change this identity.';
+    el.dataset.warning=issue?'true':'false';
+    if(el.textContent!==message)el.textContent=message;
+    el.hidden=false;
+  }
 
   function renderSelect(){
     const select=$('soul-character'),keep=selected||select.value;
@@ -201,7 +219,7 @@ export function createSoulController({api,action,notify,changed,owner,modeChange
   });
 
   return {
-    load,configure,reset,setMode,mode:()=>soulMode,
+    load,configure,reset,setMode,mode:()=>soulMode,promptMismatch,renderPromptIdentity,
     reinterpretReady:()=>!!config.soulReinterpretEnabled&&current()?.reinterpret?.state==='ready',
     reinterpretSettings:()=>({mode:'reinterpret',preset:$('soul-preset').value,imageFidelity:Number($('soul-fidelity').value),keepComposition:$('soul-keep-composition').checked,keepStyling:$('soul-keep-styling').checked}),
     restore(p){setMode(p.mode);if(p.preset)$('soul-preset').value=p.preset;$('soul-fidelity').value=p.imageFidelity??.82;$('soul-keep-composition').checked=p.keepComposition!==false;$('soul-keep-styling').checked=p.keepStyling!==false;$('soul-strength').value=p.identityStrength??1;strengths[soulMode]=Number($('soul-strength').value);renderPreset(false);renderMode();},
