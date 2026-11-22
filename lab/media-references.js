@@ -40,7 +40,7 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
         const apply=document.createElement('button');apply.type='button';apply.textContent='Use trimmed clip';
         const hint=document.createElement('small');hint.textContent=supportedMotionTrimMime()?'Export is local. PV LAB verifies the actual MP4 before accepting it.':'Your browser cannot export standard MP4. Trim in a video editor and upload the shorter file.';
         apply.disabled=!supportedMotionTrimMime();
-        trim.onclick=()=>{if(busy())return;editor.hidden=!editor.hidden;trim.setAttribute('aria-expanded',String(!editor.hidden));};
+        trim.onclick=()=>{if(busy())return;if(!editor.dataset.ready){editor.append(notice,startLabel,endLabel,apply,hint);editor.dataset.ready='1';}editor.hidden=!editor.hidden;trim.setAttribute('aria-expanded',String(!editor.hidden));};
         apply.onclick=()=>void action(async()=>{
           const start=Number(startInput.value),end=Number(endInput.value);
           if(!Number.isFinite(start)||!Number.isFinite(end)||end-start<2||end>item.seconds+.01)
@@ -54,7 +54,6 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
           }
           result.note=item.note;groups.video[index]=result;release(item);render('video');changed();
         });
-        editor.append(notice,startLabel,endLabel,apply,hint);
         controls.append(trim);row.append(editor);
       }
       row.append(label,media,note,controls);box.append(row);
