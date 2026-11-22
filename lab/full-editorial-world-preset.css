@@ -59,3 +59,68 @@
   .editorial-review-world strong{font-size:15px}
   .editorial-review-world button{font-size:12px}
 }
+
+
+/* Compact curated-world handoff on phone / 2026-11-22. */
+@media(max-width:600px){
+  /* The selected world is context, not a second card competing with casting. */
+  body.editorial-web.editorial-world-active #panel-model #editorial-world-preset{
+    display:grid;
+    grid-template-columns:48px minmax(0,1fr) auto;
+    align-items:center;
+    gap:11px;
+    min-height:0;
+    margin:4px 0 16px;
+    padding:0 0 13px;
+    border:0;
+    border-bottom:1px solid #303132;
+    background:transparent;
+  }
+  body.editorial-web.editorial-world-active #panel-model #editorial-world-preset img{
+    display:block;
+    width:48px;
+    height:54px;
+    object-fit:cover;
+    object-position:center;
+  }
+  body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy{
+    min-width:0;
+    gap:3px;
+  }
+  body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy small{
+    color:#aaa8a3;
+    font-size:9px;
+    letter-spacing:.09em;
+    line-height:1.2;
+  }
+  body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy strong{
+    font-size:clamp(15px,4.4vw,18px);
+    line-height:1.18;
+    letter-spacing:-.025em;
+  }
+  body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy p{
+    display:none;
+  }
+  body.editorial-web.editorial-world-active #panel-model #editorial-world-preset > a{
+    margin:0;
+    padding:5px 0;
+    align-self:center;
+    white-space:nowrap;
+    font-size:11px;
+    line-height:1.2;
+    border-bottom-color:#777;
+  }
+}
+@media(max-width:360px){
+  body.editorial-web.editorial-world-active #panel-model #editorial-world-preset{
+    grid-template-columns:42px minmax(0,1fr) auto;
+    gap:8px;
+  }
+  body.editorial-web.editorial-world-active #panel-model #editorial-world-preset img{
+    width:42px;
+    height:48px;
+  }
+  body.editorial-web.editorial-world-active #panel-model #editorial-world-preset > a{
+    font-size:10px;
+  }
+}
