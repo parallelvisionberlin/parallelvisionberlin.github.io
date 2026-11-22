@@ -217,7 +217,7 @@ document.addEventListener('click',event=>{
 <link rel="stylesheet" href="./upscale-single-editor.css?v=20261118-shared-design1">
 <link rel="stylesheet" href="./video-extend-reference-row.css?v=20261112-route-choice1">
 <link rel="stylesheet" href="./video-reference-drop.css?v=20261031-1">
-<link rel="stylesheet" href="./video-motion-sound-compact.css?v=20261031-1">
+<link rel="stylesheet" href="./video-motion-sound-compact.css?v=20261122-cost-trim1">
 <link rel="stylesheet" href="./video-playback-focus.css?v=20261101-3">
 <link rel="stylesheet" href="./video-film-dossier.css?v=20261101-scene-utilities2">
 <link rel="stylesheet" href="./video-inspector-editorial.css?v=20261101-dossier-finish1">
@@ -1344,7 +1344,7 @@ document.addEventListener('click',event=>{
 <p id="soul-mood-description">Keep the mood with PV Soul, or remove it to use your selected model.</p>
 <div class="soul-mood-actions"><button id="soul-mood-remove" type="button" class="quiet">Remove mood</button><button id="soul-mood-use" type="button" class="primary" autofocus>Use PV Soul</button></div>
 </dialog>
-<dialog id="quote-dialog" aria-labelledby="quote-title"><div class="dialoghead"><h2 id="quote-title">Review generation</h2><button class="quiet" data-close="quote-dialog">Cancel</button></div><p id="quote-settings"></p><div class="quote-price" id="quote-price"></div><p id="quote-limit"></p><p class="fine" id="quote-expiry"></p><p class="fine" id="quote-provider-caution">Your prompt and selected inputs are shared with the provider only after confirmation. Provider estimates and final billed amounts may differ. A result you dislike can still be charged. PV LAB never automatically submits a second generation.</p><button class="primary full" id="confirm-generation">Confirm &amp; generate</button><p id="quote-notice" role="status" class="fine"></p></dialog>
+<dialog id="quote-dialog" aria-labelledby="quote-title"><div class="dialoghead"><h2 id="quote-title">Review generation</h2><button class="quiet" data-close="quote-dialog">Cancel</button></div><p id="quote-settings"></p><div class="quote-price" id="quote-price"></div><p id="quote-limit"></p><label id="quote-reference-cost-warning" class="pv-reference-cost-warning" hidden><input id="quote-reference-cost-ack" type="checkbox"> I understand that the full motion-reference duration is billable. I can trim the source before generating to reduce cost.</label><p class="fine" id="quote-expiry"></p><p class="fine" id="quote-provider-caution">Your prompt and selected inputs are shared with the provider only after confirmation. Provider estimates and final billed amounts may differ. A result you dislike can still be charged. PV LAB never automatically submits a second generation.</p><button class="primary full" id="confirm-generation">Confirm &amp; generate</button><p id="quote-notice" role="status" class="fine"></p></dialog>
 <dialog id="soul-dialog" aria-labelledby="soul-title">
 <div class="dialoghead soul-dialog-head"><div><p class="eyebrow">PV Soul / Identity lab</p><h2 id="soul-title">Train a character</h2></div><button id="soul-dialog-close" type="button" class="quiet">Close</button></div>
 <p class="soul-intro">Build a consistent character from 20–80 reference photographs. Review your selection before starting one training job.</p>
