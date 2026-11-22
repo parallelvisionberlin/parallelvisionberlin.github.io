@@ -5127,6 +5127,65 @@
         "Do not change Image layout, prompt placeholder, billing or provider behavior."
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "spicy-upscale-image-video-20261122",
+      "title": "SpicyAPI second image and video Upscaler models",
+      "component": "PV LAB Upscaler",
+      "status": "needs_verification",
+      "summary": "Owner-requested second card in Image and Video. Image restores pre-existing Spicy image-upscaler-v1 route; Video adds MP4-only 3–60s 90 MB Spicy video-upscaler-v1 with 720p–4K and verified-second credit pricing. Existing ByteDance defaults, Topaz cards, shared deck geometry, 20 GiB MOV/FAL routes, original files and History are preserved; no CSS modified.",
+      "nextAction": "Wait for required PR #1139 checks; review and merge only if green. Run guarded 0068 migration+Worker release, verify exact Cloudflare Pages/Worker assets and billing trigger, then consider authorized paid quality smoke test. No release or paid test yet.",
+      "baselineSha": null,
+      "reviewedSha": null,
+      "branch": "feat/spicy-upscale-image-video-20261122",
+      "files": [
+        "lab/studio.html",
+        "lab/lab.js",
+        "lab/video-upscale.js",
+        "lab-worker/video-upscale.mjs",
+        "lab-worker/worker.mjs",
+        "lab-worker/job-pricing.mjs",
+        "lab-worker/migrations/0068-spicy-upscale-source-seconds.sql",
+        "tests/lab-spicy-upscale-duo.test.mjs",
+        ".github/workflows/pv-lab-video-upscale.yml",
+        ".github/workflows/release-spicy-upscale-duo-once.yml",
+        "lab/UPSCALE-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Pull request",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1139"
+        },
+        {
+          "label": "Scoped checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/UPSCALE-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "PR Image/Video/finance regressions",
+          "scope": "Existing approved Image and video suites, plus new source/model/supplier quote/D1 debit parity coverage",
+          "result": "pending"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "limitations": [
+          "Not merged or deployed; model contract and price schedule sourced from public SpicyAPI documentation, no paid provider result tested."
+        ]
+      },
+      "blockers": [
+        "PR and regression checks pending",
+        "D1 migration 0068 and new Worker must deploy together to avoid a wrong 60-second retail debit"
+      ],
+      "doNotRepeat": [
+        "Preserve shared Image/Video Upscaler card heights, cover background, source uploader and action footer",
+        "Keep ByteDance first/default and other models unchanged",
+        "Never charge customer on supplier's 60-second preauthorization if source clip is shorter",
+        "No paid tests without explicit authorization"
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }

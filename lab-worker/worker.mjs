@@ -48,14 +48,14 @@ import {seedanceParameters, prepareSeedance, REFERENCE_MIME, sniffReference} fro
 import {seedanceExtendCostEstimate,SEEDANCE_EXTEND_ESTIMATE_VERSION} from '../lab/seedance-extend-cost.js';
 import {seedanceVariantParameters,prepareSeedanceVariant} from './seedance-variants.mjs';
 import {seedreamLiteParameters,seedreamLiteInput,SEEDREAM_LITE_TEXT,SEEDREAM_LITE_EDIT} from './seedream-lite.mjs';
-import {creditsForJobUsd,isFixedTransformRetail,TRANSFORM_FIXED_RETAIL_VERSION,isFixedReferenceRetail,REFERENCE_FIXED_RETAIL_VERSION} from './job-pricing.mjs';
+import {creditsForJobUsd,isFixedTransformRetail,TRANSFORM_FIXED_RETAIL_VERSION,isFixedReferenceRetail,REFERENCE_FIXED_RETAIL_VERSION,isFixedSpicyVideoUpscaleRetail,SPICY_VIDEO_UPSCALE_RETAIL_VERSION} from './job-pricing.mjs';
 import {settledProviderCostMicros} from './spicy-settlement-cost.mjs';
 import {NANO21_MODEL,NANO21_STANDARD_MICROS,nano21Request,nano21ImagePart} from './nano-banana-21.mjs';
 import {FAL_CONTROLLED_POSE,FAL_CONTROLLED_INPAINT,FAL_DWPOSE,controlledPoseParameters,controlledRepairParameters,controlledPoseRefs,controlledRepairRefs,controlledPoseEstimateMicros,controlledRepairEstimateMicros,buildControlledPoseInput,buildRepairInput,isBlockedFalInpaintingResult,falSubmit,falStatus,falResult,falAwait} from './fal-controlled-pose.mjs';
 import {falVideoParameters,falVideoEstimateMicros,buildFalVideoInput} from './fal-video.mjs';
 import {falUpscaleParameters,storedImageDimensions,setFalUpscaleDimensions,falUpscaleEstimateMicros,buildFalUpscaleInput} from './fal-upscale.mjs';
 import {videoSourceUploadRoute,abandonVideoUpload,VIDEO_UPLOAD_PENDING} from './video-source-upload.mjs';
-import {videoUpscaleParameters,inspectUpscaleMp4,inspectUpscaleVideoRanges,quotedVideoUpscale,videoUpscaleEstimateMicros,buildVideoUpscaleInput,VIDEO_UPSCALE_MAX_BYTES} from './video-upscale.mjs';
+import {videoUpscaleParameters,inspectUpscaleMp4,inspectUpscaleVideoRanges,quotedVideoUpscale,videoUpscaleEstimateMicros,buildVideoUpscaleInput,VIDEO_UPSCALE_MAX_BYTES,SPICY_VIDEO_UPSCALE_MAX_BYTES,spicyVideoUpscaleBillable} from './video-upscale.mjs';
 import {SOUL_PRO_MODELS,soulProParameters,soulProEstimateMicros,buildSoulProInput} from './soul-pro.mjs';
 import {findFalRequest} from './fal-recovery.mjs';
 import {falUploadImage} from './fal-storage.mjs';
@@ -1517,7 +1517,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -2082,6 +2082,48 @@ async function route(request,env,ctx) {
       fail(400,'SpicyAPI Extend uses the source video only. Remove character photos to extend it, or use Reference set for a new shot. Nothing generated or charged.');
     if(p.engine==='seedance'&&p.mode==='transform'&&customer&&env.LAB_CUSTOMER_VIDEO_TRANSFORM_ENABLED!=='true')
       fail(403,'Transform customer billing is not enabled. Nothing submitted.');
+    if(p.provider==='spicy'&&p.engine==='video-upscale'){
+      if(data.lastSourceId||data.referenceSourceIds?.length||data.transferSourceIds?.length)
+        fail(400,'SpicyAPI video upscaling uses one original MP4, without extra references.');
+      const primary=await source(env,owner,data.sourceId);
+      if(primary.mime!=='video/mp4'||!primary.bytes||primary.bytes>SPICY_VIDEO_UPSCALE_MAX_BYTES)
+        fail(400,'SpicyAPI accepts an MP4 up to 90 MB. Choose another model for MOV or larger videos.');
+      const head=await env.LAB_MEDIA.head(primary.object_key);
+      if(!head)fail(404,'Source video is missing from private storage.');
+      if(head.size!==primary.bytes)fail(409,'Source video changed. Upload again.');
+      let metadata;
+      try{metadata=await inspectUpscaleVideoRanges(primary.bytes,async(offset,length)=>{
+        const part=await env.LAB_MEDIA.get(primary.object_key,{range:{offset,length}});
+        if(!part)throw Error('Source MP4 is missing.');return part.arrayBuffer();
+      });}catch(error){fail(400,String(error.message).slice(0,300));}
+      const quoted=quotedVideoUpscale(p,metadata,{fail});
+      const bill=spicyVideoUpscaleBillable(quoted);
+      quoted.spicyUpscaleBillableSeconds=bill.seconds;
+      quoted.spicyUpscaleFixedPriceVersion=SPICY_VIDEO_UPSCALE_RETAIL_VERSION;
+      const {key}=await requireConfigured(env,owner);
+      const input=buildVideoUpscaleInput(quoted,await signedInput(env,url,primary.id,86400));
+      const payload={model:quoted.model,input};
+      const providerQuote=await vendorRequest('/jobs/quote',key,payload);
+      const maximum=micros(providerQuote.maxCharge),estimated=micros(providerQuote.estimatedCost);
+      const expiresAt=Date.parse(providerQuote.expiresAt);
+      // Supplier docs: video length is billed at its real ceiling; a quote may
+      // reserve the maximum 60 seconds. Fail closed if rates or holds change.
+      if(providerQuote.currency!=='USD'||!providerQuote.quoteId||
+         !Number.isFinite(expiresAt)||expiresAt<=now()||
+         estimated>maximum||maximum<bill.actualMicros||maximum>bill.maxMicros)
+        fail(409,'SpicyAPI video upscale pricing differs from the verified 3–60-second schedule. No charge or generation. Review the supplier quote.');
+      const creditCost=creditsForJobUsd(maximum/1000000,quoted);
+      if(!isFixedSpicyVideoUpscaleRetail(quoted))
+        fail(409,'Video duration pricing could not be verified. Nothing submitted.');
+      const id=crypto.randomUUID(),expires=Math.min(expiresAt,now()+290000);
+      await run(env,'INSERT INTO quotes(id,owner_id,source_id,params,estimate_microusd,expires_at,vendor_quote_id,expected_cost,payload) VALUES(?,?,?,?,?,?,?,?,?)',
+        id,owner,primary.id,JSON.stringify({...quoted,customerChargeCredits:creditCost}),
+        maximum,expires,providerQuote.quoteId,String(providerQuote.estimatedCost),JSON.stringify(payload));
+      return json({id,provider:'SpicyAPI',settings:quoted,estimatedUsd:bill.actualMicros/1000000,
+        maxUsd:maximum/1000000,creditCost,expiresAt:expires,
+        priceIsEstimate:false,requiresPriceReview:true,
+        notice:'Credits are priced from the verified '+bill.seconds+' source seconds. SpicyAPI may temporarily reserve up to 60 seconds on the provider wallet. The final provider charge can differ. No task submitted.'});
+    }
     if(p.provider==='fal'&&p.engine==='video-upscale'){
       if(!env.FAL_KEY)fail(503,'fal.ai video upscaling is not configured on this Worker.');
       if(data.lastSourceId||data.referenceSourceIds?.length||data.transferSourceIds?.length)
@@ -2300,6 +2342,16 @@ async function route(request,env,ctx) {
         params.referenceSourceIds?.length||savedPayload.model!=='bytedance/seedance-2.5/video-extend'||
         !!savedPayload.input?.image_urls))
       fail(409,'Old or incompatible Extend quote. Remove character photos and review a new SpicyAPI price. Nothing submitted or charged.');
+    if(params.provider==='spicy'&&params.engine==='video-upscale'){
+      const expected=spicyVideoUpscaleBillable(params);
+      if(!isFixedSpicyVideoUpscaleRetail(params)||!q.source_id||
+         savedPayload.model!=='spicyapi/video-upscaler-v1/upscale'||
+         savedPayload.input?.resolution!==params.resolution||
+         typeof savedPayload.input?.video_url!=='string'||
+         q.estimate_microusd<expected.actualMicros||q.estimate_microusd>expected.maxMicros)
+        fail(409,'Video upscaler price or source has changed. Review a fresh quote before payment.');
+      await source(env,owner,q.source_id);
+    }
     if(params.provider==='fal'&&params.type==='image'&&params.mode==='upscale')return json({job:jobView(await submitFalUpscaleQuote(env,owner,q,params,savedPayload))},202);
     if(params.provider==='fal'&&params.type==='video'){
       if(!env.FAL_KEY)fail(503,'fal.ai video is not configured on this Worker.');

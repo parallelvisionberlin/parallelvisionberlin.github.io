@@ -80,7 +80,7 @@ for(const [width,height,profile] of [[1440,900,'desktop'],[390,844,'mobile']]){
     assert.ok(Math.abs(deck.format.top-deck.size.top)<6&&deck.format.left>deck.size.left,profile+': compact enlargement and format selectors stay side by side');
     assert.ok(deck.generate.top>deck.size.top,profile+': paid Upscale action is distinct from settings');
     assert.equal(await page.locator('.pv-upscale-source-control').isVisible(),true,'Empty Upscaler keeps the same compact source slot as the loaded panel');
-    assert.deepEqual(await page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(nodes=>nodes.map(n=>n.dataset.upscaleEngine)),['seedvr2','topaz-precision','topaz-wonder'],'Three grouped Upscaler models');
+    assert.deepEqual(await page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(nodes=>nodes.map(n=>n.dataset.upscaleEngine)),['seedvr2','spicy','topaz-precision','topaz-wonder'],'Four grouped Upscaler models');
     assert.equal(await page.locator('.pv-upscale-output-heading').isVisible(),false,'Unwanted OUTPUT section heading is hidden');
     assert.equal(await page.locator('.pv-upscale-workspace-intro h2').innerText(),'Upscale.','Approved Upscaler title preserved');
     const initialLayout=await page.evaluate(()=>{
