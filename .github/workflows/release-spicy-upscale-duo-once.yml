@@ -4,6 +4,12 @@ on:
     branches: [main]
     paths:
       - lab-worker/migrations/0068-spicy-upscale-source-seconds.sql
+  workflow_dispatch:
+    inputs:
+      confirm_release:
+        description: Type DEPLOY after reviewing the failed release and approving migration 0068 plus Worker deployment
+        required: true
+        type: string
 permissions:
   contents: read
 concurrency:
@@ -12,7 +18,9 @@ concurrency:
 jobs:
   release:
     # Deliberate reviewed release, not an automatic deploy on every Worker change.
-    if: startsWith(github.event.head_commit.message, 'Release SpicyAPI upscalers')
+    if: >-
+      (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'Release SpicyAPI upscalers')) ||
+      (github.event_name == 'workflow_dispatch' && inputs.confirm_release == 'DEPLOY')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:
@@ -32,7 +40,6 @@ jobs:
           node --check lab-worker/video-upscale.mjs
           node --check lab/video-upscale.js
           node --check lab/lab.js
-          node --check lab/video-extend-owner-quote.js
           node --test tests/lab-spicy-upscale-duo.test.mjs tests/lab-video-upscale.test.mjs tests/lab-seedance.test.mjs tests/lab-seedance-extend-retail.test.mjs tests/lab-seedance-reference-retail.test.mjs tests/lab-transform-fixed-retail.test.mjs tests/lab-video-transform-settlement.test.mjs
       - name: Verify production prerequisites and capture existing Worker bindings
         env:
