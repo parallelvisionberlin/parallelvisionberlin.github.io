@@ -193,6 +193,23 @@ try{
       await page.locator('#composer-library-cards').getByRole('button',{name:/Fixture identity/}).click();
       await page.locator('#composer-library-close').click();
       await page.waitForFunction(()=>document.querySelector('#composer-character-photo img')?.naturalWidth>0);
+      const remove=page.locator('#composer-character-remove');
+      assert.equal(await remove.isVisible(),true,'Selected PV Still character has a visible ×');
+      const placement=await page.evaluate(()=>{
+        const tile=document.getElementById('composer-character').getBoundingClientRect();
+        const x=document.getElementById('composer-character-remove').getBoundingClientRect();
+        return {inside:x.left>=tile.left-1&&x.right<=tile.right+1&&x.top>=tile.top-1&&x.bottom<=tile.bottom+1};
+      });
+      assert.ok(placement.inside,'Remove button overlays the character portrait instead of changing the deck layout');
+      await remove.click();
+      assert.equal(await page.locator('#composer-character-photo img').count(),0,'× clears selected portrait');
+      assert.equal(await page.locator('#composer-character-name').textContent(),'Character');
+      assert.equal(await remove.isVisible(),false,'× hides when no character is selected');
+      assert.equal(await page.locator('#image-composer-prompt').inputValue(),'Keep the expression.','Removing identity keeps the prompt');
+      await page.locator('#composer-character').click();
+      await page.locator('#composer-library-cards').getByRole('button',{name:/Fixture identity/}).click();
+      await page.locator('#composer-library-close').click();
+      await page.waitForFunction(()=>document.querySelector('#composer-character-photo img')?.naturalWidth>0);
       await page.locator('#image-composer-model').click();
       await page.locator('.composer-model-option[data-value="seedream"]').click();
       assert.equal(await page.locator('#composer-character').isVisible(),false,'Seedream has no separate Character tile');
