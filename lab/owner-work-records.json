@@ -5037,6 +5037,45 @@
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1122"
         }
       ]
+    },
+    {
+      "id": "soul-fal-validation-status-20261122",
+      "title": "PV Soul structured FAL errors and definitive 422 failure state",
+      "component": "PV Soul / FAL character training",
+      "status": "needs_verification",
+      "summary": "Parse structured FAL validation messages without exposing raw input payloads. For an already-submitted training job, a definitive FAL 422 transitions queued/training to failed and cleans the temporary ZIP rather than leaving TRAINING with [object Object]. Temporary 5xx/network errors remain retryable checks; no paid resubmission.",
+      "nextAction": "Review mock tests and PR CI, merge if scoped checks pass, deploy Cloudflare Worker with keep-vars and verified bindings, then check the real failed status through an authenticated read without any new paid training.",
+      "baselineSha": "7a159820f08e2eb06b641561c53823e1106009f0",
+      "branch": "fix/soul-fal-validation-422-20261122",
+      "files": [
+        "lab-worker/soul.mjs",
+        "tests/lab-soul-fal-validation.test.mjs",
+        "lab/owner-work-records.json"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Structured FAL errors, definite 422 and transient 503 mocked tests",
+          "result": "not_run",
+          "scope": "Synthetic requests only; no real training or media upload."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Worker parallel-vision-lab",
+        "limitations": [
+          "Worker deploy is not automatic when merging frontend source.",
+          "Real owner character state needs an authenticated read after Worker publication."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Never automatically resubmit a paid training request.",
+        "Do not expose private training inputs, user character IDs or the provider request ID in public repository records.",
+        "Preserve current billing, model pricing, Worker secrets and D1 migrations."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
