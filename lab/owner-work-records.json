@@ -4862,6 +4862,60 @@
         "Do not run paid provider generations automatically."
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "upscaler-history-back-visibility",
+      "title": "Hide misplaced Video History back button in Upscaler",
+      "component": "PV LAB Upscaler",
+      "status": "needs_verification",
+      "summary": "A shared Video History back button was visually exposed in the mobile Upscaler preview header although it does not navigate there. Keep the button available to Video History while suppressing it in Upscaler.",
+      "nextAction": "Review the PR checks, merge, verify the exact Cloudflare Pages production release and inspect mobile Upscaler visibility; retain Video History navigation.",
+      "baselineSha": "a97d70c0b292b7e83bf642478b0ac463256eccf6",
+      "reviewedSha": null,
+      "branch": "fix/upscaler-hide-history-back-20261122",
+      "files": [
+        "lab/video-scene-states.css",
+        "lab/studio.html",
+        "tests/lab-video-scene-states.test.mjs",
+        "lab/UPSCALE-WORK-STATE.md",
+        "lab/owner-work-records.json"
+      ],
+      "links": [
+        {
+          "label": "Scoped Upscaler handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/UPSCALE-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Static scope and history regression",
+          "scope": "The Video History back button must be hidden in Upscaler and retained in Video History.",
+          "result": "not_run"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "sourceSha": null,
+        "limitations": [
+          "No production mobile or authenticated verification yet."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Video History back button is part of the shared stagehead markup and has hidden attribute; the guarded CSS correction is scoped to Upscaler.",
+          "scope": "Reviewed source, not production",
+          "source": "lab/studio.html",
+          "limitations": []
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not remove the shared DOM button: Video History needs it.",
+        "Do not change Upscaler uploads, pricing, generation or common panel geometry."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
