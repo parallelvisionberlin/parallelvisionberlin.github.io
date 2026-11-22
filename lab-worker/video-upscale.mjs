@@ -12,7 +12,7 @@ export const VIDEO_UPSCALERS=Object.freeze({
   starlight:{endpoint:'topaz/upscale/video/generative',label:'Topaz Starlight Precise 2.6',rates:{'1080p':120000,'4k':260000}}
 });
 
-const LONG_EDGES=Object.freeze({'1080p':1920,'2k':2560,'4k':3840,'6k':5760,'8k':7680});
+const LONG_EDGES=Object.freeze({'720p':1280,'1080p':1920,'2k':2560,'4k':3840,'6k':5760,'8k':7680});
 import {inspectUpscaleMp4,inspectUpscaleVideoRanges,VIDEO_UPSCALE_MAX_SECONDS,VIDEO_UPSCALE_MAX_BYTES} from '../lab/video-upscale-metadata.js';
 export {inspectUpscaleMp4,inspectUpscaleVideoRanges,VIDEO_UPSCALE_MAX_SECONDS,VIDEO_UPSCALE_MAX_BYTES};
 
