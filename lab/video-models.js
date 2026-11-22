@@ -1,6 +1,12 @@
 // General-purpose video controls. Provider content policies and refusals remain unchanged.
 // No safety-checker flags, prompt rewriting to avoid filters, or automatic provider fallback.
 export const VIDEO_MODELS = Object.freeze({
+  wanlora: Object.freeze({
+    label:'Wan 2.2 · Character LoRA', minSeconds:5,maxSeconds:8,maxImages:0,
+    modes:['text','start'], resolutions:['480p','720p'],
+    ratios:['16:9','9:16','auto'],
+    endpoints:{text:'alibaba/wan-2.2-lora/text-to-video',start:'alibaba/wan-2.2-lora/image-to-video'}
+  }),
   wan: Object.freeze({
     label: 'Wan 3.0', minSeconds: 2, maxSeconds: 30, maxImages: 10,
     modes: ['start', 'reference'], resolutions: ['480p', '720p', '1080p'],
@@ -71,6 +77,7 @@ export const VIDEO_MODELS = Object.freeze({
   })
 });
 export function engineFor(settings = {}) {
+  if(settings.engine==='wanlora'||/^alibaba\/wan-2\.2-lora\/(image-to-video|text-to-video)$/.test(settings.model||''))return 'wanlora';
   if(settings.engine==='kling3'||settings.engine==='klinghf'||/^kling\/3\.0\/(image-to-video|text-to-video)$/.test(settings.model||'')||/^kling-video\/v3\.0\/pro\/(image-to-video|text-to-video)$/.test(settings.model||''))return 'kling3';
   if (settings.engine === 'omni' || /^google\/gemini-omni-flash\/v1\.1\//.test(settings.model || '')) return 'omni';
   if (settings.engine === 'h3maxfal' || settings.model === 'minimax/h3-max/reference-to-video' && settings.provider === 'fal') return 'h3maxfal';
