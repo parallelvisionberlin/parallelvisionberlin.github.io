@@ -5165,7 +5165,7 @@
         {
           "label": "PR Image/Video/finance regressions",
           "scope": "Existing approved Image and video suites, plus new source/model/supplier quote/D1 debit parity coverage",
-          "result": "pending"
+          "result": "not_run"
         }
       ],
       "deployment": {
@@ -5185,7 +5185,8 @@
         "Never charge customer on supplier's 60-second preauthorization if source clip is shorter",
         "No paid tests without explicit authorization"
       ],
-      "updatedAt": "2026-11-22"
+      "updatedAt": "2026-11-22",
+      "evidence": []
     },
     {
       "id": "pv-still-character-deselect-20261122",
@@ -5216,7 +5217,7 @@
       "tests": [
         {
           "label": "Approved Image UI contract",
-          "result": "pending",
+          "result": "not_run",
           "scope": "PR GitHub Actions"
         },
         {
@@ -5226,7 +5227,7 @@
         }
       ],
       "deployment": {
-        "state": "not_deployed",
+        "state": "not_started",
         "environment": "pvlab.studio / Cloudflare Pages pvlab-studio",
         "limitations": [
           "PR is unmerged. No live source or signed-in user session is claimed."
@@ -5238,7 +5239,8 @@
         "Do not delete saved Soul ID to deselect it.",
         "No paid image generation is needed for this UI-only action."
       ],
-      "updatedAt": "2026-11-22"
+      "updatedAt": "2026-11-22",
+      "evidence": []
     }
   ]
 }
