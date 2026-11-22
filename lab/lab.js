@@ -3913,6 +3913,11 @@ $('video-engine').onchange=()=>{
   if(!Object.hasOwn(VIDEO_MODELS,requested)||!videoSelectionEngines().includes(requested)){$('video-engine').value=engine;notify('The backend has not enabled this model yet.',true);videoModelPicker.sync();return;}
   if(references.length>VIDEO_MODELS[requested].maxImages){$('video-engine').value=engine;notify('Remove excess references or save an image pack before choosing this model.',true);videoModelPicker.sync();return;}
   if(requested!=='seedance'&&mediaRefs.count()){$('video-engine').value=engine;notify('Remove video/audio references before changing model. Your inputs have been kept.',true);videoModelPicker.sync();return;}
+  if(requested==='wanlora'&&(lastFile||references.length)){
+    $('video-engine').value=engine;
+    notify('Wan 2.2 LoRA accepts only Text or one Start frame. Remove the End frame and other reference images before switching. Nothing was deleted.',true);
+    videoModelPicker.sync();return;
+  }
   const previousEngine=engine;
   if(requested==='wanlora'&&!file)mode='text';
   engine=requested;activeVideoEffect=null;currentQuote=null;if($('quote-dialog').open)$('quote-dialog').close();
