@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-22",
+  "updatedAt": "2026-11-22T21:49:12Z",
   "handoffs": [
     {
       "id": "owner",
@@ -282,11 +282,11 @@
       "id": "chrome-desert-world-handoff-20261111",
       "title": "Chrome Desert featured world to Full Editorial",
       "component": "PV LAB homepage / Full Editorial",
-      "status": "deployed",
-      "summary": "Chrome Desert homepage crop now keeps the model’s entire head visible. Original photo, supporting cards, layout and CTA preserved.",
-      "nextAction": "No crop implementation pending. Mobile rendering was not freshly browser-tested in this release.",
-      "baselineSha": "739b9b3fde2092b259997b7a98e8be83b950ba1d",
-      "branch": "fix/chrome-desert-head-framing-20261114",
+      "status": "in_progress",
+      "summary": "The Chrome Desert Create World handoff was visually too tall and repetitive on iPhone. A scoped phone-only condensed world strip is implemented in PR #1141, with its existing casting, presets and paid generation flow unchanged.",
+      "nextAction": "Validate PR #1141 CI/mobile browser at 390px and <=360px, then merge and verify Cloudflare Pages deployment + custom-domain asset version before claiming live.",
+      "baselineSha": "c8812e20570a968bc127154c7a925ad4b69b3c0d",
+      "branch": "fix/full-editorial-world-mobile-compact-20261122",
       "files": [
         "lab/index.html",
         "lab/home-featured-photo-pack.css",
@@ -313,6 +313,10 @@
         {
           "label": "Head framing fix PR #1023",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1023"
+        },
+        {
+          "label": "Mobile world handoff PR #1141",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1141"
         }
       ],
       "tests": [
@@ -356,6 +360,13 @@
           "scope": "Preview and pvlab.studio visually show entire head; hero loaded and computed object-position is 50% 0%.",
           "observedAt": "2026-11-14T18:30:05.886Z",
           "source": "https://pvlab.studio/"
+        },
+        {
+          "label": "Mobile world compact entry regression",
+          "result": "not_run",
+          "scope": "Static source assertions added to tests/lab-chrome-desert-world.test.mjs; CI running.",
+          "observedAt": "2026-11-22T21:49:12Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1141"
         }
       ],
       "blockers": [],
@@ -365,15 +376,14 @@
         "Do not give preset images to customer private Photo Packs automatically.",
         "Do not publish on a failed or unverified release."
       ],
-      "updatedAt": "2026-11-14T18:30:05.886Z",
+      "updatedAt": "2026-11-22T21:49:12Z",
       "deployment": {
-        "state": "verified",
-        "sourceSha": "ecac340065516290d9b933eed84ab7f899e89ad6",
+        "state": "pending",
+        "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-14T18:30:05.886Z",
-        "evidenceUrl": "https://pvlab.studio/",
         "limitations": [
-          "Fresh mobile browser rendering not performed. Existing unrelated CI failures include stale Moods label assertion, video preload assertion and Playwright runner incompatibility. No paid jobs or account actions."
+          "New mobile handoff not yet published or verified; historical deployment evidence in this record concerns the previous design.",
+          "No paid generation or authenticated production workflow tested."
         ]
       },
       "evidence": [
@@ -404,9 +414,19 @@
           "observedAt": "2026-11-14T18:30:05.886Z",
           "source": "https://pvlab.studio/",
           "limitations": []
+        },
+        {
+          "kind": "source",
+          "summary": "Phone-only selected-world strip and shortened world status prepared in PR #1141; CI and publication pending.",
+          "scope": "Full Editorial curated-world identity landing at <=600px; untouched desktop/ordinary flow",
+          "observedAt": "2026-11-22T21:49:12Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1141",
+          "limitations": [
+            "No browser screenshot on the new branch yet."
+          ]
         }
       ],
-      "reviewedSha": "aa7042d6b5cc49ccc3e9faa690d98b21769961d2"
+      "reviewedSha": "b9ecfaeffff29e8650f1b0eea601cba93ea3c11b"
     },
     {
       "id": "image-count-stepper-20261110",
