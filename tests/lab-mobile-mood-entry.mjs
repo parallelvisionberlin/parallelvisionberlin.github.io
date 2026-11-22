@@ -95,6 +95,49 @@ try{
       console.log('MOBILE_INSPIRATION_SELECTION_CLEAR=1 '+phoneWidth+'x'+phoneHeight+' '+JSON.stringify(actual));
     }finally{await selected.context.close();}
   }
+  // Real touch taps, modal inner-scroll and prompt handoff, not just a
+  // synthetic custom event. Keep both original and catalog scene coverage.
+  {
+    const {page,context,errors}=await openViewport(390,844);
+    try{
+      const track=page.locator('#pv-guest-cards');
+      const mode=await track.evaluate(el=>({
+        display:getComputedStyle(el).display,
+        width:el.clientWidth,
+        first:el.querySelector('button').getBoundingClientRect().width,
+        gap:parseFloat(getComputedStyle(el).columnGap)
+      }));
+      assert.equal(mode.display,'flex','iOS Image gallery must use stable native flex');
+      assert.ok(Math.abs(mode.first*2+mode.gap-mode.width)<3,
+        'Exactly two card widths fit the touch rail: '+JSON.stringify(mode));
+      await page.locator('#pv-guest-cards > [data-guest-mood="dream-blur"]').tap();
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>70,
+        'A real touch tap on a featured Mood writes the prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      const dlg=page.locator('dialog.pv-inspiration-catalog');
+      assert.equal(await dlg.isVisible(),true);
+      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),21);
+      const bottom=await dlg.locator('.pv-inspiration-catalog-scroll').evaluate(el=>{
+        el.scrollTop=el.scrollHeight;
+        const last=el.querySelector('.pv-inspiration-catalog-card:last-child').getBoundingClientRect();
+        const frame=el.getBoundingClientRect();
+        return {lastBottom:last.bottom,frameBottom:frame.bottom,scrollTop:el.scrollTop};
+      });
+      assert.ok(bottom.scrollTop>0&&bottom.lastBottom<=bottom.frameBottom+3,
+        'Catalog scrolls to its last selectable card: '+JSON.stringify(bottom));
+      await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
+      assert.equal(await dlg.isVisible(),false,'Selected catalog concept closes its modal');
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
+        'Catalog touch selection writes its editable prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await page.locator('.pv-inspiration-catalog-card[aria-label="Select Chrome Couture"]').tap();
+      assert.equal(await dlg.isVisible(),false,'Original catalog Mood applies and closes');
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
+        'Original Mood from Explore all writes its editable prompt');
+      assert.deepEqual(errors,[],'No browser script errors in Inspiration touch path');
+      console.log('MOBILE_INSPIRATION_TOUCH_CATALOG=1');
+    }finally{await context.close();}
+  }
   for(const [width,height] of [[320,740],[390,844],[430,932],[390,600]]){
     const {page,context,errors}=await openViewport(width,height);
     try{
