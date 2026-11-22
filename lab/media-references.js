@@ -1,9 +1,23 @@
 // Local reference-media preparation. No generation calls and no public media uploads.
-export function createMediaReferences({element,owner,busy,epoch,action,changed,upload,assetFile,videoMax=()=>10,videoMin=()=>2}) {
+import {supportedMotionTrimMime,trimMotionReference} from './video-motion-trim.js?v=20261122-cost-guard1';
+export function createMediaReferences({element,owner,busy,epoch,action,changed,upload,assetFile,videoMax=()=>10,videoMin=()=>2,videoTrimEnabled=()=>false,quoteDuration=()=>5}) {
   const groups={video:[],audio:[]};
   const limits={video:20*1048576,audio:15*1048576};
   const types={video:['video/mp4','video/quicktime'],audio:['audio/mpeg','audio/wav','audio/x-wav']};
   const release=item=>{if(item.url)URL.revokeObjectURL(item.url);};
+  const billableHint=document.createElement('p');billableHint.className='pv-motion-billable-hint';billableHint.hidden=true;
+  element('video-reference-list').after(billableHint);
+  function syncBillable(){
+    const enabled=videoTrimEnabled()&&groups.video.length>0;
+    billableHint.hidden=!enabled;
+    if(!enabled)return;
+    const inputSeconds=Math.ceil(groups.video.reduce((n,r)=>n+r.seconds,0));
+    const outputSeconds=Number(quoteDuration())||5;
+    const high=inputSeconds>outputSeconds;
+    billableHint.textContent=inputSeconds+'s motion reference + '+outputSeconds+'s generated = approximately '+(inputSeconds+outputSeconds)+' billable seconds. '+
+      (high?'Your motion reference costs more than the generated footage. Trim it before checking the price.':'The full reference duration is billable, even when generating a shorter clip.');
+    billableHint.classList.toggle('is-expensive',high);
+  }
   function render(kind){
     const box=element(kind+'-reference-list');box.replaceChildren();
     groups[kind].forEach((item,i)=>{
@@ -15,9 +29,38 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
       for(const [text,fn] of [['Up',()=>{if(i){[groups[kind][i-1],groups[kind][i]]=[item,groups[kind][i-1]];}}],['Remove',()=>{release(item);groups[kind].splice(i,1);}]] ){
         const b=document.createElement('button');b.type='button';b.textContent=text;b.disabled=text==='Up'&&i===0;b.onclick=()=>{if(busy())return;fn();render(kind);changed();};controls.append(b);
       }
+      if(kind==='video'&&videoTrimEnabled()&&item.seconds>2.1){
+        const trim=document.createElement('button');trim.type='button';trim.textContent='Trim';trim.className='pv-motion-trim-trigger';
+        const editor=document.createElement('div');editor.className='pv-motion-trim-editor';editor.hidden=true;
+        const notice=document.createElement('small');notice.textContent='Choose the actual motion segment. The original is untouched; audio is not included in the trim.';
+        const startLabel=document.createElement('label');startLabel.textContent='From (s)';
+        const startInput=document.createElement('input');startInput.type='number';startInput.min='0';startInput.max=String(Math.max(0,item.seconds-2));startInput.step='0.1';startInput.value='0';startInput.setAttribute('aria-label','Trim start seconds');startLabel.append(startInput);
+        const endLabel=document.createElement('label');endLabel.textContent='To (s)';
+        const endInput=document.createElement('input');endInput.type='number';endInput.min='2';endInput.max=String(item.seconds);endInput.step='0.1';endInput.value=String(Math.min(5,Math.floor(item.seconds*10)/10));endInput.setAttribute('aria-label','Trim end seconds');endLabel.append(endInput);
+        const apply=document.createElement('button');apply.type='button';apply.textContent='Use trimmed clip';
+        const hint=document.createElement('small');hint.textContent=supportedMotionTrimMime()?'Export is local. PV LAB verifies the actual MP4 before accepting it.':'Your browser cannot export standard MP4. Trim in a video editor and upload the shorter file.';
+        apply.disabled=!supportedMotionTrimMime();
+        trim.onclick=()=>{if(busy())return;editor.hidden=!editor.hidden;trim.setAttribute('aria-expanded',String(!editor.hidden));};
+        apply.onclick=()=>void action(async()=>{
+          const start=Number(startInput.value),end=Number(endInput.value);
+          if(!Number.isFinite(start)||!Number.isFinite(end)||end-start<2||end>item.seconds+.01)
+            throw new Error('Choose a valid section of at least 2 seconds.');
+          const prepared=await trimMotionReference(item.file,start,end);
+          const result=await inspect(prepared,'video');
+          const index=groups.video.indexOf(item);
+          if(index<0){release(result);throw new Error('Source video changed during trim. Nothing uploaded.');}
+          if(groups.video.reduce((n,r)=>n+(r===item?result.seconds:r.seconds),0)>30.05){
+            release(result);throw new Error('Combined motion references cannot exceed 30 seconds.');
+          }
+          result.note=item.note;groups.video[index]=result;release(item);render('video');changed();
+        });
+        editor.append(notice,startLabel,endLabel,apply,hint);
+        controls.append(trim);row.append(editor);
+      }
       row.append(label,media,note,controls);box.append(row);
     });
     element(kind+'-ref-count').textContent=groups[kind].length+' / '+(kind==='video'?videoMax():10)+' · '+groups[kind].reduce((n,r)=>n+r.seconds,0).toFixed(1)+' / 30s';
+    if(kind==='video')syncBillable();
   }
   async function inspect(file,kind){
     if(!types[kind].includes(file.type)||!file.size||file.size>limits[kind])throw new Error(kind==='video'?'Use MP4 or MOV references up to 20 MiB each.':'Use MP3 or WAV references up to 15 MiB each.');
@@ -75,6 +118,7 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
   return {
     identity:()=>['video','audio'].map(kind=>groups[kind].map(r=>r.url)),
     firstVideo:()=>groups.video[0]||null,
+    syncBillable,
     // Reuse the normal local video validation for curated owner Effects templates.
     addVideoFiles:files=>add(files,'video'),
     count:()=>groups.video.length+groups.audio.length,
