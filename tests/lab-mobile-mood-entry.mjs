@@ -45,14 +45,10 @@ async function openViewport(width,height){
     if(pathname.endsWith('/auth-google.js'))
       return route.fulfill({status:200,contentType:'text/javascript',
         body:'export function openLabSignIn() {}'});
+    // Keep the complete Inspiration import graph real. Mocking even one
+    // named scene export prevents the carousel and its click handlers loading.
     if(pathname.endsWith('/studio-guest-image.js')||
-       pathname.endsWith('/inspiration-looks.js')||
-       pathname.endsWith('/inspiration-carousel.js')||
-       pathname.endsWith('/inspiration-catalog.js')||
-       pathname.endsWith('/inspiration-catalog-data.js')||
-       pathname.endsWith('/inspiration-approved-cards.js')||
-       pathname.endsWith('/inspiration-filter-groups.js')||
-       pathname.endsWith('/inspiration-owner-scenes.js')||
+       (pathname.startsWith('/lab/inspiration-')&&pathname.endsWith('.js'))||
        pathname.endsWith('/studio-mobile-entry.js')||
        pathname.endsWith('/image-editorial-deck.js')||
        pathname.endsWith('/mobile-composer-polish.js'))return route.continue();
