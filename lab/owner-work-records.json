@@ -5000,9 +5000,9 @@
       "id": "wan22-owner-video-lora-20261122",
       "title": "PV LAB owner Wan 2.2 LoRA Video Studio route",
       "component": "Video Studio / Worker SpicyAPI",
-      "status": "in_progress",
+      "status": "needs_verification",
       "summary": "Owner requested externally-trained Wan 2.2 high/low character LoRA generation via SpicyAPI. Staged isolated private route for Text or one Start frame (5/8s, 480p/720p), no current customer availability, preserving bound price, credit, idempotency and status behavior. No trained weights or paid supplier calls.",
-      "nextAction": "Run scoped Node + approved Image UI contract and PR CI; fix regressions, review merge and Cloudflare Worker/Pages deployment separately. Obtain Alma high/low weight URLs after external training; only then verify owner paid 480p/5s clip and actual identity retention.",
+      "nextAction": "Review CI as jobs finish; confirm exact Spicy schema and customer isolation, then merge/publish Worker and Pages only after relevant checks. Owner trains Alma via WaveSpeed Wan 2.2 Image LoRA Trainer (~$3 at 1,000 steps) and supplies high/low direct URLs, then review price and authorize a single paid 5s/480p Spicy T2V test. I2V with these T2V-trained weights remains experimental.",
       "baselineSha": "22927cc099a9f27b030e84180d447a0a4573153c",
       "reviewedSha": null,
       "branch": "feat/pvlab-owner-wan22-lora-20261122",
@@ -5021,30 +5021,36 @@
         {
           "label": "Wan 2.2 LoRA owner handoff",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/pvlab-owner-wan22-lora-20261122/lab/WAN22-LORA-WORK-STATE.md"
+        },
+        {
+          "label": "PR #1121 · owner-only Wan 2.2 LoRA video",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1121"
         }
       ],
       "tests": [
         {
-          "label": "Wan LoRA validation and owner isolation",
-          "result": "not_run",
-          "scope": "New Node test, pricing, backend and frontend route."
+          "label": "Isolated Wan 2.2 LoRA payload and invalid-input smoke",
+          "result": "passed_isolated",
+          "scope": "Evaluated source helper in V8 with a minimal URL parser stub: exact T2V payload; rejects six invalid modes/URL/price fields. Not a full Node test or live provider test."
         },
         {
-          "label": "Approved Image UI contract",
-          "result": "not_run",
-          "scope": "Required guard; image composer remains unchanged."
+          "label": "Lab tests, video integration, Video credit preview, static site and approved Image UI contract",
+          "result": "queued_ci",
+          "scope": "GitHub Actions queued for PR #1121 head; no passing CI evidence yet."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio + Cloudflare Worker",
         "limitations": [
-          "Source branch not published",
-          "No trained LoRA and no real supplier generation yet"
+          "PR #1121 is draft and unmerged",
+          "No full Node/CI or browser proof yet",
+          "No external Alma LoRA weights or paid supplier generation yet"
         ]
       },
       "blockers": [
-        "WaveSpeed-trained LoRA weights not available yet; cross-provider compatibility unknown."
+        "PR CI pending; no production publication",
+        "WaveSpeed-trained Alma high/low weights absent; compatibility unverified"
       ],
       "doNotRepeat": [
         "No automatic paid training or supplier generation",
