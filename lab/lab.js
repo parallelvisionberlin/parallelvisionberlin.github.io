@@ -51,7 +51,7 @@ import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSC
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
-import {createVideoUpscaler} from './video-upscale.js?v=20261118-large-video2';
+import {createVideoUpscaler} from './video-upscale.js?v=20261122-spicy-upscale-duo1';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
 import {createReferencePackStudio} from './reference-pack-studio.js?v=20261018-gallery-create2';
 import {createVideoStartFrameMaker,attachVideoReferenceBrowserDrop,attachVideoReferenceTileDrop} from './video-start-frame-maker.js?v=20261031-reference-tile-drop1';
@@ -834,9 +834,10 @@ function isFalUpscale(){return tool==='upscale'&&upscaleEngine!=='spicy';}
 function upscaleMode(p){return Object.hasOwn(UPSCALE_MODELS,p?.upscaleEngine)?p.upscaleEngine:'seedvr2';}
 function upscaleName(p){const model=UPSCALE_MODELS[upscaleMode(p)];return model.name+(upscaleMode(p)==='topaz-precision'?' / '+(p.topazModel||'Standard V2'):'')+' · '+model.provider;}
 function upscaleSize(p){return p.targetWidth&&p.targetHeight?p.targetWidth+' × '+p.targetHeight:p.scale?p.scale+'×':String(p.resolution||'').toUpperCase();}
-const UPSCALE_PUBLIC_ENGINES=Object.freeze(['seedvr2','topaz-precision','topaz-wonder']);
+const UPSCALE_PUBLIC_ENGINES=Object.freeze(['seedvr2','spicy','topaz-precision','topaz-wonder']);
 const UPSCALE_MODEL_UI=Object.freeze({
   seedvr2:{brand:'ByteDance Premium',version:'SeedVR2'},
+  spicy:{brand:'SpicyAPI',version:'Image Upscaler v1'},
   'topaz-precision':{brand:'Topaz Precision',version:'Standard V2'},
   'topaz-wonder':{brand:'Topaz Wonder',version:'3.5'}
 });
@@ -862,8 +863,8 @@ function updateUpscaleModel(){
   // only unavailable account actions, never change what a provider receives.
   for(const item of picker.querySelectorAll('[data-upscale-engine]'))item.setAttribute('aria-checked',String(item.dataset.upscaleEngine===upscaleEngine));
   for(const item of picker.querySelectorAll('[data-upscale-quality]'))item.setAttribute('aria-checked',String(precisionSelected&&item.dataset.upscaleQuality===$('upscale-topaz-model').value));
-  for(const item of picker.querySelectorAll('button'))item.disabled=!active||busy||(!config.falEnabled&&!$('app').hasAttribute('data-guest-preview'));
-  for(const option of $('upscale-engine').options)option.disabled=option.value!=='spicy'&&!config.falEnabled;
+  for(const item of picker.querySelectorAll('button'))item.disabled=!active||busy||(!(item.dataset.upscaleEngine==='spicy'?config.enabled:config.falEnabled)&&!$('app').hasAttribute('data-guest-preview'));
+  for(const option of $('upscale-engine').options)option.disabled=!(option.value==='spicy'?config.enabled:config.falEnabled);
   if(!active)return;
   $('resolution-control').hidden=fal;$('engine-name').textContent=model.name.toUpperCase()+' · '+model.provider.toUpperCase();
   const liveUpscaleSettings=settings();
@@ -3484,7 +3485,7 @@ const upscaleResultUI=createUpscaleResultUI({
   loadSource:id=>assetBlob(id)
 });
 videoUpscaler=createVideoUpscaler({api,
-  access:()=>({signedIn:owner,falEnabled:!!config.falEnabled,generationReady:!customerMode||customerGenerationReady}),
+  access:()=>({signedIn:owner,falEnabled:!!config.falEnabled,spicyEnabled:!!config.enabled,generationReady:!customerMode||customerGenerationReady}),
   onJob:job=>{setActive(job);surfaceHistoryJob(job);refreshHistorySoon();},
   onModeChange:()=>{update();if(owner)void loadHistory().catch(e=>notify(e.message,true));}
 });
