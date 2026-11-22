@@ -25,5 +25,8 @@
 /lab/explore-moods-new /moods 301
 /lab/explore-moods-new.html /moods 301
 
-# Amatista's public personal referral entrance; the Worker resolves her verified code.
-/amatista /amatista.html 200
+# Amatista's confirmed personal code, verified in D1 + deployed Worker on 2026-11-21.
+# Use an HTTP redirect rather than a client-side fetch, so the visitor always lands on
+# the attributed signup URL without depending on cross-origin API requests or scripts.
+/amatista /?ref=56E7D7LG 302
+/amatista/ /?ref=56E7D7LG 302

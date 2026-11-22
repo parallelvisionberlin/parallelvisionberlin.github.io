@@ -1,3 +1,12 @@
+## November 22, 2026: emergency referral-link repair
+- User confirmed `https://pvlab.studio/amatista` fails when opened, despite Studio showing the URL.
+- The November 21 Cloudflare D1 provisioning run 44943974921 completed successfully and logged personal code `56E7D7LG`; the Worker release run 44943799587 also verified the dynamic API returned that same code.
+- The original `/amatista /amatista.html 200` rewrite still required a JS module, a cross-origin Worker fetch, and Client-side redirect. It could silently fail after the short URL loaded.
+- Replaced only this one link's Cloudflare Pages redirect with an HTTP 302 directly to `/?ref=56E7D7LG`. An explicit `/amatista/` route behaves identically; `amatista.html` offers a script-free fallback to the same verified target.
+- No changes to roles, credits, Stripe, commissions, referrals schema, other studios or the Worker itself. Personal code was verified by live production D1 logs; this is not a guessed token.
+- A one-time production GitHub Actions smoke-check fetches the actual custom-domain URL without auth after Cloudflare deployment and rejects non-302 responses or nonmatching query codes. Do not call the short link live until that passes.
+- If the code ever changes due to account re-creation, update both redirect and fallback only after verifying the replacement code belongs to the current verified Amatista account.
+
 ## Partner-desk layout correction / 2026-11-22
 - User supplied desktop screenshots showing Amatista Studio as a huge creative-landing hero and ~68px zero-count KPIs; asks to restore the established partner workspace flow.
 - Replaced creative intro, Image Deck CTA and the three creation cards with the original five-partner flow: **Resumen / Clientes / Invitaciones / Comisiones / Guía**.
