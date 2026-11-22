@@ -132,7 +132,7 @@ test('carousel navigation cannot invoke paid jobs or rewrite the current prompt'
   const code=read('inspiration-carousel.js'),looks=read('inspiration-looks.js');
   assert.doesNotMatch(code,/fetch\(|\/api\/|submit\(|dispatchEvent\(|\.click\(/);
   assert.match(looks,/if\(existing&&!replace&&!isInspirationExample\(existing\)\)/,'Preserve user-entered text unless explicitly replacing the example');
-  assert.match(looks,/if\(existing&&!isInspirationExample\(existing\)\)/);
+  assert.match(looks,/select\(id,currentPrompt='',\{replace=false\}=\{\}\)/,'Inspiration rotation retains opt-in replacement rather than overwriting edits');
   assert.doesNotMatch(read('moods.js'),/"id": "chrome-couture"/);
   assert.match(read('lab.js'),/const underlyingMood=id==='chrome-couture'\?'fashion-editorial':id/);
 });
