@@ -45,7 +45,7 @@ import {takeMoodHandoff,moodGenerationQuote} from './mood-handoff.js?v=20261012-
 import {saveStudioReturnDraft,readStudioReturnDraft,clearStudioReturnDraft,storedImageFile} from './studio-return-draft.js?v=20261016-moods-return1';
 import {createMediaReferences} from './media-references.js?v=20261031-motion-sound-compact1&priceIdentity=20261029-1&metroEffects=20261111-1';
 import { createSessionRequest } from './session-request.js?v=20261015-canonical-studio1';
-import { createSoulController } from './soul.js?v=20261014-krea2-training1';
+import { createSoulController } from './soul.js?v=20261122-soul-prompt-identity1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
@@ -2139,6 +2139,7 @@ function syncImageComposer(){
   const textbox=$('image-composer-prompt');
   if(document.activeElement!==textbox && textbox.value!==$('prompt').value)
     textbox.value=$('prompt').value;
+  soul.renderPromptIdentity($('prompt').value,image&&imageEngine==='soul');
   const hasPhotoReferences=imageInputReferences().length>0;
   const hasBasePhoto=(imageEngine==='soulpro'||isReinterpret())&&!!sourceUrl;
   textbox.placeholder=window.__PV_LAB_NATIVE__===1
@@ -2558,6 +2559,12 @@ imageGenerateButton.onclick=({currentTarget:button})=>{
   }
   // Show prices only after the customer's explicit Generate click, keeping
   // the editor and references intact. Never attempt unpaid provider work.
+  // A prompt name does not select LoRA weights. Confirm before any quote,
+  // credit reservation or paid provider request when it clearly conflicts.
+  if(tool==='image'&&imageEngine==='soul'){
+    const mismatch=soul.promptMismatch($('prompt').value);
+    if(mismatch&&!confirm('The prompt names "'+mismatch.promptName+'", but the selected trained LoRA is "'+mismatch.activeName+'". PV LAB will generate with '+mismatch.activeName+' rather than switching to '+mismatch.promptName+'. Continue with this LoRA?'))return;
+  }
   if(customerMode&&customerBillingReady&&window.__PV_LAB_NATIVE__!==1&&
      (customerCreditBalance<=0||customerTrialGenerationPaused&&!customerGenerationReady)){
     void pricingOverlay.open();
