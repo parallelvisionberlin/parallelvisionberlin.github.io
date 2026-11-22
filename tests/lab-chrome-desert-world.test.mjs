@@ -45,3 +45,17 @@ test('preset handoff, crop, credit preflight and review are present',()=>{
  assert.match(full,/validQuote\(q\)/);
  assert.match(full,/if\(!profile\)\{await signIn\(\);return\}/);
 });
+
+
+test('curated-world phone handoff stays a compact context strip above casting',()=>{
+ const css=readFileSync(path.join(root,'lab/full-editorial-world-preset.css'),'utf8');
+ const mobile=css.slice(css.indexOf('/* Compact curated-world handoff on phone / 2026-11-22. */'));
+ assert.notEqual(mobile,css,'Mobile handoff is scoped and present');
+ assert.match(mobile,/@media\(max-width:600px\)/);
+ assert.match(mobile,/grid-template-columns:48px minmax\(0,1fr\) auto/);
+ assert.match(mobile,/\.editorial-world-preset-copy p\{\s*display:none/);
+ assert.match(mobile,/body\.editorial-web\.editorial-world-active #panel-model/);
+ assert.match(html,/full-editorial-world-preset\.css\?v=20261122-mobile-world-compact1/);
+ assert.match(html,/<small>World selected<\/small>/);
+ assert.match(html,/href="\.\/full-editorial\.html\?start=1">Start from scratch<\/a>/);
+});
