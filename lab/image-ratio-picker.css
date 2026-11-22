@@ -98,7 +98,7 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
   html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
   .pv-ratio-caret{width:7px}
   html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
-  #image-composer-ratio-menu{right:auto;left:0;width:158px}
+  #image-composer-ratio-menu{right:0;left:auto;width:158px}
 }
 @media(prefers-reduced-motion:reduce){
   #image-composer-ratio-trigger,.pv-ratio-option,.pv-ratio-caret{transition:none!important}
