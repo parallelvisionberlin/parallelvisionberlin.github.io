@@ -50,7 +50,7 @@ test('preset handoff, crop, credit preflight and review are present',()=>{
 test('curated-world phone handoff stays a compact context strip above casting',()=>{
  const css=readFileSync(path.join(root,'lab/full-editorial-world-preset.css'),'utf8');
  const mobile=css.slice(css.indexOf('/* Compact curated-world handoff on phone / 2026-11-22. */'));
- assert.notEqual(mobile,css,'Mobile handoff is scoped and present');
+ assert.ok(css.includes('/* Compact curated-world handoff on phone / 2026-11-22. */'),'Mobile handoff marker is present');
  assert.match(mobile,/@media\(max-width:600px\)/);
  assert.match(mobile,/grid-template-columns:48px minmax\(0,1fr\) auto/);
  assert.match(mobile,/\.editorial-world-preset-copy p\{\s*display:none/);
