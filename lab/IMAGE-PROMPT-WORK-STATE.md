@@ -1,3 +1,11 @@
+## 2026-11-22 | Blank Base + Identity → full-person transfer (candidate)
+
+- Owner request: in the Image deck, a Base photo followed by Identity photos and **no typed prompt** should replace the pictured main person's visible identity, skin tone, hairstyle and supported physique, while retaining the Base pose, camera, setting and outfit coverage; photographic quality of the existing environment can improve without redesigning the place.
+- Existing Base-only photo-refinement prompt remains untouched. Existing typed directions, active Moods, other roles, UI geometry, provider selection, credit pricing and submission flow remain unchanged.
+- Scoped change: `lab/reference-guidance.js` adds the new automatic transfer direction and conditional role mapping, including the concise multi-view Character path; `lab/lab.js` uses it only for empty Base + Identity, with cache versions in `lab/studio.html`. Two tests cover fallback behavior and overrides.
+- Explicit role limits: face-only sources cannot establish entire body proportions; no extra people, anatomy or unobserved detail should be invented. No paid renders were run. Provider fidelity is unverified until a real output is reviewed.
+- Status: branch `feature/image-empty-base-identity-transfer-20261122`; review, CI, merge and actual Cloudflare production verification pending. This does not claim the site is live.
+
 ## 2026-11-15 | Desktop Inspiration correction, published
 
 - Supersedes the November 6 desktop lift/whole-card-clearance rule: owner requires heading/cards to stay still while typing. Phone adjustment remains byte-identical.
