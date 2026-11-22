@@ -71,12 +71,13 @@ export function createVideoUpscaler({api,access,onJob,onModeChange}){
  const action=$('pv-video-upscale-action'),message=$('pv-video-upscale-message'),res=$('pv-video-upscale-resolution');
  const clear=sharedClear,download=$('pv-video-upscale-download');
  const variants={bytedance:{name:'ByteDance Standard',allowed:['1080p','2k','4k','6k','8k']},
+   spicy:{name:'SpicyAPI Video Upscaler',allowed:['720p','1080p','2k','4k'],maxSeconds:60},
    proteus:{name:'Topaz Proteus',maxSeconds:300,allowed:['1080p','4k']},
    starlight:{name:'Topaz Starlight',maxSeconds:300,allowed:['1080p','4k']}};
  let media='image',model='bytedance',file=null,assetId=null,sourceURL=null,resultURL=null,resultDownloadURL=null,quote=null;
  let currentJob=null,loading=false,revision=0,showResult=false,submissionUncertain=false;
  let sourceDuration=0;
- const inputHint=()=>model==='bytedance'?'MP4 or MOV · up to 20 GB':'MP4 or MOV · up to 5 minutes · 20 GB';
+ const inputHint=()=>model==='spicy'?'MP4 · 3–60 seconds · up to 90 MB':model==='bytedance'?'MP4 or MOV · up to 20 GB':'MP4 or MOV · up to 5 minutes · 20 GB';
  let lastSyncedMode='image',sourceReady=false,sourceTimer=null,uploadNotice=false;
  const revoke=url=>{if(url?.startsWith('blob:'))URL.revokeObjectURL(url);};
  function placeMessage(){
@@ -90,7 +91,8 @@ export function createVideoUpscaler({api,access,onJob,onModeChange}){
    message.textContent=s||'';message.classList.toggle('error',error);
    uploadNotice=!!s&&error&&upload;placeMessage();
  };
- const ready=()=>{const a=access();return !!a.signedIn&&!!a.falEnabled&&!!a.generationReady;};
+ const ready=()=>{const a=access();return !!a.signedIn&&!!(model==='spicy'?a.spicyEnabled:a.falEnabled)&&!!a.generationReady;};
+ const spicySourceError=()=>model==='spicy'&&file?(file.type==='video/quicktime'||/\.mov$/i.test(file.name)?'SpicyAPI accepts MP4 only. Choose ByteDance or Topaz for MOV.':file.size>90*1024*1024?'SpicyAPI accepts clips up to 90 MB. Choose another model for this larger video.':sourceReady&&sourceDuration<3?'SpicyAPI requires at least 3 seconds.':sourceReady&&sourceDuration>60?'SpicyAPI accepts up to 60 seconds. Choose another model for longer videos.':''):'';
  const stale=()=>{revision++;quote=null;};
  function sync(){
    const active=app.classList.contains('upscale-studio-active')&&!app.classList.contains('assets-active')&&!app.classList.contains('fashion-studio-active');
@@ -166,12 +168,13 @@ export function createVideoUpscaler({api,access,onJob,onModeChange}){
    if(quote&&quote.expiresAt<=Date.now()){stale();notice('The estimate expired. Review credits again.',true);}
    if(!file){price.textContent='';action.textContent='Upscale';action.disabled=true;}
    else if(!sourceReady){price.textContent='Checking video…';action.textContent='Checking video…';action.disabled=true;}
-   else if(variants[model].maxSeconds&&sourceDuration>variants[model].maxSeconds){price.textContent='Topaz accepts up to 5 minutes. Choose ByteDance for this longer video.';action.textContent='Choose a compatible model';action.disabled=true;}
+   else if(spicySourceError()){price.textContent=spicySourceError();action.textContent='Choose a compatible source';action.disabled=true;}
+   else if(variants[model].maxSeconds&&sourceDuration>variants[model].maxSeconds){price.textContent='This model cannot accept this longer video. Choose ByteDance instead.';action.textContent='Choose a compatible model';action.disabled=true;}
    else if(!ready()){price.textContent='Generation unavailable.';action.textContent='Provider unavailable';action.disabled=true;}
    else if(loading){action.textContent='Processing…';action.disabled=true;}
    else if(submissionUncertain){price.textContent='The last submission is unconfirmed. Check History before starting another paid job.';action.textContent='Review submission in History';action.disabled=true;}
    else if(currentJob&&['submitting','queued','running','saving','uncertain'].includes(currentJob.status)){price.textContent='See this request in private History.';action.textContent='Processing in History';action.disabled=true;}
-   else if(quote){price.textContent='Estimated price: '+quote.creditCost+' credits · '+quote.settings.duration.toFixed(1)+'s. Provider billing may differ.';action.textContent='Confirm & upscale · '+quote.creditCost+' credits';action.disabled=false;}
+   else if(quote){price.textContent=(model==='spicy'?'Credit price: ':'Estimated price: ')+quote.creditCost+' credits · '+quote.settings.duration.toFixed(1)+'s.'+(model==='spicy'?' Provider may temporarily reserve up to 60s; credits use verified length.':' Provider billing may differ.');action.textContent='Confirm & upscale · '+quote.creditCost+' credits';action.disabled=false;}
    else{price.textContent='Review credits before the paid request.';action.textContent='Review credits';action.disabled=false;}
    if(videoMode){
      sharedGenerate.textContent=action.textContent;
@@ -285,7 +288,8 @@ export function createVideoUpscaler({api,access,onJob,onModeChange}){
    const token=revision,original=file;loading=true;sync();
    try{
      if(!quote){
-       if(variants[model].maxSeconds&&sourceDuration>variants[model].maxSeconds)throw Error('Topaz accepts up to 5 minutes.');
+       if(spicySourceError())throw Error(spicySourceError());
+       if(variants[model].maxSeconds&&sourceDuration>variants[model].maxSeconds)throw Error('This model cannot accept this video length.');
        notice('Checking source and credit estimate…');
        if(!assetId){
          const uploaded=await uploadUpscaleVideo(original,api,percent=>notice('Uploading video · '+percent+'%'));
@@ -294,9 +298,9 @@ export function createVideoUpscaler({api,access,onJob,onModeChange}){
        }
        const q=await api('/api/quotes',{method:'POST',body:{sourceId:assetId,settings:{type:'video',engine:'video-upscale',mode:'upscale',videoUpscaleEngine:model,resolution:res.value}}});
        if(token!==revision||file!==original)throw Error('Source or settings changed during quote.');
-       if(!q?.id||q.provider!=='fal.ai'||q.settings?.engine!=='video-upscale'||q.settings.videoUpscaleEngine!==model||
+       if(!q?.id||q.provider!==(model==='spicy'?'SpicyAPI':'fal.ai')||q.settings?.engine!=='video-upscale'||q.settings.videoUpscaleEngine!==model||
            q.settings.resolution!==res.value||!Number.isSafeInteger(q.creditCost)||q.creditCost<1||
-           !Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now()||q.priceIsEstimate!==true||q.requiresPriceReview!==true)
+           !Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now()||q.priceIsEstimate!==(model!=='spicy')||q.requiresPriceReview!==true)
          throw Error('No valid bound upscaling price. No job submitted.');
        quote=q;notice('Credits checked. Confirm to start one paid enhancement.');
      }else{

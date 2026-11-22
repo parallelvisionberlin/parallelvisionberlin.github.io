@@ -1,0 +1,108 @@
+name: Release PV LAB SpicyAPI image and video upscale once
+on:
+  push:
+    branches: [main]
+    paths:
+      - lab-worker/migrations/0068-spicy-upscale-source-seconds.sql
+permissions:
+  contents: read
+concurrency:
+  group: parallel-vision-lab-production
+  cancel-in-progress: false
+jobs:
+  release:
+    # Deliberate reviewed release, not an automatic deploy on every Worker change.
+    if: startsWith(github.event.head_commit.message, 'Release SpicyAPI upscalers')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    env:
+      CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify Spicy upscaler contracts, existing billing parity and unaffected video routes
+        run: |
+          set -euo pipefail
+          node --check lab-worker/worker.mjs
+          node --check lab-worker/job-pricing.mjs
+          node --check lab-worker/video-upscale.mjs
+          node --check lab/video-upscale.js
+          node --check lab/lab.js
+          node --check lab/video-extend-owner-quote.js
+          node --test tests/lab-spicy-upscale-duo.test.mjs tests/lab-video-upscale.test.mjs tests/lab-seedance.test.mjs tests/lab-seedance-extend-retail.test.mjs tests/lab-seedance-reference-retail.test.mjs tests/lab-transform-fixed-retail.test.mjs tests/lab-video-transform-settlement.test.mjs
+      - name: Verify production prerequisites and capture existing Worker bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync} from 'node:fs';
+          const token=(process.env.CLOUDFLARE_API_TOKEN||'').trim();
+          if(!token)throw Error('Missing Cloudflare deployment credential. No deployment attempted.');
+          const account=process.env.CLOUDFLARE_ACCOUNT_ID,headers={Authorization:'Bearer '+token};
+          const settings=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/workers/scripts/parallel-vision-lab/settings',{headers,signal:AbortSignal.timeout(20000)});
+          const data=await settings.json();
+          if(!settings.ok||!data.success||!Array.isArray(data.result?.bindings))throw Error('Could not verify Worker configuration. No migration attempted.');
+          const bindings=data.result.bindings;
+          for(const name of ['LAB_DB','LAB_MEDIA','OWNER_DB'])
+            if(!bindings.some(b=>b.name===name))throw Error('Required Worker binding missing: '+name);
+          const canonical=JSON.stringify(bindings.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          writeFileSync(process.env.RUNNER_TEMP+'/spicy-upscale-bindings.json',canonical);
+          const db=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
+            method:'POST',headers:{...headers,'Content-Type':'application/json'},
+            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('lab_reference_fixed_price_validity','lab_transform_fixed_price_validity','lab_assert_generation_quote_cost')"}),
+            signal:AbortSignal.timeout(20000)});
+          const snapshot=await db.json(),arr=snapshot.result?.[0]?.results||[];
+          if(!db.ok||!snapshot.success||arr.length!==3)throw Error('Previous Reference/Transform/quote parity migration not live; refusing Extend migration.');
+          console.log('PASS: existing pricing guards and Worker bindings verified.');
+          NODE
+      - name: Migrate audited Spicy video retail debit before deploying reviewed Worker
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: a40ce1725295563a7b7db9fc3160480a
+          workingDirectory: lab-worker
+          wranglerVersion: '4'
+          preCommands: |
+            wrangler d1 execute parallel-vision-lab --remote --file migrations/0068-spicy-upscale-source-seconds.sql --yes
+          command: deploy --keep-vars
+      - name: Verify live pricing version, SQL guards and unchanged bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          let live=false;
+          for(let attempt=0;attempt<8;attempt++){
+            const res=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/health',{signal:AbortSignal.timeout(15000)});
+            const body=await res.json();
+            if(res.ok&&body.ok&&body.videoExtendPricing==='20261122-conservative-supplier-max-v1'&&body.spicyVideoUpscale==='20261122-source-seconds-v1'){live=true;break;}
+            await new Promise(resolve=>setTimeout(resolve,3000));
+          }
+          if(!live)throw Error('Worker output-pricing version not verified on live endpoint.');
+          const account=process.env.CLOUDFLARE_ACCOUNT_ID,token=(process.env.CLOUDFLARE_API_TOKEN||'').trim(),headers={Authorization:'Bearer '+token};
+          const settings=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/workers/scripts/parallel-vision-lab/settings',{headers,signal:AbortSignal.timeout(20000)});
+          const data=await settings.json();
+          if(!settings.ok||!data.success||!Array.isArray(data.result?.bindings))throw Error('Cannot verify Worker bindings after deployment.');
+          const canonical=JSON.stringify(data.result.bindings.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          if(canonical!==readFileSync(process.env.RUNNER_TEMP+'/spicy-upscale-bindings.json','utf8'))throw Error('Production bindings changed during the release.');
+          const db=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
+            method:'POST',headers:{...headers,'Content-Type':'application/json'},
+            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('lab_charge_job','lab_extend_unverified_discount_guard','lab_reference_fixed_price_validity','lab_transform_fixed_price_validity','lab_assert_generation_quote_cost','lab_spicy_video_upscale_price_validity') ORDER BY name"}),
+            signal:AbortSignal.timeout(20000)});
+          const result=await db.json(),rows=result.result?.[0]?.results||[],by=Object.fromEntries(rows.map(x=>[x.name,x.sql||'']));
+          if(!db.ok||!result.success||rows.length!==6||
+            by.lab_charge_job.includes('extendFixedChargeVersion')||
+            !by.lab_charge_job.includes('referenceBillableVideoSeconds')||
+            !by.lab_charge_job.includes('spicyUpscaleBillableSeconds')||
+            !by.lab_spicy_video_upscale_price_validity.includes('source-seconds-v1')||
+            !by.lab_extend_unverified_discount_guard.includes('output-seconds-v1')||
+            !by.lab_reference_fixed_price_validity.includes('reference-seconds-v1')||
+            !by.lab_transform_fixed_price_validity.includes('source-seconds-v1')||
+            !by.lab_assert_generation_quote_cost.includes('customerChargeCredits'))
+            throw Error('Production debit and guard parity is not verified.');
+          console.log('PASS: Spicy image/video upscaler and source-second pricing Worker and SQL are live; original bindings and Reference/Transform/Extend protections preserved. No paid generation performed.');
+          NODE

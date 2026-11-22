@@ -8,6 +8,18 @@ export const TRANSFORM_FIXED_RETAIL_VERSION='source-seconds-v1';
 // Reference-to-Video vendor reserves all 30 potential input seconds. Retail is
 // for verified source-video seconds plus selected output seconds, not that hold.
 export const REFERENCE_FIXED_RETAIL_VERSION='reference-seconds-v1';
+export const SPICY_VIDEO_UPSCALE_RETAIL_VERSION='source-seconds-v1';
+export function isFixedSpicyVideoUpscaleRetail(p={}){
+  return p.type==='video'&&p.provider==='spicy'&&p.engine==='video-upscale'&&
+    p.mode==='upscale'&&p.videoUpscaleEngine==='spicy'&&
+    p.model==='spicyapi/video-upscaler-v1/upscale'&&
+    p.spicyUpscaleFixedPriceVersion===SPICY_VIDEO_UPSCALE_RETAIL_VERSION&&
+    ['720p','1080p','2k','4k'].includes(p.resolution)&&
+    Number.isFinite(p.duration)&&p.duration>=3&&p.duration<=60&&
+    Number.isInteger(p.spicyUpscaleBillableSeconds)&&
+    p.spicyUpscaleBillableSeconds===Math.ceil(p.duration);
+}
+
 export function isFixedReferenceRetail(settings={}){
   return settings.type==='video'&&settings.engine==='seedance'&&settings.mode==='reference'&&
     settings.model==='bytedance/seedance-2.5/reference-to-video'&&
@@ -67,6 +79,12 @@ export function creditsForJobMicros(micros,settings={}){
     return SOUL_ID_TRAINING_CREDITS;
   // Exact-model Premium Upscale retail prices; client labels cannot select a price.
   if(settings.type==='image'&&settings.provider==='fal'&&settings.mode==='upscale'&&settings.upscaleEngine==='seedvr2'&&settings.model==='fal-ai/seedvr/upscale/image'&&(settings.scale===2||settings.scale===4))return settings.scale===2?10:18;
+  // Customer retail uses verified source seconds, not SpicyAPI's 60s
+  // maximum preauthorization. D1 migration 0068 mirrors this exactly.
+  if(isFixedSpicyVideoUpscaleRetail(settings)){
+    const rate={'720p':6000,'1080p':6000,'2k':12000,'4k':24000}[settings.resolution];
+    return Math.max(7,Math.ceil(settings.spicyUpscaleBillableSeconds*rate*460/1000000));
+  }
   // Fixed introductory price for exact Google Nano Banana 2.1 routes only.
   if(isNano21Job(settings))return NANO21_CREDITS[settings.resolution];
   // Exact bounded Transform quote remains the 30s provider hold, but PV LAB

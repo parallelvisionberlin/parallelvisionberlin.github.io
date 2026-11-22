@@ -580,3 +580,17 @@ test('Amatista Playground has complete private navigation without unagreed finan
   assert.doesNotMatch(js,/\/vouchers|\/payouts|\/budget/);
   assert.match(js,/data\.workspace\?\.slug!==slug/);
 });
+
+
+test('Amatista share link redirects directly to her verified D1 referral code without client fetch',()=>{
+  const redirects=readFileSync(new URL('../lab/_redirects',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../lab/amatista.html',import.meta.url),'utf8');
+  const studio=readFileSync(new URL('../lab/amatista-studio.html',import.meta.url),'utf8');
+  const code='56E7D7LG';
+  for(const route of ['/amatista','/amatista/'])
+    assert.match(redirects,new RegExp('^'+route.replace('/','\\/')+' /\\?ref='+code+' 302$','m'));
+  assert.doesNotMatch(redirects,/^\/amatista \/amatista\.html 200$/m);
+  assert.match(html,new RegExp('https://pvlab\\.studio/\\?ref='+code));
+  assert.doesNotMatch(html,/resolveAmatistaLink|parallelvision\.workers\.dev|fetch\(/);
+  assert.match(studio,/data-partner-workspace="amatista-playground"/);
+});

@@ -51,7 +51,7 @@ import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSC
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
-import {createVideoUpscaler} from './video-upscale.js?v=20261118-large-video2';
+import {createVideoUpscaler} from './video-upscale.js?v=20261122-spicy-upscale-duo1';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
 import {createReferencePackStudio} from './reference-pack-studio.js?v=20261018-gallery-create2';
 import {createVideoStartFrameMaker,attachVideoReferenceBrowserDrop,attachVideoReferenceTileDrop} from './video-start-frame-maker.js?v=20261031-reference-tile-drop1';
@@ -834,9 +834,10 @@ function isFalUpscale(){return tool==='upscale'&&upscaleEngine!=='spicy';}
 function upscaleMode(p){return Object.hasOwn(UPSCALE_MODELS,p?.upscaleEngine)?p.upscaleEngine:'seedvr2';}
 function upscaleName(p){const model=UPSCALE_MODELS[upscaleMode(p)];return model.name+(upscaleMode(p)==='topaz-precision'?' / '+(p.topazModel||'Standard V2'):'')+' · '+model.provider;}
 function upscaleSize(p){return p.targetWidth&&p.targetHeight?p.targetWidth+' × '+p.targetHeight:p.scale?p.scale+'×':String(p.resolution||'').toUpperCase();}
-const UPSCALE_PUBLIC_ENGINES=Object.freeze(['seedvr2','topaz-precision','topaz-wonder']);
+const UPSCALE_PUBLIC_ENGINES=Object.freeze(['seedvr2','spicy','topaz-precision','topaz-wonder']);
 const UPSCALE_MODEL_UI=Object.freeze({
   seedvr2:{brand:'ByteDance Premium',version:'SeedVR2'},
+  spicy:{brand:'SpicyAPI',version:'Image Upscaler v1'},
   'topaz-precision':{brand:'Topaz Precision',version:'Standard V2'},
   'topaz-wonder':{brand:'Topaz Wonder',version:'3.5'}
 });
@@ -862,8 +863,8 @@ function updateUpscaleModel(){
   // only unavailable account actions, never change what a provider receives.
   for(const item of picker.querySelectorAll('[data-upscale-engine]'))item.setAttribute('aria-checked',String(item.dataset.upscaleEngine===upscaleEngine));
   for(const item of picker.querySelectorAll('[data-upscale-quality]'))item.setAttribute('aria-checked',String(precisionSelected&&item.dataset.upscaleQuality===$('upscale-topaz-model').value));
-  for(const item of picker.querySelectorAll('button'))item.disabled=!active||busy||(!config.falEnabled&&!$('app').hasAttribute('data-guest-preview'));
-  for(const option of $('upscale-engine').options)option.disabled=option.value!=='spicy'&&!config.falEnabled;
+  for(const item of picker.querySelectorAll('button'))item.disabled=!active||busy||(!(item.dataset.upscaleEngine==='spicy'?config.enabled:config.falEnabled)&&!$('app').hasAttribute('data-guest-preview'));
+  for(const option of $('upscale-engine').options)option.disabled=!(option.value==='spicy'?config.enabled:config.falEnabled);
   if(!active)return;
   $('resolution-control').hidden=fal;$('engine-name').textContent=model.name.toUpperCase()+' · '+model.provider.toUpperCase();
   const liveUpscaleSettings=settings();
@@ -3484,7 +3485,7 @@ const upscaleResultUI=createUpscaleResultUI({
   loadSource:id=>assetBlob(id)
 });
 videoUpscaler=createVideoUpscaler({api,
-  access:()=>({signedIn:owner,falEnabled:!!config.falEnabled,generationReady:!customerMode||customerGenerationReady}),
+  access:()=>({signedIn:owner,falEnabled:!!config.falEnabled,spicyEnabled:!!config.enabled,generationReady:!customerMode||customerGenerationReady}),
   onJob:job=>{setActive(job);surfaceHistoryJob(job);refreshHistorySoon();},
   onModeChange:()=>{update();if(owner)void loadHistory().catch(e=>notify(e.message,true));}
 });
@@ -4213,8 +4214,8 @@ $('generate').onclick=async()=>{if(tool==='image')return submitImageSnapshot();
   const videoLabels=customerMode&&!isImage?videoCustomerQuoteLabels(q.creditCost):null;
   const editEstimate=transformEditQuoteEstimate(q);
   const referenceOwnerEstimate=!customerMode?seedanceReferenceOwnerEstimate(q):null;
-   const sourceBillable=q.settings.engine==='seedance'&&q.settings.mode==='reference'&&Number.isInteger(q.settings.referenceBillableVideoSeconds)?q.settings.referenceBillableVideoSeconds:0;
-   const referenceCostWarning=sourceBillable>0&&sourceBillable>q.settings.duration;
+  const sourceBillable=q.settings.engine==='seedance'&&q.settings.mode==='reference'&&Number.isInteger(q.settings.referenceBillableVideoSeconds)?q.settings.referenceBillableVideoSeconds:0;
+  const referenceCostWarning=sourceBillable>0&&sourceBillable>q.settings.duration;
   const conservativeExtend=q.settings.type==='video'&&q.settings.engine==='seedance'&&q.settings.mode==='extend'&&q.settings.provider==='spicy';
   const extendFinalEstimate=conservativeExtend&&!customerMode?seedanceExtendQuoteEstimate(q):null;
   const fixedTransformRetail=customerMode&&q.settings.mode==='transform'&&q.settings.transformFixedChargeVersion==='source-seconds-v1'&&Number.isSafeInteger(q.creditCost)&&q.creditCost>=7;
@@ -4233,13 +4234,11 @@ $('generate').onclick=async()=>{if(tool==='image')return submitImageSnapshot();
     ?(customerMode?`Estimated final cost: ${editEstimate.estimatedCredits.toLocaleString()} PV credits for ${editEstimate.billedSeconds}s of source video. Unused credits return to your balance automatically after completion.`
       :`Expected final cost for ${editEstimate.billedSeconds}s of source at ${q.settings.resolution}. Internal supplier authorization limit: ${money(q.maxUsd)} USD.`)
     :(videoLabels?.detail||(customerMode?`Maximum charged before generation: ${quotedCredits}`:q.priceIsEstimate?`Estimated provider charge: ${money(q.maxUsd)} USD`:`Quoted maximum: ${money(q.maxUsd)} USD`));
-  if(sourceBillable){
-     $('quote-limit').textContent='Billable duration: '+sourceBillable+'s uploaded motion reference + '+q.settings.duration+'s generated = '+(sourceBillable+q.settings.duration)+'s total. '+$('quote-limit').textContent;
-   }
-   $('quote-reference-cost-warning').hidden=!referenceCostWarning;
-   $('quote-reference-cost-ack').checked=false;
-   $('quote-reference-cost-ack').onchange=()=>{$('confirm-generation').disabled=referenceCostWarning&&!$('quote-reference-cost-ack').checked;};
-   $('confirm-generation').textContent=conservativeExtend&&customerMode?`Generate · ${q.creditCost.toLocaleString()} credits`:fixedTransformRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:editEstimate?(customerMode?`Generate · up to ${quotedCredits}`:'Confirm & generate'):(videoLabels?.confirm||'Confirm & generate');
+  if(sourceBillable){$('quote-limit').textContent='Billable duration: '+sourceBillable+'s uploaded motion reference + '+q.settings.duration+'s generated = '+(sourceBillable+q.settings.duration)+'s total. '+$('quote-limit').textContent;}
+  $('quote-reference-cost-warning').hidden=!referenceCostWarning;
+  $('quote-reference-cost-ack').checked=false;
+  $('quote-reference-cost-ack').onchange=()=>{$('confirm-generation').disabled=referenceCostWarning&&!$('quote-reference-cost-ack').checked;};
+  $('confirm-generation').textContent=conservativeExtend&&customerMode?`Generate · ${q.creditCost.toLocaleString()} credits`:fixedTransformRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:editEstimate?(customerMode?`Generate · up to ${quotedCredits}`:'Confirm & generate'):(videoLabels?.confirm||'Confirm & generate');
   $('quote-expiry').textContent='Valid until '+new Date(q.expiresAt).toLocaleTimeString()+'. No automatic repricing. '+(q.settings.transferNotes||[]).join(' ');
   $('quote-provider-caution').textContent=conservativeExtend
     ?'This is an estimate based on the verified original clip and SpicyAPI\'s source-plus-output billing description, not a settled invoice. The English documentation differs. The supplier maximum remains reserved until the provider confirms the actual charge. No generation starts without confirmation.'
@@ -4253,7 +4252,7 @@ $('generate').onclick=async()=>{if(tool==='image')return submitImageSnapshot();
 });};
 $('confirm-generation').onclick=async()=>{
   const q=currentQuote;if(!q||busy)return;
-   if(!$('quote-reference-cost-warning').hidden&&!$('quote-reference-cost-ack').checked)return;
+  if(!$('quote-reference-cost-warning').hidden&&!$('quote-reference-cost-ack').checked)return;
   if(Date.now()>=q.expiresAt){$('quote-notice').textContent='Quote expired. Close and review a new price.';return;}
   $('confirm-generation').disabled=true;
   const isVideo=q.settings?.type==='video'&&tool==='video';
