@@ -3038,7 +3038,7 @@ function updateVideoInspector(job){
           ?money(actual)+' · Settled'
           :job.status==='completed'?'Awaiting final supplier settlement'
             :job.status==='failed'?'Final supplier billing not reported'
-              :'Pending · not charged yet';
+              :'Final supplier charge not yet reported';
     }
   }
   requestAnimationFrame(()=>{
