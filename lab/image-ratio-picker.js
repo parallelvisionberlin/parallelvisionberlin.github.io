@@ -55,10 +55,14 @@ export function createImageRatioPicker({root,select}={}){
         item.dataset.value=option.value;
         item.disabled=option.disabled;
         item.setAttribute('aria-label',option.textContent.trim());
+        const preview=document.createElement('span');
+        preview.className='pv-ratio-preview';
+        preview.setAttribute('aria-hidden','true');
         const shape=document.createElement('span');
         shape.className='pv-ratio-shape';
         shape.setAttribute('aria-hidden','true');
         setShape(shape,option.value,option.textContent);
+        preview.append(shape);
         const text=document.createElement('span');
         text.className='pv-ratio-name';
         text.textContent=option.textContent;
@@ -66,7 +70,7 @@ export function createImageRatioPicker({root,select}={}){
         check.className='pv-ratio-check';
         check.textContent='✓';
         check.setAttribute('aria-hidden','true');
-        item.append(shape,text,check);
+        item.append(preview,text,check);
         item.addEventListener('click',()=>selectValue(option.value));
         return item;
       }));
@@ -121,9 +125,12 @@ export function createImageRatioPicker({root,select}={}){
   document.addEventListener('keydown',event=>{if(event.key==='Escape'&&!menu.hidden){close();trigger.focus();}});
   select.addEventListener('input',sync);
   select.addEventListener('change',sync);
-  root.classList.add('pv-ratio-ready');
-  if(window.__PV_LAB_NATIVE__===1||document.documentElement.classList.contains('pv-native-lab'))
-    root.classList.remove('pv-ratio-ready');
+  const native=window.__PV_LAB_NATIVE__===1||document.documentElement.classList.contains('pv-native-lab');
+  if(!native){
+    root.classList.add('pv-ratio-ready');
+    trigger.hidden=false;
+    select.tabIndex=-1;
+  }
   sync();
   return {sync,close};
 }
