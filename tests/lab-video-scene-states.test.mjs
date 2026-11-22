@@ -23,11 +23,11 @@ test('all four Video modes keep the production inputs and original two-frame int
 test('Video History back control is never visible in Upscaler',()=>{
   assert.match(html,/<button id="pv-video-history-back"[^>]* hidden /,
     'the shared header retains its default hidden state');
-  assert.match(css,/#app\\.upscale-studio-active #pv-video-history-back\\{display:none!important\\}/,
+  assert.match(css,/#app\.upscale-studio-active #pv-video-history-back\{display:none!important\}/,
     'Upscaler always suppresses the unrelated Video History action');
-  assert.match(css,/#app\\.video-studio-active\\.pv-video-history-selected \\.pv-video-history-back:not\\(\\[hidden\\]\\)/,
+  assert.match(css,/#app\.video-studio-active\.pv-video-history-selected \.pv-video-history-back:not\(\[hidden\]\)/,
     'Video History keeps its dedicated return action');
-  assert.match(html,/video-scene-states\\.css\\?v=20261122-upscaler-hide-back1/,
+  assert.match(html,/video-scene-states\.css\?v=20261122-upscaler-hide-back1/,
     'production HTML requests the updated styling');
 });
 
