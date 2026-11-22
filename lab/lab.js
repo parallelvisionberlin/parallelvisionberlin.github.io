@@ -3025,6 +3025,22 @@ function updateVideoInspector(job){
   $('video-detail-resolution').textContent=String(settings.resolution||'Not set').toLowerCase();
   $('video-detail-ratio').textContent=displaySavedVideoRatio(job);
   $('video-detail-date').textContent=detailDate(job.createdAt);
+  const extendCostRow=$('video-detail-cost-row');
+  if(extendCostRow){
+    const show=job.settings?.engine==='seedance'&&job.settings?.mode==='extend';
+    extendCostRow.hidden=!show;
+    if(show){
+      const actual=job.settledUsd;
+      $('video-detail-cost-label').textContent=customerMode?'PV LAB credits':'SpicyAPI final cost';
+      $('video-detail-cost').textContent=customerMode
+        ?(jobCreditsReturned(job)?'Refunded':wallet.jobCharge(job))
+        :actual!==null&&actual!==undefined&&Number.isFinite(actual)
+          ?money(actual)+' · Settled'
+          :job.status==='completed'?'Awaiting final supplier settlement'
+            :job.status==='failed'?'Final supplier billing not reported'
+              :'Pending · not charged yet';
+    }
+  }
   requestAnimationFrame(()=>{
     if(selectedVideoJob?.id===job.id&&videoDetailPromptKey===promptKey)syncVideoDetailPromptToggle();
   });
@@ -5665,6 +5681,15 @@ function renderCards(jobs,{upsert=false}={}){
     const cost=document.createElement('div');cost.className='fine';
     const provider=jobProvider(j),falEstimate=provider==='fal'&&j.estimatedUsd!=null;
     cost.textContent=customerMode?(j.estimatedUsd==null?'Draft / no credits used':j.status==='failed'?'Credits refunded after confirmed failure: '+wallet.jobCharge(j):j.status==='uncertain'?'Credits reserved, provider status unknown: '+wallet.jobCharge(j):'PV Lab charge: '+wallet.jobCharge(j)):j.settledUsd!=null?'Provider settled: '+money(j.settledUsd):falEstimate&&j.status==='failed'?'Lab estimate released: '+money(j.estimatedUsd)+' · provider billing not reported':falEstimate&&j.status==='uncertain'?'Lab estimate reserved: '+money(j.estimatedUsd)+' · provider status unknown':falEstimate?'Lab estimate reserved: '+money(j.estimatedUsd):j.estimatedUsd!=null?'Budget reserved: '+money(j.estimatedUsd):'Draft / no generation charge';
+    if(!customerMode&&j.settings?.engine==='seedance'&&j.settings?.mode==='extend'){
+      cost.textContent=j.settledUsd!==null&&j.settledUsd!==undefined&&Number.isFinite(j.settledUsd)
+        ?'Actual SpicyAPI charge: '+money(j.settledUsd)
+        :j.status==='completed'
+          ?'Final SpicyAPI charge pending · maximum held: '+money(j.estimatedUsd||0)
+          :j.status==='failed'?'Supplier charge not reported; see provider settlement'
+            :j.estimatedUsd!=null?'Maximum supplier hold: '+money(j.estimatedUsd)+' · actual charge pending'
+              :'No provider charge';
+    }
     body.append(meta,p,actions,cost);if(canReconcile){const help=document.createElement('p');help.className='fine';help.textContent='Find the original request; never submits a generation.';body.append(help);}if(j.settings.transferNotes?.length){const note=document.createElement('p');note.className='fine history-error';note.textContent=j.settings.transferNotes.join(' ');body.append(note);}
     if(j.error&&!contentRestricted){const error=document.createElement('p');error.className='fine history-error';error.textContent=j.error;body.append(error);}
     if(!ready&&j.sourceId&&j.settings.engine!=='video-upscale'){
