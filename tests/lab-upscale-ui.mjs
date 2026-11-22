@@ -198,8 +198,13 @@ async function verifyPhotographicLayout(){
     if(width>=781){
       assert.equal(g.overflow,'visible','The loaded deck has no inner scroll container');
       assert.ok(g.bodyScrollHeight<=g.bodyHeight+1,'All settings fit their deck: '+JSON.stringify(g));
-      if(height>=700)assert.ok(g.actionPageBottom<=height+1,'Upscale stays in view: '+JSON.stringify(g));
+      if(height>=820)assert.ok(g.actionPageBottom<=height+1,'Upscale stays in view on normal desktop heights: '+JSON.stringify(g));
       assert.ok(g.actionPageBottom<=g.documentHeight+1,'Short windows can reach Upscale with page scroll');
+      if(height<820){
+        assert.ok(g.documentHeight>height,'Short desktop windows scroll the page, never the settings deck');
+        await x.page.locator('#generate').scrollIntoViewIfNeeded();
+        assert.ok(await x.page.locator('#generate').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;}),'Upscale action is fully reachable by normal document scroll');
+      }
     }
     assert.equal(quoteRequests(x).length,0,'Model preview never creates a billable quote');
     assert.equal(countPaid(x),0,'Model preview never submits generation');
