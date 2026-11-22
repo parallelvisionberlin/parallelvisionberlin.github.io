@@ -3894,7 +3894,7 @@ function setMode(nextMode){
   const modes=VIDEO_MODELS[engine].modes;mode=modes.includes(nextMode)?nextMode:modes[0];
   if(mode!=='extend'&&['text','start','reference'].includes(mode))lastVideoCreateMode=mode;
   if(activeVideoEffect&&mode!==activeVideoEffect.mode)activeVideoEffect=null;
-  configureVideoControls();resetPreview();update();refreshEffectsView();
+  configureVideoControls();mediaRefs.refresh();resetPreview();update();refreshEffectsView();
 }
 $('mode-extend').onclick=()=>{if(!busy)setMode('extend');};
 $('extend-reference-switch').onclick=()=>{if(!busy&&seedanceExtendReferencesBlocked()){
@@ -3922,7 +3922,7 @@ $('video-engine').onchange=()=>{
   else if(engine==='h3spicy'){$('duration').value='5';$('resolution').value='768p';}
   else if(engine==='h3maxfal'){$('duration').value='5';$('resolution').value='768p';mode='reference';}
   else if(engine==='omni'){$('duration').value='8';$('resolution').value='720p';}
-  configureVideoControls();resetPreview();update();refreshEffectsView();
+  configureVideoControls();mediaRefs.refresh();resetPreview();update();refreshEffectsView();
 };
 const mediaRefs=createMediaReferences({element:$,owner:()=>owner,busy:()=>busy,epoch:()=>epoch,action,changed:()=>{autoPreview=null;if(tool==='video'&&['extend','transform'].includes(mode))resetPreview();update();},
   videoMax:()=>tool==='video'&&['extend','transform'].includes(mode)?1:10,
