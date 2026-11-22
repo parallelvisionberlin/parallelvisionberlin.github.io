@@ -4867,11 +4867,11 @@
       "id": "seedance-extend-final-payment-preview-20261122",
       "title": "Seedance Extend: show estimated final provider payment and actual settlement",
       "component": "Video Studio / Seedance 2.5 Extend / owner cost review + saved History",
-      "status": "needs_verification",
+      "status": "merged_pending_release_verification",
       "summary": "2026-11-22 owner request: show the money actually expected to be paid, not SpicyAPI's maximum held balance. PR #1116 inspects the original MP4/MOV from private R2 metadata in the Worker, verifies it against the browser clip label, and presents an expected final supplier charge using source context up to 30s (minimum 4s) + requested output duration at published 480p/720p/1080p rate, ONLY when verified live supplier maximum equals 30s+output. The English supplier page has contradictory wording: this remains an estimate, never a settled invoice. The full supplier hold, daily spending exposure and customer retail credits remain unchanged. History and selected-video inspector show the actual SpicyAPI settledUsd when reported; otherwise they say payment unknown/pending, not paid. No paid generation performed.",
-      "nextAction": "Review focused backend test (first failure was synthetic R2 mock missing arrayBuffer, corrected) and owner/customer browser tests. Merge the approved head by squash with exact title 'Release Seedance Extend final-payment preview' to start guarded Worker release. Workflow preserves bindings and requires deployed conservative 0067 SQL guards. Verify its exact Worker health marker, Cloudflare Pages served bytes and signed-in 5s MP4 quote-only. No paid generation.",
+      "nextAction": "PR #1116 merged into main at 56284a65443abd8509736d5713fd8b4a5320764f. Check guarded 'Release PV LAB Seedance Extend final-payment preview' workflow result: requires scoped video/billing/Image checks and existing production conservative 0067 D1 safeguards, deploys Worker --keep-vars only on passing prerequisites. Verify Cloudflare Pages served lab.js and version marker, then authenticated owner quote-only test with real MP4. No paid generation. If workflow fails, fix the scoped failure before publishing.",
       "baselineSha": "a97d70c0b292b7e83bf642478b0ac463256eccf6",
-      "reviewedSha": null,
+      "reviewedSha": "56284a65443abd8509736d5713fd8b4a5320764f",
       "branch": "fix/extend-estimated-final-vs-hold-20261122",
       "files": [
         "lab/seedance-extend-cost.js",
@@ -4907,13 +4907,14 @@
         }
       ],
       "deployment": {
-        "state": "not_published",
-        "environment": "GitHub review branch only; Cloudflare Pages and Worker publication not confirmed.",
-        "sourceSha": null,
+        "state": "merged_release_unverified",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "sourceSha": "56284a65443abd8509736d5713fd8b4a5320764f",
         "observedAt": "2026-11-22",
         "limitations": [
-          "No signed-in production quote tested.",
-          "No real paid generation or final supplier settlement tested."
+          "GitHub merged source verified; final test/workflow result could not be retrieved with available tools.",
+          "Worker health and live Cloudflare Pages publication were not independently confirmed.",
+          "No authenticated quote or real provider settlement checked."
         ]
       },
       "blockers": [
@@ -4925,60 +4926,6 @@
         "Do not promise or implement an unverified output-only customer retail discount.",
         "Do not reintroduce Higgsfield routing for Extend.",
         "Preserve invoice/Stripe/credits/paid-work safeguards."
-      ],
-      "updatedAt": "2026-11-22"
-    },
-    {
-      "id": "upscaler-history-back-visibility",
-      "title": "Hide misplaced Video History back button in Upscaler",
-      "component": "PV LAB Upscaler",
-      "status": "needs_verification",
-      "summary": "An unrelated Video History back button appears in the shared mobile Upscaler preview header. Preserve it for Video History but suppress its visibility in Upscaler.",
-      "nextAction": "Review scoped checks and merge; confirm Cloudflare Pages deploys the exact final commit and check mobile Upscaler plus Video History return navigation.",
-      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
-      "reviewedSha": null,
-      "branch": "fix/upscaler-history-back-current-main-20261122",
-      "files": [
-        "lab/video-scene-states.css",
-        "lab/studio.html",
-        "tests/lab-video-scene-states.test.mjs",
-        "lab/UPSCALE-WORK-STATE.md",
-        "lab/owner-work-records.json"
-      ],
-      "links": [
-        {
-          "label": "Scoped Upscaler handoff",
-          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/UPSCALE-WORK-STATE.md"
-        }
-      ],
-      "tests": [
-        {
-          "label": "Scoped history visibility source contract",
-          "scope": "Upscaler hides Video History back; Video History retains its return action and production cache version changes.",
-          "result": "not_run"
-        }
-      ],
-      "deployment": {
-        "state": "not_started",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "sourceSha": null,
-        "limitations": [
-          "No production mobile or signed-in verification yet."
-        ]
-      },
-      "evidence": [
-        {
-          "kind": "source",
-          "summary": "Shared Video History button is present with hidden attribute in studio markup. Upscaler needs a CSS route guard to keep it out of the preview header.",
-          "scope": "Reviewed branch source only",
-          "source": "lab/studio.html",
-          "limitations": []
-        }
-      ],
-      "blockers": [],
-      "doNotRepeat": [
-        "Do not delete the shared Video History button or alter its actual navigation.",
-        "Keep Upscaler layout, models, credits and backend unchanged."
       ],
       "updatedAt": "2026-11-22"
     }
