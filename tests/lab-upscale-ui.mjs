@@ -448,7 +448,7 @@ try{
  }
  let x=await workspace();await x.page.click('#tool-upscale');
  assert.equal(await x.page.locator('#upscale-model-control').isVisible(),false);
- assert.deepEqual(await x.page.locator('#upscale-engine option').evaluateAll(options=>options.map(x=>x.value)),['seedvr2','topaz-precision','topaz-wonder']);
+ assert.deepEqual(await x.page.locator('#upscale-engine option').evaluateAll(options=>options.map(x=>x.value)),['seedvr2','spicy','topaz-precision','topaz-wonder']);
  assert.equal(await x.page.locator('#upscale-scale').isVisible(),true);
  assert.equal(await x.page.locator('#resolution-control').isVisible(),false);
  assert.equal(await x.page.locator('#upscale-scale').inputValue(),'2');
@@ -460,9 +460,9 @@ try{
  assert.equal(await x.page.locator('#empty-title').textContent(),'Upscaler');
  assert.equal(await x.page.locator('#upscale-model-display').isVisible(),true);
  assert.match(await x.page.locator('#upscale-model-display').innerText(),/ByteDance Premium.*SeedVR2/s);
- assert.equal(await x.page.locator('#upscale-model-menu').isVisible(),true,'Three model cards display directly beneath Model');
- assert.deepEqual(await x.page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(items=>items.map(item=>item.dataset.upscaleEngine)),['seedvr2','topaz-precision','topaz-wonder']);
- assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),3,'Exactly three primary models');
+ assert.equal(await x.page.locator('#upscale-model-menu').isVisible(),true,'Four model cards display directly beneath Model');
+ assert.deepEqual(await x.page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(items=>items.map(item=>item.dataset.upscaleEngine)),['seedvr2','spicy','topaz-precision','topaz-wonder']);
+ assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),4,'Exactly four primary models');
  const artwork=await x.page.evaluate(async()=>{
    return await Promise.all(['bytedance','precision','wonder'].map(async name=>{
      const node=document.querySelector('.pv-upscale-model-art-'+name);
@@ -698,7 +698,7 @@ try{
    for(const name of [/Topaz Wonder 3.5/,/ByteDance Premium/,/Topaz Standard V2/])await selectModel(x.page,name);
    assert.equal(await x.page.locator('#upscale-topaz-model').inputValue(),'Standard V2');
    assert.equal(countPaid(x),2);assert.equal(quoteRequests(x).length,2,'All three engines remain accessible on each role/viewport without selection side effects');
-   assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),3,'Three model groups remain visible');
+   assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),4,'Four model groups remain visible');
    assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-quality]').count(),2,'Two nested Precision versions');
    assert.ok(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Open quality popup has no mobile overflow');
    const menu=await x.page.locator('#upscale-model-menu').boundingBox();
