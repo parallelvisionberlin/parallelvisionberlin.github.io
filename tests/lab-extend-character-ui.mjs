@@ -40,7 +40,7 @@ async function workspace({failure='',width=1440,initial=[],quoteDelay=0}={}){
    const quotedCredits=isExtend?Math.ceil(usd*160):222;
    const q={provider:data.settings.provider==='higgsfield'?'Higgsfield':'SpicyAPI',priceIsEstimate:data.settings.provider==='higgsfield',
      id:id(sequence++),creditCost:quotedCredits,estimatedUsd:usd,maxUsd:usd,expiresAt:Date.now()+(failure==='expired'?-1:180000),
-     settings:{...data.settings,
+     settings:{...data.settings,...(isExtend?{extendEstimateVersion:'source-context-20261122-v1',extendVerifiedSourceSeconds:3,extendBillableSourceSeconds:4}:{}),
        mode:failure==='wrong-model'?(data.settings.mode==='upscale'?'image':'upscale'):data.settings.mode,
        referenceSourceIds:data.referenceSourceIds||[],referenceVideoIds:data.referenceVideoIds||[],
        referenceAudioIds:data.referenceAudioIds||[],lastSourceId:data.lastSourceId||null,
@@ -100,14 +100,15 @@ try{
   const price=await page.locator('#quote-price').innerText();
   const limit=await page.locator('#quote-limit').innerText();
   if(role==='owner'){
-    assert.equal(price,'Up to $15.1034','Disputed supplier pricing must show the full maximum');
-    assert.match(limit,/SpicyAPI maximum authorization: \$15\.1034/);
-    assert.match(limit,/7s of new footage/);
+    assert.equal(price,'~$4.4902','Original 3s clip bills 4s context + 7s output, not the 37s authorization');
+    assert.match(limit,/Estimated final supplier cost: \$4\.4902/);
+    assert.match(limit,/Supplier hold: \$15\.1034/);
   }else{
     assert.equal(price,'2,417 PV credits','Customers see the conservative maximum credit charge');
     assert.match(limit,/Upper-bound PV LAB charge: 2,417 credits/);
   }
   assert.equal(x.accepted(),0,'Quote review cannot submit automatically');
+  assert.equal(await page.locator('#video-detail-cost-row').count(),1,'Saved Extend inspector can show supplier settled cost');
   await page.locator('#quote-dialog [data-close="quote-dialog"]').click();
   await page.locator('#quote-dialog').waitFor({state:'hidden'});
   await page.click('#scene-video-open');

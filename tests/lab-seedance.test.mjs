@@ -19,7 +19,7 @@ class DB {
  }
  async batch(statements){this.db.exec('BEGIN');try{const a=[];for(const s of statements)a.push(await s.run());this.db.exec('COMMIT');return a;}catch(e){this.db.exec('ROLLBACK');throw e;}}
 }
-function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',LAB_MEDIA:{async put(k,value){objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k){if(!objects.has(k))return null;const v=objects.get(k);return{body:new Response(v).body,size:v.length};},async delete(k){objects.delete(k);}}};return{env,objects};}
+function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',LAB_MEDIA:{async put(k,value){objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k,{range}={}){if(!objects.has(k))return null;const v=objects.get(k),part=range?v.slice(range.offset,range.offset+range.length):v;return{body:new Response(part).body,size:v.length,arrayBuffer:async()=>part.slice().buffer};},async delete(k){objects.delete(k);}}};return{env,objects};}
 let calls=[],quotedRequest=null,createCount=0,providerState='queued',createMode='ok',maxPrice='2.700000';
 let providerSettlementCost='2.7';
 let uploadedReference=null,lastVendorQuotePrice=maxPrice,extendQuoteOverride=null;
@@ -114,6 +114,44 @@ test('Reference media survive shared drafts and are removed only when unreferenc
  const j1=(await(await req(env,'/api/drafts',{method:'POST',data})).json()).job,j2=(await(await req(env,'/api/drafts',{method:'POST',data})).json()).job;
  assert.equal((await req(env,'/api/jobs/'+j1.id,{method:'DELETE'})).status,200);assert.equal((await req(env,'/api/assets/'+a)).status,200);
  assert.equal((await req(env,'/api/jobs/'+j2.id,{method:'DELETE'})).status,200);assert.equal((await req(env,'/api/assets/'+a)).status,404);
+});
+// Construct a real indexed MP4 header with video track timing. This does
+// not decode or generate media; it proves the Worker uses stored file bytes.
+function indexedMp4(seconds=5){
+ const ascii=t=>new Uint8Array([...t].map(c=>c.charCodeAt(0)));
+ const u32=n=>new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+ const join=(...v)=>{const a=new Uint8Array(v.reduce((n,b)=>n+b.length,0));let p=0;for(const b of v){a.set(b,p);p+=b.length;}return a;};
+ const box=(name,...contents)=>{const body=join(...contents);return join(u32(body.length+8),ascii(name),body);};
+ const frames=seconds*30,mdhd=box('mdhd',new Uint8Array(12),u32(30000),u32(frames*1000),new Uint8Array(4));
+ const hdlr=box('hdlr',new Uint8Array(8),ascii('vide'),new Uint8Array(8));
+ const stts=box('stts',u32(0),u32(1),u32(frames),u32(1000));
+ const stbl=box('stbl',stts),minf=box('minf',stbl),mdia=box('mdia',mdhd,hdlr,minf);
+ const tkhd=box('tkhd',new Uint8Array(76),u32(640*65536),u32(360*65536));
+ return join(box('ftyp',ascii('isom'),u32(0),ascii('isom')),box('moov',box('trak',tkhd,mdia)));
+}
+test('Extend owner estimate uses private MP4 duration, not editable browser seconds or supplier hold',async()=>{
+ const {env}=fixture();await setup(env);
+ const videoUpload=await req(env,'/api/reference-uploads',{method:'POST',
+   raw:indexedMp4(5),headers:{'Content-Type':'video/mp4','X-Filename':'source-5s.mp4'}});
+ assert.equal(videoUpload.status,201,await videoUpload.clone().text());
+ const video=(await videoUpload.json()).id;
+ const base={sourceId:video,referenceVideoIds:[video],settings:{
+   ...sd('extend'),prompt:'Continue the same camera movement.',
+   duration:5,resolution:'480p',referenceVideos:[{seconds:5,name:'source-5s.mp4'}]}};
+ const before=createCount;
+ const response=await req(env,'/api/quotes',{method:'POST',data:base});
+ assert.equal(response.status,200,await response.clone().text());
+ const q=await response.json();
+ assert.equal(q.maxUsd,2.583,'Provider still reserves full amount');
+ assert.equal(q.creditCost,414,'Customer retail unchanged by this owner estimate');
+ assert.equal(q.settings.extendVerifiedSourceSeconds,5);
+ assert.equal(q.settings.extendBillableSourceSeconds,5);
+ assert.equal(q.settings.extendEstimateVersion,'source-context-20261122-v1');
+ assert.equal(createCount,before,'Price review never generates paid work');
+ assert.deepEqual(quotedRequest.input.reference_image_urls,undefined);
+ const mismatch=await req(env,'/api/quotes',{method:'POST',data:{
+   ...base,settings:{...base.settings,referenceVideos:[{seconds:12,name:'fake-duration.mp4'}]}}});
+ assert.equal(mismatch.status,409,'Falsified UI duration cannot change expected cost');
 });
 test('Seedance Extend uses the SpicyAPI bound quote and preserves one source video through completion',async()=>{
  const {env}=fixture(),image=await setup(env),video=await reference(env);
