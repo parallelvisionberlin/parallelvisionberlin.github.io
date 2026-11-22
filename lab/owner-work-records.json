@@ -4902,7 +4902,7 @@
       "tests": [
         {
           "label": "Initial scoped CI backend",
-          "result": "failed_fixture",
+          "result": "failed",
           "scope": "27/28 passed, new source verification test failed because fake R2 response omitted `.arrayBuffer()`, corrected in subsequent branch commit. The original video source test did not prove runtime failure.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/44965444107"
         }
@@ -4964,7 +4964,7 @@
       "tests": [
         {
           "label": "Scoped source and touch-browser regression checks",
-          "result": "pending_ci",
+          "result": "not_run",
           "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
         },
         {
