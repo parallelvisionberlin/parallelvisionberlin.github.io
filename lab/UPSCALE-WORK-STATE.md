@@ -1,5 +1,12 @@
 # PV LAB Premium Upscale work state
 
+## Misplaced “Back to create” in Upscaler / 2026-11-22
+- Owner reported a visible, nonfunctional “Back to create” beside Source / preview on mobile Upscaler.
+- Verified source: shared `#pv-video-history-back` in `lab/studio.html` belongs to Video History. It has `hidden`, but unrelated display styling lets it appear elsewhere.
+- Fix: force-hide the control only in Upscaler with `#app.upscale-studio-active #pv-video-history-back` in `lab/video-scene-states.css`, and update that stylesheet's cache key in `lab/studio.html`. Preserve Video History navigation.
+- A source-level regression contract is added to `tests/lab-video-scene-states.test.mjs`. No uploads, model behavior, credits or billing changes.
+- Rebased onto current main after PR #1116 changed `lab/studio.html` and the owner index; replacement branch `fix/upscaler-history-back-current-main-20261122`. Publication not yet verified.
+
 ## Maximum video capacity / 2026-11-18
 - Owner explicitly supersedes the old 20 MiB/30-second restriction after the MOV/shared-design repair. Preserve that approved layout exactly.
 - Source: MP4/MOV up to 20 GiB, constrained by remaining existing private archive capacity. Files above 20 MiB use private 8 MiB multipart requests with atomic quota reservation, progress, idempotent part/completion retry and cleanup. No new migration or paid upload API.
