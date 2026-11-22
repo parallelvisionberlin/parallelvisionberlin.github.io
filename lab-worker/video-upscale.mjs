@@ -37,7 +37,7 @@ export function quotedVideoUpscale(p,metadata,{fail}){
   if(!['bytedance','spicy'].includes(p.videoUpscaleEngine)&&metadata.duration>VIDEO_UPSCALE_MAX_SECONDS)fail(400,'Topaz accepts videos up to 5 minutes.');
   if(!['bytedance','spicy'].includes(p.videoUpscaleEngine)&&scale>4)fail(400,'This video needs over 4× enlargement. Choose a lower output size.');
   const roundedFps=Math.min(120,Math.max(24,Math.round(metadata.fps)));
-  return {...p,duration:Math.round(metadata.duration*1000)/1000,sourceFps:Math.round(metadata.fps*100)/100,
+  return {...p,duration:p.videoUpscaleEngine==='spicy'?metadata.duration:Math.round(metadata.duration*1000)/1000,sourceFps:Math.round(metadata.fps*100)/100,
     targetFps:roundedFps,sourceWidth:metadata.width,sourceHeight:metadata.height,
     scale:Math.round(scale*100000)/100000,sourceFrames:metadata.frames};
 }
