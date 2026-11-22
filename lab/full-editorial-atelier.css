@@ -2,6 +2,10 @@
 /* PV LAB Full Editorial - image-led creation flow, 2026-10-30.
    Presentation only; server-quoted generation remains in full-editorial.js. */
 :root{--atelier-black:#08090a;--atelier-white:#f6f3ec;--atelier-border:#38393a;--atelier-muted:#a7a7aa}
+/* Reserve the desktop scrollbar track before content/auth initialization.
+   Prevents the full-bleed cover photograph from re-cropping by a few pixels. */
+@media (min-width:801px){html{scrollbar-gutter:stable}}
+
 .editorial-header{background:#0a0a0beb}
 .editorial-hero{height:calc(100svh - 78px);min-height:610px;max-height:1100px;background:#0a0a0a}
 .editorial-hero-art{z-index:-3}
