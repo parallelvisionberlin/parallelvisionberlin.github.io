@@ -1,10 +1,10 @@
-name: Release Wan 2.2 owner LoRA Worker
+name: Retire Wan 2.2 owner LoRA Worker (one-time)
 
 on:
   push:
     branches: [main]
     paths:
-      - .github/workflows/release-wan22-owner-lora-worker.yml
+      - .github/workflows/release-wan22-removal-worker.yml
   workflow_dispatch:
 
 permissions:
@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   release:
-    name: Guarded owner LoRA Worker publication, no migrations
+    name: Deploy LoRA removal, preserve bindings, no migrations
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
@@ -26,11 +26,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
-      - name: Validate owner-only LoRA, backend and billing safeguards
+      - name: Validate retired feature is absent and core backend still passes
         run: |
-          node --check lab-worker/wan22-lora.mjs
+          set -euo pipefail
+          test ! -f lab-worker/wan22-lora.mjs
+          test ! -f lab/video-wan-lora.css
+          ! grep -Eq "wanlora|wan22-lora|wan22LoraOwner" lab-worker/worker.mjs lab/video-models.js lab/lab.js lab/studio.html
           node --check lab-worker/worker.mjs
-          node --test tests/lab-wan22-lora.test.mjs tests/lab-worker.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-approved-image-ui-contract.test.mjs
+          node --test tests/lab-worker.test.mjs tests/lab-pricing-integrity.test.mjs
       - name: Capture and validate production binding configuration
         shell: bash
         env:
@@ -54,10 +57,10 @@ jobs:
           const expected=['AI','IMAGES','LAB_DB','LAB_MEDIA','OWNER_DB'];
           if(JSON.stringify(resources)!==JSON.stringify(expected))throw Error('Live resource bindings differ. Deployment blocked.');
           const canonical=bs=>JSON.stringify(bs.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
-          writeFileSync(process.env.RUNNER_TEMP+'/wan22-before.json',canonical(settings.bindings));
+          writeFileSync(process.env.RUNNER_TEMP+'/wan22-removal-before.json',canonical(settings.bindings));
           console.log('PASS: Cloudflare bindings captured; no mutations or migrations.');
           NODE
-      - name: Deploy reviewed Worker, keep all variables and secrets, no D1 migrations
+      - name: Deploy reviewed rollback, retain all variables and secrets, no D1 migrations
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
@@ -65,7 +68,7 @@ jobs:
           workingDirectory: lab-worker
           wranglerVersion: '4'
           command: deploy --keep-vars
-      - name: Verify live Wan 2.2 capability and unchanged Worker bindings
+      - name: Verify Wan 2.2 marker absent and Worker bindings unchanged
         env:
           CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
         run: |
@@ -75,10 +78,10 @@ jobs:
           let ready=false;
           for(let i=0;i<6;i++){
             const r=await fetch(health,{signal:AbortSignal.timeout(20000)}),b=await r.json();
-            if(r.ok&&b.ok&&b.wan22LoraOwner==='20261122-spicy-weight-pair-v1'){ready=true;break;}
+            if(r.ok&&b.ok&&Object.hasOwn(b,'maskedRetouchBeta')&&!Object.hasOwn(b,'wan22LoraOwner')){ready=true;break;}
             await new Promise(done=>setTimeout(done,5000));
           }
-          if(!ready)throw Error('Wan 2.2 LoRA owner marker not verified in production.');
+          if(!ready)throw Error('Wan 2.2 removal marker not verified in production.');
           const token=(process.env.CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
           const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/parallel-vision-lab/settings';
           const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)}),data=await res.json();
@@ -86,5 +89,5 @@ jobs:
           const canonical=bs=>JSON.stringify(bs.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
           if(canonical(data.result.bindings)!==readFileSync(process.env.RUNNER_TEMP+'/wan22-before.json','utf8'))
             throw Error('Worker bindings changed unexpectedly.');
-          console.log('LIVE_VERIFIED: Wan 2.2 owner LoRA Worker, unchanged bindings, no D1 migration.');
+          console.log('LIVE_VERIFIED: Wan 2.2 owner LoRA absent, unchanged Worker bindings, no D1 migration.');
           NODE
