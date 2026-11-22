@@ -1630,6 +1630,9 @@ function syncComposerOptions(){
   $('composer-character').classList.toggle('has-selected-character',isSoul2()&&!!hf.current());
   if(isSoul2())$('composer-character').title=hf.current()?'Selected character: '+selected:'Choose a saved character. Without one, the face may change.';
   $('composer-character').disabled=busy;
+  const characterRemove=$('composer-character-remove');
+  characterRemove.hidden=!portraitTile||!hf.current();
+  characterRemove.disabled=busy;
   const portrait=isSoul2()?hf.current()?.portraitAssetId:identity?soulProIdentity.refs?.[0]?.id:trained?composerCharacterAsset($('soul-character').value):packs.find(p=>p.id===$('pack-select').value)?.refs?.[0]?.id;
   const key=selected+':'+(portrait||'')+':'+(trained?$('soul-character').value:'');
   if(key!==composerPortraitKey){composerPortraitKey=key;composerAssetPhoto($('composer-character-photo'),portrait,trained&&$('soul-character').value?selected:'',trained?$('soul-character').value:'');}
@@ -1695,6 +1698,12 @@ function renderComposerLibrary(){
   if(!entries.length){const empty=document.createElement('p');empty.className='fine';empty.textContent=trained?'No trained characters yet. Train one to keep it here.':'No saved packs yet. Add photos and save a pack to reuse it here.';grid.append(empty);}
 }
 $('composer-character').onclick=()=>{if(busy)return;if($('composer-library').hidden)openComposerLibrary();else closeComposerLibrary();};
+$('composer-character-remove').onclick=()=>{
+  if(busy||!isSoul2()||!hf.current())return;
+  hf.select('');
+  closeComposerLibrary();
+  update();
+};
 $('composer-library-close').onclick=closeComposerLibrary;
 $('composer-character-create').onclick=()=>{if(busy)return;closeComposerLibrary();void hf.open({create:true});};
 $('composer-library-delete').onclick=()=>{if(!busy)$('pack-delete').click();};
@@ -6017,6 +6026,8 @@ function syncSoulBar(){
     character.dataset.deckControl=active?'character':'identity';
     character.classList.add('composer-settings-pill');
     if(character.parentElement!==target)target.insertBefore(character,$(active?'image-composer-generate':'image-composer-edit-area'));
+    const remove=$('composer-character-remove');
+    if(remove.parentElement!==target)character.after(remove);
     $('scene-characters-open').hidden=active;
   }
   document.querySelectorAll('.hf-bar-control').forEach(el=>el.hidden=!active);
