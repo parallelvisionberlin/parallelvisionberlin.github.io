@@ -48,5 +48,5 @@ test('Studio tool switch, visible Image mirror and logout use the isolated draft
   assert.match(js,/if\(nextTool==='image'\)\$\('image-composer-prompt'\)\.value=\$\('prompt'\)\.value/);
   assert.match(js,/toolPromptDrafts\.reset\(\)/);
   assert.match(js,/\$\('image-composer-prompt'\)\.value=''/);
-  assert.match(html,/lab\.js\?v=20261122-tool-prompt-isolation1/);
+  assert.match(html,/lab\.js\?v=20261122-prompt-isolation-and-motion-trim1/);
 });
