@@ -44,6 +44,7 @@ try{
   assert.equal(await page.locator('#opal-registered').textContent(),'1');count++;
   assert.equal(await page.getByRole('tab').count(),5);count++;
   assert.equal(await page.getByRole('tab',{name:'Resumen'}).isVisible(),true);count++;
+  assert.equal(await page.evaluate(()=>{const y=[...document.querySelectorAll('.opal-tabs [role=tab]')].map(el=>el.getBoundingClientRect().top);return Math.max(...y)-Math.min(...y)<4;}),true,'All 5 partner tabs must remain in one row');count++;
   assert.equal(await page.locator('.opal-metrics strong').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=41),true);count++;
   assert.equal(await page.getByRole('link',{name:'Entrar al estudio'}).count(),0);count++;
   assert.equal(await page.locator('.opal-tools').count(),0);count++;
