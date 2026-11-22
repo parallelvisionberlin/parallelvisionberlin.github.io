@@ -5037,6 +5037,51 @@
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1122"
         }
       ]
+    },
+    {
+      "id": "soul-fal-validation-status-20261122",
+      "title": "PV Soul structured FAL errors and definitive 422 failure state",
+      "component": "PV Soul / FAL character training",
+      "status": "needs_verification",
+      "summary": "Parse structured FAL validation messages without exposing raw input payloads. For an already-submitted training job, a definitive FAL 422 transitions queued/training to failed and cleans the temporary ZIP rather than leaving TRAINING with [object Object]. Temporary 5xx/network errors remain retryable checks; no paid resubmission.",
+      "nextAction": "Merge the focused source correction after the reviewed tests; deploy Worker only through a verified keep-vars/bindings release (not the broad manual migration workflow), then check production status with owner authorization. No paid retraining.",
+      "baselineSha": "7a159820f08e2eb06b641561c53823e1106009f0",
+      "branch": "fix/soul-fal-validation-422-20261122",
+      "files": [
+        "lab-worker/soul.mjs",
+        "tests/lab-soul-fal-validation.test.mjs",
+        "lab/owner-work-records.json"
+      ],
+      "links": [
+        {
+          "label": "PR #1123",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1123"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Focused FAL 422 structured errors, definitive failure and transient 503",
+          "result": "passed",
+          "scope": "3/3 mocked Node tests succeeded in Lab PR CI; two provider status/result GETs only; no paid POST or photos uploaded.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45031589611"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Worker parallel-vision-lab",
+        "limitations": [
+          "Worker deploy is not automatic when merging frontend source.",
+          "Real owner character state needs an authenticated read after Worker publication."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Never automatically resubmit a paid training request.",
+        "Do not expose private training inputs, user character IDs or the provider request ID in public repository records.",
+        "Preserve current billing, model pricing, Worker secrets and D1 migrations."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
