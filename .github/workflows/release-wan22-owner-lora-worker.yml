@@ -1,0 +1,90 @@
+name: Release Wan 2.2 owner LoRA Worker
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/release-wan22-owner-lora-worker.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parallel-vision-lab-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Guarded owner LoRA Worker publication, no migrations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate owner-only LoRA, backend and billing safeguards
+        run: |
+          node --check lab-worker/wan22-lora.mjs
+          node --check lab-worker/worker.mjs
+          node --test tests/lab-wan22-lora.test.mjs tests/lab-worker.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-approved-image-ui-contract.test.mjs
+      - name: Capture and validate production binding configuration
+        shell: bash
+        env:
+          RAW_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync,appendFileSync} from 'node:fs';
+          const token=(process.env.RAW_CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
+          if(!token)throw Error('Cloudflare deployment token missing. No deployment.');
+          console.log('::add-mask::'+token);
+          appendFileSync(process.env.GITHUB_ENV,'CLOUDFLARE_API_TOKEN='+token+'\n');
+          const root='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/parallel-vision-lab';
+          async function read(path){
+            const res=await fetch(root+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
+            const data=await res.json();
+            if(!res.ok||!data.success)throw Error('Cloudflare preflight failed: '+res.status);
+            return data.result;
+          }
+          const settings=await read('/settings');
+          const resources=settings.bindings.filter(b=>!['plain_text','secret_text'].includes(b.type)).map(b=>b.name).sort();
+          const expected=['AI','IMAGES','LAB_DB','LAB_MEDIA','OWNER_DB'];
+          if(JSON.stringify(resources)!==JSON.stringify(expected))throw Error('Live resource bindings differ. Deployment blocked.');
+          const canonical=bs=>JSON.stringify(bs.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          writeFileSync(process.env.RUNNER_TEMP+'/wan22-before.json',canonical(settings.bindings));
+          console.log('PASS: Cloudflare bindings captured; no mutations or migrations.');
+          NODE
+      - name: Deploy reviewed Worker, keep all variables and secrets, no D1 migrations
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: a40ce1725295563a7b7db9fc3160480a
+          workingDirectory: lab-worker
+          wranglerVersion: '4'
+          command: deploy --keep-vars
+      - name: Verify live Wan 2.2 capability and unchanged Worker bindings
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ env.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const health='https://parallel-vision-lab.parallelvision.workers.dev/health';
+          let ready=false;
+          for(let i=0;i<6;i++){
+            const r=await fetch(health,{signal:AbortSignal.timeout(20000)}),b=await r.json();
+            if(r.ok&&b.ok&&b.wan22LoraOwner==='20261122-spicy-weight-pair-v1'){ready=true;break;}
+            await new Promise(done=>setTimeout(done,5000));
+          }
+          if(!ready)throw Error('Wan 2.2 LoRA owner marker not verified in production.');
+          const token=(process.env.CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
+          const url='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/parallel-vision-lab/settings';
+          const res=await fetch(url,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)}),data=await res.json();
+          if(!res.ok||!data.success)throw Error('Cannot verify Worker settings after deploy.');
+          const canonical=bs=>JSON.stringify(bs.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          if(canonical(data.result.bindings)!==readFileSync(process.env.RUNNER_TEMP+'/wan22-before.json','utf8'))
+            throw Error('Worker bindings changed unexpectedly.');
+          console.log('LIVE_VERIFIED: Wan 2.2 owner LoRA Worker, unchanged bindings, no D1 migration.');
+          NODE
