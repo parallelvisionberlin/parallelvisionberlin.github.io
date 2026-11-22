@@ -44,7 +44,7 @@ import {HONG_KONG_VARIANTS} from './hong-kong-variants.js?v=20261018-user-origin
 import {createMyMoods} from './my-moods.js?v=20261011-midnight-reverie1&hd=20261011&raveBudget=1&editorialHD=2&editorialHD=2&moodImageHD=1&raveNight=4&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&moodLock=20261014-mood-consistency1&fisheye=20261020v1&fisheyeCover=20261021v1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurExposure=20261102v2';
 import {takeMoodHandoff,moodGenerationQuote} from './mood-handoff.js?v=20261012-generate1';
 import {saveStudioReturnDraft,readStudioReturnDraft,clearStudioReturnDraft,storedImageFile} from './studio-return-draft.js?v=20261016-moods-return1';
-import {createMediaReferences} from './media-references.js?v=20261122-motion-cost-trim1&priceIdentity=20261029-1&metroEffects=20261111-1';
+import {createMediaReferences} from './media-references.js?v=20261122-motion-cost-warning1&priceIdentity=20261029-1&metroEffects=20261111-1';
 import { createSessionRequest } from './session-request.js?v=20261015-canonical-studio1';
 import { createSoulController } from './soul.js?v=20261122-photo-gallery1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
@@ -3901,7 +3901,7 @@ function setMode(nextMode){
   const modes=VIDEO_MODELS[engine].modes;mode=modes.includes(nextMode)?nextMode:modes[0];
   if(mode!=='extend'&&['text','start','reference'].includes(mode))lastVideoCreateMode=mode;
   if(activeVideoEffect&&mode!==activeVideoEffect.mode)activeVideoEffect=null;
-  configureVideoControls();mediaRefs.refresh();resetPreview();update();refreshEffectsView();
+  configureVideoControls();resetPreview();update();refreshEffectsView();
 }
 $('mode-extend').onclick=()=>{if(!busy)setMode('extend');};
 $('extend-reference-switch').onclick=()=>{if(!busy&&seedanceExtendReferencesBlocked()){
@@ -3929,12 +3929,12 @@ $('video-engine').onchange=()=>{
   else if(engine==='h3spicy'){$('duration').value='5';$('resolution').value='768p';}
   else if(engine==='h3maxfal'){$('duration').value='5';$('resolution').value='768p';mode='reference';}
   else if(engine==='omni'){$('duration').value='8';$('resolution').value='720p';}
-  configureVideoControls();mediaRefs.refresh();resetPreview();update();refreshEffectsView();
+  configureVideoControls();resetPreview();update();refreshEffectsView();
 };
 const mediaRefs=createMediaReferences({element:$,owner:()=>owner,busy:()=>busy,epoch:()=>epoch,action,changed:()=>{autoPreview=null;if(tool==='video'&&['extend','transform'].includes(mode))resetPreview();update();},
   videoMax:()=>tool==='video'&&['extend','transform'].includes(mode)?1:10,
    videoMin:()=>tool==='video'&&mode==='transform'?4:2,
-    videoTrimEnabled:()=>tool==='video'&&engine==='seedance'&&mode==='reference',
+    videoCostEnabled:()=>tool==='video'&&engine==='seedance'&&mode==='reference',
     quoteDuration:()=>Number($('duration').value),
    upload:async snapshot=>(await api('/api/reference-uploads',{method:'POST',headers:{'Content-Type':snapshot.type,'X-Filename':encodeURIComponent(snapshot.name||'reference')},body:snapshot})).id,assetFile});
 async function uploadAsset(snapshot,{replacementJobId=null}={}){const data=await api('/api/uploads',{method:'POST',headers:{'Content-Type':snapshot.type,'X-Filename':encodeURIComponent(snapshot.name||'source.png'),...(replacementJobId?{'X-Replacement-Job-Id':replacementJobId}:{})},body:snapshot});return data.id;}
