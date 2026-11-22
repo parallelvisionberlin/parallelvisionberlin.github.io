@@ -32,3 +32,19 @@
 #soul-reinterpret-controls{display:grid;gap:8px}
 #soul-reinterpret-controls[hidden],.soul-base-preview[hidden]{display:none}
 #soul-training-target{max-width:100%}
+
+
+/* Soul identity feedback floats above the locked Image deck: no resized prompt,
+   shifted Generate button, new toolbar row or changed mobile breakpoints. */
+#image-composer .soul-prompt-identity:not([hidden]){
+  position:absolute;bottom:calc(100% + 8px);left:12px;
+  box-sizing:border-box;width:max-content;max-width:calc(100% - 24px);
+  margin:0;padding:7px 11px;border:1px solid #454844;border-radius:9px;
+  background:#1a1c1d;color:#dddeda;
+  font-size:11px;line-height:1.4;font-weight:500;
+  box-shadow:0 9px 20px rgba(0,0,0,.20);pointer-events:none;
+  white-space:normal;overflow-wrap:anywhere;z-index:3;
+}
+#image-composer .soul-prompt-identity[data-warning="true"]{
+  border-color:#977968;background:#29231f;color:#f7eee7;
+}
