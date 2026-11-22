@@ -25,7 +25,7 @@ export function soulPromptIdentityMismatch(prompt,activeName,savedNames=[]){
   // has not been trained in the legacy Soul library.
   if(!named){
     const candidate=text.match(new RegExp(
-      '^(?:a\\s+|an\\s+|the\\s+)?(?:(?:cinematic|editorial|fashion|full.body)\\s+)?(?:photo(?:graph)?|portrait|picture|shot|image)\\s+of\\s+([\\p{Lu}][\\p{L}\\p{M}\u0027’-]{1,39})|^([\\p{Lu}][\\p{L}\\p{M}\u0027’-]{1,39})\\s+(?:'+PERSON_ACTIONS+')(?=\\b|[\\s,.])','u'));
+      '^(?:[Aa]\\s+|[Aa]n\\s+|[Tt]he\\s+)?(?:(?:cinematic|editorial|fashion|full.body)\\s+)?(?:photo(?:graph)?|portrait|picture|shot|image)\\s+of\\s+([\\p{Lu}][\\p{L}\\p{M}\u0027’-]{1,39})|^([\\p{Lu}][\\p{L}\\p{M}\u0027’-]{1,39})\\s+(?:'+PERSON_ACTIONS+')(?=\\b|[\\s,.])','u'));
     named=candidate?.[1]||candidate?.[2]||'';
   }
   if(!named||firstName(named).toLocaleLowerCase()===firstName(selected).toLocaleLowerCase())return null;
