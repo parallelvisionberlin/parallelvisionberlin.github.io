@@ -10,3 +10,6 @@
   border:1px solid rgba(255,255,255,.24);background:rgba(0,0,0,.32);color:inherit;font:inherit;font-size:12px}
 #wan-lora-weights input:focus-visible{outline:2px solid currentColor;outline-offset:2px}
 #wan-lora-weights p{margin:0;font-size:11px;line-height:1.55;opacity:.7}
+
+#wan-lora-weights .pv-wan-lora-import{padding:9px 10px;background:rgba(255,255,255,.06);border-radius:6px;font-weight:600}
+#wan-lora-json{display:block;margin-top:8px;border:0!important;padding:0!important;max-width:100%;font-size:11px}
