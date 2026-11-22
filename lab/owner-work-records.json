@@ -5186,6 +5186,59 @@
         "No paid tests without explicit authorization"
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "pv-still-character-deselect-20261122",
+      "title": "PV Still selected Character × removal",
+      "component": "Image / PV Still selected Soul ID",
+      "status": "in_progress",
+      "summary": "Added a compact accessible × over the selected Character portrait. It is hidden with no selected Soul ID and disabled during generation. The action clears only the active Soul ID through hf.select(''), preserving saved characters, Base/reference uploads, prompt, model, credits and pricing. CSS places × in the existing tile grid cell for desktop and phone, with no nested buttons or new deck column.",
+      "nextAction": "Review automated Image UI checks and browser regression, merge PR #1144 only after passing checks, then verify the exact Cloudflare pvlab-studio app deployment and live JS/CSS/HTML asset versions; authenticated customer verification remains separate.",
+      "baselineSha": "20a20d3ced293fd0fdbae31cd6cbde6e8ae06bc1",
+      "reviewedSha": "2df7c785ccdf05e712749bed652adf2ac63ba7c2",
+      "branch": "fix/pv-still-character-remove-20261122",
+      "files": [
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/image-deck-surface.css",
+        "tests/lab-night-flash-soul-ui.mjs"
+      ],
+      "links": [
+        {
+          "label": "Removal PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1144"
+        },
+        {
+          "label": "Image Studio",
+          "url": "https://pvlab.studio/studio?tool=image"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Approved Image UI contract",
+          "result": "pending",
+          "scope": "PR GitHub Actions"
+        },
+        {
+          "label": "Soul portrait browser regression",
+          "result": "not_run",
+          "scope": "Browser fixture checks × visibility, geometry, removal, prompt preservation, deselection and reselect across roles/viewport."
+        }
+      ],
+      "deployment": {
+        "state": "not_deployed",
+        "environment": "pvlab.studio / Cloudflare Pages pvlab-studio",
+        "limitations": [
+          "PR is unmerged. No live source or signed-in user session is claimed."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Keep the locked Image deck footprint and generate position.",
+        "Do not delete saved Soul ID to deselect it.",
+        "No paid image generation is needed for this UI-only action."
+      ],
+      "updatedAt": "2026-11-22"
     }
   ]
 }
