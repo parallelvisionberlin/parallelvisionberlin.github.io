@@ -1,5 +1,15 @@
 # PV LAB Premium Upscale work state
 
+## SpicyAPI restoration (image + video) / 2026-11-22
+- Owner requested exactly one new card in second position for Image and Video; ByteDance remains first, Topaz models and locked desktop/phone styling are untouched. No CSS or layout shell changed.
+- Image: reinstate the existing SpicyAPI `spicyapi/image-upscaler-v1/upscale` backend and model-specific 2K/4K/8K select; keep original source, working-copy and quote safeguards.
+- Video: add `spicyapi/video-upscaler-v1/upscale` to the existing shared card selector; MP4 only, 3–60 seconds, up to 90 MB, 720p/1080p/2K/4K, no prompt or extra media. Existing MOV/20GiB/long-video routes remain unchanged.
+- Billing: supplier may hold 60 seconds; customer credits are calculated from independently verified original duration rounded up, minimum 3 seconds, using $0.006/$0.012/$0.024 supplier second tiers and 460 credits/USD. Supplier maximum remains reserved in private expense ledger. D1 migration `0068` mirrors the exact source-second debit and restores existing Reference/Transform/Extend protections.
+- Review branch: `feat/spicy-upscale-image-video-20261122`, release only after relevant regression/CI passes. One-shot Worker release workflow applies migration before Worker and verifies unchanged Cloudflare bindings and live capability. Do not claim live based on commit alone.
+- Published SpicyAPI model page states there is no additional platform safety checker; model refusal remains possible. No paid explicit-media test performed. Provider price/quality is not guaranteed by tests.
+- Status at preparation: source changes committed on feature branch, not merged or deployed. Next: CI, merge release, exact Cloudflare and production verification, authorized output smoke test.
+
+
 ## Misplaced “Back to create” in Upscaler / 2026-11-22
 - Owner reported a visible, nonfunctional “Back to create” beside Source / preview on mobile Upscaler.
 - Verified source: shared `#pv-video-history-back` in `lab/studio.html` belongs to Video History. It has `hidden`, but unrelated display styling lets it appear elsewhere.
