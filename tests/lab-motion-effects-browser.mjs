@@ -35,7 +35,10 @@ try{
     page.on('pageerror',error=>errors.push(error.message));
     await context.route('https://**/*',async route=>{
       const req=route.request(),url=new URL(req.url());
-      if(url.hostname==='v3b.fal.media')return route.fulfill({status:200,contentType:'video/mp4',headers:{'access-control-allow-origin':'*'},body:demoVideo});
+      if(url.hostname==='v3b.fal.media'){
+        if(url.pathname.endsWith('.webp'))return route.fulfill({status:200,contentType:'image/jpeg',headers:{'access-control-allow-origin':'*'},body:still});
+        return route.fulfill({status:200,contentType:'video/mp4',headers:{'access-control-allow-origin':'*'},body:demoVideo});
+      }
       if(!url.href.startsWith(api)){await route.abort();return;}
       const path=url.pathname,method=req.method();
       requests.push({path,method});
@@ -71,6 +74,13 @@ try{
     assert.equal(await page.locator('#tool-effects').isVisible(),true,'Verified owner sees Effects navigation');
     await page.click('#tool-effects');
     assert.equal(await page.locator('.video-effect-card').count(),6);
+    const posters=await page.locator('.video-effect-card-video').evaluateAll(videos=>
+      videos.map(video=>({poster:video.poster,preload:video.preload,source:video.dataset.src})));
+    assert.equal(posters.length,6);
+    for(const poster of posters){
+      assert.match(poster.poster,/^https:\/\/v3b\.fal\.media\/files\/.*\.webp$/);
+      assert.match(poster.source,/^https:\/\/v3b\.fal\.media\/files\/.*\.mp4$/);
+    }
     assert.equal(await page.locator('#video-effects-explore').isVisible(),true);
     // Effects occupies its own routed page, without any Video deck/history behind it.
     assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('pv-effects-page')),true);
