@@ -159,7 +159,7 @@ test('Inspiration visual families classify every existing card without duplicati
     count[tags[0]]++;
   }
   assert.deepEqual(count,{
-    Fashion:8,'Film & Analog':14,'After Hours':7,Street:7,
+    Fashion:8,'Film & Analog':14,'After Hours':8,Street:7,
     Future:6,Intimacy:7,Atmospheres:7
   });
   assert.ok(inspirationCategories({id:'eros-lingerie',category:'Intimacy'}).includes('Fashion'));
