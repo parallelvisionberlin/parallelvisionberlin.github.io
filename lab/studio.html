@@ -851,9 +851,42 @@ document.addEventListener('click',event=>{
   <div id="video-effects-grid" aria-label="Choose a video template"></div>
   <p class="video-effects-disclaimer">Each template uses its original video as a source for Replace Character. Identity fidelity and motion retention can vary. Review the exact price before generating.</p>
   <section id="fashion-effects-section" aria-labelledby="fashion-effects-title">
-    <header class="fashion-effects-head"><div><span class="fashion-effects-kicker">PV LAB / FASHION / TEMPLATES</span><h2 id="fashion-effects-title" class="fashion-effects-title">Wear the scene.</h2><p class="fashion-effects-description">Choose a frame. Add a person and a garment. Make the look yours.</p></div></header>
-    <div id="fashion-effects-grid" aria-label="Choose a fashion image template"></div>
-    <p class="fashion-effects-disclaimer">Fashion scenes prepare three references in Image Studio. The scene and garment may vary depending on the model. Nothing is generated until you review the exact credit price and select Generate.</p>
+    <header class="fashion-effects-head">
+      <div>
+        <span class="fashion-effects-kicker">PV LAB / EFFECTS / FASHION TEMPLATES</span>
+        <h2 id="fashion-effects-title" class="fashion-effects-title">Wear the scene.</h2>
+        <p class="fashion-effects-description">A separate collection for fashion image and video templates. Choose a scene, then bring your person and garment when its source is ready.</p>
+      </div>
+    </header>
+    <div id="fashion-effects-grid" aria-label="Fashion templates in development">
+      <article class="fashion-effect-card" data-fashion-template="night-flash-image" aria-labelledby="fashion-still-title">
+        <div class="fashion-effect-art" aria-hidden="true">
+          <span class="fashion-effect-art-meta">FRAME / 001</span>
+          <span class="fashion-effect-art-word">STILL</span>
+          <span class="fashion-effect-art-bottom">SCENE SOURCE PENDING</span>
+        </div>
+        <div class="fashion-effect-copy">
+          <span class="fashion-effect-kind">01 / IMAGE TEMPLATE</span>
+          <h3 id="fashion-still-title">Night Flash</h3>
+          <p>Person + garment + cinematic image scene</p>
+          <span class="fashion-effect-status">In development · Source image required</span>
+        </div>
+      </article>
+      <article class="fashion-effect-card" data-fashion-template="night-flash-video" aria-labelledby="fashion-motion-title">
+        <div class="fashion-effect-art" aria-hidden="true">
+          <span class="fashion-effect-art-meta">MOTION / 001</span>
+          <span class="fashion-effect-art-word">FILM</span>
+          <span class="fashion-effect-art-bottom">ORIGINAL VIDEO PENDING</span>
+        </div>
+        <div class="fashion-effect-copy">
+          <span class="fashion-effect-kind">02 / VIDEO TEMPLATE</span>
+          <h3 id="fashion-motion-title">Night Flash Film</h3>
+          <p>Person + garment + cinematic video scene</p>
+          <span class="fashion-effect-status">In development · Source video required</span>
+        </div>
+      </article>
+    </div>
+    <p class="fashion-effects-disclaimer">These are development slots, not active generators. No source image or video is attached yet. No uploads, jobs or credits are triggered here.</p>
   </section>
 </section>
 <dialog id="effect-gallery-picker" aria-labelledby="effect-gallery-picker-title">
