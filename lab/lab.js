@@ -2237,12 +2237,32 @@ function fitImageComposerPrompt(){
   // collapse to a single 56px line on desktop.
   const maximum=Math.max(minimum,Math.min(narrow?122:136,Math.floor(viewport*(short ? 0.21 : narrow ? 0.22 : 0.25))));
   const previousScroll=textbox.scrollTop;
+  // Measure the natural height using the original padding, not any previously
+  // applied scroll alignment from an overflowing prompt.
+  textbox.style.removeProperty('padding-bottom');
   const top=imageComposer.querySelector('.image-composer-top');
   top.style.removeProperty('min-height');
   textbox.style.height=minimum+'px';
   const naturalHeight=textbox.scrollHeight;
   textbox.style.height=Math.min(maximum,Math.max(minimum,naturalHeight))+'px';
   textbox.style.overflowY=naturalHeight>maximum?'auto':'hidden';
+  // At the scroll bottom, a textarea of arbitrary pixel height can reveal
+  // part of the preceding line along its upper edge. For overflowing desktop
+  // prompts, use only internal bottom padding to align a full visible row.
+  // This does not move or resize the Image deck or change its controls.
+  if(!narrow&&naturalHeight>maximum&&!imageComposer.classList.contains('is-pv-soul')){
+    const style=getComputedStyle(textbox);
+    const lineHeight=parseFloat(style.lineHeight);
+    const topPadding=parseFloat(style.paddingTop);
+    const bottomPadding=parseFloat(style.paddingBottom);
+    if(Number.isFinite(lineHeight)&&lineHeight>0){
+      const lines=Math.floor((textbox.clientHeight-topPadding-bottomPadding)/lineHeight);
+      if(lines>0){
+        const alignedBottom=Math.max(bottomPadding,textbox.clientHeight-lines*lineHeight-2);
+        textbox.style.setProperty('padding-bottom',alignedBottom+'px','important');
+      }
+    }
+  }
   textbox.scrollTop=Math.min(previousScroll,Math.max(0,textbox.scrollHeight-textbox.clientHeight));
   // Soul's first grid row otherwise sizes to the textarea's one-line intrinsic
   // minimum and flex-shrinks even when the textarea has a bounded inline height.
@@ -2626,8 +2646,8 @@ $('image-composer-prompt').addEventListener('input',event=>{
   $('prompt').value=textbox.value;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   updateElementSuggestions();
-  // A long paste at the end should land on the newest lines, not on the first.
-  // Wait for the normal composer sync to fit the field, then scroll the field only.
+  // Keep the latest lines visible after a long paste. fitImageComposerPrompt()
+  // prevents the clipped top row without changing the intended scroll position.
   if(pastedAtEnd)requestAnimationFrame(()=>{
     if(document.activeElement!==textbox)return;
     fitImageComposerPrompt();
