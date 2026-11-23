@@ -12,7 +12,7 @@ test('Fashion Templates are a separate development section below the existing Ef
   assert.ok(video>0&&fashion>video);
   assert.equal((html.match(/id="fashion-effects-section"/g)||[]).length,1);
   assert.match(html,/id="fashion-effects-title"/);
-  assert.match(html,/fashion-effects\.css\?v=20261123-night-flash-film2/);
+  assert.match(html,/fashion-effects\.css\?v=20261123-fashion-nav1/);
   assert.match(css,/#fashion-effects-grid/);
   assert.match(css,/@media\(max-width:580px\)/);
 });
@@ -35,4 +35,11 @@ test('Fashion blueprints do not auto-submit, ask for photos or modify standalone
   assert.match(js,/mountVideoEffectsGallery\(\$\('video-effects-grid'\)/);
   assert.match(html,/section id="fashion-studio" aria-label="Fashion studio" hidden/);
   assert.doesNotMatch(css,/\.fashion-effect-use/);
+});
+
+test('Fashion Templates are discoverable through a visible Effects header link',()=>{
+  assert.match(html,/<a class="video-effects-fashion-jump" href="#fashion-effects-section">Fashion Templates<\/a>/);
+  assert.match(css,/\.video-effects-fashion-jump\{/);
+  assert.match(css,/#fashion-effects-section\{scroll-margin-top:95px\}/);
+  assert.ok(html.indexOf('video-effects-fashion-jump')<html.indexOf('id="video-effects-grid"'));
 });
