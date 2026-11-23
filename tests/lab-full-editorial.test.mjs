@@ -375,7 +375,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-stage-consistency1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-carousel-identity1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -383,5 +383,34 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-series-step-label1/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-carousel-identity1/);
+});
+
+test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
+ const source=read('lab/full-editorial.html');
+ const styling=source.split('id="panel-style"')[1].split('id="panel-mood"')[0];
+ const rules=read('lab/full-editorial-atelier.css');
+ const script=read('lab/full-editorial.js');
+ assert.match(styling,/id="editorial-outfit-rail"/);
+ assert.match(styling,/id="editorial-outfit-pinned-upload"/);
+ assert.match(styling,/id="editorial-outfit-prev"/);
+ assert.match(styling,/id="outfit-gallery" class="atelier-outfit-gallery editorial-outfit-track"/);
+ assert.match(styling,/id="editorial-outfit-next"/);
+ assert.equal((styling.match(/class="atelier-look"/g)||[]).length,6,'Preserve all six wardrobe photos');
+ assert.match(styling,/id="outfit-thumbs"/);
+ assert.match(styling,/id="add-outfits"/,'Upload route remains present outside Reference looks');
+ assert.match(rules,/PVLAB_STYLING_IDENTITY_CAROUSEL_PARITY_20261123/);
+ assert.match(rules,/object-position:center 24%!important/);
+ assert.match(rules,/#panel-style #outfit-gallery\.editorial-outfit-track/);
+ assert.match(rules,/flex:0 0 clamp\(202px,18vw,252px\)!important/);
+ assert.match(rules,/#panel-style #outfit-thumbs \.thumb/);
+ assert.match(rules,/width:46px!important;height:50px!important/);
+ assert.match(rules,/@media\(max-width:800px\)/);
+ assert.match(rules,/#panel-style\[data-style-mode="upload"\] #editorial-outfit-rail/);
+ assert.match(script,/function coastStylingWheel\(now\)/);
+ assert.match(script,/Math\.exp\(-dt\/105\)/);
+ assert.match(script,/function handleStylingWheel\(event\)/);
+ assert.match(script,/\$\('editorial-outfit-rail'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
+ assert.match(script,/\$\('editorial-outfit-pinned-upload'\)\.addEventListener\('click'/);
+ assert.match(script,/if\(next!==2\)stopStylingWheelCoast\(\)/);
 });
