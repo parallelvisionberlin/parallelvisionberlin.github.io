@@ -153,3 +153,6 @@
     scroll-behavior:auto!important;transition:none!important;
   }
 }
+
+/* Disable accidental submit while a selected Scene Reference is being prepared. */
+#image-composer .composer-generate.scene-reference-pending{opacity:.55!important;cursor:wait!important}
