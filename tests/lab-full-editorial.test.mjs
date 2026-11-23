@@ -358,3 +358,27 @@ test('Dynamic Composition previews use image-specific face framing',()=>{
  assert.match(styles,/PVLAB_COMPOSITION_FACE_SAFE_20261118/);
  assert.match(styles,/object-position:center var\(--composition-portrait-focus,28%\)!important/);
 });
+
+
+test('Styling and Generate reuse approved compact Identity stage without changing paid controls',()=>{
+ const stage=readFileSync(path.join(root,'lab/full-editorial-atelier.css'),'utf8');
+ const html=readFileSync(path.join(root,'lab/full-editorial.html'),'utf8');
+ const scoped=stage.slice(stage.indexOf('/* PVLAB_FULL_EDITORIAL_STAGE_CONSISTENCY_20261123'));
+ assert.ok(stage.includes('/* PVLAB_FULL_EDITORIAL_STAGE_CONSISTENCY_20261123'),'Scoped stage rules exist');
+ assert.match(scoped,/#panel-style \.stage-copy h2/);
+ assert.match(scoped,/font-family:Impact/);
+ assert.match(scoped,/#panel-style \.atelier-source-tabs/);
+ assert.match(scoped,/#panel-generate \.stage-visual--generate/);
+ assert.match(scoped,/#panel-generate \.selection-summary/);
+ assert.match(scoped,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
+ assert.match(scoped,/@media\(max-width:800px\)/);
+ assert.match(html,/class="stage-visual stage-visual--generate"/);
+ assert.match(html,/<h2 id="settings-heading">Generate<\/h2>/);
+ assert.match(html,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261123-stage-consistency1/);
+ assert.match(html,/id="editorial-generate"/);
+ assert.match(html,/id="editorial-cost"/);
+ assert.match(html,/id="review-model-text"/);
+ assert.match(html,/id="count-options"/);
+ assert.match(html,/id="ratio-options"/);
+});
