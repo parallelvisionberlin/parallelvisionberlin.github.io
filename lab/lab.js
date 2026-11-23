@@ -424,12 +424,14 @@ function syncGalleryFilterChrome(){
     }
   }
 }
-let galleryFilterHoverTimer=null;
+let galleryFilterHoverTimer=null,galleryFilterCloseTimer=null,galleryFilterHoverSection='';
 function setGalleryFilterSection(which,open){
+  if(!open)galleryFilterHoverSection='';
   for(const key of ['mood','model','character']){
     const expanded=key===which&&open;
     $(`history-filter-${key}-options`).hidden=!expanded;
     $(`history-filter-${key}-trigger`).setAttribute('aria-expanded',String(expanded));
+    $(`history-filter-${key}-trigger`).parentElement.classList.toggle('is-expanded',expanded);
   }
 }
 for(const which of ['mood','model','character']){
@@ -450,19 +452,36 @@ for(const which of ['mood','model','character']){
   const trigger=$(`history-filter-${which}-trigger`);
   trigger.addEventListener('click',()=>{
     clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
     const expanded=trigger.getAttribute('aria-expanded')==='true';
     setGalleryFilterSection(which,!expanded);
+    galleryFilterHoverSection=''; // A deliberate click remains open until dismissed.
   });
   // Desktop pointer users can scan categories by hovering. Click remains the
   // only opening mechanism for touch, stylus, keyboard and reduced-precision pointers.
   trigger.addEventListener('pointerenter',event=>{
     if(event.pointerType!=='mouse'||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
     clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
     galleryFilterHoverTimer=setTimeout(()=>{
-      if($('image-gallery-filters').open&&trigger.matches(':hover'))setGalleryFilterSection(which,true);
+      if($('image-gallery-filters').open&&trigger.matches(':hover')){
+        setGalleryFilterSection(which,true);
+        galleryFilterHoverSection=which;
+      }
     },125);
   });
   trigger.addEventListener('pointerleave',()=>clearTimeout(galleryFilterHoverTimer));
+  // The heading and its dropdown are one hover region. Leaving both dismisses
+  // only hover-opened choices, with a brief gap tolerance for precise pointers.
+  trigger.parentElement.addEventListener('pointerleave',event=>{
+    if(event.pointerType!=='mouse'||galleryFilterHoverSection!==which)return;
+    clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
+    galleryFilterCloseTimer=setTimeout(()=>{
+      if(galleryFilterHoverSection===which&&!trigger.parentElement.matches(':hover'))
+        setGalleryFilterSection('',false);
+    },110);
+  });
 }
 function historyFilterEmptyLabel(){
   const selected=[
@@ -5976,10 +5995,12 @@ function updateHistoryPagination(){
   more.hidden=!owner||!next;more.disabled=historyLoading;
   const imageGallery=tool==='image'&&!assetLibrary?.active();
   more.classList.toggle('image-gallery-more',imageGallery);
-  more.textContent=imageGallery?(historyAutoLoadPaused?'Retry loading images':'Load more images')
+  more.textContent=imageGallery?(historyLoading?'Loading images…':historyAutoLoadPaused?'Retry loading images':'Load more images')
     :historyLoading?'Loading earlier work…':historyAutoLoadPaused?'Retry loading earlier work':'Load earlier work';
   more.setAttribute('aria-busy',String(historyLoading));
-  if(owner&&next&&!historyLoading&&!historyAutoLoadPaused){
+  if(owner&&next&&!historyLoading&&!historyAutoLoadPaused&&!(imageGallery&&hasGalleryFilters())){
+    // Active image filters load only matching records. Leave their pagination
+    // manual so an in-view sentinel cannot repeatedly flash or refetch.
     // Recheck after the gallery has laid out the appended cards, including short
     // pages that still leave the end of the gallery inside the viewport.
     historyPaginationFrame=requestAnimationFrame(()=>historyPageObserver.observe(more));
@@ -6101,7 +6122,11 @@ $('image-gallery-filter-clear').addEventListener('click',()=>{
 });
 $('image-gallery-filters').addEventListener('toggle',()=>{
   if($('image-gallery-filters').open)$('image-gallery-view').open=false;
-  else clearTimeout(galleryFilterHoverTimer);
+  else{
+    clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
+    setGalleryFilterSection('',false);
+  }
 });
 $('image-gallery-view').addEventListener('toggle',()=>{
   if($('image-gallery-view').open)$('image-gallery-filters').open=false;
