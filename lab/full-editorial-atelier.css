@@ -1872,3 +1872,56 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
   display:none!important;
  }
 }
+
+
+/* PVLAB_STYLING_FINAL_IDENTITY_DETAILS_20261123
+   Use Identity's exact pinned-column width and visual hierarchy, not new
+   decorative elements. Cards already use Identity's 202-252px width; their
+   apparent narrower first card came from a nonzero initial scrollLeft. */
+@media(min-width:801px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  grid-template-columns:clamp(155px,16vw,222px) minmax(0,1fr)!important;
+  gap:12px!important;
+ }
+ body.editorial-web #panel-style .editorial-outfit-pinned{
+  border:1px solid #3d3e40!important;border-radius:4px!important;
+  background:radial-gradient(ellipse at 65% 0%,#262726 0%,transparent 48%),
+   linear-gradient(142deg,#1e1f20 0%,#101112 63%,#08090a 100%)!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload{
+  padding:12px 12px 45px!important;gap:13px!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload .editorial-outfit-create-symbol{
+  font-size:34px!important;font-weight:300!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload small{
+  position:absolute!important;left:12px!important;right:12px!important;
+  bottom:13px!important;top:auto!important;
+  display:flex!important;align-items:center;justify-content:center;
+  box-sizing:border-box;width:calc(100% - 24px)!important;
+  height:35px!important;min-height:35px!important;
+  padding:5px 8px!important;margin:0!important;
+  border:1px solid #56585a!important;border-radius:2px!important;
+  background:#17191bc9!important;color:#d6d4cf!important;
+  font-size:11px!important;font-weight:550!important;line-height:1.25!important;
+ }
+ body.editorial-web #panel-style .editorial-styling-direction-input #styling-direction{
+  min-height:92px!important;border-color:#2b2d2e!important;
+ }
+ /* Keep the small note available to assistive tech but remove the extra
+    band between the action dock and the Composition-style Direction block. */
+ body.editorial-web #panel-style .atelier-reference-note{
+  position:absolute!important;width:1px!important;height:1px!important;
+  overflow:hidden!important;white-space:nowrap!important;
+  clip-path:inset(50%)!important;margin:-1px!important;padding:0!important;
+  border:0!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
+  min-width:260px!important;min-height:52px!important;
+  border-radius:3px!important;
+ }
+ /* The small X controls should also sit above selected Styling minis. */
+ body.editorial-web #styling-selected-thumbs #outfit-thumbs.outfit-row{
+  overflow:visible!important;
+ }
+}
