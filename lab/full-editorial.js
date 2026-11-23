@@ -1070,6 +1070,7 @@ $('model-drop').addEventListener('dragover',event=>event.preventDefault());
 $('model-drop').addEventListener('drop',event=>{event.preventDefault();addFiles('model',event.dataTransfer.files)});
 
 $('add-outfits').addEventListener('click',()=>$('outfit-files').click());
+$('editorial-outfit-pinned-upload').addEventListener('click',()=>$('outfit-files').click());
 for(const button of document.querySelectorAll('[data-cast-composition]'))button.addEventListener('click',()=>{if(submitting)return;castComposition=button.dataset.castComposition;invalidateQuote();renderCastingControls();updateSeriesSummary()});
 $('editorial-mobile-upload').addEventListener('click',()=>openModelPicker());
 $('editorial-mobile-search').addEventListener('click',()=>{
