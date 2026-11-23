@@ -1,3 +1,12 @@
+## 2026-11-24 / Styling still differs: real responsive source mismatch, PR #1206
+- Owner reports continued mismatch after multiple CSS parity patches. Identity is locked.
+- Forensic source review confirmed previous fixes still missed **later active Identity desktop breakpoint declarations**. At 801–1550px Identity uses `clamp(215px,18vw,244px)`; at >=1551px it uses `min(280px,calc((100% - 64px)*.2))`. Styling incorrectly used `clamp(211px,17vw,254px)` at all desktop widths.
+- Continue's latest Identity rule is `min-width:235px!important; min-height:50px!important`, whereas Styling was forcibly set to 260x52px. This accounted for persistent CTA footprint drift.
+- PR #1206 fixes **only the last canonical Styling CSS block** for these breakpoints and intrinsic button sizing. It does not add a new competing stylesheet, change the approved Identity, references, carousel behavior, upload buttons, model limit, quote/credits, providers or paid generation. CSS URL cache version bumped.
+- Source-regression checks compare the late Identity breakpoint definitions and the final CTA rule. Existing browser test still compares actual dimensions and visible garment upload; GitHub Actions browser CI may be queued.
+- The screenshot supplied at 23:35 on 23 Nov predates the prior corrected CSS deployment confirmed at 00:08 on 24 Nov. Do not claim that screenshot verifies the post-release appearance; neither ignore the separate source mismatch nor assert pixel parity from GitHub/Cloudflare alone.
+- Release and visual QA status are separate gates. Capture desktop >=1551px and 1440px actual computed measurements when browser runner/owner capture available.
+
 ## 2026-11-23 / Canonical Identity pinned card and fixed Continue geometry (PR #1195)
 - Owner explicitly rejects continued component drift. The current locked Identity Create Character pinned card is **canonical**, not merely inspiration. Styling's Add Garment must share its two-part structure and computed dimensions, including a separate Upload your photos action.
 - Deliberate product choice: keep the editorial garment-reference cards the same size as Identity's 202–252px portrait cards. Do **not** switch the main Reference Looks step to thinner closet cards. A compact closet could be designed separately for Saved Outfits later.
