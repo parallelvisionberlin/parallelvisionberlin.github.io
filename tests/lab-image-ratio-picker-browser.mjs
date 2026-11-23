@@ -90,6 +90,22 @@ try{
       assert.equal(await page.locator('#image-composer-ratio').inputValue(),'9:16');
       assert.equal(await page.locator('#image-composer-ratio-current').textContent(),'9:16');
       assert.equal(await menu.isVisible(),false,'Selecting a size closes the menu');
+      // PV Still always uses source dimensions; it must not offer an
+      // attractive-but-ineffective manual dropdown.
+      await page.evaluate(()=>window.__ratioPicker.sync({sourceLocked:true,sourceWidth:900,sourceHeight:1200}));
+      assert.equal(await trigger.getAttribute('aria-disabled'),'true');
+      assert.equal(await page.locator('#image-composer-ratio-auto').textContent(),'Auto');
+      assert.equal(await page.locator('#image-composer-ratio-current').textContent(),'3:4');
+      assert.equal(await trigger.getAttribute('aria-haspopup'),null);
+      await trigger.click();
+      assert.equal(await menu.isVisible(),false,'PV Still cannot open a nonfunctional manual-ratio menu');
+      assert.equal(await page.locator('#image-composer-ratio').inputValue(),'9:16','Read-only UI never modifies underlying ratio settings');
+      await page.evaluate(()=>window.__ratioPicker.sync({sourceLocked:true,sourceWidth:0,sourceHeight:0}));
+      assert.equal(await page.locator('#image-composer-ratio-current').textContent(),'','No photo means no invented source shape');
+      await page.evaluate(()=>window.__ratioPicker.sync({sourceLocked:false}));
+      assert.equal(await trigger.getAttribute('aria-disabled'),null);
+      await trigger.click();
+      assert.equal(await menu.isVisible(),true,'Other models recover their normal editable ratio menu');
       console.log('RATIO_MENU_LAYOUT_OK',JSON.stringify({width,before,layout}));
     }finally{await context.close();}
   }
