@@ -5151,8 +5151,8 @@
       "title": "SpicyAPI second image and video Upscaler models",
       "component": "PV LAB Upscaler",
       "status": "needs_verification",
-      "summary": "Owner-requested second card in Image and Video. Image restores pre-existing Spicy image-upscaler-v1 route; Video adds MP4-only 3–60s 90 MB Spicy video-upscaler-v1 with 720p–4K and verified-second credit pricing. Existing ByteDance defaults, Topaz cards, shared deck geometry, 20 GiB MOV/FAL routes, original files and History are preserved; no CSS modified.",
-      "nextAction": "Wait for required PR #1139 checks; review and merge only if green. Run guarded 0068 migration+Worker release, verify exact Cloudflare Pages/Worker assets and billing trigger, then consider authorized paid quality smoke test. No release or paid test yet.",
+      "summary": "Owner-requested second card in Image and Video. Image restores pre-existing Spicy image-upscaler-v1 route; Video adds MP4-only 3–60s 90 MB Spicy video-upscaler-v1 with 720p–4K and verified-second credit pricing. Existing ByteDance defaults, Topaz cards, shared deck geometry, 20 GiB MOV/FAL routes, original files and History are preserved; no CSS modified. A later gallery-history workflow at commit 1a68908d could deploy the full Worker without applying 0068; its first run was cancelled before deployment. Draft PR #1175 now adds a read-only production D1 precondition and refuses deployment unless 0068 is already recorded.",
+      "nextAction": "Review draft PR #1175 and its checks. Merge the release guard before any gallery-history Worker dispatch. Separately resolve the canonical migration/release blocker in draft PR #1146; only then consider applying 0068 and deploying through the guarded production workflow with explicit owner approval.",
       "baselineSha": null,
       "reviewedSha": null,
       "branch": "feat/spicy-upscale-image-video-20261122",
@@ -5177,6 +5177,10 @@
         {
           "label": "Scoped checkpoint",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/UPSCALE-WORK-STATE.md"
+        },
+        {
+          "label": "Migration precondition draft PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1175"
         }
       ],
       "tests": [
@@ -5184,6 +5188,11 @@
           "label": "PR Image/Video/finance regressions",
           "scope": "Existing approved Image and video suites, plus new source/model/supplier quote/D1 debit parity coverage",
           "result": "pending"
+        },
+        {
+          "label": "Gallery Worker migration precondition",
+          "scope": "Exact workflow diff; read-only live D1 query must fail closed before deploy when 0068 is absent or unverifiable",
+          "result": "pending on draft PR #1175"
         }
       ],
       "deployment": {
@@ -5195,7 +5204,8 @@
       },
       "blockers": [
         "PR and regression checks pending",
-        "D1 migration 0068 and new Worker must deploy together to avoid a wrong 60-second retail debit"
+        "D1 migration 0068 and new Worker must deploy together to avoid a wrong 60-second retail debit",
+        "Gallery-history Worker workflow must not deploy current Worker until production D1 records migration 0068"
       ],
       "doNotRepeat": [
         "Preserve shared Image/Video Upscaler card heights, cover background, source uploader and action footer",
@@ -5203,7 +5213,7 @@
         "Never charge customer on supplier's 60-second preauthorization if source clip is shorter",
         "No paid tests without explicit authorization"
       ],
-      "updatedAt": "2026-11-22"
+      "updatedAt": "2026-11-23"
     },
     {
       "id": "editorial-stage-consistency-20261123",
