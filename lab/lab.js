@@ -4438,6 +4438,8 @@ function resultFormat(blob){
 
 /* Image detail: full viewport artwork plus a persistent metadata inspector. */
 let imageDetailJob=null;
+let imageDetailDisplayedPrompt='';
+const imageDetailSoulPromptCache=new Map();
 $('image-detail-scene-save').onclick=()=>{const job=imageDetailJob;if(!job||!hasResult(job)){notify('Choose a completed Gallery image first.',true);return;}closeImageDetail();void sceneLibrary.fromGallery(job);};
 const imageDetailFavoritePending=new Set();
 function paintImageDetailFavorite(){
@@ -4712,17 +4714,42 @@ function showImageDetail(job,hasOutput,loading=false){
   $('image-detail-mood-name').textContent=moodName;
   const intensity=Number(params.moodIntensity);
   $('image-detail-mood-strength').textContent=moodName&&Number.isFinite(intensity)?Math.round(intensity)+'% intensity':'';
-  const hasWrittenDirection=!!promptText;
+  const soulImageOnly=!promptText&&!params.moodId&&params.provider==='higgsfield'&&
+    params.model==='higgsfield-ai/soul/v2/image-to-image'&&params.mode==='identity-edit';
+  const hasWrittenDirection=!!promptText||soulImageOnly;
+  imageDetailDisplayedPrompt=promptText;
   $('image-detail-prompt-header').hidden=!hasWrittenDirection;
   $('image-detail-prompt').hidden=!hasWrittenDirection;
-  $('image-detail-copy').disabled=!hasWrittenDirection;
-  $('image-detail-prompt-heading').textContent=moodName?'Your direction':'Prompt';
-  $('image-detail-prompt').textContent=promptText;
+  $('image-detail-copy').disabled=!promptText;
+  $('image-detail-prompt-heading').textContent=soulImageOnly?'Instruction sent to Higgsfield':moodName?'Your direction':'Prompt';
+  $('image-detail-prompt').textContent=soulImageOnly?'Retrieving saved instruction…':promptText;
   $('image-detail-prompt').classList.toggle('is-collapsible',promptText.length>160);
   $('image-detail-prompt').classList.remove('is-expanded');
   $('image-detail-expand').setAttribute('aria-expanded','false');
   $('image-detail-expand').innerHTML='Show more <span aria-hidden="true">⌄</span>';
   $('image-detail-expand').hidden=promptText.length<=160;
+  if(soulImageOnly){
+    const requestOwner=owner,requestEpoch=epoch,requestId=job.id,cacheKey=owner+':'+job.id;
+    let pending=imageDetailSoulPromptCache.get(cacheKey);
+    if(!pending){
+      pending=api('/api/higgsfield/submitted-prompt?jobId='+encodeURIComponent(job.id))
+        .then(result=>typeof result.prompt==='string'?result.prompt:'')
+        .catch(()=>{imageDetailSoulPromptCache.delete(cacheKey);return '';});
+      if(imageDetailSoulPromptCache.size>=32)imageDetailSoulPromptCache.delete(imageDetailSoulPromptCache.keys().next().value);
+      imageDetailSoulPromptCache.set(cacheKey,pending);
+    }
+    void pending.then(submittedPrompt=>{
+      if(owner!==requestOwner||epoch!==requestEpoch||imageDetailJob?.id!==requestId||!dialog.open)return;
+      imageDetailDisplayedPrompt=submittedPrompt;
+      $('image-detail-prompt').textContent=submittedPrompt||'The original submitted instruction is unavailable for this image.';
+      $('image-detail-copy').disabled=!submittedPrompt;
+      $('image-detail-prompt').classList.toggle('is-collapsible',submittedPrompt.length>160);
+      $('image-detail-prompt').classList.remove('is-expanded');
+      $('image-detail-expand').setAttribute('aria-expanded','false');
+      $('image-detail-expand').innerHTML='Show more <span aria-hidden="true">⌄</span>';
+      $('image-detail-expand').hidden=submittedPrompt.length<=160;
+    });
+  }
   $('image-detail-metadata').open=true;
   document.querySelector('#image-detail-metadata .image-detail-secondary-data').open=false;
   $('image-detail-model').textContent=detailModelName(job);
@@ -4886,7 +4913,7 @@ $('image-lightbox-img').onload=()=>{
 $('image-detail-copy').onclick=async()=>{
   if(!imageDetailJob)return;
   try{
-    const text=userFacingImagePrompt(imageDetailJob.settings);if(!text)return;
+    const text=imageDetailDisplayedPrompt;if(!text)return;
     await navigator.clipboard.writeText(text);
     $('image-detail-copy').textContent='Copied ✓';
     $('image-detail-copy').dataset.copied='true';
@@ -5073,6 +5100,7 @@ $('image-lightbox').addEventListener('close',()=>{
   $('image-detail-copy').textContent='Copy ⧉';
   $('image-detail-prompt').classList.remove('is-expanded');
   imageDetailJob=null;
+  imageDetailDisplayedPrompt='';
   refreshImageDetailNavigation();
 });
 
