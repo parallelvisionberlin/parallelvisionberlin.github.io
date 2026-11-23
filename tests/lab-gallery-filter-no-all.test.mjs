@@ -32,14 +32,19 @@ test('repeating a selected option clears only that category',()=>{
   filters.selectGalleryFilter('mood','night-flash');
   assert.deepEqual(filters.values(),{mood:'',model:'Seedream 5.5',character:''});
 });
-test('Muted mood colors supplement, not replace, readable selected states',()=>{
+test('Mood names carry the only color accent and choices use a two-column grid',()=>{
   assert.match(js,/'night-flash':'#ebece8'/);
   assert.match(js,/'hong-kong-nights':'#91ae9c'/);
-  assert.match(js,/const swatch=document\.createElement\('span'\);swatch\.className='gallery-filter-mood-swatch'/);
+  assert.doesNotMatch(js,/document\.createElement\('span'\);swatch\.className='gallery-filter-mood-swatch'/);
+  assert.doesNotMatch(css,/\.gallery-filter-mood-swatch/);
+  assert.match(js,/button\.append\(title,marker\)/);
   assert.match(js,/button\.setAttribute\('aria-pressed','false'\)/);
-  assert.match(css,/\.gallery-filter-mood-swatch/);
+  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+  assert.match(css,/#history-filter-mood-options \.gallery-filter-choice-title\{/);
+  assert.match(css,/font:600 15px\/1\.3 'DM Sans'/);
   assert.match(css,/color:var\(--gallery-mood-tone,#d9dce2\)/);
   assert.match(css,/\.gallery-filter-choice\[data-filter-group="mood"\]:hover \.gallery-filter-choice-title/);
-  assert.match(html,/image-studio\.css\?v=20261123-filter-muted-tones1/);
-  assert.match(html,/lab\.js\?v=20261123-gallery-filter-nocatchall1/);
+  assert.match(css,/#history-filter-mood-options \.gallery-filter-choice\.is-selected/);
+  assert.match(html,/image-studio\.css\?v=20261123-mood-grid-contrast1/);
+  assert.match(html,/lab\.js\?v=20261123-gallery-mood-grid1/);
 });
