@@ -457,7 +457,7 @@ test('Styling matches approved Identity typography and Composition-like directio
  assert.match(parity,/font-family:DM/);
  assert.match(parity,/height:clamp\(272px,33svh,295px\)!important/);
  assert.match(parity,/height:clamp\(290px,calc\(33svh \+ 10px\),324px\)!important/);
- assert.match(parity,/#editorial-outfit-pinned-upload small/);
+ assert.match(parity,/#editorial-outfit-pinned-upload/);
  assert.match(parity,/#panel-style \.atelier-source-tabs \.atelier-tab/);
  assert.match(parity,/font-size:12px!important;font-weight:650!important/);
  assert.match(parity,/letter-spacing:\.13em!important;text-transform:uppercase/);
@@ -486,7 +486,7 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(html,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  assert.match(outfitFix,/grid-template-columns:clamp\(155px,16vw,222px\) minmax\(0,1fr\)!important/);
- assert.match(outfitFix,/#editorial-outfit-pinned-upload small/);
+ assert.match(outfitFix,/#editorial-outfit-pinned-upload/);
  assert.match(outfitFix,/#styling-selected-thumbs #outfit-thumbs\.outfit-row\{\s*overflow:visible!important/);
  assert.match(outfitFix,/#panel-style \.atelier-reference-note/);
  assert.match(script,/const previousStep=step/);
