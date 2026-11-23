@@ -1,6 +1,6 @@
 // Image Studio Inspiration expansion. Deliberately separate from Moods.
 // No automatic generation, credit changes, uploads or model/provider changes.
-import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261117-owner1';
+import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261117-owner1&sceneRef=20261123';
 import {OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
 import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
@@ -56,7 +56,7 @@ const selectedExamples=new Map();
 function select(item){
   const index=item.examples?((selectedExamples.get(item.id)??-1)+1)%item.examples.length:0;
   const example=item.examples?.[index]||item;
-  const accepted={id:item.id,prompt:example.prompt,applied:false};
+  const accepted={id:item.id,prompt:example.prompt,sceneReference:item.sceneReference||null,applied:false};
   window.dispatchEvent(new CustomEvent('pv-inspiration-concept',{detail:accepted}));
   if(!accepted.applied)return false;
   if(item.examples)selectedExamples.set(item.id,index);
@@ -178,6 +178,9 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   const inTrack=new Set([...track.querySelectorAll(':scope > button')].map(button=>
     (button.querySelector('span,strong')?.firstChild?.textContent||'').trim().toLowerCase()));
   for(const item of sorted.slice(0,7))if(!inTrack.has(item.title.toLowerCase()))track.append(carouselCard(item,guest));
+  // One additional owner-approved scene. Keep the existing seven featured scenes.
+  const midnight=sorted.find(item=>item.id==='midnight-heat');
+  if(midnight&&!inTrack.has(midnight.title.toLowerCase()))track.append(carouselCard(midnight,guest));
   // Swap existing nodes so every card keeps its original selection behavior.
   for(const [mood,concept] of [['90s-cinema','desert-stop'],['hong-kong-nights','lost-highway']]){
     const original=track.querySelector('[data-'+(guest?'guest':'welcome')+'-mood="'+mood+'"]');
@@ -191,6 +194,8 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   const raverCard=track.querySelector('[data-inspiration-concept="raver"]');
   const highwayCard=track.querySelector('[data-inspiration-concept="lost-highway"]');
   if(raverCard&&highwayCard)highwayCard.after(raverCard);
+  const midnightCard=track.querySelector('[data-inspiration-concept="midnight-heat"]');
+  if(midnightCard){const afterRaver=track.querySelector('[data-inspiration-concept="raver"]');if(afterRaver)afterRaver.after(midnightCard);}
   // Attach only to the carousel, not the full Explore All catalog.
   for(const button of track.querySelectorAll(':scope > button')){
     const item=sorted.find(scene=>scene.id===button.dataset.inspirationConcept);
@@ -206,5 +211,5 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   viewAll.addEventListener('click',openAll);shell.append(viewAll);
 }
 const stylesheet=document.createElement('link');
-stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1';
+stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1&sceneRef=20261123';
 document.head.append(stylesheet);

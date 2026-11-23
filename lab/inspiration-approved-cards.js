@@ -6,6 +6,7 @@
 export const PUBLISHED_INSPIRATION_SCENE_IDS=Object.freeze([
   // Owner-approved, coherent concept/photo series.
   'lost-highway',
+  'midnight-heat',
   'desert-stop',
   'raver',
   'eros-lingerie',
