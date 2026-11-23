@@ -237,12 +237,13 @@ try{
         const h=document.getElementById('image-composer-prompt').getBoundingClientRect().height;
         return h>=(innerWidth>899?125:95);
       },null,{timeout:2500});
-      // The paste handler runs on the next frame. Wait for it to settle before
-      // checking that the beginning, rather than the cut-off ending, is shown.
+      // The paste handler scrolls to the latest lines on the next frame,
+      // then aligns the first visible text row to avoid cropped lettering.
       await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
       await page.waitForFunction(()=>{
         const field=document.getElementById('image-composer-prompt');
-        return field.scrollHeight>field.clientHeight+140;
+        return field.scrollHeight>field.clientHeight+140 &&
+          field.scrollTop>=field.scrollHeight-field.clientHeight-3;
       },null,{timeout:2500});
       const result=await page.evaluate(()=>{
         const rect=selector=>{
@@ -256,7 +257,12 @@ try{
           viewport:{w:innerWidth,h:innerHeight},
           scrollTop:editor.scrollTop,scrollMax:editor.scrollHeight-editor.clientHeight,
           overflow:getComputedStyle(editor).overflowY,
-          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth
+          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth,
+          topTextOffset:(()=>{
+            const style=getComputedStyle(editor),lh=parseFloat(style.lineHeight);
+            const paddingTop=parseFloat(style.paddingTop);
+            return (paddingTop-(editor.scrollTop%lh)+lh)%lh;
+          })()
         };
       });
       assert.equal(result.value,longPrompt,'Pasted text is preserved');
@@ -267,7 +273,9 @@ try{
       else assert.equal(result.fontSize,16,'Phone prompt uses readable text to avoid iOS focus zoom');
       assert.equal(result.overflow,'auto','Long prompt scrolls in its own field');
       assert.ok(result.scrollMax>140,'The input must contain hidden text beyond the visible area');
-      assert.ok(result.scrollTop<=2,'Pasting a long prompt reveals its opening lines');
+      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting a long prompt keeps its latest lines visible');
+      if(viewport.width>=900)assert.ok(result.topTextOffset<=5,
+        'The first visible text row must not be clipped at the top: '+JSON.stringify(result));
       assert.ok(result.field.height>= (viewport.width>899?125:95),'Prompt expands beyond one strip: '+JSON.stringify(result));
       assert.ok(result.field.height<= (viewport.width>899?138:124),'Prompt remains bounded');
       assert.ok(result.composer.height>empty+(viewport.width>899?70:40),'Composer grows only when needed');
