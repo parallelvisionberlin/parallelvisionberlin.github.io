@@ -1228,6 +1228,29 @@ test('Gemini rejects redirects without forwarding credentials, retrying or relea
   }finally{globalThis.fetch=originalFetch;}
 });
 
+
+test('automatic known-task recovery does not poll uncertain Gemini batch jobs',async()=>{
+  const originalFetch=globalThis.fetch;let providerCalls=0;
+  globalThis.fetch=async(url,options={})=>{
+    if(new URL(url).hostname!=='generativelanguage.googleapis.com')return originalFetch(url,options);
+    providerCalls++;return Response.json({state:'JOB_STATE_SUCCEEDED',response:{inlinedResponses:[]}});
+  };
+  try{
+    const{env}=fixture();env.GEMINI_API_KEY='synthetic-gemini-key';
+    const id=crypto.randomUUID(),t=Date.now();
+    const params={...imageSettings,provider:'gemini',engine:'gemini',processing:'batch',batchIndex:0};
+    env.LAB_DB.db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,estimate_microusd,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?,?)")
+      .run(id,'owner-internal',JSON.stringify(params),'batches/interrupted-known-id',134000,t,t);
+    const before=env.LAB_DB.db.prepare('SELECT * FROM jobs WHERE id=?').get(id);
+    const response=await req(env,'/api/jobs/'+id);assert.equal(response.status,200);
+    const job=(await response.json()).job;
+    assert.equal(job.status,'uncertain');assert.equal(providerCalls,0,'Gemini remains outside Higgsfield/Spicy automatic recovery');
+    const after=env.LAB_DB.db.prepare('SELECT * FROM jobs WHERE id=?').get(id);
+    assert.equal(after.updated_at,before.updated_at);assert.equal(after.error,before.error);
+    assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(id).n,0);
+  }finally{globalThis.fetch=originalFetch;}
+});
+
 test('Gemini keeps status classification and queued batch reservations when manual polling rejects a redirect',async()=>{
   const originalFetch=globalThis.fetch;let responseStatus=400,providerCalls=0;
   globalThis.fetch=async(url,options={})=>{
