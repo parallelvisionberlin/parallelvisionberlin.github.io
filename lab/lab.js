@@ -1,5 +1,5 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-compact-coherent1';
+import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-source-auto1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
 import {createVideoReferenceUploader} from './video-reference-upload.js?v=20261111-preupload1';
 import {soulNightFlashQuoteMatches} from './night-flash-soul.js?v=20261106v1&wonKarNight=20261106v1&ownerNightFlash=20261107v1';
@@ -2184,7 +2184,7 @@ function syncImageComposer(){
   $('image-composer-ratio').parentElement.hidden=$('ratio-control').hidden;
   for(const id of ['image-composer-ratio','image-composer-resolution','image-composer-count'])
     $(id).disabled=busy;
-  imageRatioPicker.sync();
+  imageRatioPicker.sync({sourceLocked:imageEngine==='soulpro'&&!isSoul2(),sourceWidth,sourceHeight});
   $('image-composer-model').disabled=busy;
   $('image-composer-edit-area').disabled=busy||!owner||customerMode;
   // Retouch now lives in the image viewer; retain this legacy hook for native routing.

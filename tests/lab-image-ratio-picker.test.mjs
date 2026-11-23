@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {ratioShape} from '../lab/image-ratio-picker.js';
+import {ratioShape,sourceAspectLabel} from '../lab/image-ratio-picker.js';
 
 const studio=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
 const script=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
@@ -48,4 +48,20 @@ test('ratio popover matches compact reference hierarchy without stacking trigger
   assert.match(picker,/visualOrder=\['9:16','3:4','2:3','1:1','4:3','16:9','3:2','21:9'\]/);
   assert.match(picker,/menu\.style\.left='0'/);
   assert.match(picker,/if\(keyboard\)trigger\.focus/);
+});
+
+test('PV Still source ratio shows the actual shape only when it is grounded',()=>{
+  assert.equal(sourceAspectLabel(1080,1440),'3:4');
+  assert.equal(sourceAspectLabel(800,1200),'2:3');
+  assert.equal(sourceAspectLabel(1920,1080),'16:9');
+  assert.equal(sourceAspectLabel(1000,1400),'5:7');
+  assert.equal(sourceAspectLabel(0,0),'');
+  assert.equal(sourceAspectLabel(997,1451),'');
+  assert.match(picker,/sourceMode=\{locked:false,width:0,height:0\}/);
+  assert.match(picker,/if\(sourceMode\.locked\)return;/);
+  assert.match(picker,/trigger\.removeAttribute\('aria-haspopup'\)/);
+  assert.match(script,/imageRatioPicker\.sync\(\{sourceLocked:imageEngine==='soulpro'&&!isSoul2\(\),sourceWidth,sourceHeight\}\)/);
+  assert.match(studio,/id="image-composer-ratio-auto" hidden>Auto/);
+  assert.match(styles,/\.composer-ratio-shell\.pv-ratio-source/);
+  assert.match(studio,/image-ratio-picker\.css\?v=20261123-source-auto1/);
 });

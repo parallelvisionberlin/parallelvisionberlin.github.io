@@ -261,3 +261,38 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
     transition:none!important;
   }
 }
+
+/* PV Still is a source-ratio model. Its size is automatic, so display the
+   source aspect instead of offering unrelated manual ratios. */
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-source #image-composer-ratio-trigger{
+  justify-content:center!important;
+  gap:4px!important;
+  padding-inline:5px!important;
+  cursor:default!important;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-source :is(.pv-ratio-preview,.pv-ratio-caret){
+  display:none!important;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-auto{
+  display:inline-block;
+  flex:0 0 auto;
+  color:#aeb2b5;
+  font:600 10px/1 'DM Sans',Arial,sans-serif;
+  letter-spacing:0;
+  text-transform:uppercase;
+}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+#image-composer-ratio-auto[hidden]{display:none!important}
+html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+.composer-ratio-shell.pv-ratio-source #image-composer-ratio-current:empty{display:none!important}
+@media(max-width:899px){
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  .composer-ratio-shell.pv-ratio-source #image-composer-ratio-trigger{
+    gap:3px!important;padding-inline:2px!important;
+  }
+  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer
+  #image-composer-ratio-auto{font-size:8px!important}
+}
