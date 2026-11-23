@@ -30,3 +30,8 @@
 # the attributed signup URL without depending on cross-origin API requests or scripts.
 /amatista /?ref=56E7D7LG 302
 /amatista/ /?ref=56E7D7LG 302
+
+# Account-specific referral attribution is resolved by the guarded Worker.
+# Until Tony signs in and receives a verified personal code, show a pending message, never redirect to someone else's code.
+/teran /teran.html 200
+/teran/ /teran.html 200
