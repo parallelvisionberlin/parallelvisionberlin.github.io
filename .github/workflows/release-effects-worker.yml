@@ -1,0 +1,98 @@
+name: One-time PV LAB Effects Worker release
+on:
+  push:
+    branches:
+      - feat/night-drive-duo-template-20261123
+    paths:
+      - .github/workflows/release-effects-worker.yml
+permissions:
+  contents: read
+concurrency:
+  group: parallel-vision-lab-production
+  cancel-in-progress: false
+jobs:
+  effects-worker:
+    if: github.ref == 'refs/heads/feat/night-drive-duo-template-20261123'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
+      SCRIPT_NAME: parallel-vision-lab
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate Effects identity routing and customer money protections
+        run: |
+          set -euo pipefail
+          node --check lab-worker/worker.mjs
+          node --check lab-worker/higgsfield-video-transform.mjs
+          node --test tests/lab-video-effects.test.mjs tests/lab-video-transform.test.mjs tests/lab-transform-fixed-retail.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-worker.test.mjs
+      - name: Snapshot and validate live Cloudflare bindings
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        shell: bash
+        run: |
+          node --input-type=module <<'NODE'
+          import {writeFileSync, appendFileSync} from 'node:fs';
+          const token=(process.env.TOKEN||'').replace(/\s/g,'');
+          if(!token)throw Error('Cloudflare token missing, not deploying.');
+          console.log('::add-mask::'+token);
+          appendFileSync(process.env.GITHUB_ENV,'CLOUDFLARE_API_TOKEN='+token+'\n');
+          const prefix='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+process.env.SCRIPT_NAME;
+          async function cf(path){const r=await fetch(prefix+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});const v=await r.json();if(!r.ok||!v.success)throw Error('Cloudflare read failed: '+r.status);return v.result;}
+          const settings=await cf('/settings'),deploys=await cf('/deployments');
+          const expected=['AI','IMAGES','LAB_DB','LAB_MEDIA','OWNER_DB'];
+          const actual=settings.bindings.filter(b=>!['plain_text','secret_text'].includes(b.type)).map(b=>b.name).sort();
+          if(JSON.stringify(expected)!==JSON.stringify(actual))throw Error('Cloudflare resource bindings changed; deploy blocked.');
+          const canonical=bs=>JSON.stringify(bs.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          writeFileSync(process.env.RUNNER_TEMP+'/effects-before-bindings.json',canonical(settings.bindings));
+          const old=deploys.deployments?.[0]?.versions?.[0]?.version_id;
+          if(!old)throw Error('Could not identify current deployed Worker version.');
+          writeFileSync(process.env.RUNNER_TEMP+'/effects-before-version.txt',old);
+          console.log('PASS live resources, previous version and bindings snapshot recorded.');
+          NODE
+      - name: Confirm active version unchanged before upload
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const token=(process.env.TOKEN||'').replace(/\s/g,'');
+          const path='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+process.env.SCRIPT_NAME+'/deployments';
+          const r=await fetch(path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
+          const x=await r.json();if(!r.ok||!x.success)throw Error('Cannot recheck current deploy');
+          const old=readFileSync(process.env.RUNNER_TEMP+'/effects-before-version.txt','utf8');
+          if(x.result.deployments?.[0]?.versions?.[0]?.version_id!==old)throw Error('Another Worker was deployed; stopping to avoid overwriting it.');
+          console.log('PASS Worker version still matches the verified baseline.');
+          NODE
+      - name: Deploy reviewed Worker without migrations or changing variables
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: a40ce1725295563a7b7db9fc3160480a
+          workingDirectory: lab-worker
+          wranglerVersion: '4'
+          command: deploy --keep-vars
+      - name: Verify deployment, health, and exact preserved binding set
+        env:
+          TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const token=(process.env.TOKEN||'').replace(/\s/g,'');
+          const base='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/'+process.env.SCRIPT_NAME;
+          async function cf(path){const r=await fetch(base+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});const b=await r.json();if(!r.ok||!b.success)throw Error('Cloudflare check failed '+r.status);return b.result;}
+          const deps=await cf('/deployments'),current=deps.deployments?.[0]?.versions?.[0];
+          const previous=readFileSync(process.env.RUNNER_TEMP+'/effects-before-version.txt','utf8');
+          if(!current||current.version_id===previous||current.percentage!==100)throw Error('Reviewed Worker version is not deployed at 100%.');
+          const settings=await cf('/settings');
+          const canonical=bs=>JSON.stringify(bs.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          if(canonical(settings.bindings)!==readFileSync(process.env.RUNNER_TEMP+'/effects-before-bindings.json','utf8'))throw Error('Live Worker bindings changed unexpectedly.');
+          const health=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/health',{signal:AbortSignal.timeout(15000)});
+          const body=await health.json();
+          if(!health.ok||body.ok!==true)throw Error('New Worker failed health.');
+          console.log('PASS Worker deployed at 100%: '+current.version_id+'; health OK; bindings unchanged.');
+          console.log('No database migrations or paid generations were run.');
+          NODE
