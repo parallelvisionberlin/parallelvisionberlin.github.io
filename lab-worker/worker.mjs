@@ -1680,7 +1680,7 @@ async function route(request,env,ctx) {
   if(path.startsWith('/api/higgsfield/')){
     // For customer accounts require separate commercial API resale permission.
     // Keep the existing owner-only creative service unchanged.
-    if(customer&&env.LAB_CUSTOMER_HIGGSFIELD_ENABLED!=='true')fail(403,'Higgsfield models are not yet offered to PV Lab customers. No request submitted.');
+    if(customer&&env.LAB_CUSTOMER_HIGGSFIELD_ENABLED!=='true'&&!(path==='/api/higgsfield/submitted-prompt'&&method==='GET'))fail(403,'Higgsfield models are not yet offered to PV Lab customers. No request submitted.');
     return json(await higgsfieldRoute(request,env,owner,url,hfDeps()),request.method==='POST'?202:200);
   }
   if(path==='/api/session'&&method==='GET'){
