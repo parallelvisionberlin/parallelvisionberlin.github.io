@@ -171,8 +171,10 @@ function renderStylingFooter(){
  // Keep the phone's existing form/footer placement. This change is the
  // owner-approved desktop Identity layout, not a mobile workflow redesign.
  const desktop=matchMedia('(min-width:801px)').matches;
- dock.hidden=!active||!desktop;
- if(!active||!desktop){
+ const referenceMode=!['upload','describe'].includes($('panel-style').dataset.styleMode);
+ const compact=active&&desktop&&referenceMode;
+ dock.hidden=!compact;
+ if(!compact){
   if(thumbs.parentElement!==staging)staging.append(thumbs);
   if(footer.parentElement!==document.querySelector('.flow-main')){
    document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
@@ -915,6 +917,7 @@ for(const b of document.querySelectorAll('[data-source-view]'))b.addEventListene
 for(const b of document.querySelectorAll('[data-style-view]'))b.addEventListener('click',()=>{
  stopStylingWheelCoast();
  $('panel-style').dataset.styleMode=b.dataset.styleView;
+ renderStylingFooter();
  for(const t of document.querySelectorAll('[data-style-view]')){const active=t===b;t.classList.toggle('is-selected',active);t.setAttribute('aria-pressed',String(active))}
  if(b.dataset.styleView==='upload')$('add-outfits').focus();
  if(b.dataset.styleView==='describe')$('styling-direction').focus();
