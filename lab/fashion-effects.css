@@ -26,3 +26,10 @@
 @media(max-width:850px){#fashion-effects-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
 @media(max-width:580px){#fashion-effects-section{margin-top:34px;padding-top:23px}#fashion-effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fashion-effect-copy{padding:38px 10px 12px}.fashion-effect-copy h3{font-size:18px}.fashion-effect-art-word{font-size:50px}}
 @media(max-width:385px){#fashion-effects-grid{gap:7px}.fashion-effect-copy p{font-size:10px}.fashion-effect-status{font-size:9px}}
+
+/* Fashion gallery discoverability: direct, visible jump from the Effects header. */
+#video-effects-explore .video-effects-head-actions{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:10px;flex-shrink:0}
+#video-effects-explore .video-effects-fashion-jump{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:1px solid #71747a;border-radius:7px;background:#26282c;color:#f5f5f4;text-decoration:none;font:600 11px/1 'DM Sans',Arial,sans-serif;white-space:nowrap}
+#video-effects-explore .video-effects-fashion-jump:hover,#video-effects-explore .video-effects-fashion-jump:focus-visible{background:#3a3c42;border-color:#dededc;outline:none}
+#fashion-effects-section{scroll-margin-top:95px}
+@media(max-width:580px){#video-effects-explore .video-effects-head-actions{justify-content:flex-start;width:100%}#video-effects-explore .video-effects-fashion-jump{min-height:34px;padding:0 11px}}
