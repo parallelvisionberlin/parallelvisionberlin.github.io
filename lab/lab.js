@@ -2909,6 +2909,26 @@ let videoLoadJobId=null,videoLoadErrorJobId=null;
 let effectViewOpen=false,activeVideoEffect=null,effectGalleryTicket=0,applyingVideoEffect=false,effectsReturnScrollY=0;
 const studioDocumentTitle=document.title;
 const effectPicker=$('effect-gallery-picker'),effectPickerUrls=new Set();
+function setEffectsGalleryTab(next,{scroll=true}={}){
+  // Fashion and Video are separate collections, not scroll anchors within one page.
+  const fashion=next==='fashion';
+  $('video-effects-video-panel').hidden=fashion;
+  $('fashion-effects-section').hidden=!fashion;
+  $('effects-tab-video').setAttribute('aria-selected',String(!fashion));
+  $('effects-tab-fashion').setAttribute('aria-selected',String(fashion));
+  const preview=$('fashion-effects-section').querySelector('video.fashion-effect-preview');
+  if(preview){
+    if(fashion&&effectViewOpen&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      preview.play().catch(()=>{});
+    else preview.pause();
+  }
+  // Old anchor links must never leave this Effects route scrolled into a clipped state.
+  if(location.hash==='#fashion-effects-section'||location.hash==='#video-effects-explore'){
+    const url=new URL(location.href);url.hash='';
+    history.replaceState(history.state,'',url);
+  }
+  if(scroll&&effectViewOpen)window.scrollTo({top:0,behavior:'instant'});
+}
 function refreshEffectsView(){
   // "owner" means signed-in here. The server-verified session "owner: true" is separate.
   const effectsAllowed=owner&&ownerAccount;
@@ -2925,6 +2945,7 @@ function refreshEffectsView(){
   document.title=explorer?'Effects | PV LAB':studioDocumentTitle;
   $('app').classList.toggle('effects-explore-active',explorer);
   $('video-effects-explore').hidden=!explorer;
+  if(!explorer)$('fashion-effects-section').querySelector('video.fashion-effect-preview')?.pause();
   mainWorkspace.hidden=explorer;
   const chip=!!activeVideoEffect&&owner&&tool==='video'&&!explorer&&mode===activeVideoEffect.mode&&engine===activeVideoEffect.engine;
   $('video-effect-active').hidden=!chip;
@@ -2950,7 +2971,9 @@ function openEffectsView({scroll=true}={}){
   if(!owner||!ownerAccount||busy)return;
   if(tool!=='video')setTool('video');
   if(!effectViewOpen)effectsReturnScrollY=window.scrollY;
-  effectViewOpen=true;updateEffectUrl(true);refreshEffectsView();
+  effectViewOpen=true;updateEffectUrl(true);
+  setEffectsGalleryTab('video',{scroll:false});
+  refreshEffectsView();
   // Never scroll the Video canvas into view when entering the Effects route.
   if(scroll)window.scrollTo({top:0,behavior:'instant'});
 }
@@ -3091,6 +3114,8 @@ mountVideoEffectsGallery($('video-effects-grid'),(id,photo)=>{
     applyingVideoEffect=false;
   });
 },message=>{if(owner&&ownerAccount)notify(message,true);});
+$('effects-tab-video').onclick=()=>setEffectsGalleryTab('video');
+$('effects-tab-fashion').onclick=()=>setEffectsGalleryTab('fashion');
 $('tool-effects').onclick=()=>openEffectsView();
 $('video-effects-custom').onclick=closeEffectsView;
 $('video-effect-change').onclick=()=>openEffectsView();
