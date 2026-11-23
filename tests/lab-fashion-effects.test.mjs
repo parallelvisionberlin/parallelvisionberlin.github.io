@@ -12,7 +12,7 @@ test('Fashion Templates are a separate development section below the existing Ef
   assert.ok(video>0&&fashion>video);
   assert.equal((html.match(/id="fashion-effects-section"/g)||[]).length,1);
   assert.match(html,/id="fashion-effects-title"/);
-  assert.match(html,/fashion-effects\.css\?v=20261123-fashion-nav1/);
+  assert.match(html,/fashion-effects\.css\?v=20261123-compact-back1/);
   assert.match(css,/#fashion-effects-grid/);
   assert.match(css,/@media\(max-width:580px\)/);
 });
@@ -42,4 +42,13 @@ test('Fashion Templates are discoverable through a visible Effects header link',
   assert.match(css,/\.video-effects-fashion-jump\{/);
   assert.match(css,/#fashion-effects-section\{scroll-margin-top:95px\}/);
   assert.ok(html.indexOf('video-effects-fashion-jump')<html.indexOf('id="video-effects-grid"'));
+});
+
+test('compact Fashion cards do not grow with unused grid columns and the section has a return link',()=>{
+  assert.match(css,/#fashion-effects-grid\{display:grid;grid-template-columns:repeat\(auto-fill,minmax\(0,210px\)\)/);
+  assert.doesNotMatch(css,/#fashion-effects-grid\{grid-template-columns:repeat\([345],minmax\(0,1fr\)\)\}/);
+  assert.match(html,/<a class="fashion-effects-back" href="#video-effects-explore" aria-label="Back to Video Templates">/);
+  assert.match(css,/#video-effects-explore\{scroll-margin-top:80px\}/);
+  assert.match(css,/@media\(max-width:580px\)\{#fashion-effects-grid\{grid-template-columns:repeat\(2,minmax\(0,1fr\)\)\}/);
+  assert.match(html,/Source video ready · Replacement testing pending/);
 });

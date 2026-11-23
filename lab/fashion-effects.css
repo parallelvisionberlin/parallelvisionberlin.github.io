@@ -1,11 +1,11 @@
 /* Fashion template development collection lives only beneath the owner Effects gallery.
    No generators, uploads or billing controls are mounted here. */
 #fashion-effects-section{margin-top:48px;padding-top:28px;border-top:1px solid #292b2f}
-.fashion-effects-head{margin:0 0 19px}
+.fashion-effects-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:12px;margin:0 0 19px}
 .fashion-effects-kicker{display:block;color:#94969c;font:600 10px/1.4 'DM Sans',Arial,sans-serif;letter-spacing:.12em}
 .fashion-effects-title{margin:8px 0 7px;color:#f4f4f2;font:600 clamp(24px,2.3vw,34px)/1.12 'DM Sans',Arial,sans-serif;letter-spacing:-.04em}
 .fashion-effects-description{max-width:720px;color:#a9aaaf;font:400 12px/1.6 'DM Sans',Arial,sans-serif;margin:0}
-#fashion-effects-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px}
+#fashion-effects-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(0,210px));gap:10px;justify-content:start;align-items:start}
 .fashion-effect-card{position:relative;min-width:0;aspect-ratio:9/16;overflow:hidden;border:1px solid #373a40;border-radius:10px;background:#101113;isolation:isolate;color:#f5f5f5}
 .fashion-effect-preview{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;display:block;pointer-events:none;background:#101113}
 .fashion-effect-art-overlay{background:linear-gradient(180deg,#080a0c45 0%,transparent 25%,transparent 65%,#090a0a8c 100%)!important;pointer-events:none}
@@ -22,8 +22,8 @@
 .fashion-effect-copy p{font:400 11px/1.35 'DM Sans',Arial,sans-serif;color:#b3b5ba;margin:0}
 .fashion-effect-status{display:block;border-top:1px solid #383b40;margin-top:5px;padding-top:10px;font:500 10px/1.35 'DM Sans',Arial,sans-serif;color:#95989e}
 .fashion-effects-disclaimer{margin:13px 0 0;color:#898b90;font:400 11px/1.55 'DM Sans',Arial,sans-serif}
-@media(max-width:1180px){#fashion-effects-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
-@media(max-width:850px){#fashion-effects-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+
+
 @media(max-width:580px){#fashion-effects-section{margin-top:34px;padding-top:23px}#fashion-effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fashion-effect-copy{padding:38px 10px 12px}.fashion-effect-copy h3{font-size:18px}.fashion-effect-art-word{font-size:50px}}
 @media(max-width:385px){#fashion-effects-grid{gap:7px}.fashion-effect-copy p{font-size:10px}.fashion-effect-status{font-size:9px}}
 
@@ -33,3 +33,9 @@
 #video-effects-explore .video-effects-fashion-jump:hover,#video-effects-explore .video-effects-fashion-jump:focus-visible{background:#3a3c42;border-color:#dededc;outline:none}
 #fashion-effects-section{scroll-margin-top:95px}
 @media(max-width:580px){#video-effects-explore .video-effects-head-actions{justify-content:flex-start;width:100%}#video-effects-explore .video-effects-fashion-jump{min-height:34px;padding:0 11px}}
+
+/* Effects Fashion: consistent compact gallery cards and an obvious return path. */
+.fashion-effects-back{display:inline-flex;align-items:center;justify-content:center;min-height:34px;padding:0 11px;flex-shrink:0;border:1px solid #51545b;border-radius:7px;background:transparent;color:#ebebea;font:600 11px/1 'DM Sans',Arial,sans-serif;text-decoration:none;white-space:nowrap}
+.fashion-effects-back:hover,.fashion-effects-back:focus-visible{background:#2c2e32;border-color:#bcbec1;outline:none}
+#video-effects-explore{scroll-margin-top:80px}
+@media(max-width:580px){#fashion-effects-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.fashion-effects-back{min-height:32px}}
