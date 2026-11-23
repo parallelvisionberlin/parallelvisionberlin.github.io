@@ -16,6 +16,14 @@ export const VIDEO_EFFECTS=Object.freeze([
     sourceFilename:'PRIVATE_JET_MUSE.mp4',
     engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
     prompt:'Replace the adult woman seated in the supplied original private-jet video with the adult person in the attached identity photograph(s). Preserve the complete original five-second continuous camera movement: a very slow, steady push-in from the seated composition to the face, without cuts or acceleration. Keep the same ivory tailored suit and trousers, beige jet seat, cabin windows, warm interior lighting, centered seated pose, direct gaze, restrained facial microexpressions and minimal natural breathing. Use the identity photographs for the replacement person\'s distinctive facial structure, complexion, hair and body proportions, rather than the original actress\'s identity. Keep exactly one subject, realistic skin and hands, subtle fabric detail and precise shot continuity. No extra people, distorted face, sudden head turns, added gestures, clothing changes or camera shake.'
+  }),
+  Object.freeze({
+    id:'nina-superclub',name:'Superclub',category:'SCI-FI / REPLACE CHARACTER',
+    description:'Become the protagonist entering a futuristic underground nightclub.',
+    previewVideo:'https://v3b.fal.media/files/b/0ab39a66/I1jHVthVa007IVrUM7f7d_output.mp4',
+    sourceFilename:'NINA_SUPERCLUB_10S.mp4',
+    engine:'seedance',mode:'transform',duration:10,resolution:'720p',audio:false,
+    prompt:'Replace only the principal adult woman in the black leather jacket in the supplied original ten-second Superclub video with the adult person from the attached identity photograph(s). Track the same principal subject across the opening rear view entering the raw concrete nightclub, the profile shot facing the illuminated futuristic android and the subsequent red-lit crowd sequence. Keep the exact original ten-second shot sequence, camera movement, pacing, wardrobe, venue, colored light, silhouettes and realistic photographic texture. Use the identity reference for the replacement person’s face, skin tone, hair and proportions rather than copying the original actress’s identity. Preserve the android and other clubgoers as separate unchanged background characters. Natural human body movement and consistent identity across cuts, including profile and back views. Do not replace background people, introduce extra subjects, alter the robot, add captions, change clothing or lighting, or invent extra cuts.'
   })
 ]);
 export function getVideoEffect(id){return VIDEO_EFFECTS.find(effect=>effect.id===id)||null;}
