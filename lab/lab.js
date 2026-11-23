@@ -2250,7 +2250,7 @@ function fitImageComposerPrompt(){
   // part of the preceding line along its upper edge. For overflowing desktop
   // prompts, use only internal bottom padding to align a full visible row.
   // This does not move or resize the Image deck or change its controls.
-  if(!narrow&&naturalHeight>maximum&&!imageComposer.classList.contains('is-pv-soul')){
+  if(window.innerWidth>=900&&naturalHeight>maximum&&!imageComposer.classList.contains('is-pv-soul')){
     const style=getComputedStyle(textbox);
     const lineHeight=parseFloat(style.lineHeight);
     const topPadding=parseFloat(style.paddingTop);
