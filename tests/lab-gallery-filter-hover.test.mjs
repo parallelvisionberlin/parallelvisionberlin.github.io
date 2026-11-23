@@ -17,5 +17,5 @@ test('Click still toggles desktop/touch/keyboard categories; hover never changes
   assert.match(source,/function setGalleryFilterSection\(which,open\)/);
   assert.match(source,/galleryFilterHoverTimer=setTimeout/);
   assert.doesNotMatch(source.slice(source.indexOf("trigger.addEventListener('pointerenter'"),source.indexOf("trigger.addEventListener('pointerleave'")),/selectGalleryFilter\(/);
-  assert.match(html,/lab\.js\?v=20261123-gallery-hover-open1/);
+  assert.match(html,/lab\.js\?v=20261123-gallery-filter-nocatchall1/);
 });
