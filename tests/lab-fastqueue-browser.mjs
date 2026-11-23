@@ -237,11 +237,15 @@ try{
   assert.equal(count(y,'/api/higgsfield/quote'),1,'An accidental PV Still repeat does not quote again');
   assert.equal(count(y,'/api/higgsfield/generate'),0);
   await generate.click();
-  await y.page.waitForFunction(()=>document.querySelector('#image-composer-generate .composer-generate-label').textContent==='Generate');
+  await y.page.waitForFunction(()=>{
+    const button=document.querySelector('#image-composer-generate');
+    return button?.disabled&&button.querySelector('.composer-generate-label')?.textContent==='Generate';
+  });
   assert.equal(await generate.isDisabled(),true,'Unacknowledged PV Still requests reserve both slots while Generate keeps its label');
   assert.equal(await generate.getAttribute('aria-controls'),null,'Generate never doubles as Queue navigation');
   assert.equal(await generate.getAttribute('title'),null,'A full local queue has no browser tooltip');
   y.releaseStillQuotes();
+  await waitAccepted(y,2);
   await y.page.waitForFunction(()=>document.querySelector('#image-composer-generate')?.disabled===true);
   assert.equal(await generate.isDisabled(),true,'An acknowledged full provider queue keeps Generate disabled');
   assert.equal(await generate.innerText(),'Generate','The primary action never says View queue or Queue full');
