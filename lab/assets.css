@@ -1621,3 +1621,8 @@ body:has(#app[hidden])>#studio-header .studio-assets-icon{display:none!important
     width:15px!important;height:15px!important;
   }
 }
+
+/* Video upscale thumbnails have a single centered play action.
+   Hide the shared redundant Video badge and overlapping legacy label. */
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"]>.asset-video-badge,
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"] .pv-video-upscale-history-label{display:none!important}
