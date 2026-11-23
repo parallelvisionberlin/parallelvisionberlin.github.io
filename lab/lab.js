@@ -6228,7 +6228,15 @@ function syncSoulBar(){
   $('hf-bar-ratio').closest('.hf-bar-control').hidden=!active||!native;
   $('hf-bar-source').hidden=!active||!!sourceUrl||!native;
   if(!active)return;
-  $('hf-bar-resolution').value=$('hf-resolution').value;
+  const resolutionSelect=$('hf-bar-resolution');
+  resolutionSelect.value=$('hf-resolution').value;
+  // Web's compact 1080p chip clipped the final small "p" against its caret,
+  // making it look like a mark on the zero. Keep the provider value untouched.
+  for(const option of resolutionSelect.options){
+    if(!['1080p','720p'].includes(option.value))continue;
+    option.textContent=native?option.value:option.value.slice(0,-1);
+  }
+  resolutionSelect.title='Output resolution · '+resolutionSelect.value;
   const ratios=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'];
   const ratio=sourceWidth&&sourceHeight?ratios.reduce((a,b)=>{const d=r=>{const [w,h]=r.split(':').map(Number);return Math.abs(Math.log(w/h/(sourceWidth/sourceHeight)));};return d(b)<d(a)?b:a;},'16:9'):'16:9';
   const sourceOption=$('hf-bar-ratio').options[0];
