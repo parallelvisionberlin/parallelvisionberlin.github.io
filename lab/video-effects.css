@@ -1,6 +1,6 @@
 /* Owner-only PV LAB Effects: a dense vertical template rail, not a second billing flow. */
 #tool-effects[hidden]{display:none!important}
-#video-effects-explore[hidden],#video-effect-active[hidden],#effect-gallery-picker[hidden]{display:none!important}
+#video-effects-explore[hidden],#video-effect-active[hidden],#effect-gallery-picker[hidden],#video-effects-video-panel[hidden],#fashion-effects-section[hidden]{display:none!important}
 /* Effects is a routed page, not an overlay on the Video composer.
    Hide ALL Studio siblings so nested scrollports, canvas and History cannot
    leak underneath the standalone Effects view. Keep notice for errors. */
@@ -86,3 +86,13 @@ body.pv-effects-page #main{min-height:calc(100dvh - 76px)}
 .video-effect-card-choice .video-effect-duo-slots{top:42px}
 .video-effect-duo-slots .video-effect-photo-drop[hidden]{display:none!important}
 @media(max-width:580px){.video-effect-role-picker{top:7px;left:5px;min-width:88px;max-width:calc(100% - 54px);font-size:8px}.video-effect-card-choice .video-effect-duo-slots{top:36px}}
+
+/* Effects collections are independent panels. Never jump/scroll by fragment anchors. */
+#video-effects-explore .effects-template-nav{display:flex;align-items:center;gap:5px;margin:0 0 24px;padding:0 0 15px;border-bottom:1px solid #303136}
+#video-effects-explore .effects-template-tab{display:inline-flex;align-items:center;justify-content:center;min-height:35px;padding:0 15px;margin:0;border:1px solid transparent;border-radius:6px;background:transparent;color:#a7a9ac;font:600 12px/1 'DM Sans',Arial,sans-serif;cursor:pointer}
+#video-effects-explore .effects-template-tab:hover{background:#25262a;color:#f7f7f5}
+#video-effects-explore .effects-template-tab[aria-selected="true"]{background:#eaeae8;border-color:#eaeae8;color:#111214}
+#video-effects-explore .effects-template-tab:focus-visible{outline:2px solid #fff;outline-offset:2px}
+#video-effects-explore #video-effects-grid{grid-auto-rows:max-content;overflow:visible}
+#video-effects-explore #video-effects-grid > .video-effect-card{aspect-ratio:9/16!important;height:auto!important;min-height:0;display:block!important}
+@media(max-width:580px){#video-effects-explore .effects-template-nav{gap:6px;margin-bottom:18px;padding-bottom:12px}#video-effects-explore .effects-template-tab{flex:1;min-height:34px;padding:0 9px;font-size:11px}}
