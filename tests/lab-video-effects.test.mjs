@@ -70,6 +70,11 @@ test('Effects lists six owner templates with the existing Transform model',()=>{
   assert.ok(backseat.metadata.functions.includes('Replace Couple'));
   assert.match(backseat.previewVideo,/^https:\/\/v3b\.fal\.media\/files\//);
   for(const item of VIDEO_EFFECTS){
+    assert.match(item.posterImage,/^https:\/\/v3b\.fal\.media\/files\/.*\.webp$/);
+    assert.notEqual(item.posterImage,item.previewVideo,'Still poster is not a full video');
+    assert.notEqual(new URL(item.posterImage).pathname,new URL(item.previewVideo).pathname);
+  }
+  for(const item of VIDEO_EFFECTS){
     assert.ok(item.metadata.collection);
     assert.ok(item.metadata.moods.length);
     assert.ok(item.metadata.functions.length);
@@ -104,8 +109,8 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'One UI element: '+id);
   }
   assert.match(html,/video-effects\.css\?v=20261123-five-templates1/);
-  assert.match(html,/effectsGallery=20261123-six-templates1/);
-  assert.match(js,/video-effects\.js\?v=20261123-backseat-trouble1/);
+  assert.match(html,/effectsGallery=20261123-effects-posters1/);
+  assert.match(js,/video-effects\.js\?v=20261123-effects-posters1/);
   assert.match(js,/new File\(\[clip\],effect\.sourceFilename/);
   assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/note\.textContent=effect\.duration/);
   assert.match(js,/mountVideoEffectsGallery/);
@@ -114,6 +119,8 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
   assert.match(js,/setMode\('transform'\)/);
   assert.match(js,/await mediaRefs\.addVideoFiles\(\[sourceVideo\]\)/);
   assert.match(js,/await addReferences\(photos,\[\],labels\)/);
+  assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/video\.poster=effect\.posterImage/);
+  assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/if\(!video\.src\)\{video\.preload='auto';video\.src=video\.dataset\.src;\}/);
   assert.match(media,/addVideoFiles:files=>add\(files,'video'\)/);
   assert.match(js,/\$\('generate'\)\.onclick/);
   assert.match(js,/\$\('quote-dialog'\)\.showModal\(\)/);
