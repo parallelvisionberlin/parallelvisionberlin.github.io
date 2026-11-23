@@ -1123,6 +1123,7 @@ $('model-drop').addEventListener('drop',event=>{event.preventDefault();addFiles(
 
 $('add-outfits').addEventListener('click',()=>$('outfit-files').click());
 $('editorial-outfit-pinned-upload').addEventListener('click',()=>$('outfit-files').click());
+$('editorial-outfit-upload-action').addEventListener('click',()=>$('outfit-files').click());
 $('styling-footer-add').addEventListener('click',()=>$('outfit-files').click());
 $('styling-clear-outfits').addEventListener('click',()=>{
  if(submitting)return;

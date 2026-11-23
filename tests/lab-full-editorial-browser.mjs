@@ -546,6 +546,15 @@ try{
   await page.getByRole('button',{name:'Remove Test Actor'}).click();
   await page.waitForFunction(()=>document.querySelectorAll('#model-thumbs .editorial-model-card').length===1);
   await page.locator('[data-source-view="casting"]').click();
+  const identityCanon=width>800?await page.evaluate(()=>{
+   const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+   const pin=rect('#panel-model .editorial-cast-pinned');
+   const card=rect('#editorial-cast-track .atelier-reference');
+   const cta=rect('#step-next');
+   const hint=rect('#model-drop');
+   return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
+     ctaW:cta.width,ctaH:cta.height,hintH:hint.height};
+  }):null;
   await page.locator('#step-next').click();assert.equal(await page.locator('#panel-style').isVisible(),true);
   const stylingLayout=await page.evaluate(()=>{
    const hero=document.querySelector('#panel-style .stage-visual').getBoundingClientRect();
@@ -571,11 +580,23 @@ try{
    });
    assert.ok(Math.abs(firstCardAligned.scrollLeft)<2,'First entry to Styling begins at Chrome, not partially scrolled');
    assert.ok(Math.abs(firstCardAligned.firstLeft-firstCardAligned.trackLeft)<4,'First garment is fully visible');
-   const pinnedHint=await page.locator('#editorial-outfit-pinned-upload small').evaluate(el=>({
-    display:getComputedStyle(el).display,height:el.getBoundingClientRect().height
-   }));
-   assert.equal(pinnedHint.display,'flex','Pinned garment upload hint is visible like Identity');
-   assert.ok(Math.abs(pinnedHint.height-35)<2,'Pinned garment upload hint matches Identity 35px height');
+   const parity=await page.evaluate(()=>{
+    const rect=sel=>document.querySelector(sel).getBoundingClientRect();
+    const pin=rect('#panel-style .editorial-outfit-pinned');
+    const card=rect('#outfit-gallery .atelier-look');
+    const cta=rect('#step-next');
+    const hint=rect('#editorial-outfit-upload-action');
+    const main=rect('#editorial-outfit-pinned-upload');
+    return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
+      ctaW:cta.width,ctaH:cta.height,hintH:hint.height,
+      mainDoesNotBlockUpload:main.bottom<=hint.top+10,uploadVisible:hint.width>80};
+   });
+   for(const key of ['pinnedW','pinnedH','cardW','cardH','ctaW','ctaH','hintH']){
+    assert.ok(Math.abs(parity[key]-identityCanon[key])<3,
+      'Styling must reuse Identity '+key+' rather than drift: '+JSON.stringify({identityCanon,parity}));
+   }
+   assert.equal(parity.mainDoesNotBlockUpload,true,'Main garment action respects the same 8px layered edge as Identity upload');
+   assert.equal(parity.uploadVisible,true,'Styling retains a functional separate upload photo button');
   }
   assert.equal(stylingLayout.railVisible,true,'Styling reference rail remains visible');
   assert.equal(stylingLayout.trackDisplay,'flex','Outfit cards use one horizontal rail');

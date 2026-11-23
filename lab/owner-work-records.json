@@ -5237,11 +5237,11 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Identity is LOCKED by owner's 2026-11-23 screenshot. Only selected-model X badges are clipped at the top, due selected-thumbnail overflow. Styling follow-up PR #1192 matches the locked pinned tile and CTA dimensions, removes redundant text, shortens Direction field, resets the first garment to fully visible Chrome when entering from Identity, preserves wheel and mobile behavior, and unclamps garment X chips. No changes to paid generation.",
-      "nextAction": "Inspect PR #1192 relevant CI and regression tests, especially 1440 desktop Identity X badges / Styling initial carousel and 390px mobile unaffected. Merge and confirm Cloudflare exact main SHA, then request or inspect real screenshots for final visual QA.",
-      "baselineSha": "ef4fdd2c3fac35969d591d9b2418e4927cccbc25",
-      "reviewedSha": "d2d6821cc9ef9955cb54f112390ba8a3be07f163",
-      "branch": "fix/identity-remove-clipping-styling-final-parity-20261123",
+      "summary": "Identity's current Create Character pinned card is LOCKED as the canonical Full Editorial design; the owner wants Styling Add Garment and both Continue buttons to have matching computed dimensions. PR #1195 replaces Styling's single combined upload tile with the same two-control anatomy (main Add Garment plus separate Upload your photos action), applies Identity's exact narrow/wide desktop grid breakpoints and portrait card dimensions, and fixes desktop Continue to 260×52px. No Identity edits, credit/generation changes, or new closet gallery; Styling stays an editorial photo rail.",
+      "nextAction": "Review PR #1195 focused source and browser checks for actual pinned/card/CTA dimensions at 390px, desktop 1440px and low-height desktop, upload picker behavior, no duplicate buttons and no change in Identity. Merge only after scoped checks; verify exact Cloudflare Pages main SHA and compare a live screenshot before claiming visual QA.",
+      "baselineSha": "13a63fa38a3bcd6a19727c51a80fc8a08d00cb24",
+      "reviewedSha": "7b3f04d045aae10d98b84310789e44eacc402794",
+      "branch": "fix/editorial-identity-canonical-card-cta-20261123",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5270,6 +5270,10 @@
         {
           "label": "Locked Identity remove badges + Styling finishing PR #1192",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1192"
+        },
+        {
+          "label": "Canonical Identity pinned card / Styling dimensions PR #1195",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1195"
         }
       ],
       "tests": [
@@ -5302,6 +5306,12 @@
           "result": "not_run",
           "scope": "Source assertions plus desktop and mobile browser geometry tests, queued.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1192"
+        },
+        {
+          "label": "Identity vs Styling computed gallery/CTA/Upload parity",
+          "result": "not_run",
+          "scope": "Source contract and browser comparison with ±3px threshold, CI queued",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1195"
         }
       ],
       "deployment": {
@@ -5309,9 +5319,9 @@
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR #1192 not yet merged.",
-          "Browser geometry and production custom domain not yet verified.",
-          "No paid generation performed."
+          "PR #1195 is not merged into main yet.",
+          "GitHub browser CI and actual production rendering are not yet verified.",
+          "No paid generation submitted."
         ]
       },
       "evidence": [
@@ -5378,6 +5388,15 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1192",
           "limitations": [
             "CI and production screenshots unverified."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "PR #1195 changes Styling HTML, CSS and picker event only; Identity code untouched. A browser test compares pinned tile, garment card, CTA and upload button dimensions against Identity itself.",
+          "scope": "Normal Full Editorial Identity/Styling reference galleries, desktop and mobile",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1195",
+          "limitations": [
+            "Actual browser geometry not yet measured."
           ]
         }
       ],
