@@ -5284,6 +5284,53 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-23"
+    },
+    {
+      "id": "image-prompt-paste-row-alignment-20261123",
+      "title": "Align top visible text row in bottom-scrolled Image prompt",
+      "component": "PV LAB Image prompt deck",
+      "status": "in_progress",
+      "summary": "Preserve the latest lines visible after a long paste, as in Higgsfield; remove only the sliced first visible line at the textarea's top using internal bottom-padding based on computed line height for overflowing desktop Image prompts.",
+      "nextAction": "Review PR #1172 paste browser regression and approved Image contract; merge if checks are acceptable, verify Cloudflare Pages/custom-domain script bytes and signed-in desktop appearance before calling live.",
+      "baselineSha": "5afe2c52d27a1ec491446d605f219b09273eb811",
+      "reviewedSha": null,
+      "branch": "fix/image-prompt-clipped-top-row-20261123",
+      "files": [
+        "lab/lab.js",
+        "tests/lab-image-prompt-paste-ui.mjs",
+        "lab/studio.html",
+        "lab/IMAGE-PROMPT-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Corrected PR #1172",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1172"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Approved Image contract + four-viewport paste browser regression",
+          "result": "pending",
+          "scope": "Newest pasted lines visible; top row fully aligned; no outer deck/control changes."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "PR source only; no signed-in production browser proof or paid generation."
+        ]
+      },
+      "blockers": [
+        "Required/relevant PR checks and hosting verification pending."
+      ],
+      "doNotRepeat": [
+        "Never jump to prompt beginning when pasting a long prompt.",
+        "Never change outer shared Image deck geometry or billing.",
+        "Do not claim a PR commit is deployed.",
+        "Closed #1167 was superseded."
+      ],
+      "updatedAt": "2026-11-23"
     }
   ]
 }
