@@ -14,7 +14,7 @@ function fixture(){
   // its surrounding account/browser state instead of replacing that function.
   const window={},document=new EventTarget();
   document.addEventListener('pv-image-preview-account',event=>previewEvents.push(event.detail));
-  const elements={more:{setAttribute(){},classList:{toggle(){}}},emptyarchive:{},history:{children:[],classList:{add(){},remove(){}},replaceChildren(){this.children=[];}}};
+  const elements={more:{attributes:{},setAttribute(name,value){this.attributes[name]=value},getAttribute(name){return this.attributes[name]},classList:{toggle(){}}},emptyarchive:{},history:{children:[],classList:{add(){},remove(){}},replaceChildren(){this.children=[];}}};
   let callback,frame=0;
   class Observer{
     constructor(fn,options){callback=fn;assert.equal(options.rootMargin,'0px 0px 600px 0px');}
@@ -41,7 +41,7 @@ function fixture(){
   `)(id=>elements[id],url=>new Promise((resolve,reject)=>requests.push({url,resolve,reject})),Observer,
     fn=>{frames.set(++frame,fn);return frame;},id=>frames.delete(id),message=>notices.push(message),window,document,CustomEvent,finalizeRequests,finishedJobs);
   return {...rig,elements,requests,notices,observations,previewEvents,finalizeRequests,finishedJobs,window,
-    near(){callback([{isIntersecting:true,target:elements.more}]);},
+    near(){if(observations.includes(elements.more))callback([{isIntersecting:true,target:elements.more}]);},
     away(){callback([{isIntersecting:false,target:elements.more}]);},
     paint(){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn());}};
 }
@@ -91,7 +91,7 @@ test('filtered image History never auto-reloads a short result, but offers one m
   const manual=r.loadEarlierHistory();
   assert.match(r.requests[1].url,/before=100&afterId=job-1/);
   assert.equal(r.elements.more.textContent,'Loading images…');
-  assert.notEqual(r.elements.more.getAttribute?.('aria-busy'),'false');
+  assert.equal(r.elements.more.getAttribute('aria-busy'),'true');
   r.requests[1].resolve(page('nano-2'));
   await manual;r.paint();
   assert.deepEqual(r.elements.history.children.map(j=>j.id),['nano-1','nano-2']);
