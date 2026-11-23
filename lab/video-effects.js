@@ -20,7 +20,7 @@ export const VIDEO_EFFECTS=Object.freeze([
   Object.freeze({
     id:'nina-superclub',name:'Superclub',category:'SCI-FI / REPLACE CHARACTER',
     description:'Become the protagonist entering a futuristic underground nightclub.',
-    previewVideo:'https://v3b.fal.media/files/b/0ab39a66/I1jHVthVa007IVrUM7f7d_output.mp4',
+    previewVideo:'https://v3b.fal.media/files/b/0ab39c1d/G4MswxAFm-ZZBmOLR_Wei_output.mp4',
     sourceFilename:'NINA_SUPERCLUB_10S.mp4',
     engine:'seedance',mode:'transform',duration:10,resolution:'720p',audio:false,
     prompt:'Replace only the principal adult woman in the black leather jacket in the supplied original ten-second Superclub video with the adult person from the attached identity photograph(s). Track the same principal subject across the opening rear view entering the raw concrete nightclub, the profile shot facing the illuminated futuristic android and the subsequent red-lit crowd sequence. Keep the exact original ten-second shot sequence, camera movement, pacing, wardrobe, venue, colored light, silhouettes and realistic photographic texture. Use the identity reference for the replacement person’s face, skin tone, hair and proportions rather than copying the original actress’s identity. Preserve the android and other clubgoers as separate unchanged background characters. Natural human body movement and consistent identity across cuts, including profile and back views. Do not replace background people, introduce extra subjects, alter the robot, add captions, change clothing or lighting, or invent extra cuts.'
