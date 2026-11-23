@@ -210,3 +210,14 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open .image
   html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #image-gallery-view>summary{width:32px}
   html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #image-gallery-view .image-gallery-view-panel{right:-38px}
 }
+
+/* Keep the one-row utilities readable on narrow phones; Inspiration and the
+   privacy eye remain in their original positions. No extra filter row. */
+@media(max-width:360px){
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead .history-head-actions{
+    grid-template-columns:minmax(106px,1fr) 36px 44px 30px 30px 0 30px;gap:3px
+  }
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead #image-gallery-filters>summary{
+    width:30px
+  }
+}
