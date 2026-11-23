@@ -375,7 +375,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-identity-contract2/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-finish1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -383,7 +383,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-identity-contract2/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
 });
 
 test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
@@ -410,7 +410,7 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(script,/function coastStylingWheel\(now\)/);
  assert.match(script,/Math\.exp\(-dt\/105\)/);
  assert.match(script,/function handleStylingWheel\(event\)/);
- assert.match(script,/\$\('editorial-outfit-rail'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
+ assert.match(script,/\$\('outfit-gallery'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
  assert.match(script,/\$\('editorial-outfit-pinned-upload'\)\.addEventListener\('click'/);
  assert.match(script,/if\(next!==2\)stopStylingWheelCoast\(\)/);
 });
@@ -468,4 +468,30 @@ test('Styling matches approved Identity typography and Composition-like directio
  assert.equal((html.match(/id="step-next"/g)||[]).length,1);
  assert.equal((markup.match(/class="atelier-look"/g)||[]).length,6);
  assert.match(parity,/@media\(max-width:800px\)/);
+});
+
+
+test('Identity selected model remove circles are not clipped, while Styling starts at Chrome and matches details',()=>{
+ const html=read('lab/full-editorial.html');
+ const identity=read('lab/full-editorial-identity-refresh.css');
+ const styling=read('lab/full-editorial-atelier.css');
+ const script=read('lab/full-editorial.js');
+ const idFix=identity.slice(identity.indexOf('/* PVLAB_IDENTITY_THUMB_REMOVE_OVERFLOW_FIX_20261123'));
+ const outfitFix=styling.slice(styling.indexOf('/* PVLAB_STYLING_FINAL_IDENTITY_DETAILS_20261123'));
+ assert.ok(identity.includes('/* PVLAB_IDENTITY_THUMB_REMOVE_OVERFLOW_FIX_20261123'));
+ assert.match(idFix,/@media\(min-width:801px\)/);
+ assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
+ assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261123-styling-finish1/);
+ assert.match(html,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
+ assert.match(html,/<p>Build your look\.<\/p>/);
+ assert.match(outfitFix,/grid-template-columns:clamp\(155px,16vw,222px\) minmax\(0,1fr\)!important/);
+ assert.match(outfitFix,/#editorial-outfit-pinned-upload small/);
+ assert.match(outfitFix,/#styling-selected-thumbs #outfit-thumbs\.outfit-row\{\s*overflow:visible!important/);
+ assert.match(outfitFix,/#panel-style \.atelier-reference-note/);
+ assert.match(script,/const previousStep=step/);
+ assert.match(script,/if\(next===2&&previousStep===1\)requestAnimationFrame/);
+ assert.match(script,/\$\('outfit-gallery'\)\.scrollLeft=0/);
+ assert.match(script,/\$\('outfit-gallery'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
+ assert.equal((html.match(/id="step-next"/g)||[]).length,1);
 });
