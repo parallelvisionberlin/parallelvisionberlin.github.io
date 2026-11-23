@@ -402,6 +402,7 @@ function syncGalleryFilterChrome(){
     }
   }
 }
+let galleryFilterHoverTimer=null;
 function setGalleryFilterSection(which,open){
   for(const key of ['mood','model','character']){
     const expanded=key===which&&open;
@@ -420,10 +421,22 @@ for(const which of ['mood','model','character']){
     button.addEventListener('click',()=>{setGalleryFilterSection(which,false);selectGalleryFilter(which,value);});
     return button;
   }));
-  $(`history-filter-${which}-trigger`).addEventListener('click',()=>{
-    const expanded=$(`history-filter-${which}-trigger`).getAttribute('aria-expanded')==='true';
+  const trigger=$(`history-filter-${which}-trigger`);
+  trigger.addEventListener('click',()=>{
+    clearTimeout(galleryFilterHoverTimer);
+    const expanded=trigger.getAttribute('aria-expanded')==='true';
     setGalleryFilterSection(which,!expanded);
   });
+  // Desktop pointer users can scan categories by hovering. Click remains the
+  // only opening mechanism for touch, stylus, keyboard and reduced-precision pointers.
+  trigger.addEventListener('pointerenter',event=>{
+    if(event.pointerType!=='mouse'||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+    clearTimeout(galleryFilterHoverTimer);
+    galleryFilterHoverTimer=setTimeout(()=>{
+      if($('image-gallery-filters').open&&trigger.matches(':hover'))setGalleryFilterSection(which,true);
+    },125);
+  });
+  trigger.addEventListener('pointerleave',()=>clearTimeout(galleryFilterHoverTimer));
 }
 function historyFilterEmptyLabel(){
   const selected=[
@@ -6046,6 +6059,7 @@ $('image-gallery-filter-clear').addEventListener('click',()=>{
 });
 $('image-gallery-filters').addEventListener('toggle',()=>{
   if($('image-gallery-filters').open)$('image-gallery-view').open=false;
+  else clearTimeout(galleryFilterHoverTimer);
 });
 $('image-gallery-view').addEventListener('toggle',()=>{
   if($('image-gallery-view').open)$('image-gallery-filters').open=false;
