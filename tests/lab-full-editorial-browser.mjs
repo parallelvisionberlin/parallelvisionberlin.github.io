@@ -538,18 +538,40 @@ try{
    const hero=document.querySelector('#panel-style .stage-visual').getBoundingClientRect();
    const cards=Array.from(document.querySelectorAll('#outfit-gallery .atelier-look'));
    const first=cards[0].getBoundingClientRect(),footer=document.querySelector('#step-footer').getBoundingClientRect();
-   return {heroHeight:hero.height,firstCardTop:first.top,firstCardHeight:first.height,
+   const track=document.getElementById('outfit-gallery'),rail=document.getElementById('editorial-outfit-rail'),pinned=document.querySelector('.editorial-outfit-pinned').getBoundingClientRect(),style=getComputedStyle(track);
+   return {heroHeight:hero.height,firstCardTop:first.top,firstCardHeight:first.height,firstCardWidth:first.width,
     cardCount:cards.length,viewportHeight:innerHeight,footerPosition:getComputedStyle(document.querySelector('#step-footer')).position,
-    footerBelowCards:footer.top>=first.bottom};
+    footerBelowCards:footer.top>=first.bottom,trackOverflow:track.scrollWidth>track.clientWidth+4,
+    pinnedFixed:pinned.right<=track.getBoundingClientRect().left,trackDisplay:style.display,railVisible:rail.getBoundingClientRect().height>0};
   });
   assert.equal(stylingLayout.cardCount,6,'Styling keeps six original photographic wardrobe cards');
+  assert.equal(stylingLayout.railVisible,true,'Styling reference rail remains visible');
+  assert.equal(stylingLayout.trackDisplay,'flex','Outfit cards use one horizontal rail');
+  assert.equal(stylingLayout.pinnedFixed,true,'Fixed upload tile stays separate from scrolling wardrobe');
   assert.equal(stylingLayout.footerBelowCards,true,'Action footer cannot hide wardrobe photographs');
   assert.notEqual(stylingLayout.footerPosition,'sticky','Styling action rail follows its content');
   if(width>800){
    assert.ok(stylingLayout.heroHeight<=267,'Styling has the same compact stage hero as Identity');
    assert.ok(stylingLayout.firstCardTop<stylingLayout.viewportHeight-100,'Wardrobe cards begin inside the first desktop viewport');
    assert.ok(stylingLayout.firstCardHeight>=290,'Wardrobe cards retain a taller portrait format');
+   assert.equal(stylingLayout.trackOverflow,true,'Styling carousel must overflow instead of shrinking six cards to fit');
+   assert.ok(Math.abs(stylingLayout.firstCardWidth-(await page.locator('#editorial-cast-track .atelier-reference').first().evaluate(el=>el.getBoundingClientRect().width)))<3,'Wardrobe cards match Identity card width');
+   const wardrobeTrack=page.locator('#outfit-gallery');
+   const start=await wardrobeTrack.evaluate(el=>el.scrollLeft);
+   await wardrobeTrack.hover();
+   await page.mouse.wheel(0,220);
+   await page.waitForFunction(()=>document.getElementById('outfit-gallery').scrollLeft>50);
+   assert.ok((await wardrobeTrack.evaluate(el=>el.scrollLeft))>start+40,'Wheel scrolls wardrobes horizontally with casting easing');
+   await wardrobeTrack.evaluate(el=>{el.scrollLeft=0});
+  
   }
+  // Toggle a garment and verify the selected photo matches Identity's compact 46x50 miniature.
+  await page.locator('#outfit-gallery .atelier-look').first().click();
+  await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
+  const selectedMini=await page.locator('#outfit-thumbs .thumb').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
+  assert.ok(Math.abs(selectedMini.width-46)<2&&Math.abs(selectedMini.height-50)<2,'Selected wardrobe preview matches Identity miniatures');
+  await page.locator('#outfit-gallery .atelier-look').first().click();
+  await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===0);
   await page.locator('#styling-direction').fill('Architectural black leather and natural tailoring.');
   await page.locator('#outfit-files').setInputFiles('lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg');
   await page.locator('.stage-visual--style img').evaluate(img=>img.decode().catch(()=>{}));
