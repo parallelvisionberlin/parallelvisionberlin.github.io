@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-22",
+  "updatedAt": "2026-11-23",
   "handoffs": [
     {
       "id": "owner",
@@ -282,11 +282,11 @@
       "id": "chrome-desert-world-handoff-20261111",
       "title": "Chrome Desert featured world to Full Editorial",
       "component": "PV LAB homepage / Full Editorial",
-      "status": "deployed",
-      "summary": "Chrome Desert homepage crop now keeps the model’s entire head visible. Original photo, supporting cards, layout and CTA preserved.",
-      "nextAction": "No crop implementation pending. Mobile rendering was not freshly browser-tested in this release.",
-      "baselineSha": "739b9b3fde2092b259997b7a98e8be83b950ba1d",
-      "branch": "fix/chrome-desert-head-framing-20261114",
+      "status": "in_progress",
+      "summary": "Curated Chrome Desert Full Editorial entry has an oversized confirmation card on both phone and desktop, with desktop casting tabs overlapping it by 40px. PR #1148 contains a compact strip for all breakpoints and restores tabs to normal flow on curated-world routes.",
+      "nextAction": "Check focused Editorial test and relevant CI, resolve failures attributable to this branch, merge PR #1148, verify Cloudflare Pages main deploy and custom-domain CSS, then visually inspect mobile and desktop.",
+      "baselineSha": "5054d3fe7911b1401d157aa844ea6583a8216c50",
+      "branch": "fix/compact-world-handoff-all-breakpoints-20261123",
       "files": [
         "lab/index.html",
         "lab/home-featured-photo-pack.css",
@@ -313,6 +313,10 @@
         {
           "label": "Head framing fix PR #1023",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1023"
+        },
+        {
+          "label": "Desktop + mobile world handoff PR #1148",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1148"
         }
       ],
       "tests": [
@@ -356,6 +360,12 @@
           "scope": "Preview and pvlab.studio visually show entire head; hero loaded and computed object-position is 50% 0%.",
           "observedAt": "2026-11-14T18:30:05.886Z",
           "source": "https://pvlab.studio/"
+        },
+        {
+          "label": "Compact curated-world responsive source regression",
+          "result": "not_run",
+          "scope": "Added dedicated source guards for 601px+ and <=600px, casting and saved tab overlap, and versioned stylesheet; automated CI pending.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1148"
         }
       ],
       "blockers": [],
@@ -365,15 +375,14 @@
         "Do not give preset images to customer private Photo Packs automatically.",
         "Do not publish on a failed or unverified release."
       ],
-      "updatedAt": "2026-11-14T18:30:05.886Z",
+      "updatedAt": "2026-11-23",
       "deployment": {
-        "state": "verified",
-        "sourceSha": "ecac340065516290d9b933eed84ab7f899e89ad6",
+        "state": "pending",
+        "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-14T18:30:05.886Z",
-        "evidenceUrl": "https://pvlab.studio/",
         "limitations": [
-          "Fresh mobile browser rendering not performed. Existing unrelated CI failures include stale Moods label assertion, video preload assertion and Playwright runner incompatibility. No paid jobs or account actions."
+          "This fix is in an unmerged PR; original curated-world publication evidence applies only to the previous interface.",
+          "No authenticated or paid generation performed."
         ]
       },
       "evidence": [
@@ -404,9 +413,18 @@
           "observedAt": "2026-11-14T18:30:05.886Z",
           "source": "https://pvlab.studio/",
           "limitations": []
+        },
+        {
+          "kind": "source",
+          "summary": "PR #1148 changes curated-world CSS and versioned HTML, with static assertions. Prior phone-only PR #1141 remains unmerged and is superseded.",
+          "scope": "Desktop and phone curated world Identity arrival",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1148",
+          "limitations": [
+            "CI and real production responsive rendering not yet verified."
+          ]
         }
       ],
-      "reviewedSha": "aa7042d6b5cc49ccc3e9faa690d98b21769961d2"
+      "reviewedSha": "3e31aec5c3c69a15224ccbbcf2c946c826b61e57"
     },
     {
       "id": "image-count-stepper-20261110",

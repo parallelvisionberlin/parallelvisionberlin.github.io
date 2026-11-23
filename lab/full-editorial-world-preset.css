@@ -59,3 +59,94 @@
   .editorial-review-world strong{font-size:15px}
   .editorial-review-world button{font-size:12px}
 }
+
+
+/* Compact featured-world context on all browsers.
+   Keep the world already applied; let Identity casting own the visual hierarchy.
+   Only the featured-world entry is affected, not normal Full Editorial. */
+@media(min-width:601px){
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset{
+  display:grid;
+  grid-template-columns:58px minmax(0,1fr) auto;
+  align-items:center;
+  gap:13px;
+  min-height:0;
+  margin:0 0 14px;
+  padding:7px 0 10px;
+  border:0;
+  border-bottom:1px solid #303132;
+  background:transparent;
+ }
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset img{
+  width:58px;height:51px;object-fit:cover;object-position:center;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy{
+  gap:2px;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy small{
+  font-size:9px;letter-spacing:.10em;color:#a3a29f;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy strong{
+  font-size:19px;line-height:1.15;letter-spacing:-.025em;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy p{
+  display:none;
+ }
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset > a{
+  margin:0;padding:5px 0;font-size:11px;white-space:nowrap;
+ }
+}
+/* The ordinary desktop casting tabs overlap 40px upward by design.
+   With a selected world this obscures its border and text, so restore
+   the tabs to normal flow for both casting and saved-characters modes. */
+@media(min-width:801px){
+ body.editorial-web.editorial-world-active #panel-model[data-model-mode="casting"] .editorial-casting-tabs,
+ body.editorial-web.editorial-world-active #panel-model[data-model-mode="saved"] .editorial-casting-tabs{
+  margin-top:0!important;
+  margin-bottom:12px!important;
+ }
+}
+@media(max-width:600px){
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset{
+  display:grid;
+  grid-template-columns:48px minmax(0,1fr) auto;
+  align-items:center;
+  gap:10px;
+  min-height:0;
+  margin:4px 0 14px;
+  padding:0 0 12px;
+  border:0;
+  border-bottom:1px solid #303132;
+  background:transparent;
+ }
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset img{
+  display:block;width:48px;height:52px;object-fit:cover;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy{
+  min-width:0;gap:3px;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy small{
+  color:#aaa8a3;font-size:9px;letter-spacing:.09em;line-height:1.2;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy strong{
+  font-size:clamp(15px,4.4vw,18px);line-height:1.18;letter-spacing:-.025em;
+ }
+ body.editorial-web.editorial-world-active #panel-model .editorial-world-preset-copy p{
+  display:none;
+ }
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset > a{
+  margin:0;padding:5px 0;align-self:center;white-space:nowrap;
+  font-size:11px;line-height:1.2;border-bottom-color:#777;
+ }
+}
+@media(max-width:360px){
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset{
+  grid-template-columns:42px minmax(0,1fr) auto;gap:8px;
+ }
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset img{
+  width:42px;height:47px;
+ }
+ body.editorial-web.editorial-world-active #panel-model #editorial-world-preset > a{
+  font-size:10px;
+ }
+}
