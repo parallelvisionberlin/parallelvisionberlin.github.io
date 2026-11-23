@@ -1,9 +1,12 @@
 // PV LAB owner-only Effects templates. Preview media is user-supplied, not a generated result.
 // Selection prepares the existing priced Seedance Transform workflow; it never generates.
+// Every template must supply an actual source-frame WebP poster. This makes the
+// cards visible immediately, even before large MP4 previews have started/decoded.
 export const VIDEO_EFFECTS=Object.freeze([
   Object.freeze({
     id:'metro-blonde',metadata:Object.freeze({"collection":"Fashion Editorial","moods":["Noir","Urban Night"],"functions":["Replace Character"],"tags":["fashion-film","metro","solo"]}),name:'Metro Blonde',category:'FASHION / REPLACE CHARACTER',
     description:'Take the lead in a nocturnal underground fashion film.',
+    posterImage:'https://v3b.fal.media/files/b/0ab39d95/wOGQWwmdTqFILycPjt-Aj_frame_0001.webp',
     previewVideo:'https://v3b.fal.media/files/b/0ab20f45/14erHeV1g2-yYVnPAn42K_METROBLONDE.mp4',
     sourceFilename:'METROBLONDE.mp4',
     engine:'seedance',mode:'transform',duration:10,resolution:'720p',audio:false,
@@ -12,6 +15,7 @@ export const VIDEO_EFFECTS=Object.freeze([
   Object.freeze({
     id:'private-jet-muse',metadata:Object.freeze({"collection":"Luxury","moods":["Cinematic","Warm"],"functions":["Replace Character"],"tags":["private-jet","fashion","solo"]}),name:'Private Jet Muse',category:'LUXURY / REPLACE CHARACTER',
     description:'Star in a restrained private-jet close-up with a slow cinematic push-in.',
+    posterImage:'https://v3b.fal.media/files/b/0ab39d95/RuUaci5t7H7CvZMCmhJer_frame_0001.webp',
     previewVideo:'https://v3b.fal.media/files/b/0ab38d49/C8HLvyQeqemV2N_iyT8he_ebb91cc4-c9be-478b-9fe2-a5b685209498.mp4',
     sourceFilename:'PRIVATE_JET_MUSE.mp4',
     engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
@@ -20,6 +24,7 @@ export const VIDEO_EFFECTS=Object.freeze([
   Object.freeze({
     id:'nina-superclub',metadata:Object.freeze({"collection":"Sci-Fi","moods":["Futuristic","Nightlife"],"functions":["Replace Character"],"tags":["superclub","underground","solo"]}),name:'Superclub',category:'SCI-FI / REPLACE CHARACTER',
     description:'Become the protagonist entering a futuristic underground nightclub.',
+    posterImage:'https://v3b.fal.media/files/b/0ab39d95/JsX-XZ6S07fEYLcu4Y2tz_frame_0001.webp',
     previewVideo:'https://v3b.fal.media/files/b/0ab39c1d/G4MswxAFm-ZZBmOLR_Wei_output.mp4',
     sourceFilename:'NINA_SUPERCLUB_10S.mp4',
     engine:'seedance',mode:'transform',duration:10,resolution:'720p',audio:false,
@@ -28,6 +33,7 @@ export const VIDEO_EFFECTS=Object.freeze([
   Object.freeze({
     id:'night-drive-duo',metadata:Object.freeze({"collection":"Romance","moods":["Afterhours","Cinematic"],"functions":["Replace Character","Replace Couple"],"tags":["luxury-car","couple","night-drive"]}),name:'Night Drive Duo',category:'AFTERHOURS / REPLACE TWO',
     description:'Enter the luxury backseat scene as two separate characters.',
+    posterImage:'https://v3b.fal.media/files/b/0ab39d95/bEZ5esQivpS_9uKQ0Lqle_frame_0001.webp',
     previewVideo:'https://v3b.fal.media/files/b/0ab39bcd/N5m6bBt0VDSBH5hQoq-kY_output.mp4',sourceFilename:'NIGHT_DRIVE_DUO_5S.mp4',
     engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,photoSlots:2,
     prompt:'TWO-SUBJECT TEMPLATE: Replace the adult blonde woman on the LEFT in the original car video ONLY with @Image1. Replace the dark-haired adult man on the RIGHT ONLY with @Image2. These are different people, never blend the identities or swap the subjects. Preserve the black lace top, leather jacket, dark suit and white shirt, black luxury car interior, direct flash lighting, seating positions, expressions, natural interaction and final look at the camera. Keep the exact five-second motion, photographic realism, stable facial features and natural anatomy. No extra characters, clothing alterations, face morphing, or invented camera cuts.'
@@ -36,6 +42,7 @@ export const VIDEO_EFFECTS=Object.freeze([
     id:'afterhours-kiss',name:'Afterhours Kiss',category:'ROMANCE / REPLACE CHARACTER',
     metadata:Object.freeze({collection:'Romance',moods:['Dreamy','Cinematic','Intimate'],functions:['Replace Character','Replace Couple'],tags:['kiss','couple','romantic','afterhours','vertical']}),
     description:'Step into an intimate cinematic kiss as one or both characters.',
+    posterImage:'https://v3b.fal.media/files/b/0ab39d95/mmCmuQ3jBFYw0-ujOymda_frame_0001.webp',
     previewVideo:'https://v3b.fal.media/files/b/0ab39bf6/Yo5h9Ggw7YZlMnm1iG0aA_output.mp4',
     sourceFilename:'AFTERHOURS_KISS_5S.mp4',engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
     photoSlots:2,selectableRoles:true,
@@ -45,6 +52,7 @@ export const VIDEO_EFFECTS=Object.freeze([
     id:'backseat-trouble',name:'Backseat Trouble',category:'FASHION / REPLACE COUPLE',
     metadata:Object.freeze({collection:'Fashion Editorial',moods:['Night Flash','Afterhours','Playful'],functions:['Replace Character','Replace Couple'],tags:['rockstar','limousine','couple','laughter','direct-flash','nightlife','fashion-film']}),
     description:'A spontaneous, flash-lit laugh in the back of a limousine after dark.',
+    posterImage:'https://v3b.fal.media/files/b/0ab39d95/-zzOkpDEIQ1iyhU2tPi8m_frame_0001.webp',
     previewVideo:'https://v3b.fal.media/files/b/0ab39c9e/UoQwJKVwwiaT6bg2JwgtI_output.mp4',sourceFilename:'BACKSEAT_TROUBLE_5S.mp4',
     engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
     photoSlots:2,selectableRoles:true,subjectSides:Object.freeze({woman:'right',man:'left'}),
@@ -75,7 +83,7 @@ export function mountVideoEffectsGallery(root,onSelect,onError=()=>{}){
     for(const entry of entries){
       const video=entry.target;
       if(entry.isIntersecting){
-        if(!video.src)video.src=video.dataset.src;
+        if(!video.src){video.preload='auto';video.src=video.dataset.src;}
         if(!window.matchMedia('(prefers-reduced-motion: reduce)').matches)video.play().catch(()=>{});
       }else video.pause();
     }
@@ -84,6 +92,9 @@ export function mountVideoEffectsGallery(root,onSelect,onError=()=>{}){
     const card=document.createElement('article');card.className='video-effect-card';card.dataset.effect=effect.id;
     const video=document.createElement('video');video.className='video-effect-card-video';
     video.muted=true;video.loop=true;video.playsInline=true;video.preload='none';video.disablePictureInPicture=true;
+    // Browser paints the small real frame while the MP4 buffers, preventing
+    // empty black cards and avoiding six eager heavyweight video downloads.
+    video.poster=effect.posterImage;
     video.dataset.src=effect.previewVideo;video.setAttribute('aria-hidden','true');video.setAttribute('tabindex','-1');
     if(observer)observer.observe(video);
     const shade=document.createElement('div');shade.className='video-effect-card-shade';shade.setAttribute('aria-hidden','true');
