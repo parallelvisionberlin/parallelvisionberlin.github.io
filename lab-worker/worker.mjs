@@ -1244,7 +1244,7 @@ async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
   const params=JSON.parse(j.params||'{}');
   // Automatic uncertain-task recovery is deliberately limited to Higgsfield
   // and SpicyAPI. Keep Gemini/FAL/OpenRouter/FASHN behavior unchanged.
-  if(j.state==='uncertain'&&(params.provider&& !['higgsfield','spicyapi','spicy'].includes(params.provider) || (!params.provider&&(['gemini','fal','soulpro','h3maxfal','omni'].includes(params.engine)||/^gemini-|^fal-ai\\//.test(params.model||'')))))return;
+  if(j.state==='uncertain'&&(params.provider&&!['higgsfield','spicyapi','spicy'].includes(params.provider)||(!params.provider&&(['gemini','fal','soulpro','h3maxfal','omni'].includes(params.engine)||(params.model||'').startsWith('gemini-')||(params.model||'').startsWith('fal-ai/')))))return;
   if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
   if(j.state==='saving'&&j.remote_url){
     const saveLock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(!saveLock.meta.changes)return;
