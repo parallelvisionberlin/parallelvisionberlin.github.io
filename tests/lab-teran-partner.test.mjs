@@ -38,3 +38,14 @@ test('Short link is resolved against a verified personal code, never a borrowed 
  assert.match(worker,/teran-studio/);
  assert.match(worker,/teranStudio:'20261123-partner-deck-v1'/);
 });
+test('Teran release refuses full Worker deploy until production wallet migration is verified',()=>{
+ const workflow=get('.github/workflows/release-teran-partner-worker.yml');
+ const gate=workflow.indexOf("0068-spicy-upscale-source-seconds");
+ const deploy=workflow.indexOf('command: deploy --keep-vars');
+ assert.ok(gate>0&&deploy>gate,'read-only production migration gate precedes deployment');
+ assert.match(workflow,/SELECT COUNT\(\*\) AS applied FROM lab_migrations/);
+ assert.match(workflow,/applied!==1/);
+ assert.match(workflow,/group: parallel-vision-lab-production/);
+ assert.match(workflow,/cancel-in-progress: false/);
+ assert.doesNotMatch(workflow,/d1 migrations apply/,'release must never apply a production migration');
+});
