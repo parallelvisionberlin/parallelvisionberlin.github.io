@@ -554,6 +554,23 @@ try{
   assert.equal(stylingLayout.footerBelowCards,true,'Action footer cannot hide wardrobe photographs');
   if(width>800){
    assert.equal(stylingLayout.stylingDockVisible,true,'Desktop Styling count/miniature footer is displayed');
+   const cta=await page.locator('#step-next').evaluate(button=>{
+    const verb=button.querySelector('.editorial-next-verb'),target=button.querySelector('.editorial-next-target');
+    return {text:button.textContent.trim(),verbSize:parseFloat(getComputedStyle(verb).fontSize),
+      targetSize:parseFloat(getComputedStyle(target).fontSize),
+      verbWeight:getComputedStyle(verb).fontWeight,
+      targetWeight:getComputedStyle(target).fontWeight};
+   });
+   assert.equal(cta.text,'Continue to locationContinue','Styling CTA uses the same nested display/mobile structure as Identity');
+   assert.ok(Math.abs(cta.verbSize-16)<.3,'Styling Continue matches Identity 16px headline');
+   assert.ok(Math.abs(cta.targetSize-15.5)<.3,'Styling target matches Identity 15.5px style');
+   const directionLayout=await page.locator('.editorial-styling-direction').evaluate(section=>{
+    const heading=section.querySelector('.editorial-styling-direction-heading').getBoundingClientRect();
+    const input=section.querySelector('#styling-direction').getBoundingClientRect();
+    return {leftHeading:heading.left,leftInput:input.left,rowAlignment:Math.abs(heading.top-input.top)};
+   });
+   assert.ok(directionLayout.leftInput>directionLayout.leftHeading+150,'Direction mirrors Composition left heading and right controls');
+   assert.ok(directionLayout.rowAlignment<45,'Direction split stays in one editorial row');
    assert.equal(stylingLayout.footerBeforeDirection,true,'Desktop Continue follows cards before optional text fields');
    assert.ok(stylingLayout.footerTop<stylingLayout.viewportHeight-30,'Continue is visible in first desktop viewport');
   }
@@ -561,7 +578,8 @@ try{
   if(width>800){
    assert.ok(stylingLayout.heroHeight<=267,'Styling has the same compact stage hero as Identity');
    assert.ok(stylingLayout.firstCardTop<stylingLayout.viewportHeight-100,'Wardrobe cards begin inside the first desktop viewport');
-   assert.ok(stylingLayout.firstCardHeight>=275&&stylingLayout.firstCardHeight<=300,'Styling card matches Identity compact portrait height');
+   const expectedHeight=stylingLayout.viewportHeight>760?Math.max(290,Math.min(324,stylingLayout.viewportHeight*.33+10)):Math.max(272,Math.min(295,stylingLayout.viewportHeight*.33));
+   assert.ok(Math.abs(stylingLayout.firstCardHeight-expectedHeight)<4,'Styling card uses the exact Identity height clamp');
    assert.equal(stylingLayout.trackOverflow,true,'Styling carousel must overflow instead of shrinking six cards to fit');
    assert.ok(Math.abs(stylingLayout.firstCardWidth-(await page.locator('#editorial-cast-track .atelier-reference').first().evaluate(el=>el.getBoundingClientRect().width)))<3,'Wardrobe cards match Identity card width');
    const wardrobeTrack=page.locator('#outfit-gallery');
