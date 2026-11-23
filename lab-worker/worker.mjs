@@ -87,6 +87,7 @@ const GEMINI_RATIOS = ['auto','1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','
 const RATIOS = ['auto','1:1','4:3','3:4','16:9','9:16','3:2','2:3','4:5','5:4','21:9','9:21','2:1','1:2','3:1','1:3'];
 const MODEL = MODEL_IMAGE; // Stable encryption context for existing stored provider keys.
 const DOC = 'https://spicyapi.ai/models/wan-3-0';
+import {imageGalleryHistoryQuery} from './image-gallery-history.mjs';
 const RESOLUTIONS = new Set(['480p','720p','1080p']);
 const SOUL_PRO_IDENTITY_PACK='__pv_soul_pro_nina__';
 // No hard-coded provider price. A live, bound quote is required before each paid request.
@@ -1517,7 +1518,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1'});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -2437,7 +2438,12 @@ async function route(request,env,ctx) {
   if(path==='/api/jobs'&&method==='GET') {
     const before=Number(url.searchParams.get('before')||now()+1),afterId=url.searchParams.get('afterId')||'~';
     if(!Number.isSafeInteger(before)||before<0||afterId.length>40)fail(400,'Invalid history cursor.');
-    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId);
+    // The Image gallery receives already-filtered pages. Filter on persisted JSON
+    // metadata BEFORE LIMIT instead of repeatedly downloading 20 unrelated jobs.
+    let galleryFilter;
+    try{galleryFilter=imageGalleryHistoryQuery(url.searchParams,IMAGE_MOOD_IDS);}
+    catch(error){fail(400,error.message);}
+    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?))'+galleryFilter.where+' ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId,...galleryFilter.args);
     const more=list.length>20;if(more)list.pop();const last=list.at(-1);
     const active=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','saving','uncertain') ORDER BY created_at,id",owner);
     const activeJobs=active.map(jobView);

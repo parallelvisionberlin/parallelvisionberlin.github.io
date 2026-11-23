@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {VIDEO_EFFECTS,getVideoEffect,resolveVideoEffect,validateEffectIdentityPhoto} from '../lab/video-effects.js';
 import {VIDEO_MODELS} from '../lab/video-models.js';
 
-test('Effects lists three owner templates with the existing Transform model',()=>{
-  assert.deepEqual(VIDEO_EFFECTS.map(x=>x.id),['metro-blonde','private-jet-muse','nina-superclub']);
+test('Effects lists five owner templates with the existing Transform model',()=>{
+  assert.deepEqual(VIDEO_EFFECTS.map(x=>x.id),['metro-blonde','private-jet-muse','nina-superclub','night-drive-duo','afterhours-kiss']);
   assert.equal(getVideoEffect('missing'),null);
   const effect=getVideoEffect('metro-blonde'),model=VIDEO_MODELS[effect.engine];
   assert.equal(effect.engine,'seedance');
@@ -43,6 +43,27 @@ test('Effects lists three owner templates with the existing Transform model',()=
   assert.match(club.prompt,/Replace only the principal adult woman/i);
   assert.match(club.prompt,/android and other clubgoers as separate unchanged/i);
   assert.equal(resolveVideoEffect(club.id,[club.engine]).settings.duration,10);
+  const duo=getVideoEffect('night-drive-duo');
+  assert.equal(duo.photoSlots,2);
+  assert.equal(duo.duration,5);
+  assert.equal(duo.mode,'transform');
+  assert.equal(duo.sourceFilename,'NIGHT_DRIVE_DUO_5S.mp4');
+  assert.match(duo.prompt,/TWO-SUBJECT TEMPLATE:/);
+  assert.match(duo.prompt,/@Image1/);
+  assert.match(duo.prompt,/@Image2/);
+  assert.equal(resolveVideoEffect(duo.id,[duo.engine]).settings.duration,5);
+  const kiss=getVideoEffect('afterhours-kiss');
+  assert.equal(kiss.photoSlots,2);
+  assert.equal(kiss.selectableRoles,true);
+  assert.equal(kiss.duration,5);
+  assert.equal(kiss.metadata.collection,'Romance');
+  assert.ok(kiss.metadata.moods.includes('Dreamy'));
+  for(const item of VIDEO_EFFECTS){
+    assert.ok(item.metadata.collection);
+    assert.ok(item.metadata.moods.length);
+    assert.ok(item.metadata.functions.length);
+    assert.ok(Array.isArray(item.metadata.tags));
+  }
   const resolved=resolveVideoEffect(effect.id,[effect.engine]);
   assert.equal(resolved.ok,true);
   assert.equal(resolved.settings.mode,'transform');
@@ -71,8 +92,8 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
     'video-effect-upload','video-effect-from-gallery','effect-gallery-picker','effect-gallery-picker-grid']){
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'One UI element: '+id);
   }
-  assert.match(html,/video-effects\.css\?v=20261111-metro-blonde1/);
-  assert.match(js,/video-effects\.js\?v=20261123-superclub1/);
+  assert.match(html,/video-effects\.css\?v=20261123-five-templates1/);
+  assert.match(js,/video-effects\.js\?v=20261123-afterhours-kiss1/);
   assert.match(js,/new File\(\[clip\],effect\.sourceFilename/);
   assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/note\.textContent=effect\.duration/);
   assert.match(js,/mountVideoEffectsGallery/);
@@ -86,6 +107,9 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
   assert.match(js,/\$\('quote-dialog'\)\.showModal\(\)/);
   assert.match(js,/\$\('confirm-generation'\)\.onclick/);
   assert.match(css,/#video-effects-grid\{display:grid;grid-template-columns:repeat\(6/);
+  assert.match(css,/\.video-effect-duo-slots/);
+  assert.match(css,/\.video-effect-role-picker/);
+  assert.match(js,/effect\.photoSlots===2/);
   assert.match(css,/prefers-reduced-motion/);
 });
 

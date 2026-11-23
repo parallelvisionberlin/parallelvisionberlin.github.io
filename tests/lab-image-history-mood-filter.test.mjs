@@ -1,31 +1,29 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
+import {imageGalleryHistoryQuery} from '../lab-worker/image-gallery-history.mjs';
 
 const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
 const frontend=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
-const styles=readFileSync(new URL('../lab/image-studio.css',import.meta.url),'utf8');
+const worker=readFileSync(new URL('../lab-worker/worker.mjs',import.meta.url),'utf8');
 
-test('Private Image gallery Mood filter uses the canonical Mood list',()=>{
-  assert.match(html,/<select id="history-mood-filter"[^>]*aria-label="Filter saved images by Mood"/);
-  assert.match(frontend,/import \{MOODS,createMoodSelector,moodById/);
-  assert.match(frontend,/MOODS\.map\(mood=>new Option\(mood\.name,mood\.id\)\)/);
-  assert.match(frontend,/new Option\('All moods',''\)/);
-  assert.match(frontend,/new Option\('My Moods','custom'\)/);
-  assert.match(frontend,/new Option\('Without a mood','none'\)/);
+test('private Image gallery preserves all canonical Moods in its filter choices',()=>{
+  assert.match(html,/id="image-gallery-filters"/);
+  assert.match(frontend,/mood:\[\['','All moods'\],\.\.\.MOODS\.map\(m=>\[m\.id,m\.name\]\),\['custom','My Moods'\],\['none','Without a mood'\]\]/);
+  assert.match(frontend,/historyFilterEmptyLabel\(\)/);
 });
-test('Selected Mood filters all pages locally and does not require a Worker deployment',()=>{
-  assert.match(frontend,/if\(tool==='image'&&historyMoodFilter\)/);
-  assert.match(frontend,/job\.settings\?\.moodId===historyMoodFilter/);
-  assert.match(frontend,/if\(append&&next\)\{q\.set\('before',next\.before\);q\.set\('afterId',next\.afterId\);\}/);
-  assert.match(frontend,/next\?'Searching older generations…'/);
-  assert.doesNotMatch(frontend,/q\.set\('mood',historyMoodFilter\)/);
+test('selected Mood queries persisted metadata before cursor pagination',()=>{
+  const params={get:name=>({gallery:'image',mood:'dream-blur'})[name]||null};
+  const filters=imageGalleryHistoryQuery(params,new Set(['dream-blur']));
+  assert.deepEqual(filters.args,['dream-blur']);
+  assert.match(filters.where,/json_extract\(params,'\$\.moodId'\)=\?/);
+  assert.match(worker,/galleryFilter=imageGalleryHistoryQuery\(url\.searchParams,IMAGE_MOOD_IDS\)/);
+  assert.match(worker,/galleryFilter\.where\+' ORDER BY created_at DESC,id DESC LIMIT 21'/);
+  assert.match(frontend,/if\(historyMoodFilter\)q\.set\('mood',historyMoodFilter\)/);
 });
-test('Keep privacy, selection, sizing and filtered empty states',()=>{
-  for(const id of ['history-select','refresh','image-gallery-view','history-preview-toggle','history-mood-filter'])assert.match(html,new RegExp('id="'+id+'"'));
-  assert.match(frontend,/historyMoodControl\.addEventListener\('change'/);
-  assert.match(frontend,/historyMoodFilter=historyMoodControl\.value/);
-  assert.match(frontend,/if\(historyMoodFilter&&!moodDiscoveryOpen&&owner&&tool==='image'/);
-  assert.match(styles,/#app:not\(\.image-studio-active\) #history-mood-filter/);
-  assert.match(styles,/#history-mood-filter\{grid-column:1\/-1;grid-row:2\}/);
+test('one-row icon menu and Discreet Mode controls survive the Mood filter',()=>{
+  for(const id of ['history-select','refresh','image-gallery-view','history-preview-toggle','image-gallery-filters'])
+    assert.match(html,new RegExp('id="'+id+'"'));
+  assert.match(frontend,/syncGalleryFilterChrome\(\)/);
+  assert.match(frontend,/if\(retainOld\)\{clearRenderedHistory\(\);renderPendingImageCards\(\);\}/);
 });

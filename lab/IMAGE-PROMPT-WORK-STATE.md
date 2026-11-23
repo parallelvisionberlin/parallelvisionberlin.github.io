@@ -1,3 +1,11 @@
+## 2026-11-23 | Seedream → PV Still retains Base/first photo without losing references
+
+- Owner issue: on selecting PV Still after loading a photo in Seedream, the Image deck loses its photo; PV Still requires a separate single-file source slot while Seedream stores input photos as ordered references.
+- In the Image model transition, PV Still borrows the designated Base photo (or the first uploaded reference when none is marked Base) as its exact source File and uploaded asset ID. If Seedream already had a separate source, it is parked and restored when leaving PV Still.
+- The PV Still deck displays only its selected Base/source tile, not the other reference tiles. The full Seedream list, ordering, notes and roles remain unchanged and return when switching back. The source borrow has its own disposable preview URL and cannot revoke the original reference's URLs.
+- Reset while PV Still releases parked source URLs, and switching Studio tools restores the original Image draft first. Explicit PV Still uploads still use the existing source picker.
+- No generation provider/quote/credits/pricing changes. No paid image generation. New tests verify Base precedence, first-photo fallback, role/array preservation, restoration, reset cleanup and deck scope. Requires CI and production verification separately.
+
 ## 2026-11-23 | Aspect-ratio menu visual alignment repair
 - Owner screenshots: requested Higgsfield compact inline ratio control and subtle labeled popover; live PV LAB implementation stacked its rectangle icon above `16:9`, retained a focus border, right-aligned a taller menu and omitted its heading.
 - Root cause: the ratio trigger CSS selector repeated `.composer-ratio-shell.pv-ratio-ready` twice, so the intended button flex layout never matched.
