@@ -13,10 +13,15 @@ const VIDEO_MIME=new Set(['video/mp4']);
 export function characterTransformPrompt(p){
   const images=p.referenceSourceIds||[],roles=p.referenceRoles||[];
   const twoPerson=p.prompt?.startsWith('TWO-SUBJECT TEMPLATE:');
+  const singleWoman=p.prompt?.startsWith('SINGLE-SUBJECT TEMPLATE: WOMAN:');
+  const singleMan=p.prompt?.startsWith('SINGLE-SUBJECT TEMPLATE: MAN:');
+  if((singleWoman||singleMan)&&images.length!==1)throw new Error('Single-person template needs exactly one photograph.');
   if(twoPerson&&images.length!==2)throw new Error('Two-person template requires exactly two distinct identity photographs.');
   const lines=[
     twoPerson
       ? 'VIDEO EDIT: In @Video1 replace TWO different subjects. @Image1 is ONLY the woman sitting on the LEFT, @Image2 is ONLY the man sitting on the RIGHT. These are different identities: never blend them, swap positions, or replace either face with the other.'
+      : singleWoman?'VIDEO EDIT: Replace ONLY the woman on frame LEFT using @Image1. Preserve the original man on frame RIGHT, including his face and identity.'
+      : singleMan?'VIDEO EDIT: Replace ONLY the man on frame RIGHT using @Image1. Preserve the original woman on frame LEFT, including her face and identity.'
       : 'VIDEO EDIT: In @Video1, replace only the subject specified in the Additional direction with the character identity shown in @Image1'+(images.length>1?' through @Image'+images.length:'')+'. If no subject is specified, target the central or most prominent subject and leave other people unchanged.',
     'Preserve the original video timeline, gestures, body movement, posing, camera movement, framing, lens perspective, location, background, props, wardrobe, scene lighting and editing rhythm. Keep the motion continuous and physically plausible.',
     'Use the identity references for recognizable face structure, hairstyle, skin texture and stable visible traits only. Do not import their clothing, setting, poses or lighting into the video.',
@@ -48,6 +53,8 @@ export async function prepareCharacterTransform(env,owner,data,p,d){
   const ids=data.referenceSourceIds||[];
   if(p.prompt?.startsWith('TWO-SUBJECT TEMPLATE:')&&(!Array.isArray(ids)||ids.length!==2))
     fail(400,'Two-person template requires exactly two identity photos, left first and right second. Nothing submitted.');
+  if(/^SINGLE-SUBJECT TEMPLATE: (WOMAN|MAN):/.test(p.prompt||'')&&(!Array.isArray(ids)||ids.length!==1))
+    fail(400,'Single-person template needs exactly one chosen identity photo. Nothing submitted.');
   if(!Array.isArray(ids)||ids.length<1||ids.length>8||new Set(ids).size!==ids.length)
     fail(400,'Add 1 to 8 different reference photographs of the replacement character.');
   const images=await sources(env,owner,ids,8);
