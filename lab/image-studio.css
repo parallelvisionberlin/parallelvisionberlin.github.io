@@ -620,8 +620,18 @@ html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead>div
 html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead>div:last-child{margin-left:auto}
 #image-gallery-view{display:none;position:relative;z-index:30;min-width:0}
 html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio:has(#history>.card) #image-gallery-view{display:block;grid-column:4;grid-row:1}
-html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .history-head-actions{grid-template-columns:110px 54px 62px 74px 12px 34px}
-html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) #history-preview-toggle{grid-column:6}
+html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .history-head-actions{grid-template-columns:110px 54px 62px 74px 130px 12px 34px}
+html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) #history-preview-toggle{grid-column:7;grid-row:1}
+html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) #history-mood-filter{grid-column:5;grid-row:1}
+#app:not(.image-studio-active) #history-mood-filter,html.pv-native-lab #history-mood-filter{display:none!important}
+#app.image-studio-active #history-mood-filter{
+  box-sizing:border-box;width:130px;min-width:0;max-width:100%;height:35px;
+  padding:0 9px;border:1px solid #383b42;border-radius:9px;
+  background:#1d1e23;color:#c7c9cf;color-scheme:dark;
+  font:570 11px/1.2 'DM Sans',Arial,sans-serif;cursor:pointer;
+}
+#app.image-studio-active #history-mood-filter:hover{color:#fff;border-color:#646870;background:#292b32}
+#app.image-studio-active #history-mood-filter:focus-visible{outline:2px solid #edece5;outline-offset:2px}
 #image-gallery-view>summary{
   display:flex;align-items:center;justify-content:center;gap:6px;list-style:none;
   cursor:pointer;min-height:32px!important;box-sizing:border-box;
@@ -647,6 +657,9 @@ html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) 
 #image-gallery-view :is(summary,button):focus-visible{outline:2px solid #edece5;outline-offset:3px}
 @media(max-width:700px){
   html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .history-head-actions{grid-template-columns:80px 50px 58px 34px 8px 34px}
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) #history-preview-toggle{grid-column:6;grid-row:1}
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) #history-mood-filter{grid-column:1/-1;grid-row:2}
+  #app.image-studio-active #history-mood-filter{width:100%;height:32px}
   #image-gallery-view>summary{width:34px;padding:0!important}
   #image-gallery-view>summary>span{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
   #image-gallery-view .image-gallery-view-panel{right:-46px}
