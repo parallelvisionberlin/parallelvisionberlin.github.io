@@ -381,4 +381,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="review-model-text"/);
  assert.match(documentHtml,/id="count-options"/);
  assert.match(documentHtml,/id="ratio-options"/);
+ const navigator=read('lab/full-editorial.js');
+ assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261123-series-step-label1/);
 });
