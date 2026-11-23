@@ -126,7 +126,7 @@ try{
       await page.locator('#gate .pv-inspiration-view-all').tap();
       const dlg=page.locator('dialog.pv-inspiration-catalog');
       assert.equal(await dlg.isVisible(),true);
-      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),21);
+      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),22);
       const bottom=await dlg.locator('.pv-inspiration-catalog-scroll').evaluate(el=>{
         el.scrollTop=el.scrollHeight;
         const last=el.querySelector('.pv-inspiration-catalog-card:last-child').getBoundingClientRect();
