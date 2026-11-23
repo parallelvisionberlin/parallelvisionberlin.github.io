@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-23",
+  "updatedAt": "2026-11-24",
   "handoffs": [
     {
       "id": "owner",
@@ -5237,11 +5237,11 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "User's live screenshots show Styling still does not match locked Identity, despite prior PR #1195. Root cause confirmed in source: earlier attempts copied outdated Identity 34px plus, bordered tile and 202–252px portrait rules, whereas approved final Identity CSS defines 57px plus, flat borderless tile, underlined 29px Upload action, and 211–254px portraits. PR #1202 replaces the last Styling-only canon block with those exact approved values, retains the shared two-control garment upload structure and 260×52px Continue, and refreshes the CSS URL cache key. Locked Identity unchanged.",
-      "nextAction": "Review PR #1202 tests, especially final-rule source assertions and computed desktop browser parity (pinned/card/CTA dimensions, plus font, upload underline, visibility). Merge after scoped checks are acceptable; verify exact main Cloudflare deployment, custom-domain asset and a real screenshot. Do not call visual parity confirmed from a CI queue or deployment alone.",
-      "baselineSha": "aefd0a3a7b50e161d8706c6470ce5ec4c6db623d",
+      "summary": "Styling/Identity desktop differences persisted. PR #1206 corrects a concrete source mismatch overlooked by prior patches: Identity's final portrait rules at <=1550 and >=1551 widths and its latest 235px minimum/50px minimum Continue, instead of Styling's blanket 211–254px cards and forced 260×52px button. Identity itself and paid generation remain untouched.",
+      "nextAction": "Review actual browser CI for PR #1206 (1440 and >=1551px if available), verify desktop Styling vs Identity pinned/card/CTA/underlined upload, merge only scoped CSS after static verification, verify exact main SHA Cloudflare deploy, then visually inspect fresh screenshot. Prior 23:35 screenshot predates 00:08 release and is not a post-release comparison.",
+      "baselineSha": "530f5519b8a3332f71af62814c176fb9d0c2dc03",
       "reviewedSha": "fab7918d255b8b64e6ee9edccf22e5d6b3e72ff2",
-      "branch": "fix/styling-actual-identity-canon-20261123",
+      "branch": "fix/full-editorial-styling-responsive-canon-20261124",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5278,6 +5278,10 @@
         {
           "label": "Final approved Identity CSS for Styling PR #1202",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1202"
+        },
+        {
+          "label": "Late responsive canonical Styling correction PR #1206",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
         }
       ],
       "tests": [
@@ -5322,16 +5326,22 @@
           "result": "not_run",
           "scope": "Source checks passed manually; GitHub scoped browser CI queued. Tests assert 57px symbol, 29px underlined upload, 211–254px portraits, same pinned/card/CTA actual widths and heights.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1202"
+        },
+        {
+          "label": "Late Identity responsive breakpoints and computed parity",
+          "result": "source_checked",
+          "scope": "Manual static tests passed; browser CI queued",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
         }
       ],
       "deployment": {
         "state": "not_started",
         "sourceSha": null,
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "environment": "Cloudflare Pages / pvlab.studio",
         "limitations": [
-          "PR #1202 is not merged.",
-          "Live rendered Styling not verified, custom-domain assets not yet fetched.",
-          "No generation or paid tasks executed."
+          "Await exact merged main SHA deployment confirmation.",
+          "Actual rendered browser geometry not yet measured.",
+          "No paid generation used."
         ]
       },
       "evidence": [
@@ -5425,7 +5435,7 @@
         "Do not change pricing/credit quote, provider, form IDs, selected references or reset behavior.",
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
-      "updatedAt": "2026-11-23"
+      "updatedAt": "2026-11-24"
     }
   ]
 }
