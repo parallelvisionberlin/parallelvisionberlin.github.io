@@ -552,8 +552,15 @@ try{
    const card=rect('#editorial-cast-track .atelier-reference');
    const cta=rect('#step-next');
    const hint=rect('#model-drop');
+   const root=document.querySelector('#panel-model');
+   const main=root.querySelector('.editorial-create-symbol');
+   const hintEl=root.querySelector('#model-drop');
+   const pinEl=root.querySelector('.editorial-cast-pinned');
    return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
-     ctaW:cta.width,ctaH:cta.height,hintH:hint.height};
+     ctaW:cta.width,ctaH:cta.height,hintH:hint.height,
+     plusFont:parseFloat(getComputedStyle(main).fontSize),
+     pinnedBorder:getComputedStyle(pinEl).borderTopWidth,
+     hintBorderTop:getComputedStyle(hintEl).borderTopWidth};
   }):null;
   await page.locator('#step-next').click();assert.equal(await page.locator('#panel-style').isVisible(),true);
   const stylingLayout=await page.evaluate(()=>{
@@ -589,7 +596,11 @@ try{
     const main=rect('#editorial-outfit-pinned-upload');
     return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
       ctaW:cta.width,ctaH:cta.height,hintH:hint.height,
-      mainDoesNotBlockUpload:main.bottom<=hint.top+10,uploadVisible:hint.width>80};
+      plusFont:parseFloat(getComputedStyle(document.querySelector('#editorial-outfit-pinned-upload .editorial-create-symbol')).fontSize),
+      pinnedBorder:getComputedStyle(document.querySelector('.editorial-outfit-pinned')).borderTopWidth,
+      hintBorderTop:getComputedStyle(document.querySelector('#editorial-outfit-upload-action')).borderTopWidth,
+      mainDoesNotBlockUpload:main.bottom<=hint.top+10,uploadVisible:hint.width>80,
+      hintWithinTile:hint.top>=pin.top&&hint.bottom<=pin.bottom+1};
    });
    for(const key of ['pinnedW','pinnedH','cardW','cardH','ctaW','ctaH','hintH']){
     assert.ok(Math.abs(parity[key]-identityCanon[key])<3,
@@ -597,6 +608,11 @@ try{
    }
    assert.equal(parity.mainDoesNotBlockUpload,true,'Main garment action respects the same 8px layered edge as Identity upload');
    assert.equal(parity.uploadVisible,true,'Styling retains a functional separate upload photo button');
+   assert.ok(Math.abs(parity.plusFont-identityCanon.plusFont)<.5,'Styling plus symbol must match FINAL Identity sizing, not old 34px');
+   assert.equal(identityCanon.plusFont,57,'Locked Identity uses approved 57px plus');
+   assert.equal(parity.pinnedBorder,identityCanon.pinnedBorder,'Pinned tile has the same borderless finish');
+   assert.equal(parity.hintBorderTop,identityCanon.hintBorderTop,'Upload photos uses the same underline treatment');
+   assert.equal(parity.hintWithinTile,true,'Upload photos action must be visible within its pinned tile');
   }
   assert.equal(stylingLayout.railVisible,true,'Styling reference rail remains visible');
   assert.equal(stylingLayout.trackDisplay,'flex','Outfit cards use one horizontal rail');
