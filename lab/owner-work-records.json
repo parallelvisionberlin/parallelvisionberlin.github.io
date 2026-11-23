@@ -5263,6 +5263,52 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-23"
+    },
+    {
+      "id": "image-prompt-paste-row-alignment-20261123",
+      "title": "Align top visible text row after long Image prompt paste",
+      "component": "PV LAB Image prompt deck",
+      "status": "in_progress",
+      "summary": "Owner clarification: long pasted prompts must remain scrolled to the last lines, not the first. Fix clipped half-line at the top by aligning internal desktop textarea bottom padding to measured line-height only when overflowing, preserving the outer dock and controls.",
+      "nextAction": "Review PR #1167 updated paste and approved Image CI; merge only after relevant checks, confirm Cloudflare Pages exact release and signed-in desktop bottom-scroll appearance. Do not mark live based on PR commit alone.",
+      "baselineSha": "5aed7e31f1a7a8ae6bb381729b66077e05960021",
+      "reviewedSha": null,
+      "branch": "fix/image-prompt-paste-show-start-20261123",
+      "files": [
+        "lab/lab.js",
+        "tests/lab-image-prompt-paste-ui.mjs",
+        "lab/studio.html",
+        "lab/IMAGE-PROMPT-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Corrected PR #1167",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1167"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Approved Image contract + image paste browser + first image + layout",
+          "result": "pending",
+          "scope": "Newest lines remain visible; top visible row aligns; no dock/control movement; short/empty state unchanged."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "PR branch only; no real signed-in production observation or paid generation."
+        ]
+      },
+      "blockers": [
+        "Relevant PR checks pending."
+      ],
+      "doNotRepeat": [
+        "Do not scroll pasted long prompts to the beginning.",
+        "Do not change the locked shared Image deck geometry, model controls or billing.",
+        "Do not claim a committed PR is deployed."
+      ],
+      "updatedAt": "2026-11-23"
     }
   ]
 }
