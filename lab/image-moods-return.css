@@ -223,26 +223,26 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open .image
 }
 
 
-/* Inspiration landing: History belongs beside the editorial heading, not in
-   the floating gallery utilities. The same button and click handler are kept. */
+/* Inspiration landing switch: anchor independently of prompt/deck dimensions.
+   Preserve the existing toggle and its gallery return behavior. */
 html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
   .image-studio .archivehead{
   position:absolute;
-  top:91px;
-  left:calc(clamp(20px,7.7vw,136px) + clamp(260px,20vw,350px));
+  top:12px;
+  left:clamp(20px,7.7vw,136px);
   right:auto;
   width:auto;
   min-height:0;
-  padding:0;
   margin:0;
-  gap:0;
-  z-index:12;
+  padding:0;
+  z-index:80;
+  pointer-events:auto;
 }
 html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
   .image-studio .archivehead>div:last-child{
-  margin:0;
-  width:auto;
   flex:none;
+  width:auto;
+  margin:0;
 }
 html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
   .image-studio .archivehead .history-head-actions{
@@ -253,52 +253,54 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
 }
 html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
   .image-studio .archivehead #history-moods-toggle{
-  position:static;
   display:inline-flex;
-  width:auto;
-  min-width:0;
-  height:34px;
-  min-height:34px;
+  position:relative;
+  z-index:81;
+  justify-content:center;
+  width:148px;
+  min-width:148px;
+  height:36px;
+  min-height:36px;
   padding:0 14px;
-  border:1px solid rgba(237,233,226,.33);
+  border:1px solid #777d74;
   border-radius:8px;
-  background:rgba(25,26,29,.72);
-  color:#f3f1ed;
-  font-size:12px;
+  background:#292c29;
+  color:#f0f1e9;
+  font-size:14px;
   font-weight:600;
-  white-space:nowrap;
 }
 html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
   .image-studio .archivehead :is(#history-select,#refresh,#image-gallery-view,#image-gallery-filters){
   display:none!important;
 }
-/* Preview privacy remains independent and stays in its established corner. */
+/* Discreet Mode remains in the upper-right without shifting the History switch. */
 html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
   .image-studio .archivehead #history-preview-toggle{
   position:fixed;
-  top:100px;
+  top:104px;
   right:27px;
+  z-index:81;
   width:34px;
   min-width:34px;
-  z-index:15;
 }
 @media(max-width:700px){
   html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
     .image-studio .archivehead{
     top:10px;
-    left:auto;
-    right:20px;
+    left:20px;
   }
   html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
     .image-studio .archivehead #history-moods-toggle{
-    height:32px;
-    min-height:32px;
-    padding:0 10px;
-    font-size:11px;
+    width:106px;
+    min-width:106px;
+    height:34px;
+    min-height:34px;
+    padding:0 7px;
+    font-size:12px;
   }
   html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
     .image-studio .archivehead #history-preview-toggle{
-    top:96px;
+    top:104px;
     right:20px;
   }
 }
