@@ -221,3 +221,84 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open .image
     width:30px
   }
 }
+
+
+/* Inspiration landing: History belongs beside the editorial heading, not in
+   the floating gallery utilities. The same button and click handler are kept. */
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead{
+  position:absolute;
+  top:91px;
+  left:calc(clamp(20px,7.7vw,136px) + clamp(260px,20vw,350px));
+  right:auto;
+  width:auto;
+  min-height:0;
+  padding:0;
+  margin:0;
+  gap:0;
+  z-index:12;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead>div:last-child{
+  margin:0;
+  width:auto;
+  flex:none;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead .history-head-actions{
+  display:flex;
+  width:auto;
+  grid-template-columns:none;
+  gap:0;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead #history-moods-toggle{
+  position:static;
+  display:inline-flex;
+  width:auto;
+  min-width:0;
+  height:34px;
+  min-height:34px;
+  padding:0 14px;
+  border:1px solid rgba(237,233,226,.33);
+  border-radius:8px;
+  background:rgba(25,26,29,.72);
+  color:#f3f1ed;
+  font-size:12px;
+  font-weight:600;
+  white-space:nowrap;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead :is(#history-select,#refresh,#image-gallery-view,#image-gallery-filters){
+  display:none!important;
+}
+/* Preview privacy remains independent and stays in its established corner. */
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead #history-preview-toggle{
+  position:fixed;
+  top:100px;
+  right:27px;
+  width:34px;
+  min-width:34px;
+  z-index:15;
+}
+@media(max-width:700px){
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+    .image-studio .archivehead{
+    top:10px;
+    left:auto;
+    right:20px;
+  }
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+    .image-studio .archivehead #history-moods-toggle{
+    height:32px;
+    min-height:32px;
+    padding:0 10px;
+    font-size:11px;
+  }
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+    .image-studio .archivehead #history-preview-toggle{
+    top:96px;
+    right:20px;
+  }
+}
