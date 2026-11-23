@@ -20,5 +20,6 @@ Date: 2026-11-23. Branch: feat/teran-studio-20261123.
 
 ## Status
 - Source added in a feature branch. Production and real Clerk session are not yet verified.
-- Tests and release checks must pass before merge. Worker code needs the scoped no-migration release workflow. Cloudflare Pages is separate.
+- Tests and release checks must pass before merge. The Worker release is guarded by a read-only production check for migration 0068; it never applies migrations. Cloudflare Pages is separate.
+- Regression baseline `448b82c2c880689c9b6520d5ba9ac5e7c2be6d89`: the new release-gate test failed because partner CI sparse checkout omitted `.github/workflows`, not because the gate was absent. The correction adds that directory and makes changes to the release workflow trigger the partner suite. Exact corrected-candidate CI is pending.
 - Pending first verified account sign-in before activating its personal referral. If it does not exist, the branded link must show a pending message and no customer attribution.

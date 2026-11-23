@@ -5378,7 +5378,7 @@
       "component": "PV LAB reusable partner deck",
       "status": "in_progress",
       "summary": "Private Teran Studio desk, reusable layout/controller and verified-email-bound partner referral tracking. Owner link included. No automatic commission or payout entitlement.",
-      "nextAction": "Review PR #1190 CI; merge if safe, verify Cloudflare Pages and no-migration Worker deployment, then verify Tony's personal referral code and signed-in access before sending welcome email.",
+      "nextAction": "Validate the exact corrected PR #1190 candidate. Keep it draft until the release-gate, partner authorization/referral, and relevant Worker checks pass; then review the whole diff before any merge decision.",
       "branch": "feat/teran-studio-20261123",
       "files": [
         "lab/teran-studio.html",
@@ -5395,7 +5395,8 @@
         "tests/lab-teran-partner.test.mjs",
         "scripts/scaffold-pvlab-partner.mjs",
         ".github/workflows/release-teran-partner-worker.yml",
-        "lab/TERAN-STUDIO-WORK-STATE.md"
+        "lab/TERAN-STUDIO-WORK-STATE.md",
+        ".github/workflows/pv-lab-partner-dashboard.yml"
       ],
       "links": [
         {
@@ -5405,9 +5406,19 @@
       ],
       "tests": [
         {
-          "label": "Partner authorization, account, referral and public alias CI",
+          "label": "Partner authorization, account and referral checks",
+          "result": "passed",
+          "scope": "86/86 neighboring partner, wallet, Stripe receipt, payout, referral and Teran assertions passed on candidate 448b82c2c880689c9b6520d5ba9ac5e7c2be6d89 before the release-gate test."
+        },
+        {
+          "label": "Teran Worker release migration guard",
+          "result": "failed",
+          "scope": "Candidate 448b82c2c880689c9b6520d5ba9ac5e7c2be6d89 checked out the exact PR merge but sparse checkout omitted .github/workflows, causing ENOENT. No Worker deploy or migration occurred."
+        },
+        {
+          "label": "Sparse-checkout correction",
           "result": "not_run",
-          "scope": "Waiting for pull request checks"
+          "scope": "Candidate in this commit adds .github/workflows to partner CI and triggers that suite when the Teran release workflow changes. Exact-candidate CI pending."
         }
       ],
       "deployment": {
@@ -5419,6 +5430,8 @@
         ]
       },
       "blockers": [
+        "Exact corrected-candidate CI is pending; PR remains draft.",
+        "Production application of migration 0068 is not verified, so the release workflow must continue to refuse Worker deployment.",
         "First verified Tony login may be needed before a personal referral code can be issued.",
         "Commission percentages and payout conditions for Tony are not authorized or activated."
       ],
@@ -5426,7 +5439,7 @@
         "Do not send welcome before link and access verification.",
         "Never map Teran to another collaborator's referral code or financial contract."
       ],
-      "updatedAt": "2026-11-23T14:45:00+01:00"
+      "updatedAt": "2026-11-23T16:46:14.058Z"
     }
   ]
 }
