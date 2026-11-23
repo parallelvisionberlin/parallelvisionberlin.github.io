@@ -1857,6 +1857,7 @@ function setMoodDiscoveryOpen(next){
   $('app').classList.toggle('pv-moods-discovery-open',moodDiscoveryOpen);
   const panel=$('lab-welcome-start'),intro=$('lab-image-empty-intro'),button=$('history-moods-toggle');
   if(moodDiscoveryOpen){
+    $('image-gallery-filters').open=false;
     panel.hidden=false;intro.hidden=true;
     const balanceLine=panel.querySelector('.lab-welcome-balance');
     if(balanceLine)balanceLine.hidden=!customerMode;
@@ -2450,7 +2451,7 @@ function syncImageStudioMode(){
   const isImage=tool==='image'&&!fashionActive&&!retouchActive;
   $('app').classList.toggle('image-studio-active',isImage);
   imageStudio.hidden=!isImage;
-  if(!isImage){sceneImageMenuClose();if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);closeComposerLibrary();closeComposerAddMenu();}
+  if(!isImage){$('image-gallery-filters').open=false;sceneImageMenuClose();if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);closeComposerLibrary();closeComposerAddMenu();}
   if(isImage){
     if(archive.parentElement!==$('image-gallery-host'))$('image-gallery-host').append(archive);
   }else{
