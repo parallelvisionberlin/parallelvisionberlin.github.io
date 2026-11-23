@@ -1,3 +1,9 @@
+## 2026-11-23 | Aspect-ratio menu visual alignment repair
+- Owner screenshots: requested Higgsfield compact inline ratio control and subtle labeled popover; live PV LAB implementation stacked its rectangle icon above `16:9`, retained a focus border, right-aligned a taller menu and omitted its heading.
+- Root cause: the ratio trigger CSS selector repeated `.composer-ratio-shell.pv-ratio-ready` twice, so the intended button flex layout never matched.
+- Repair only Image ratio presentation: explicit horizontal 85px trigger (58px phone), quieter charcoal popover aligned with the trigger's left edge, `Aspect ratio` heading, portrait/square/landscape display order, selected checkmark and subtle bright-hover. Only model-available ratios appear. Pointer selection no longer forces a focus outline, keyboard navigation remains.
+- No model options added/removed; original native select remains authoritative for pricing and generation. No other deck geometry or features touched. Browser checks, merge and Cloudflare production verification must be recorded separately.
+
 ## 2026-11-22 | Visual Image aspect-ratio picker (PR candidate)
 
 - Owner supplied Higgsfield control and PV LAB Image deck screenshots, requesting a compact, dark aspect-ratio popover with shape pictograms and brighter hover feedback. Covers PV Still, Seedream and other Image models via the existing shared ratio select. No new model ratio values.
