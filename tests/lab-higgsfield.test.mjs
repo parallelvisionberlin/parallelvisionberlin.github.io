@@ -106,3 +106,36 @@ test('live Soul 2 price is quoted without charging and paid generation requires 
 });
 
 test('Higgsfield redirects are rejected without following credentials',async()=>{const original=globalThis.fetch;let calls=0;globalThis.fetch=async()=>{calls++;return new Response(null,{status:302,headers:{location:'https://attacker.example'}});};try{await assert.rejects(()=>hfRequest({HF_CREDENTIALS:'test:secret'},'/test',{input:{}}),e=>e.definite===true);assert.equal(calls,1);}finally{globalThis.fetch=original;}});
+
+test('interrupted acknowledged Higgsfield task auto-recovers without another paid submission',async()=>{
+  const original=globalThis.fetch;const queries=[];const writes=[];
+  const providerId='a0f563e2-97ee-4b12-931f-0307400c7381';
+  const j={id:'interrupted-job',provider_id:providerId,state:'uncertain',last_poll:0};
+  const deps={
+    now:()=>100000,run:async(_env,sql,...args)=>{writes.push({sql,args});return {meta:{changes:1}};},
+    safeVideoUrl:u=>u,copyResult:async()=>{writes.push({sql:'copied',args:[]});}
+  };
+  try{
+    globalThis.fetch=async(url,options)=>{
+      queries.push({url:String(url),method:options.method});
+      return Response.json({status:'completed',images:[{url:'https://example.com/recovered.png'}]});
+    };
+    await refreshHiggsfield({HF_CREDENTIALS:'key'},j,{type:'image',mode:'identity-edit'},deps);
+    assert.equal(queries.length,1,'Recovery polls only the existing provider task');
+    assert.equal(queries[0].method,'GET','Recovery never submits another generation');
+    assert.equal(queries[0].url,'https://api.higgsfield.ai/requests/'+providerId+'/status');
+    assert.ok(writes.some(w=>w.sql.includes("state='saving'")),'Confirmed output is saved');
+    assert.ok(writes.some(w=>w.sql==='copied'));
+    assert.ok(!writes.some(w=>/DELETE FROM spend|state='resolved'/.test(w.sql)),'No invented refund or manual resolution');
+  }finally{globalThis.fetch=original;}
+});
+test('provider lookup failure preserves unresolved Higgsfield task and charge',async()=>{
+  const original=globalThis.fetch;const writes=[];
+  try{
+    globalThis.fetch=async()=>new Response('Not found',{status:404});
+    const deps={now:()=>100000,run:async(_env,sql,...args)=>{writes.push(sql);return {meta:{changes:1}};}};
+    await refreshHiggsfield({HF_CREDENTIALS:'key'},{id:'interrupted',provider_id:id,state:'uncertain',last_poll:0},{type:'image'},deps);
+    assert.ok(writes.some(sql=>sql.startsWith('UPDATE jobs SET error=')));
+    assert.ok(!writes.some(sql=>/DELETE FROM spend|state='failed'|state='resolved'/.test(sql)));
+  }finally{globalThis.fetch=original;}
+});
