@@ -1,3 +1,9 @@
+## 2026-11-23 | PV Still Auto ratio label (source truth)
+- Source inspection: PV Still's `settings()` sends `aspectRatio:'source'` for non-Soul2 `soulpro`, but the shared Image deck displayed a generic 16:9 manual selector. This could misrepresent what is submitted.
+- In PV Still only, the 85px ratio pill now shows AUTO plus the image's supported, human-readable source ratio (e.g., 3:4), or just AUTO when dimensions cannot establish a concise ratio. Hover explains that the full original dimensions are followed. The ratio picker is read-only in this mode, not a menu of ineffective manual options.
+- All other Image models preserve the existing reference-style aspect dropdown, options, quote/billing, output resolution and selection behavior. PV Still's backend aspectRatio and provider submission are unchanged. Native UI unchanged.
+- Regression: a pure label test plus desktop/mobile mock-browser checks for loaded and unloaded source and switching back to an editable model. No paid provider generation. CI, merge and Cloudflare production need separate verification.
+
 ## 2026-11-23 | Aspect-ratio menu visual alignment repair
 - Owner screenshots: requested Higgsfield compact inline ratio control and subtle labeled popover; live PV LAB implementation stacked its rectangle icon above `16:9`, retained a focus border, right-aligned a taller menu and omitted its heading.
 - Root cause: the ratio trigger CSS selector repeated `.composer-ratio-shell.pv-ratio-ready` twice, so the intended button flex layout never matched.
