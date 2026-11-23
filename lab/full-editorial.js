@@ -925,7 +925,7 @@ function coastCastingWheel(now){
  castingWheelMotion.frame=requestAnimationFrame(coastCastingWheel);
 }
 function moveCastCarousel(direction,source){
- stopCastingWheelCoast();
+ if(source==='outfit')stopStylingWheelCoast();else stopCastingWheelCoast();
  const track=$(source==='outfit'?'outfit-gallery':source==='saved'?'saved-character-gallery':'editorial-cast-track');if(!track)return;
  const first=track.querySelector(source==='outfit'?'.atelier-look:not([hidden])':'.atelier-reference:not([hidden])');
  const gap=parseFloat(getComputedStyle(track).columnGap)||12;
