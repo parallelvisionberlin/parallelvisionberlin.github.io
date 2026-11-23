@@ -375,7 +375,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-finish1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-identity-canon-parity1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -383,7 +383,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261123-identity-canon-parity1/);
 });
 
 test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
@@ -494,4 +494,31 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(script,/\$\('outfit-gallery'\)\.scrollLeft=0/);
  assert.match(script,/\$\('outfit-gallery'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
  assert.equal((html.match(/id="step-next"/g)||[]).length,1);
+});
+
+
+test('Styling pins and Continue use locked Identity component contract, not a closet layout',()=>{
+ const source=read('lab/full-editorial.html');
+ const style=read('lab/full-editorial-atelier.css');
+ const script=read('lab/full-editorial.js');
+ const body=source.slice(source.indexOf('id="panel-style"'),source.indexOf('id="panel-mood"'));
+ const canon=style.slice(style.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
+ assert.match(body,/class="editorial-outfit-pinned editorial-cast-pinned"/);
+ assert.match(body,/id="editorial-outfit-pinned-upload" class="editorial-create-character"/);
+ assert.match(body,/class="editorial-create-symbol editorial-outfit-create-symbol"/);
+ assert.match(body,/id="editorial-outfit-upload-action" class="editorial-cast-upload"/);
+ assert.equal((body.match(/class="atelier-look"/g)||[]).length,6);
+ assert.equal((source.match(/id="step-next"/g)||[]).length,1);
+ assert.match(script,/\$\('editorial-outfit-upload-action'\)\.addEventListener\('click',\(\)=>\$\('outfit-files'\)\.click\(\)\)/);
+ assert.match(canon,/@media\(min-width:1200px\)/);
+ assert.match(canon,/grid-template-columns:clamp\(200px,14\.5vw,240px\)/);
+ assert.match(canon,/grid-template-columns:clamp\(155px,16vw,222px\)/);
+ assert.match(canon,/flex:0 0 clamp\(202px,18vw,252px\)!important/);
+ assert.match(canon,/height:clamp\(290px,calc\(33svh \+ 10px\),324px\)!important/);
+ assert.match(canon,/height:clamp\(192px,32svh,238px\)!important/);
+ assert.match(canon,/width:260px!important;min-width:260px!important;max-width:260px!important/);
+ assert.match(canon,/height:52px!important;min-height:52px!important;max-height:52px!important/);
+ assert.match(canon,/#editorial-outfit-upload-action\.editorial-cast-upload/);
+ assert.match(source,/full-editorial-atelier\.css\?v=20261123-identity-canon-parity1/);
+ assert.match(source,/full-editorial\.js\?v=20261123-identity-canon-parity1/);
 });
