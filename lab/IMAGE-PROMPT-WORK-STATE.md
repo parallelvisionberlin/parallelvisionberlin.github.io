@@ -1,3 +1,11 @@
+## 2026-11-23 | Long prompt paste: latest lines visible, first visible row uncut (PR #1172)
+
+- Owner correction: the desired Higgsfield-like behavior is to show the **latest lines** after a long paste, not jump to the prompt's beginning. The bug is a half-clipped line across the textarea's top edge when scrolled to the bottom.
+- Source cause: a bounded textarea at an arbitrary height can land between text-line boundaries at maximum scroll.
+- Scoped fix: `fitImageComposerPrompt()` measures at original padding, then aligns overflowing desktop Image text using only a small computed internal bottom inset; preserves the existing paste-at-end scroll, all outer deck dimensions, toolbar and Generate position. Does not change phone/PV Soul, model options, pricing, credit debit or providers.
+- Regression: existing four-viewport `tests/lab-image-prompt-paste-ui.mjs` now asserts bottom-visible paste **and** aligned first visible row. `lab/studio.html` reloads the script cache key.
+- Branch `fix/image-prompt-clipped-top-row-20261123`; PR https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1172, built from current `main`. Supersedes closed unmerged PR #1167. CI, merge, Cloudflare Pages and signed-in production visual verification are **not yet confirmed**.
+
 ## 2026-11-23 | PV Still single real ratio selector (no-photo case)
 
 - Owner screenshots show two visible ratio boxes in PV Still with no photo: dimmed `source` from Higgsfield Soul 2 and active `16:9` from the shared deck, which was mistakenly mirroring the generic Seedream `ratio` control.
