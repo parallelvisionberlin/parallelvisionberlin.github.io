@@ -5371,6 +5371,62 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-23"
+    },
+    {
+      "id": "teran-studio",
+      "title": "Teran Studio / Tony Terán",
+      "component": "PV LAB reusable partner deck",
+      "status": "in_progress",
+      "summary": "Private Teran Studio desk, reusable layout/controller and verified-email-bound partner referral tracking. Owner link included. No automatic commission or payout entitlement.",
+      "nextAction": "Review PR #1190 CI; merge if safe, verify Cloudflare Pages and no-migration Worker deployment, then verify Tony's personal referral code and signed-in access before sending welcome email.",
+      "branch": "feat/teran-studio-20261123",
+      "files": [
+        "lab/teran-studio.html",
+        "lab/partner-deck.js",
+        "lab/partner-deck.css",
+        "lab/partner-link.js",
+        "lab/teran.html",
+        "lab/_redirects",
+        "lab-worker/partner-dashboard.mjs",
+        "lab-worker/worker.mjs",
+        "lab/account-menu.js",
+        "lab/owner.html",
+        "lab/owner.js",
+        "tests/lab-teran-partner.test.mjs",
+        "scripts/scaffold-pvlab-partner.mjs",
+        ".github/workflows/release-teran-partner-worker.yml",
+        "lab/TERAN-STUDIO-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "PR #1190",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1190"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Partner authorization, account, referral and public alias CI",
+          "result": "not_run",
+          "scope": "Waiting for pull request checks"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "pvlab.studio Cloudflare Pages and PV LAB Worker",
+        "limitations": [
+          "No production Clerk sign-in and exact referral-account match verified."
+        ]
+      },
+      "blockers": [
+        "First verified Tony login may be needed before a personal referral code can be issued.",
+        "Commission percentages and payout conditions for Tony are not authorized or activated."
+      ],
+      "doNotRepeat": [
+        "Do not send welcome before link and access verification.",
+        "Never map Teran to another collaborator's referral code or financial contract."
+      ],
+      "updatedAt": "2026-11-23T14:45:00+01:00"
     }
   ]
 }
