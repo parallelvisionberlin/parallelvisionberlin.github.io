@@ -256,7 +256,12 @@ try{
           viewport:{w:innerWidth,h:innerHeight},
           scrollTop:editor.scrollTop,scrollMax:editor.scrollHeight-editor.clientHeight,
           overflow:getComputedStyle(editor).overflowY,
-          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth
+          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth,
+          topTextOffset:(()=>{
+            const style=getComputedStyle(editor),lh=parseFloat(style.lineHeight);
+            const paddingTop=parseFloat(style.paddingTop);
+            return (paddingTop-(editor.scrollTop%lh)+lh)%lh;
+          })()
         };
       });
       assert.equal(result.value,longPrompt,'Pasted text is preserved');
@@ -267,7 +272,9 @@ try{
       else assert.equal(result.fontSize,16,'Phone prompt uses readable text to avoid iOS focus zoom');
       assert.equal(result.overflow,'auto','Long prompt scrolls in its own field');
       assert.ok(result.scrollMax>140,'The input must contain hidden text beyond the visible area');
-      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end shows the final lines');
+      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end keeps the latest lines visible');
+      if(viewport.width>=900)assert.ok(result.topTextOffset<=5,
+        'The first visible text row must not be cropped at the top: '+JSON.stringify(result));
       assert.ok(result.field.height>= (viewport.width>899?125:95),'Prompt expands beyond one strip: '+JSON.stringify(result));
       assert.ok(result.field.height<= (viewport.width>899?138:124),'Prompt remains bounded');
       assert.ok(result.composer.height>empty+(viewport.width>899?70:40),'Composer grows only when needed');
