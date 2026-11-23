@@ -31,7 +31,6 @@ captureReferralCode();
 import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
 import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-effects-posters1';
-import {getFashionEffect,mountFashionEffectsGallery} from './fashion-effects.js?v=20261123-fashion-templates1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
 import {readProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
@@ -3072,48 +3071,6 @@ mountVideoEffectsGallery($('video-effects-grid'),(id,photo)=>{
   void chooseVideoEffect(id,photo).catch(error=>{if(owner)notify(error.message,true);}).finally(()=>{
     applyingVideoEffect=false;
   });
-},message=>{if(owner&&ownerAccount)notify(message,true);});
-// Fashion Templates prepare Image Studio only. The existing quote and explicit
-// Generate remain responsible for payment. The current Image draft is never overwritten.
-mountFashionEffectsGallery($('fashion-effects-grid'),(id,uploads)=>{
-  if(busy||!owner||!ownerAccount)return;
-  void (async()=>{
-    const fx=getFashionEffect(id);
-    if(!fx)throw Error('This Fashion Template is unavailable.');
-    if(!config.seedream55Enabled)throw Error('Fashion scene preparation requires Seedream 5.5. It is not enabled for this account.');
-    setTool('image');
-    if(file||references.length||$('prompt').value.trim()||moodUI.active())
-      throw Error('Your Image Studio already contains a draft. Reset the Image editor before applying a Fashion Template. Nothing was replaced or generated.');
-    const selector=$('image-engine');
-    if(!selector.querySelector('option[value="seedream55"]:not(:disabled)'))
-      throw Error('Seedream 5.5 is unavailable for this account. Nothing generated.');
-    if(imageEngine!=='seedream55'){
-      selector.value='seedream55';
-      selector.dispatchEvent(new Event('change',{bubbles:true}));
-    }
-    imageReferenceMode='base';
-    // The scene poster embeds the owner-provided image as a small, local WebP.
-    // Decode the inner WebP rather than passing unsupported SVG to the provider.
-    const response=await fetch(fx.posterImage);
-    if(!response.ok)throw Error('The Fashion scene image could not be loaded.');
-    const source=await response.text();
-    const match=source.match(/data:image\/webp;base64,([A-Za-z0-9+/=]+)/);
-    if(!match)throw Error('The Fashion scene is missing its original photographic reference.');
-    const raw=atob(match[1]);
-    const pixels=Uint8Array.from(raw,char=>char.charCodeAt(0));
-    const scene=new File([pixels],fx.id+'-scene.webp',{type:'image/webp'});
-    await addReferences([scene,uploads.person,uploads.garment],[],[
-      {role:'base',note:'The camera, composition and night setting.'},
-      {role:'identity',note:'The new adult person to place into this scene.'},
-      {role:'outfit',note:'The actual garment design to fit onto the new person.'}
-    ]);
-    $('image-composer-prompt').value=fx.direction;
-    $('image-composer-prompt').dispatchEvent(new Event('input',{bubbles:true}));
-    $('ratio').value='9:16';
-    $('ratio').dispatchEvent(new Event('change',{bubbles:true}));
-    renderReferences();update();
-    notify(fx.name+' prepared with scene, person and garment references. Review the Image Studio settings and price before Generate. Nothing charged.');
-  })().catch(error=>{if(owner)notify(error.message,true);});
 },message=>{if(owner&&ownerAccount)notify(message,true);});
 $('tool-effects').onclick=()=>openEffectsView();
 $('video-effects-custom').onclick=closeEffectsView;
