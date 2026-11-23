@@ -6,6 +6,7 @@ import {imageGalleryHistoryQuery,HISTORY_IMAGE_MODEL_LABELS} from '../lab-worker
 
 const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
 const js=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
+const worker=readFileSync(new URL('../lab-worker/worker.mjs',import.meta.url),'utf8');
 const css=readFileSync(new URL('../lab/image-studio.css',import.meta.url),'utf8');
 const inspirationCSS=readFileSync(new URL('../lab/image-moods-return.css',import.meta.url),'utf8');
 
@@ -66,5 +67,5 @@ test('filtered history requests use server metadata, avoiding the old empty-page
   assert.match(js,/if\(retainOld\)\{clearRenderedHistory\(\);renderPendingImageCards\(\);\}/);
   assert.match(js,/if\(append&&next\)\{q\.set\('before',next\.before\);q\.set\('afterId',next\.afterId\);\}/);
   assert.match(css,/#more\.image-gallery-more\[aria-busy='true'\]\{visibility:hidden\}/);
-  assert.match(js,/galleryFilter=imageGalleryHistoryQuery\(url\.searchParams,IMAGE_MOOD_IDS\)/);
+  assert.match(worker,/galleryFilter=imageGalleryHistoryQuery\(url\.searchParams,IMAGE_MOOD_IDS\)/);
 });
