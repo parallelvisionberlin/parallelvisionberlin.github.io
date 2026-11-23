@@ -373,19 +373,35 @@ let transformOriginalURL=null,transformCompareJobId=null,transformCompareRevisio
 let activeJobs=[], polling=false, historySelectMode=false, historySelected=new Set();
 let historyMoodFilter='',historyModelFilter='',historyCharacterFilter='',keepHistoryDuringFilter=false;
 const galleryFilterChoices={
-  mood:[['','All moods'],...MOODS.map(m=>[m.id,m.name]),['custom','My Moods'],['none','Without a mood']],
-  model:[['','All models'],...IMAGE_HISTORY_MODEL_LABELS.map(name=>[name,name])],
-  character:[['','All generations'],['saved','Saved Character used'],['none','Without saved Character']]
+  mood:[...MOODS.map(m=>[m.id,m.name]),['custom','My Moods'],['none','Without a mood']],
+  model:IMAGE_HISTORY_MODEL_LABELS.map(name=>[name,name]),
+  character:[['saved','Saved Character used'],['none','Without saved Character']]
 };
+// Subtle editorial color cues. Color never determines filter state; the selected
+// value also has a visible check and aria-pressed.
+const galleryMoodColors=Object.freeze({
+  'night-flash':'#ebece8','hong-kong-nights':'#91ae9c',
+  'dream-blur':'#b2a9ca','midnight-reverie':'#9fa8bf',
+  '90s-cinema':'#c6b3a3','polaroid-600':'#cbb5a7',
+  'fashion-editorial':'#c3c2bf','berlin-rave':'#afaac4',
+  'soft-pastel-film':'#c7bac7','fisheye-2000':'#acc2c6',
+  'dreamcore':'#b9acc9','frutiger-aero':'#a1c2c9',
+  'hyper-pop':'#caa8ba','synthetic-romance':'#c6abb4',
+  'sumi-ink':'#bdc0b8','80s-film':'#c8b5a0',
+  'fallen-angel':'#c2bdc5','kodak-gold':'#cbb996',
+  'custom':'#b6b0c6','none':'#9b9fa5'
+});
 function imageHistoryFilterState(){return {mood:historyMoodFilter,model:historyModelFilter,character:historyCharacterFilter};}
 function hasGalleryFilters(){return hasImageHistoryFilter(imageHistoryFilterState());}
 function currentFilterValue(which){
   return which==='mood'?historyMoodFilter:which==='model'?historyModelFilter:historyCharacterFilter;
 }
 function selectGalleryFilter(which,value){
-  if(which==='mood')historyMoodFilter=value;
-  else if(which==='model')historyModelFilter=value;
-  else historyCharacterFilter=value;
+  // Click an active option again to return to the unfiltered state.
+  const nextValue=currentFilterValue(which)===value?'':value;
+  if(which==='mood')historyMoodFilter=nextValue;
+  else if(which==='model')historyModelFilter=nextValue;
+  else historyCharacterFilter=nextValue;
   syncGalleryFilterChrome();
   if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
   setHistorySelectMode(false);
@@ -399,7 +415,9 @@ function syncGalleryFilterChrome(){
   $('image-gallery-filters').classList.toggle('is-filtered',active);
   for(const which of ['mood','model','character']){
     const value=currentFilterValue(which),options=galleryFilterChoices[which];
-    $(`history-filter-${which}-current`).textContent=options.find(o=>o[0]===value)?.[1]||options[0][1];
+    const current=$(`history-filter-${which}-current`);
+    current.textContent=value?(options.find(o=>o[0]===value)?.[1]||''):'';
+    current.hidden=!value;
     for(const button of $(`history-filter-${which}-options`).querySelectorAll('button[data-filter-value]')){
       const chosen=button.dataset.filterValue===value;
       button.setAttribute('aria-pressed',String(chosen));button.classList.toggle('is-selected',chosen);
@@ -417,11 +435,17 @@ function setGalleryFilterSection(which,open){
 for(const which of ['mood','model','character']){
   const options=$(`history-filter-${which}-options`);
   options.replaceChildren(...galleryFilterChoices[which].map(([value,label])=>{
-    const button=document.createElement('button');button.type='button';button.dataset.filterValue=value;
+    const button=document.createElement('button');button.type='button';button.dataset.filterValue=value;button.dataset.filterGroup=which;
+    button.setAttribute('aria-pressed','false');
     button.className='gallery-filter-choice';
-    const title=document.createElement('span');title.textContent=label;
+    const title=document.createElement('span');title.className='gallery-filter-choice-title';title.textContent=label;
     const marker=document.createElement('span');marker.className='gallery-filter-check';marker.setAttribute('aria-hidden','true');marker.textContent='✓';
-    button.append(title,marker);
+    if(which==='mood'){
+      button.style.setProperty('--gallery-mood-tone',galleryMoodColors[value]||'#b6b8bf');
+      const swatch=document.createElement('span');swatch.className='gallery-filter-mood-swatch';swatch.setAttribute('aria-hidden','true');
+      const caption=document.createElement('span');caption.className='gallery-filter-mood-caption';caption.append(swatch,title);
+      button.append(caption,marker);
+    }else button.append(title,marker);
     button.addEventListener('click',()=>{setGalleryFilterSection(which,false);selectGalleryFilter(which,value);});
     return button;
   }));
