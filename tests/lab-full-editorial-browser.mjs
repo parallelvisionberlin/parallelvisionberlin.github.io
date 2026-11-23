@@ -541,7 +541,10 @@ try{
    const track=document.getElementById('outfit-gallery'),rail=document.getElementById('editorial-outfit-rail'),pinned=document.querySelector('.editorial-outfit-pinned').getBoundingClientRect(),style=getComputedStyle(track);
    return {heroHeight:hero.height,firstCardTop:first.top,firstCardHeight:first.height,firstCardWidth:first.width,
     cardCount:cards.length,viewportHeight:innerHeight,footerPosition:getComputedStyle(document.querySelector('#step-footer')).position,
-    footerBelowCards:footer.top>=first.bottom,trackOverflow:track.scrollWidth>track.clientWidth+4,
+    footerBelowCards:footer.top>=first.bottom,footerTop:footer.top,footerBottom:footer.bottom,
+    footerBeforeDirection:footer.bottom<=document.querySelector('#panel-style .atelier-reference-note').getBoundingClientRect().top+1,
+    stylingDockVisible:document.getElementById('editorial-footer-styling').getBoundingClientRect().width>0,
+    trackOverflow:track.scrollWidth>track.clientWidth+4,
     pinnedFixed:pinned.right<=track.getBoundingClientRect().left,trackDisplay:style.display,railVisible:rail.getBoundingClientRect().height>0};
   });
   assert.equal(stylingLayout.cardCount,6,'Styling keeps six original photographic wardrobe cards');
@@ -549,11 +552,16 @@ try{
   assert.equal(stylingLayout.trackDisplay,'flex','Outfit cards use one horizontal rail');
   assert.equal(stylingLayout.pinnedFixed,true,'Fixed upload tile stays separate from scrolling wardrobe');
   assert.equal(stylingLayout.footerBelowCards,true,'Action footer cannot hide wardrobe photographs');
+  assert.equal(stylingLayout.stylingDockVisible,true,'Styling count/miniature footer is displayed');
+  if(width>800){
+   assert.equal(stylingLayout.footerBeforeDirection,true,'Desktop Continue follows cards before optional text fields');
+   assert.ok(stylingLayout.footerTop<stylingLayout.viewportHeight-30,'Continue is visible in first desktop viewport');
+  }
   assert.notEqual(stylingLayout.footerPosition,'sticky','Styling action rail follows its content');
   if(width>800){
    assert.ok(stylingLayout.heroHeight<=267,'Styling has the same compact stage hero as Identity');
    assert.ok(stylingLayout.firstCardTop<stylingLayout.viewportHeight-100,'Wardrobe cards begin inside the first desktop viewport');
-   assert.ok(stylingLayout.firstCardHeight>=290,'Wardrobe cards retain a taller portrait format');
+   assert.ok(stylingLayout.firstCardHeight>=275&&stylingLayout.firstCardHeight<=300,'Styling card matches Identity compact portrait height');
    assert.equal(stylingLayout.trackOverflow,true,'Styling carousel must overflow instead of shrinking six cards to fit');
    assert.ok(Math.abs(stylingLayout.firstCardWidth-(await page.locator('#editorial-cast-track .atelier-reference').first().evaluate(el=>el.getBoundingClientRect().width)))<3,'Wardrobe cards match Identity card width');
    const wardrobeTrack=page.locator('#outfit-gallery');
@@ -570,6 +578,15 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
   const selectedMini=await page.locator('#outfit-thumbs .thumb').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
   assert.ok(Math.abs(selectedMini.width-46)<2&&Math.abs(selectedMini.height-50)<2,'Selected wardrobe preview matches Identity miniatures');
+  assert.equal(await page.locator('#styling-selection-count').textContent(),'1 / 3 garments selected');
+  if(width>800){
+   const separate=await page.evaluate(()=>{
+    const pinned=document.querySelector('.editorial-outfit-pinned').getBoundingClientRect();
+    const thumbnail=document.querySelector('#outfit-thumbs .thumb').getBoundingClientRect();
+    return thumbnail.top>=pinned.bottom-1;
+   });
+   assert.equal(separate,true,'Selected minis stay below pinned tile without overlap');
+  }
   await page.locator('#outfit-gallery .atelier-look').first().click();
   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===0);
   await page.locator('#styling-direction').fill('Architectural black leather and natural tailoring.');
@@ -577,6 +594,9 @@ try{
   await page.locator('.stage-visual--style img').evaluate(img=>img.decode().catch(()=>{}));
   await page.screenshot({path:'test-results/editorial/'+width+'-styling.png',fullPage:width===390});
   await page.locator('#step-next').click();assert.equal(await page.locator('#panel-mood').isVisible(),true);
+  assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),true,'Continue dock returns to shared workflow after Styling');
+  assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
+
   const sceneCards=await page.locator('#direction-cards .direction-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('span')?.textContent,atlas:card.classList.contains('direction-card-atlas'),background:getComputedStyle(card).backgroundImage,position:getComputedStyle(card).backgroundPosition})));
   assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Desert','Interior','Abstract','Urban']);
   assert.ok(sceneCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
