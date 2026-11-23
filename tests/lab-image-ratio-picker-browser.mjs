@@ -34,6 +34,7 @@ try{
         document.body.classList.remove('lab-booting');
         document.body.classList.add('lab-ready');
         document.documentElement.classList.remove('pv-studio-boot-lock','pv-native-lab');
+        const splash=document.getElementById('lab-boot');if(splash)splash.hidden=true;
         const app=document.getElementById('app');
         app.hidden=false;
         app.classList.add('image-studio-active');
