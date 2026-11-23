@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {partnerConfiguration} from '../lab-worker/partner-dashboard.mjs';
+const get=p=>readFileSync(new URL('../'+p,import.meta.url),'utf8');
+test('Teran access is its own verified partner identity without a commission contract',()=>{
+ const p=partnerConfiguration('teran-studio');
+ assert.equal(p?.workspace.name,'Teran Studio');
+ assert.equal(p?.alias,'teran');
+ assert.match(p.emailHash,/^[a-f0-9]{64}$/);
+ assert.notEqual(p.emailHash,partnerConfiguration('amatista-playground').emailHash);
+ const source=get('lab-worker/partner-dashboard.mjs');
+ assert.match(source,/\['amatista','teran'\]\.includes\(config\.alias\)/);
+ assert.match(source,/\['amatista','teran'\]\.includes\(alias\)/);
+});
+test('Teran private deck reuses shared UI, keeps financial promises out and has owner access',()=>{
+ const h=get('lab/teran-studio.html'),js=get('lab/partner-deck.js'),css=get('lab/partner-deck.css');
+ assert.match(h,/data-partner-workspace="teran-studio"/);
+ assert.match(h,/data-partner-alias="teran"/);
+ assert.match(h,/partner-deck\.js/);
+ assert.match(h,/partner-deck\.css/);
+ assert.match(js,/document\.body\.dataset\.partnerWorkspace/);
+ assert.match(js,/url\.pathname==='\/'\+partnerAlias/);
+ assert.match(css,/\.pv-partner-deck/);
+ assert.doesNotMatch(h,/50%|20%|comisiones acordadas|automáticamente transferidos/i);
+ assert.match(h,/Compras y pagos/);
+ assert.match(get('lab/account-menu.js'),/'teran-studio'/);
+ assert.match(get('lab/owner.html'),/data-owner-teran hidden/);
+ assert.match(get('lab/owner.js'),/data-owner-teran/);
+});
+test('Short link is resolved against a verified personal code, never a borrowed static token',()=>{
+ const h=get('lab/teran.html'),alias=get('lab/_redirects'),resolver=get('lab/partner-link.js'),worker=get('lab-worker/worker.mjs');
+ assert.match(alias,/\/teran \/teran\.html 200/);
+ assert.doesNotMatch(alias,/\/teran \S*\?ref=/);
+ assert.match(h,/resolvePartnerLink\('teran'\)/);
+ assert.doesNotMatch(h,/\?ref=[A-HJ-NP-Z2-9]{8}/);
+ assert.match(resolver,/api\/partners\/['"]?\+alias\+['"]?\/link/);
+ assert.match(worker,/teran-studio/);
+ assert.match(worker,/teranStudio:'20261123-partner-deck-v1'/);
+});
