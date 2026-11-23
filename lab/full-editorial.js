@@ -303,10 +303,12 @@ function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWhe
  }
  $('step-next').hidden=next===4;
  $('step-next').textContent=({1:'Continue to styling',2:'Continue to location',3:'Continue to review'}[next]||'Next');
- if(next===1){
+ // Use the same split-weight editorial CTA typography in Identity and Styling.
+ // Never introduce a second Continue button; reuse #step-next and its handler.
+ if(next===1||next===2){
   const label=document.createElement('span');label.className='editorial-next-label';
   const verb=document.createElement('span');verb.className='editorial-next-verb';verb.textContent='Continue';
-  const target=document.createElement('span');target.className='editorial-next-target';target.textContent=' to styling';
+  const target=document.createElement('span');target.className='editorial-next-target';target.textContent=next===1?' to styling':' to location';
   label.append(verb,target);
   const compact=document.createElement('span');compact.className='editorial-next-mobile';compact.textContent='Continue';compact.setAttribute('aria-hidden','true');
   $('step-next').replaceChildren(label,compact);
