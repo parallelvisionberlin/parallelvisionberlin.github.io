@@ -5263,6 +5263,62 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-23"
+    },
+    {
+      "id": "soul2-submitted-prompt",
+      "title": "Higgsfield Soul 2 recorded image prompt in Results",
+      "component": "Image details / Soul 2 saved quote",
+      "status": "needs_verification",
+      "summary": "A read-only, owner-scoped endpoint extracts only the original submitted image instruction from the saved Higgsfield quote. Photo-only Soul results show it in Image details with Copy. It is not the provider's undocumented AI-enhanced prompt.",
+      "nextAction": "Run focused and approved Image tests; review PR #1153; merge after checks. Verify backend Worker deployment before the versioned lab.js frontend, then Cloudflare Pages assets and signed-in historical image details separately.",
+      "baselineSha": "f16fff511ffde802b32659589810a2596fff75e3",
+      "branch": "feature/higgsfield-soul-submitted-prompt-20261123",
+      "files": [
+        "lab-worker/higgsfield.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-soul2-submitted-prompt.test.mjs",
+        "lab/RESULT-DECK-WORK-STATE.md"
+      ],
+      "tests": [
+        {
+          "label": "Focused authenticated Soul submitted-prompt regression",
+          "result": "not_run",
+          "scope": "Added tests/lab-soul2-submitted-prompt.test.mjs; PR CI pending."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Worker and Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "PR is not merged or deployed. Provider-enhanced prompt is not exposed by documented API.",
+          "No real signed-in history record yet verified."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not represent the submitted instruction as Higgsfield's internal enhanced prompt.",
+        "Do not expose quotes.payload or signed source URLs to the browser.",
+        "Do not change model generation, pricing, user-authored prompt behavior or Mood recipes."
+      ],
+      "updatedAt": "2026-11-23T09:52:51.000Z",
+      "links": [
+        {
+          "label": "PR #1153",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1153"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "PR source includes a scoped read-only quote lookup and existing Image detail presentation.",
+          "scope": "No new generation or credit mutation; only saved source instruction returned.",
+          "limitations": [
+            "CI and real production verification pending."
+          ]
+        }
+      ]
     }
   ]
 }

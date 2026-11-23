@@ -148,3 +148,12 @@
 - Validation: 50 gallery browser cases passed, including real Studio styles at 320/390/768/1440px and fractional widths, every size, unchanged chronological order, saved choice after reload, invalid preference, blocked storage, menu closure, Inspiration isolation, native isolation, existing Assets/Upscaler geometry and no horizontal overflow.
 - Desktop and 320px menu screenshots inspected from those browser cases. The managed preview fixture was truncated by its route; the direct test server renders the real full styles without that limitation. No paid generations or live account mutations.
 - Next action: upload exact reviewed files, relevant CI, merge, then verify Cloudflare Pages and exact production bytes. Signed-in production observation remains separate.
+
+## Soul 2 submitted instruction, 2026-11-23 (candidate)
+
+- Owner wants Image details to show the prompt when a base photo is generated in Higgsfield Soul 2 without typed direction. The empty prompt card was hidden although the Worker had sent an explicit image-reinterpretation instruction.
+- Existing Higgsfield quotes save the exact submitted request in `quotes.payload.input`. An authenticated, owner-scoped, read-only route extracts **only** its text prompt for the linked job. Signed image URLs and private request fields stay server-side. No additional generation, credit charge or provider request.
+- The existing Image detail prompt card shows **Instruction sent to Higgsfield** with Copy and Show more for image-only Soul jobs, preserving the current design and all other model behavior. The UI avoids stale results on account changes and image navigation.
+- This is the **submitted PV LAB instruction**, not Higgsfield's AI-enhanced prompt. The latter is not documented in the provider response. Missing/deleted historical quotes display unavailable rather than inventing an instruction. Soul Moods' internal compiled directions remain private.
+- Source files: `lab-worker/higgsfield.mjs`, `lab/lab.js`, `lab/studio.html`; focused tests `tests/lab-soul2-submitted-prompt.test.mjs`.
+- Branch `feature/higgsfield-soul-submitted-prompt-20261123`. At creation, CI, merge, Cloudflare deployment, browser rendering and existing signed-in history records were not yet verified.

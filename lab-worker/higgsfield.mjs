@@ -114,6 +114,20 @@ export async function refreshHiggsfield(env,j,p,d){
     await run(env,"UPDATE jobs SET state=?,error='',updated_at=? WHERE id=?",state==='in_progress'?'running':'queued',now(),j.id);
   }catch(e){await run(env,'UPDATE jobs SET error=?,updated_at=? WHERE id=?',String(e.message).slice(0,400),now(),j.id);}
 }
+
+// Only the owner's saved request instruction is recoverable here. Higgsfield's
+// internally enhanced prompt is not included in the documented API result.
+// Never return the saved request payload: it includes signed source image URLs.
+export function recordedSoul2SubmittedPrompt(record){
+  try{
+    const p=JSON.parse(record?.params||'{}');
+    if(p.provider!=='higgsfield'||p.model!==SOUL2_MODEL||p.mode!=='identity-edit'||p.moodId||
+       record?.vendor_quote_id!=='higgsfield-soul2-quote-v1')return null;
+    const input=JSON.parse(record?.payload||'{}')?.input;
+    return typeof input?.prompt==='string'&&input.prompt.length>0&&input.prompt.length<=5000?input.prompt:null;
+  }catch{return null;}
+}
+
 export async function higgsfieldRoute(request,env,owner,url,d){
   const {fail,body,rows,first,source,sources,signedInput,jobView}=d,path=url.pathname;
   async function checkNightFlashAccess(p){
@@ -127,6 +141,15 @@ export async function higgsfieldRoute(request,env,owner,url,d){
     for(const j of list.filter(j=>['queued','running'].includes(j.state)).slice(0,3))await refreshHiggsfield(env,j,JSON.parse(j.params),d);
     const latest=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND json_extract(params,'$.provider')='higgsfield' AND json_extract(params,'$.mode')=? ORDER BY created_at DESC",owner,TRAIN);
     return {characters:latest.map(j=>({id:j.id,name:JSON.parse(j.params).characterName,state:j.state,portraitAssetId:j.source_id,error:j.error,photoCount:JSON.parse(j.params).referenceSourceIds.length}))};
+  }
+  if(path==='/api/higgsfield/submitted-prompt'&&request.method==='GET'){
+    const jobId=url.searchParams.get('jobId');
+    if(!ID.test(jobId||''))fail(400,'Choose a valid image record.');
+    const record=await first(env,`SELECT j.params,q.payload,q.vendor_quote_id FROM jobs j LEFT JOIN quotes q ON q.id=j.quote_id AND q.owner_id=j.owner_id WHERE j.id=? AND j.owner_id=?`,jobId,owner);
+    if(!record)fail(404,'Image record not found.');
+    // Read-only, owner-scoped, and intentionally excludes all private media URLs.
+    const prompt=recordedSoul2SubmittedPrompt(record);
+    return {prompt,available:!!prompt,kind:'submitted-instruction'};
   }
   if(!env.HF_CREDENTIALS)fail(503,'Higgsfield API is not connected. Add HF_CREDENTIALS to the Cloudflare Worker secrets.');
   if(path==='/api/higgsfield/characters'&&request.method==='POST'){
