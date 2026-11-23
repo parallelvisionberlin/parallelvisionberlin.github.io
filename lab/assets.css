@@ -16,6 +16,17 @@
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .cardbody,#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history figcaption{display:none}
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .history-no-result{height:100%;display:flex;flex-direction:column;justify-content:center;padding:18px;font-size:12px}
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .history-no-result span{display:none}
+/* Stream the saved video preview in History; do not fetch the full file. */
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"]>.pv-video-upscale-history{position:absolute;inset:0;margin:0;overflow:hidden;background:#1c1d20}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .pv-video-upscale-history-frame{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .pv-video-upscale-history-play{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:48px;height:48px;border-radius:50%;background:#090a0bba;color:#fff;font-size:19px;pointer-events:none}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .pv-video-upscale-history-label{position:absolute;bottom:13px;left:14px;font-size:11px;font-weight:600;color:#fff;text-shadow:0 1px 6px #000;pointer-events:none}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .pv-video-upscale-history-fallback{position:absolute;inset:0;display:grid;place-items:center;padding:20px;color:#aeb1b8;font-size:12px;text-align:center;pointer-events:none}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .pv-video-upscale-history-fallback[hidden]{display:none}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .pv-video-upscale-history:not(.has-image) .pv-video-upscale-history-play{display:none}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"]>.history-no-result span{display:block;color:#aeb1b8}
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"]>.history-no-result{align-items:center;text-align:center;gap:10px}
+
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .history-select-box{position:absolute;top:9px;left:9px;z-index:20}
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #emptyarchive{padding:40px 12px;text-align:center;color:#92969e}
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #more{margin-top:20px}
