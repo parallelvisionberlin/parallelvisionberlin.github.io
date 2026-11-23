@@ -1240,7 +1240,7 @@ async function refreshFalJob(env,j,p){
 }
 
 async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
-  if(!['queued','running','saving'].includes(j.state)||!j.provider_id)return;
+  if(!['queued','running','saving'].includes(j.state)&&!(j.state==='uncertain'&&j.provider_id))return;
   const params=JSON.parse(j.params||'{}');if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
   if(j.state==='saving'&&j.remote_url){
     const saveLock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(!saveLock.meta.changes)return;
@@ -1248,6 +1248,8 @@ async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
     catch(e){const detail=String(e?.message||'temporary archive error').replace(/[\r\n]/g,' ').slice(0,220);await run(env,'UPDATE jobs SET error=?,updated_at=? WHERE id=?','Archive retry: '+detail+' The provider result is safe; generation slots are released while saving retries.',now(),j.id);}
     return;
   }
+  // Recover only the original acknowledged provider task; never submit or infer a failure.
+  if(j.state==='uncertain'&&!['higgsfield','spicyapi','spicy'].includes(params.provider||'')&&params.provider!==undefined)return;
   if(params.provider==='higgsfield')return refreshHiggsfield(env,j,params,hfDeps());
   if(params.provider==='fal')return refreshFalJob(env,j,params);
   if(params.provider==='fashn')return refreshFashionJob(env,j,{run,stmt,copyResult});
@@ -2549,7 +2551,8 @@ async function maintenance(env) {
   // Leave at least a full provider timeout and 60s grace before review.
   const checkedAt=now();
   await run(env,"UPDATE jobs SET state='uncertain',error='Submission was interrupted. No new generation was sent; check provider activity before retrying.',updated_at=? WHERE state='submitting' AND ((COALESCE(json_extract(params,'$.provider'),'')='gemini' AND updated_at<?) OR (COALESCE(json_extract(params,'$.provider'),'')!='gemini' AND updated_at<?))",checkedAt,checkedAt-240000,checkedAt-120000);
-  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') ORDER BY last_poll LIMIT 5");
+  // Known provider IDs can be reconciled automatically; unknown submissions remain reserved for review.
+  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') OR (state='uncertain' AND provider_id IS NOT NULL AND (json_extract(params,'$.provider')='higgsfield' OR COALESCE(json_extract(params,'$.provider'),'') NOT IN ('fal','gemini','openrouter','fashn'))) ORDER BY last_poll LIMIT 5");
   for(const j of pending){const owner=await env.OWNER_DB.prepare("SELECT id FROM users WHERE id=? AND role='owner' AND auth_provider='clerk'").bind(j.owner_id).first();if(owner||await isLabCustomer(env,j.owner_id))await refreshJob(env,j);}
   await run(env,'DELETE FROM quotes WHERE expires_at<? AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.quote_id=quotes.id)',now());
   const unused=await rows(env,"SELECT * FROM assets WHERE kind='source' AND created_at<? ORDER BY created_at LIMIT 30",now()-86400000);
