@@ -2012,12 +2012,13 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
   max-height:none!important;
  }
  /* The Continue action is the same existing DOM button on both steps.
-    Equalize its box while preserving the exact split-weight text and arrow. */
+    Use the final approved Identity minimum 235x50 and intrinsic width,
+    not the superseded 260x52 dimensions. */
  body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
   display:inline-flex!important;box-sizing:border-box!important;
-  flex:0 0 260px!important;width:260px!important;
-  min-width:260px!important;max-width:260px!important;
-  height:52px!important;min-height:52px!important;max-height:52px!important;
+  flex:0 0 auto!important;width:auto!important;
+  min-width:235px!important;max-width:none!important;
+  height:auto!important;min-height:50px!important;max-height:none!important;
   justify-content:space-between!important;align-items:center!important;gap:24px!important;
   margin:0!important;padding:11px 18px!important;
   border:1px solid #bbb7ae!important;border-radius:3px!important;
@@ -2048,6 +2049,22 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
 @media(min-width:801px) and (max-height:760px){
  body.editorial-web #panel-style #editorial-outfit-rail{
   height:clamp(192px,32svh,238px)!important;
+ }
+}
+/* Match Identity's FINAL breakpoint-dependent portrait sizing.
+   At >=1551px, its five cast portraits expand to use available track width. */
+@media(min-width:801px) and (max-width:1550px){
+ body.editorial-web #panel-style #outfit-gallery .atelier-look{
+  flex:0 0 clamp(215px,18vw,244px)!important;
+  flex-basis:clamp(215px,18vw,244px)!important;
+  width:clamp(215px,18vw,244px)!important;
+ }
+}
+@media(min-width:1551px){
+ body.editorial-web #panel-style #outfit-gallery .atelier-look{
+  flex:0 0 min(280px,calc((100% - 64px)*.2))!important;
+  flex-basis:min(280px,calc((100% - 64px)*.2))!important;
+  width:min(280px,calc((100% - 64px)*.2))!important;
  }
 }
 /* Keep phone/touch behavior independent from the desktop canon. */
