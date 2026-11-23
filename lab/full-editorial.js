@@ -280,6 +280,11 @@ function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWhe
  const navigation=$('stage-navigation'),stage=$('panel-'+panels[Math.max(0,next-1)])?.querySelector('.stage-visual');
  if(stage)stage.append(navigation);else document.querySelector('.flow-main').prepend(navigation);
  $('step-footer').hidden=next>=5||next<=0;
+ // Restore the shared footer before Identity repositions Composition.
+ // A footer stranded inside hidden Styling would put Composition there too.
+ if(next!==2&&$('step-footer').parentElement!==document.querySelector('.flow-main')){
+  document.querySelector('.flow-main').insertBefore($('step-footer'),$('editorial-status'));
+ }
  // The curated world has a two-stage shortcut; show its true step number on
  // the shared Generate hero without changing navigation, quotes or jobs.
  const seriesLabel=$('panel-generate').querySelector('.stage-index');
