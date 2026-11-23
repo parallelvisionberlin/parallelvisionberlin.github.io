@@ -5209,11 +5209,11 @@
       "id": "editorial-stage-consistency-20261123",
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
-      "status": "in_progress",
-      "summary": "Owner's production screenshots after PR #1170 reveal Styling still differs from the locked Identity design: selected garment minis overlap the pinned Add garment card, outfit cards are too tall, and Continue is below the fold. PR #1173 reduces desktop Styling gallery height and moves the existing shared Continue footer directly after the wardrobe track, with selected 46×50 minis, 0–3 count, clear and add controls. No duplicate CTA or generation change.",
-      "nextAction": "Check PR #1173 focused static/browser CI, especially 1440 and 390 layouts, selected-garment nonoverlap, and Identity -> Styling -> Location -> Identity footer/Composition restoration. Merge only after relevant issues resolved. Verify exact Cloudflare Pages production deploy and affected HTML/CSS/JS bytes, then rendered desktop and phone before declaring complete.",
+      "status": "needs_verification",
+      "summary": "Styling selection overlap second-pass fix is merged as PR #1173, commit 7daa39cc. CSS aligns the desktop wardrobe track with Identity at 280–298px, moves existing selected garment minis and the single Continue button directly below the rail in Reference looks mode, and restores the shared footer for other steps; mobile and Upload/Describe remain unchanged. Main source and the exact Cloudflare Pages deployment succeeded; live browser geometry is not independently verified.",
+      "nextAction": "Verify actual pvlab.studio desktop Styling screenshot at ~1440/1760px and iPhone, ensure miniatures do not overlap Add garment, CTA is first-screen visible and Identity->Styling->Location navigation is intact. Investigate related CI if it completes with failures; do not submit paid jobs.",
       "baselineSha": "0b735b2141e4b0f101cce60716611e09c5a881e2",
-      "reviewedSha": "388bc06659d5463cbc96ce296470582a4c811fb2",
+      "reviewedSha": "7daa39cc414dfa9a59795722526843a638adbcee",
       "branch": "fix/styling-identity-footer-layout-20261123",
       "files": [
         "lab/full-editorial.html",
@@ -5258,12 +5258,14 @@
         }
       ],
       "deployment": {
-        "state": "not_started",
-        "sourceSha": null,
+        "state": "deployed",
+        "sourceSha": "7daa39cc414dfa9a59795722526843a638adbcee",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "verifiedBy": "Cloudflare Pages exact-main-SHA check success 2026-11-23T11:35:24Z",
+        "deploymentId": "0af98989-847f-4e5a-9dce-963331d8edda",
         "limitations": [
-          "PR #1173 remains unmerged, old Styling overlap still exists on live site.",
-          "Browser CSS geometry and real paid generation not verified."
+          "Direct production custom-domain bytes not independently fetched; render geometry not browser verified.",
+          "GitHub Actions browser/editorial tests were still queued when documented; no paid generation executed."
         ]
       },
       "evidence": [
@@ -5293,6 +5295,15 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173",
           "limitations": [
             "No real browser rendering yet."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Cloudflare Pages app check success for exact merged code commit 7daa39cc after PR #1173; main HTML references v=20261123-styling-footer-parity1 CSS/JS.",
+          "scope": "pvlab-studio production deployment and reviewed code assets",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173",
+          "limitations": [
+            "No direct customer-domain screenshot or paid session."
           ]
         }
       ],
