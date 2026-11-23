@@ -3726,13 +3726,19 @@ function renderReferences(){
     const available=usesReferenceGuidance()?REFERENCE_ROLES:REFERENCE_ROLES.filter(([id])=>!['base','composition','detail'].includes(id));
     for(const [value,label] of available)role.add(new Option(label,value));
     if(r.role&&!available.some(([id])=>id===r.role))role.add(new Option(r.role+' (image role)',r.role));
-    if(imageEngine==='soulpro')r.role='identity';role.value=r.role||'none';role.disabled=busy||imageEngine==='soulpro';if(imageEngine==='soulpro')role.hidden=true;
-    role.onchange=()=>{
+    if(tool==='image'&&imageEngine==='soulpro')r.role='identity';role.value=r.role||'none';role.disabled=busy||(tool==='image'&&imageEngine==='soulpro');if(tool==='image'&&imageEngine==='soulpro')role.hidden=true;
+    const applyRole=()=>{
       if(role.value==='base'&&usesReferenceGuidance()){setBaseReference(r);return;}
+      if(r.role===role.value)return;
       r.role=role.value;r.target=r.role==='outfit'?'full':'';autoPreview=null;
-      if(imageEngine==='fal'){poseMapSourceId=null;$('pose-preview-status').textContent='Pose changed. Preview again if you want to inspect it.';}
-      renderReferences();update();
+      if(tool==='image'&&imageEngine==='fal'){poseMapSourceId=null;$('pose-preview-status').textContent='Pose changed. Preview again if you want to inspect it.';}
+      // Video has no dependent target controls. Do not destroy the native
+      // selector while its input/change events are being delivered.
+      if(tool==='image')renderReferences();
+      update();
     };
+    role.onchange=applyRole;
+    if(tool==='video')role.oninput=applyRole;
     const note=document.createElement('input');note.type='text';note.maxLength=300;note.placeholder='Use only the outfit, keep the room…';note.setAttribute('aria-label','Note for reference '+(i+1));note.value=r.note||'';note.disabled=busy;
     note.placeholder=r.role==='detail'?'Optional: left hand, shorter nails…':'Optional instruction for this reference';
     note.oninput=()=>{r.note=note.value;autoPreview=null;update();};if(imageEngine==='soulpro')note.hidden=true;fields.append(title,role);
@@ -3815,7 +3821,7 @@ async function addReferences(list,ids=[],labels=[]){
       }
       const item=await inspectImage(incoming[i],{referenceOnly:true});
       if(e!==epoch||!owner||tool!==selectedTool||references!==selectedReferences){releaseReference(item);return;}
-      item.id=item.file===incoming[i]?(ids[i]||null):null;item.role=imageEngine==='soulpro'?'identity':labels[i]?.role||'none';item.note=imageEngine==='soulpro'?'':labels[i]?.note||'';item.target=labels[i]?.target||'';
+      item.id=item.file===incoming[i]?(ids[i]||null):null;item.role=tool==='image'&&imageEngine==='soulpro'?'identity':labels[i]?.role||'none';item.note=tool==='image'&&imageEngine==='soulpro'?'':labels[i]?.note||'';item.target=labels[i]?.target||'';
        item.elementId=labels[i]?.elementId||null;item.elementName=labels[i]?.elementName||'';item.elementCategory=labels[i]?.elementCategory||'';
        item.elementView=labels[i]?.elementView;item.elementCount=labels[i]?.elementCount;if(usesReferenceGuidance()){if(!referencesOnly()&&!references.length){item.nonBaseRole=item.role==='base'?'none':item.role;item.role='base';}else if(item.role==='base')item.role='none';}
        const characterIndex=tool==='image'&&usesReferenceGuidance()&&!item.elementId?references.findIndex(ref=>ref.elementCategory==='characters'):-1;
