@@ -2237,12 +2237,29 @@ function fitImageComposerPrompt(){
   // collapse to a single 56px line on desktop.
   const maximum=Math.max(minimum,Math.min(narrow?122:136,Math.floor(viewport*(short ? 0.21 : narrow ? 0.22 : 0.25))));
   const previousScroll=textbox.scrollTop;
+  // Measure with the original internal padding each time.
+  textbox.style.removeProperty('padding-bottom');
   const top=imageComposer.querySelector('.image-composer-top');
   top.style.removeProperty('min-height');
   textbox.style.height=minimum+'px';
   const naturalHeight=textbox.scrollHeight;
   textbox.style.height=Math.min(maximum,Math.max(minimum,naturalHeight))+'px';
   textbox.style.overflowY=naturalHeight>maximum?'auto':'hidden';
+  // Align the top visible text row when a desktop long prompt is scrolled
+  // to the bottom, without changing the composer or scrolling to the start.
+  if(window.innerWidth>=900&&naturalHeight>maximum&&!imageComposer.classList.contains('is-pv-soul')){
+    const style=getComputedStyle(textbox);
+    const lineHeight=parseFloat(style.lineHeight);
+    const topPadding=parseFloat(style.paddingTop);
+    const bottomPadding=parseFloat(style.paddingBottom);
+    if(Number.isFinite(lineHeight)&&lineHeight>0){
+      const lines=Math.floor((textbox.clientHeight-topPadding-bottomPadding)/lineHeight);
+      if(lines>0){
+        const alignedBottom=Math.max(bottomPadding,textbox.clientHeight-lines*lineHeight-2);
+        textbox.style.setProperty('padding-bottom',alignedBottom+'px','important');
+      }
+    }
+  }
   textbox.scrollTop=Math.min(previousScroll,Math.max(0,textbox.scrollHeight-textbox.clientHeight));
   // Soul's first grid row otherwise sizes to the textarea's one-line intrinsic
   // minimum and flex-shrinks even when the textarea has a bounded inline height.
