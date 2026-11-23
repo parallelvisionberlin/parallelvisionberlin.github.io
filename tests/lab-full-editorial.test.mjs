@@ -361,8 +361,8 @@ test('Dynamic Composition previews use image-specific face framing',()=>{
 
 
 test('Styling and Generate reuse approved compact Identity stage without changing paid controls',()=>{
- const stage=readFileSync(path.join(root,'lab/full-editorial-atelier.css'),'utf8');
- const html=readFileSync(path.join(root,'lab/full-editorial.html'),'utf8');
+ const stage=read('lab/full-editorial-atelier.css');
+ const documentHtml=read('lab/full-editorial.html');
  const scoped=stage.slice(stage.indexOf('/* PVLAB_FULL_EDITORIAL_STAGE_CONSISTENCY_20261123'));
  assert.ok(stage.includes('/* PVLAB_FULL_EDITORIAL_STAGE_CONSISTENCY_20261123'),'Scoped stage rules exist');
  assert.match(scoped,/#panel-style \.stage-copy h2/);
@@ -372,13 +372,13 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(scoped,/#panel-generate \.selection-summary/);
  assert.match(scoped,/grid-template-columns:repeat\(3,minmax\(0,1fr\)\)/);
  assert.match(scoped,/@media\(max-width:800px\)/);
- assert.match(html,/class="stage-visual stage-visual--generate"/);
- assert.match(html,/<h2 id="settings-heading">Generate<\/h2>/);
- assert.match(html,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(html,/full-editorial-atelier\.css\?v=20261123-stage-consistency1/);
- assert.match(html,/id="editorial-generate"/);
- assert.match(html,/id="editorial-cost"/);
- assert.match(html,/id="review-model-text"/);
- assert.match(html,/id="count-options"/);
- assert.match(html,/id="ratio-options"/);
+ assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
+ assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
+ assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-stage-consistency1/);
+ assert.match(documentHtml,/id="editorial-generate"/);
+ assert.match(documentHtml,/id="editorial-cost"/);
+ assert.match(documentHtml,/id="review-model-text"/);
+ assert.match(documentHtml,/id="count-options"/);
+ assert.match(documentHtml,/id="ratio-options"/);
 });
