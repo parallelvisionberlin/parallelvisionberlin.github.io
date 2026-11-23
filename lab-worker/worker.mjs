@@ -2437,7 +2437,15 @@ async function route(request,env,ctx) {
   if(path==='/api/jobs'&&method==='GET') {
     const before=Number(url.searchParams.get('before')||now()+1),afterId=url.searchParams.get('afterId')||'~';
     if(!Number.isSafeInteger(before)||before<0||afterId.length>40)fail(400,'Invalid history cursor.');
-    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId);
+    // Mood filtering belongs to the authenticated image History query, not the
+    // generation request. Filter before pagination so older matches are included.
+    const moodFilter=url.searchParams.get('mood')||'';
+    if(moodFilter&&moodFilter!=='none'&&!IMAGE_MOOD_IDS.has(moodFilter))fail(400,'Unknown gallery mood.');
+    const moodWhere=moodFilter==='none'
+      ?" AND json_extract(params,'$.type')='image' AND COALESCE(json_extract(params,'$.moodId'),'')=''"
+      :moodFilter?" AND json_extract(params,'$.type')='image' AND json_extract(params,'$.moodId')=?":'';
+    const moodParams=moodFilter&&moodFilter!=='none'?[moodFilter]:[];
+    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?))'+moodWhere+' ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId,...moodParams);
     const more=list.length>20;if(more)list.pop();const last=list.at(-1);
     const active=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','saving','uncertain') ORDER BY created_at,id",owner);
     const activeJobs=active.map(jobView);
