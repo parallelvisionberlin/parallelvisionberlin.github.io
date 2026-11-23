@@ -1740,6 +1740,14 @@ body.editorial-web #styling-clear-outfits:focus-visible{outline:2px solid #fff;o
    components, button sizing, card geometry and section hierarchy; preserve
    garment data, reference images, mobile modes and existing handlers. */
 @media(min-width:801px){
+ /* Same uppercase navigational tabs as Identity's CASTING REFERENCES. */
+ body.editorial-web #panel-style .atelier-source-tabs{
+  gap:30px!important;height:40px;border:0!important;
+ }
+ body.editorial-web #panel-style .atelier-source-tabs .atelier-tab{
+  font-size:12px!important;font-weight:650!important;
+  letter-spacing:.13em!important;text-transform:uppercase;
+ }
  /* Exactly the same desktop sizing rules as the approved Identity gallery. */
  body.editorial-web #panel-style #editorial-outfit-rail{
   height:clamp(272px,33svh,295px)!important;
