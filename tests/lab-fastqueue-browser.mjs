@@ -175,6 +175,40 @@ async function imageForm(x){
 }
 
 try{
+  // One original Seedream draft must survive switching to PV Still and back.
+  // PV Still is a one-photo provider: Base or first, never hidden extra photos.
+  const switchCase=await workspace({width:1440,height:900});
+  await switchCase.page.locator('#reference-images').setInputFiles([
+    {name:'base-pose.png',mimeType:'image/png',buffer:png},
+    {name:'face-identity.png',mimeType:'image/png',buffer:png},
+    {name:'outfit.png',mimeType:'image/png',buffer:png}
+  ]);
+  await waitRefs(switchCase.page,3);
+  await switchCase.page.waitForFunction(()=>document.querySelectorAll('#image-composer-references .composer-reference-tile').length===3);
+  const originalRefData=await switchCase.page.locator('#reference-list .reference-item').evaluateAll(items=>
+    items.map(item=>({title:item.querySelector('strong')?.textContent,role:item.querySelector('select')?.value})));
+  await switchCase.page.click('#image-composer-model');
+  await switchCase.page.click('.composer-model-option[data-value="soulpro"]');
+  await switchCase.page.waitForFunction(()=>document.querySelectorAll('#image-composer-references .composer-reference-tile').length===1);
+  const still=await switchCase.page.evaluate(()=>{
+    const image=document.querySelector('#image-composer-references .composer-reference-tile img');
+    return {alt:image?.alt,source:image?.getAttribute('src'),
+      references:[...document.querySelectorAll('#reference-list .reference-item')].map(item=>item.querySelector('select')?.value)};
+  });
+  assert.equal(still.alt,'Base image','PV Still displays the selected Base photo, not a blank Image deck');
+  assert.ok(still.source?.startsWith('blob:'),'PV Still borrows the original Base as a local preview');
+  assert.deepEqual(still.references,originalRefData.map(item=>item.role),'PV Still never rewrites Seedream reference roles');
+  await switchCase.page.click('#image-composer-model');
+  await switchCase.page.click('.composer-model-option[data-value="seedream"]');
+  await switchCase.page.waitForFunction(()=>document.querySelectorAll('#image-composer-references .composer-reference-tile').length===3);
+  const restored=await switchCase.page.locator('#reference-list .reference-item').evaluateAll(items=>
+    items.map(item=>({title:item.querySelector('strong')?.textContent,role:item.querySelector('select')?.value})));
+  assert.deepEqual(restored,originalRefData,'Seedream retains all three photos and their original roles');
+  assert.deepEqual(switchCase.errors,[],'No model-switch UI exceptions');
+  assert.equal(count(switchCase,'/api/higgsfield/generate'),0,'Changing models never starts a paid PV Still generation');
+  await switchCase.context.close();
+  console.log('PV_STILL_MODEL_HANDOFF_BROWSER_CHECKS_PASSED=1');
+
   const x=await workspace({quoteDelay:6000});
   await x.page.fill('#image-composer-prompt','A portrait, warm evening tones.');
   await x.page.locator('#reference-images').setInputFiles({name:'base.png',mimeType:'image/png',buffer:png});
