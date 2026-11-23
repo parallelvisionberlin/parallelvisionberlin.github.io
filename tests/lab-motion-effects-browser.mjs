@@ -74,6 +74,22 @@ try{
     assert.equal(await page.locator('#tool-effects').isVisible(),true,'Verified owner sees Effects navigation');
     await page.click('#tool-effects');
     assert.equal(await page.locator('.video-effect-card').count(),6);
+    assert.equal(await page.locator('#effects-tab-video').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#fashion-effects-section').isVisible(),false);
+    const firstRect=await page.locator('.video-effect-card').first().boundingBox();
+    assert.ok(firstRect && firstRect.height > firstRect.width*1.65,'Video cards retain their full 9:16 height');
+    await page.click('#effects-tab-fashion');
+    assert.equal(await page.locator('#fashion-effects-section').isVisible(),true);
+    assert.equal(await page.locator('#video-effects-video-panel').isVisible(),false);
+    assert.equal(await page.locator('[data-fashion-template="night-flash-image"]').count(),0,'Unapproved STILL placeholder is hidden');
+    assert.equal(await page.locator('[data-fashion-template="night-flash-video"]').count(),1);
+    assert.equal(await page.evaluate(()=>window.scrollY),0,'Switching tabs never scrolls into clipped cards');
+    await page.click('#effects-tab-video');
+    assert.equal(await page.locator('#effects-tab-video').getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#fashion-effects-section').isVisible(),false);
+    assert.equal(await page.locator('.video-effect-card').first().isVisible(),true);
+    const restoredRect=await page.locator('.video-effect-card').first().boundingBox();
+    assert.ok(restoredRect && restoredRect.height > restoredRect.width*1.65,'Returning restores full-size Video cards');
     const posters=await page.locator('.video-effect-card-video').evaluateAll(videos=>
       videos.map(video=>({poster:video.poster,preload:video.preload,source:video.dataset.src})));
     assert.equal(posters.length,6);
