@@ -17,12 +17,13 @@ test('Fashion Templates are a separate development section below the existing Ef
   assert.match(css,/@media\(max-width:580px\)/);
 });
 
-test('one Image and one Video template blueprint with explicit missing sources',()=>{
+test('Fashion image blueprint remains unbound while approved Night Flash film has real MP4 preview',()=>{
   assert.match(html,/data-fashion-template="night-flash-image"/);
   assert.match(html,/data-fashion-template="night-flash-video"/);
   assert.match(html,/Source image required/);
-  assert.match(html,/Source video required/);
-  assert.match(html,/No source image or video is attached yet/);
+  assert.match(html,/class="fashion-effect-preview"/);
+  assert.match(html,/src="https:\/\/v3b\.fal\.media\/files\/b\/0ab3a31b\/boVyD3WrvOLabNNfYgg5Z_pv-lab-video-9873399b-5fec-45b2-ba7f-374099736a1d\.mp4"/);
+  assert.match(html,/Source video ready · Replacement testing pending/);
   assert.match(html,/No uploads, jobs or credits are triggered here/);
 });
 
