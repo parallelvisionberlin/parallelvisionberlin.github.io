@@ -70,7 +70,7 @@ try{
     await page.evaluate(()=>window.__labTest.setOwnerAccess(true));
     assert.equal(await page.locator('#tool-effects').isVisible(),true,'Verified owner sees Effects navigation');
     await page.click('#tool-effects');
-    assert.equal(await page.locator('.video-effect-card').count(),1);
+    assert.equal(await page.locator('.video-effect-card').count(),2);
     assert.equal(await page.locator('#video-effects-explore').isVisible(),true);
     // Effects occupies its own routed page, without any Video deck/history behind it.
     assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('pv-effects-page')),true);
@@ -87,20 +87,22 @@ try{
     assert.equal(await page.locator('#app>.workspace').isVisible(),false,'Scrolling cannot reveal the Video workspace');
     await page.evaluate(()=>window.scrollTo(0,0));
     assert.equal(await page.locator('[data-effect="metro-blonde"]').count(),1);
+    assert.equal(await page.locator('[data-effect="private-jet-muse"]').count(),1);
+    const selectedEffect=width===1440?'private-jet-muse':'metro-blonde';
     assert.equal(requests.filter(r=>r.path==='/api/quotes').length,0);
     await page.locator('.video-effect-photo-input').setInputFiles({
       name:'identity.jpg',mimeType:'image/jpeg',buffer:still
     });
     assert.equal(await page.locator('.video-effect-card.has-identity').count(),1);
-    await page.click('[data-effect="metro-blonde"] .video-effect-card-activate');
+    await page.click('[data-effect="'+selectedEffect+'"] .video-effect-card-activate');
     await page.waitForFunction(()=>document.querySelector('#video-effects-explore')?.hidden===true);
     assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('pv-effects-page')),false);
     assert.equal(await page.locator('#app>.workspace').isVisible(),true,'Video workspace restored on template selection');
     assert.equal(await page.locator('#video-engine').inputValue(),'seedance');
     assert.equal(await page.locator('#resolution').inputValue(),'720p');
     assert.equal(await page.locator('#audio').isChecked(),false);
-    assert.match(await page.locator('#prompt').inputValue(),/Replace the blonde woman/i);
-    await page.waitForFunction(()=>document.querySelector('#video-reference-list')?.textContent.includes('METROBLONDE.mp4'));
+    assert.match(await page.locator('#prompt').inputValue(),selectedEffect==='metro-blonde'?/Replace the blonde woman/i:/Replace the adult woman seated/i);
+    await page.waitForFunction(name=>document.querySelector('#video-reference-list')?.textContent.includes(name),selectedEffect==='metro-blonde'?'METROBLONDE.mp4':'PRIVATE_JET_MUSE.mp4');
     assert.equal(await page.locator('#video-effect-active').isVisible(),true);
     assert.equal(requests.filter(r=>r.path==='/api/jobs'&&r.method==='POST').length,0);
     assert.equal(requests.filter(r=>r.path==='/api/quotes'&&r.method==='POST').length,0);
@@ -109,7 +111,7 @@ try{
     await page.evaluate(()=>window.__labTest.setOwnerAccess(false));
     assert.equal(await page.locator('#tool-effects').isVisible(),false,'Removing owner access hides Effects immediately');
     assert.equal(await page.locator('#video-effect-active').isVisible(),false,'Selected effect is not exposed to customer');
-    console.log('PASS owner-only Metro Blonde video + identity Transform handoff at '+width+'px, zero paid submissions');
+    console.log('PASS owner-only '+selectedEffect+' video + identity Transform handoff at '+width+'px, zero paid submissions');
     await context.close();
   }
 }finally{
