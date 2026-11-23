@@ -2194,7 +2194,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   detachCuratedSceneReference();
   // These cinematic concepts are editable prompts, not server Mood IDs.
   // Clear any previously selected Mood, leaving user media and model settings intact.
-  moodUI.clear(true);
+  if(!scene.sceneReference)moodUI.clear(true);
   inspirationMoodId=null;
   $('prompt').value=text;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
