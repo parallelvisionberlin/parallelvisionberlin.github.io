@@ -179,7 +179,7 @@ function renderStylingFooter(){
  const desktop=matchMedia('(min-width:801px)').matches;
  if(desktop){
   const note=$('panel-style').querySelector('.atelier-reference-note');
-  if(footer.parentElement!==$('panel-style')||footer.nextElementSibling!==note){
+  if(footer.parentElement!==note.parentElement||footer.nextElementSibling!==note){
    note.before(footer);
   }
  }else if(footer.parentElement!==document.querySelector('.flow-main')){
