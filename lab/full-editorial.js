@@ -168,15 +168,17 @@ function renderStylingFooter(){
  const footer=$('step-footer'),thumbs=$('outfit-thumbs');
  const staging=$('styling-selection-home'),holder=$('styling-selected-thumbs');
  const total=files.outfit.length+savedRefs.outfit.length;
- dock.hidden=!active;
- if(!active){
+ // Keep the phone's existing form/footer placement. This change is the
+ // owner-approved desktop Identity layout, not a mobile workflow redesign.
+ const desktop=matchMedia('(min-width:801px)').matches;
+ dock.hidden=!active||!desktop;
+ if(!active||!desktop){
   if(thumbs.parentElement!==staging)staging.append(thumbs);
   if(footer.parentElement!==document.querySelector('.flow-main')){
    document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
   }
   return;
  }
- const desktop=matchMedia('(min-width:801px)').matches;
  if(desktop){
   const note=$('panel-style').querySelector('.atelier-reference-note');
   if(footer.parentElement!==note.parentElement||footer.nextElementSibling!==note){
