@@ -5210,22 +5210,27 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Owner-approved Identity hero is the visual standard. PR #1151 updates Styling to condensed uppercase, repositions its tabs and replaces the oversized Generate heading and tall right-hand illustration with a compact photographic stage. Existing reference edits, image count, ratios and Generate/credits remain functional.",
-      "nextAction": "Review focused and browser CI. Verify 390px/1440px stage geometry, controls, references and no overflows; merge when safe. Check exact Cloudflare Pages main release and custom-domain asset before marking deployed.",
-      "baselineSha": "b08853df18a893b59d0be26bd7752898dccaf46f",
-      "reviewedSha": "2d2e4a821559af039c5965fff632bfc6c638c696",
-      "branch": "fix/editorial-review-styling-identity-consistency-20261123",
+      "summary": "Identity remains the approved Full Editorial design reference. PR #1151 consolidated compact Styling/Generate stages (already merged). Follow-up PR #1170 fixes remaining Styling differences: Chrome hero face crop, six non-scrolling outfit references, and oversized selected garment thumbnails. This patch matches Identity's hero, pinned upload tile, horizontal wheel/touch carousel and 46×50px selected minis, without changing selections or credit/provider logic.",
+      "nextAction": "Review PR #1170 source CI and desktop/phone browser geometry, then merge and verify Cloudflare Pages main production release + actual CSS/JS on pvlab.studio. Run no paid generation for a layout change.",
+      "baselineSha": "5aed7e31f1a7a8ae6bb381729b66077e05960021",
+      "reviewedSha": "ea4ccf8622f99387a8cfb834ee63c72d6b4de723",
+      "branch": "fix/styling-carousel-identity-parity-20261123",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
         "tests/lab-full-editorial.test.mjs",
         "tests/lab-full-editorial-browser.mjs",
-        "lab/FULL-EDITORIAL-WORK-STATE.md"
+        "lab/FULL-EDITORIAL-WORK-STATE.md",
+        "lab/full-editorial.js"
       ],
       "links": [
         {
           "label": "Scoped review and styling PR #1151",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1151"
+        },
+        {
+          "label": "Styling carousel Identity parity PR #1170",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1170"
         }
       ],
       "tests": [
@@ -5234,15 +5239,21 @@
           "result": "not_run",
           "scope": "Static source contracts and responsive 390px/1440px browser flow pending CI.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1151"
+        },
+        {
+          "label": "Styling rail and selected minis regression",
+          "result": "not_run",
+          "scope": "Source test, 1440px desktop carousel wheel and selected thumbnail, mobile full editorial flow pending CI.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1170"
         }
       ],
       "deployment": {
-        "state": "not_started",
+        "state": "pending",
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Implementation is only in the PR branch.",
-          "Actual live responsive layout and signed-in paid generation are unverified."
+          "The new Styling parity correction has not yet been merged; earlier PR #1151 is published but does not include this change.",
+          "Physical iPhone Safari and authenticated paid generation remain unverified."
         ]
       },
       "evidence": [
@@ -5253,6 +5264,16 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1151",
           "limitations": [
             "No authenticated or paid jobs performed."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Styling PR #1170 adds a pinned garment upload tile and horizontal track using the same card sizes and 105ms eased wheel as Identity. Face crop adjusted on original Chrome asset; selected thumbnails resized; only UI/JS and tests changed.",
+          "scope": "Normal Full Editorial Styling step and edit step, responsive desktop/mobile",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1170",
+          "limitations": [
+            "No production browser screenshot yet.",
+            "Existing owner record contains previous released stage work as history."
           ]
         }
       ],
