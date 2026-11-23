@@ -183,11 +183,15 @@ bindExploreMoodsReturn();
 function renderPendingImageCards(){
   const visible=owner&&tool==='image'&&!fashionActive&&!assetLibrary?.active();
   const matchesMood=entry=>!hasGalleryFilters()||matchesImageHistoryFilters({settings:entry?.settings},imageHistoryFilterState());
-  for(const card of $('history').querySelectorAll('[data-local-submission]'))
-    if(!visible||!pendingImageCards.has(card.dataset.localSubmission)||!matchesMood(pendingImageCards.get(card.dataset.localSubmission)))card.remove();
+  for(const card of $('history').querySelectorAll('[data-local-submission]')){
+    const entry=pendingImageCards.get(card.dataset.localSubmission);
+    // A price lookup is not a generation. Keep its provisional card out of
+    // History, while preserving real submissions and actionable failures.
+    if(!visible||!entry||entry.title==='Checking live price'&&!entry.error||!matchesMood(entry))card.remove();
+  }
   if(!visible)return;
   for(const entry of [...pendingImageCards.values()].reverse()){
-    if(!matchesMood(entry))continue;
+    if(!matchesMood(entry)||entry.title==='Checking live price'&&!entry.error)continue;
     let card=[...$('history').children].find(el=>el.dataset.localSubmission===entry.id);
     if(!card){
       card=document.createElement('article');card.className='card submission-card';
