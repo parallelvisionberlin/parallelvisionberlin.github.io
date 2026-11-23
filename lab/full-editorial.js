@@ -160,6 +160,38 @@ function renderIdentityFooter(){
  add.hidden=modelGroups.length===0||modelGroups.length>=MAX_EDITORIAL_CHARACTERS;
  add.disabled=submitting||files.model.length+savedRefs.model.length>=8;
 }
+// Styling shares Identity's compact selection / Continue dock. On desktop the
+// same footer moves immediately below the outfits; on phone preserve the
+// existing responsive footer placement without overlaying the image rail.
+function renderStylingFooter(){
+ const active=step===2,dock=$('editorial-footer-styling');
+ const footer=$('step-footer'),thumbs=$('outfit-thumbs');
+ const staging=$('styling-selection-home'),holder=$('styling-selected-thumbs');
+ const total=files.outfit.length+savedRefs.outfit.length;
+ dock.hidden=!active;
+ if(!active){
+  if(thumbs.parentElement!==staging)staging.append(thumbs);
+  if(footer.parentElement!==document.querySelector('.flow-main')){
+   document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
+  }
+  return;
+ }
+ const desktop=matchMedia('(min-width:801px)').matches;
+ if(desktop){
+  const note=$('panel-style').querySelector('.atelier-reference-note');
+  if(footer.parentElement!==$('panel-style')||footer.nextElementSibling!==note){
+   note.before(footer);
+  }
+ }else if(footer.parentElement!==document.querySelector('.flow-main')){
+  document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
+ }
+ if(thumbs.parentElement!==holder)holder.append(thumbs);
+ $('styling-selection-count').textContent=total+' / 3 garments selected';
+ $('styling-clear-outfits').hidden=!total;
+ const add=$('styling-footer-add');
+ add.hidden=!total||total>=3;
+ add.disabled=submitting;
+}
 // Responsive casting feedback without changing the document height.
 function showCastLimitNotice(){
  if(step!==1)return;
@@ -281,7 +313,7 @@ function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWhe
   }
  }
  $('step-next').disabled=next===1&&modelGroups.length===0;
- renderIdentityFooter();invalidateQuote();updateGenerationMotion();
+ renderIdentityFooter();renderStylingFooter();invalidateQuote();updateGenerationMotion();
  // The casting track has width 0 on the welcome screen; measure only once Identity is visible.
  if(next===1||next===2)requestAnimationFrame(updateCastCarouselControls);
  if(next===4)updateSeriesSummary();
@@ -345,7 +377,7 @@ function renderFiles(){
    remove.addEventListener('click',()=>{if(submitting)return;savedRefs[kind]=savedRefs[kind].filter(r=>r!==ref);if(ref.url)URL.revokeObjectURL(ref.url);invalidateQuote();renderFiles()});item.append(remove);
    const badge=document.createElement('small');badge.className='saved-badge';badge.textContent='ELEMENT';item.append(badge);box.append(item)}
  }
- updateSeriesSummary();refreshSampleStates();
+ renderStylingFooter();updateSeriesSummary();refreshSampleStates();
 }
 function openModelPicker(target=null){
  if(submitting)return;
@@ -1040,7 +1072,7 @@ function setupCastCarousel(){
   event.preventDefault();
   moveCastCarousel(event.key==='ArrowRight'?1:-1,'outfit');
  });
- window.addEventListener('resize',updateCastCarouselControls);
+ window.addEventListener('resize',()=>{updateCastCarouselControls();if(step===2)renderStylingFooter()});
  document.addEventListener('keydown',event=>{
   if(step!==1||!['ArrowLeft','ArrowRight'].includes(event.key))return;
   if(event.ctrlKey||event.altKey||event.metaKey)return;
@@ -1071,6 +1103,15 @@ $('model-drop').addEventListener('drop',event=>{event.preventDefault();addFiles(
 
 $('add-outfits').addEventListener('click',()=>$('outfit-files').click());
 $('editorial-outfit-pinned-upload').addEventListener('click',()=>$('outfit-files').click());
+$('styling-footer-add').addEventListener('click',()=>$('outfit-files').click());
+$('styling-clear-outfits').addEventListener('click',()=>{
+ if(submitting)return;
+ for(const file of [...files.outfit])pruneFile(file);
+ files.outfit=[];
+ for(const ref of savedRefs.outfit)if(ref.url)URL.revokeObjectURL(ref.url);
+ savedRefs.outfit=[];
+ invalidateQuote();renderFiles();status('');
+});
 for(const button of document.querySelectorAll('[data-cast-composition]'))button.addEventListener('click',()=>{if(submitting)return;castComposition=button.dataset.castComposition;invalidateQuote();renderCastingControls();updateSeriesSummary()});
 $('editorial-mobile-upload').addEventListener('click',()=>openModelPicker());
 $('editorial-mobile-search').addEventListener('click',()=>{
