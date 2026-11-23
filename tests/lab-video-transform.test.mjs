@@ -218,3 +218,12 @@ test('Two-subject transform prompt keeps woman and man mapped separately',async(
   await assert.rejects(prepareCharacterTransform({},'owner',
     {...data,referenceSourceIds:[photos[0].id]},structuredClone(p),deps),/exactly two identity photos/);
 });
+
+test('Single person choice preserves the unselected person in the edit prompt',async()=>{
+ for(const [role,expected] of [['WOMAN',/Preserve the original man on frame RIGHT/],['MAN',/Preserve the original woman on frame LEFT/]]){
+   const p={...selected,prompt:'SINGLE-SUBJECT TEMPLATE: '+role+': Close-up kiss scene.',referenceSourceIds:[photos[0].id]};
+   assert.match(characterTransformPrompt(p),expected);
+   await assert.rejects(prepareCharacterTransform({},'owner',
+     {...data,referenceSourceIds:photos.map(x=>x.id)},structuredClone(p),deps),/exactly one chosen identity photo/);
+ }
+});
