@@ -1,3 +1,11 @@
+## 2026-11-23 | PV Still Generate no longer becomes Queue navigation
+
+- Owner screenshot: primary PV Still action unexpectedly says `Show queue` / `View queue` while the active job limit is reached.
+- Underlying issue in shared Image composer: `syncImageComposer()` repurposed the paid Generate button as a queue navigation action whenever `submissionBlocked()` and the header Queue existed.
+- Preserve the primary CTA text `Generate` and leave it disabled while local preparations or server/provider queue limit/uncertain jobs block submissions. The existing header Queue remains available and opens pending jobs; accessible disabled-action description explains why a new generation cannot start.
+- No provider limit, queue count, credit quote, generation, model, reference, or actual job state changed. Remove the confusing queue click hijack and guard against stale synthetic clicks. Extend mocked PV Still queue browser assertions for 2 pending quotes, full accepted queue, header queue access and slot recovery. No paid generation.
+- PR/testing/deployment must be recorded separately.
+
 # Image submission flow
 
 ## Insufficient-credit purchase flow, 2026-11-04
