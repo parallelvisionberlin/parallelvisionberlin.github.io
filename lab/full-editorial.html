@@ -149,6 +149,10 @@
        <div class="atelier-section-top editorial-styling-top"><div><h3>What are they wearing?</h3><p>Choose a reference look, upload garments, or describe your styling. Your model's identity stays unchanged.</p></div></div>
        <div class="atelier-source-tabs" aria-label="Styling source"><button type="button" class="atelier-tab is-selected" data-style-view="reference" aria-pressed="true">Reference looks</button><button type="button" class="atelier-tab" data-style-view="upload" aria-pressed="false">My uploads</button><button type="button" class="atelier-tab" data-style-view="describe" aria-pressed="false">Describe</button><button type="button" class="atelier-tab" id="saved-outfit">Saved outfits</button></div>
        <div id="editorial-outfit-rail" class="editorial-outfit-rail" role="group" aria-label="Browse wardrobe references">
+         <div class="editorial-outfit-pinned">
+           <button type="button" id="editorial-outfit-pinned-upload" aria-label="Upload your garment photographs"><span class="editorial-outfit-create-symbol" aria-hidden="true">+</span><strong>Add garment</strong><small>Upload your photos</small></button>
+         </div>
+         <div class="editorial-outfit-track-shell">
          <button type="button" id="editorial-outfit-prev" class="editorial-outfit-arrow is-previous" aria-controls="outfit-gallery" aria-label="Previous styling looks" disabled><span aria-hidden="true">‹</span></button>
          <div id="outfit-gallery" class="atelier-outfit-gallery editorial-outfit-track" role="region" tabindex="0" aria-label="Styling looks. Use Left and Right arrow keys to browse">
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/character-casting/chrome-cast03.webp" data-sample-label="Reflective couture"><img src="./visuals/character-casting/chrome-cast03.webp" alt="Sculptural reflective couture silhouette" loading="lazy"><span>CHROME</span></button>
@@ -159,6 +163,7 @@
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/studio-tools/image-ivory-suit.webp" data-sample-label="Contemporary suit"><img src="./visuals/studio-tools/image-ivory-suit.webp" alt="Clean editorial suit reference" loading="lazy"><span>SUIT</span></button>
          </div>
          <button type="button" id="editorial-outfit-next" class="editorial-outfit-arrow is-next" aria-controls="outfit-gallery" aria-label="Next styling looks"><span aria-hidden="true">›</span></button>
+         </div>
        </div>
        <p class="atelier-reference-note">Select up to three garment references. Each defines wardrobe, not the person or their original location.</p>
        <div class="thumb-row outfit-row" id="outfit-thumbs" aria-label="Your selected garments"></div>
