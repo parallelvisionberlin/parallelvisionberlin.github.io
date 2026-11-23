@@ -440,12 +440,10 @@ for(const which of ['mood','model','character']){
     button.className='gallery-filter-choice';
     const title=document.createElement('span');title.className='gallery-filter-choice-title';title.textContent=label;
     const marker=document.createElement('span');marker.className='gallery-filter-check';marker.setAttribute('aria-hidden','true');marker.textContent='✓';
-    if(which==='mood'){
-      button.style.setProperty('--gallery-mood-tone',galleryMoodColors[value]||'#b6b8bf');
-      const swatch=document.createElement('span');swatch.className='gallery-filter-mood-swatch';swatch.setAttribute('aria-hidden','true');
-      const caption=document.createElement('span');caption.className='gallery-filter-mood-caption';caption.append(swatch,title);
-      button.append(caption,marker);
-    }else button.append(title,marker);
+    // One color accent per Mood, expressed through the name alone.
+    // Remove the redundant colored dot; selection stays explicit via check/aria-pressed.
+    if(which==='mood')button.style.setProperty('--gallery-mood-tone',galleryMoodColors[value]||'#b6b8bf');
+    button.append(title,marker);
     button.addEventListener('click',()=>{setGalleryFilterSection(which,false);selectGalleryFilter(which,value);});
     return button;
   }));
