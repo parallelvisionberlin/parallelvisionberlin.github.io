@@ -1,3 +1,9 @@
+## 2026-11-23 | PV Still compact resolution suffix correction
+
+- Owner screenshot: default Soul 2 resolution pill looks like `108Q` because the terminal lowercase `p` of `1080p` is cramped against the narrow chip's dropdown decoration.
+- Display-only correction: in web Image deck, show `1080` / `720` for Soul 2. Retain underlying option values `1080p` / `720p` and expose the complete unit in the select title. Native interface keeps full `p` suffix.
+- No changes to deck widths, output dimensions, provider parameters, pricing, job submission or character image selection. Scoped regression verifies web/native display and unchanged values. Browser render and Cloudflare publication require separate verification.
+
 ## 2026-11-23 | PV Still single real ratio selector (no-photo case)
 
 - Owner screenshots show two visible ratio boxes in PV Still with no photo: dimmed `source` from Higgsfield Soul 2 and active `16:9` from the shared deck, which was mistakenly mirroring the generic Seedream `ratio` control.
