@@ -1,3 +1,11 @@
+## 2026-11-23 | Long pasted prompt: bottom view, full first visible row (PR #1167)
+
+- Owner clarified the issue is the **half-clipped first visible line at the textarea top**, not the scroll destination. Preserve the latest prompt lines in view when long text is pasted, as in Higgsfield. Previous PR iteration had incorrectly scrolled to the beginning and was corrected before merging.
+- Cause: the bounded textarea's scrollable height is not an exact multiple of the computed line-height, so scroll-to-bottom exposes the tail of a line at the upper edge.
+- Fix: `fitImageComposerPrompt()` resets per-editor bottom padding before natural-height measurement, then for overflowing desktop Image text only it adds a few pixels of internal bottom breathing room aligned to the measured line-height. Paste-at-end continues to scroll to bottom. No outer deck, toolbar, character tile, Generate position, mobile flow, provider, pricing or credit changes.
+- Regression: `tests/lab-image-prompt-paste-ui.mjs` now requires both bottom-visible paste and a complete first visible text line, across existing viewport and clearing cases. Only `lab/lab.js`, that test and the `lab/studio.html` cache key change functionally.
+- Source: PR https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1167, branch `fix/image-prompt-paste-show-start-20261123` (branch name predates owner clarification). No merge, Cloudflare publish or signed-in production confirmation at this checkpoint. CI must run and be reviewed before merge.
+
 ## 2026-11-23 | Seedream → PV Still retains Base/first photo without losing references
 
 - Owner issue: on selecting PV Still after loading a photo in Seedream, the Image deck loses its photo; PV Still requires a separate single-file source slot while Seedream stores input photos as ordered references.
