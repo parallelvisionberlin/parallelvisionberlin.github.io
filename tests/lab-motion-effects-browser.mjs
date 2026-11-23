@@ -90,7 +90,7 @@ try{
     assert.equal(await page.locator('[data-effect="private-jet-muse"]').count(),1);
     const selectedEffect=width===1440?'private-jet-muse':'metro-blonde';
     assert.equal(requests.filter(r=>r.path==='/api/quotes').length,0);
-    await page.locator('.video-effect-photo-input').setInputFiles({
+    await page.locator('[data-effect="'+selectedEffect+'"] .video-effect-photo-input').setInputFiles({
       name:'identity.jpg',mimeType:'image/jpeg',buffer:still
     });
     assert.equal(await page.locator('.video-effect-card.has-identity').count(),1);
