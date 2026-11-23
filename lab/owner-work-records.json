@@ -65,6 +65,33 @@
   ],
   "records": [
     {
+      "id": "soul2-maximum-identity-20261123",
+      "title": "Soul 2 maximum-identity default",
+      "component": "PV LAB Image Deck / Soul 2",
+      "status": "in_progress",
+      "summary": "Owner decision: remove Higgsfield Soul 2 Identity Strength control from shared Image Deck. Always send identityStrength=1 internally; preserve Soul ID selection, Base, resolution, seed, pricing, generation and other engines.",
+      "nextAction": "Review the scoped PR and relevant CI (approved Image contract and Night Flash/Soul browser tests), merge after validation; verify Cloudflare production asset separately.",
+      "baselineSha": null,
+      "reviewedSha": null,
+      "branch": "fix/soul2-default-full-identity-20261123",
+      "files": [
+        "lab/studio.html",
+        "lab/higgsfield-ui.js",
+        "lab/lab.js",
+        "tests/lab-night-flash-soul-ui.mjs"
+      ],
+      "links": [],
+      "tests": [],
+      "deployment": {
+        "state": "not_deployed",
+        "environment": "pvlab.studio",
+        "limitations": [
+          "PR-only source; no Cloudflare or signed-in production verification yet."
+        ]
+      },
+      "updatedAt": "2026-11-23"
+    },
+    {
       "id": "home-hero-still-first",
       "title": "PV LAB homepage static hero by default",
       "component": "PV LAB homepage hero",

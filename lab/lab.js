@@ -28,7 +28,7 @@ import {createCustomerImagePricing} from './customer-image-pricing.js?v=20261016
 import {customerImagePriceKey,pricedBoundQuotes,imageAutoRatio} from './image-credit-preview.js?v=20261010-customer-credits1&imageRatio=20261016-inherit1';
 import {captureReferralCode,claimReferral} from './referral-capture.js?v=20261010-referrals1';
 captureReferralCode();
-import {createSoul2UI} from './higgsfield-ui.js?v=20261013-character-studio1';
+import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
 import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-backseat-trouble1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
@@ -115,7 +115,7 @@ async function restoreStudioFromMoods({checkoutOnly=false}={}){
   if(imageEngine==='soul'){soul.setSelected(p.characterId||state.soulCharacter||'');soul.restore(p);}
   if(imageEngine==='soulpro'){
     soulProModel=['soul2','kontextmax'].includes(p.soulProModel)?p.soulProModel:'ideogram45';
-    if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=p.aspectRatio||'source';$('hf-strength').value=p.identityStrength??1;$('hf-strength-value').textContent=Number(p.identityStrength??1).toFixed(2);$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p';}
+    if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=p.aspectRatio||'source';$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p';}
     soulProQuality=['very_low','low','medium','high'].includes(p.soulProQuality)?p.soulProQuality:'medium';
     $('soul-pro-model').value=soulProModel;$('soul-pro-quality').value=soulProQuality;
     $('soul-pro-seed').value=p.seed??'';updateSoulProModelUi();
@@ -2316,17 +2316,17 @@ function syncImageComposer(){
   $('composer-add-saved-toggle').disabled=busy;
   // Only genuinely model-specific or reference-detail controls need the menu.
   // The standard image workflow has just the small inline Exact switch.
-  const strengthOnly=isSoul2()||imageEngine==='soul'&&!isReinterpret();
+  const strengthOnly=imageEngine==='soul'&&!isReinterpret();
   const referenceDetails=usesReferenceGuidance()&&references.length>0;
   const specialSettings=['gemini','fal','soul','soulpro'].includes(imageEngine);
   const showSettings=(specialSettings||referenceDetails)&&(!isSoul2()||!!hf.current());
-  const settingsLabel=strengthOnly?'Identity '+Number($(isSoul2()?'hf-strength':'soul-strength').value).toFixed(2):imageEngine==='fal'?'Pose':imageEngine==='gemini'?'Batch':referenceDetails?'Refs':'Controls';
+  const settingsLabel=isSoul2()?'Soul ID':strengthOnly?'Identity '+Number($('soul-strength').value).toFixed(2):imageEngine==='fal'?'Pose':imageEngine==='gemini'?'Batch':referenceDetails?'Refs':'Controls';
   const more=$('image-composer-more');
   more.querySelector('.composer-more-label').textContent=settingsLabel;
   more.classList.toggle('is-identity-adjustment',strengthOnly);
-  more.setAttribute('aria-label',strengthOnly?'Adjust identity strength':imageEngine==='gemini'?'Batch processing':imageEngine==='fal'?'Pose controls':referenceDetails?'Reference details':'Model controls');
+  more.setAttribute('aria-label',isSoul2()?'Soul ID settings':strengthOnly?'Adjust identity strength':imageEngine==='gemini'?'Batch processing':imageEngine==='fal'?'Pose controls':referenceDetails?'Reference details':'Model controls');
   more.title=more.getAttribute('aria-label');
-  $('composer-options').querySelector('.composer-panel-head strong').textContent=strengthOnly?'Identity strength':referenceDetails&&!specialSettings?'Reference details':'Model controls';
+  $('composer-options').querySelector('.composer-panel-head strong').textContent=isSoul2()?'Soul 2 settings':strengthOnly?'Identity strength':referenceDetails&&!specialSettings?'Reference details':'Model controls';
   more.disabled=busy;
   more.hidden=!showSettings;
   $('composer-more-anchor').hidden=!showSettings;
@@ -4542,7 +4542,7 @@ async function restore(job){
     imageProcessing=p.processing==='batch'?'batch':'normal';$('image-engine').value=imageEngine;$('image-processing').value=imageProcessing;
     if(imageEngine==='soul'){soul.setSelected(p.characterId||'');soul.restore(p);}
     if(imageEngine==='soulpro'){
-      soulProModel=['soul2','kontextmax'].includes(p.soulProModel)?p.soulProModel:'ideogram45';if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'].includes(p.aspectRatio)?p.aspectRatio:'source';$('hf-strength').value=p.identityStrength??1;$('hf-strength-value').textContent=Number(p.identityStrength??1).toFixed(2);$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p'};soulProQuality=['very_low','low','medium','high'].includes(p.soulProQuality)?p.soulProQuality:'medium';
+      soulProModel=['soul2','kontextmax'].includes(p.soulProModel)?p.soulProModel:'ideogram45';if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'].includes(p.aspectRatio)?p.aspectRatio:'source';$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p'};soulProQuality=['very_low','low','medium','high'].includes(p.soulProQuality)?p.soulProQuality:'medium';
       $('soul-pro-model').value=soulProModel;$('soul-pro-quality').value=soulProQuality;$('soul-pro-seed').value=p.seed??'';updateSoulProModelUi();
     }
     if(imageEngine==='fal')poseMapSourceId=p.poseMapSourceId||null;
