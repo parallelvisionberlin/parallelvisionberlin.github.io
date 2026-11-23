@@ -19,6 +19,13 @@ export function createImageRatioPicker({root,select}={}){
   let signature='';
   const choices=()=>[...select.options].filter(option=>!option.hidden);
   const activeChoice=()=>choices().find(option=>option.value===select.value);
+  // Display-only order matches the reference design. Never add or remove a
+  // ratio: the original model-specific <select> defines the actual choices.
+  const visualOrder=['9:16','3:4','2:3','1:1','4:3','16:9','3:2','21:9'];
+  const menuChoices=()=>choices().sort((a,b)=>{
+    const rank=option=>{const index=visualOrder.indexOf(option.value);return index<0?99:index;};
+    return rank(a)-rank(b);
+  });
   const setShape=(element,value,label)=>{
     const shape=ratioShape(value,label);
     element.style.width=shape.width+'px';
@@ -29,7 +36,7 @@ export function createImageRatioPicker({root,select}={}){
     menu.hidden=true;
     trigger.setAttribute('aria-expanded','false');
   };
-  const selectValue=value=>{
+  const selectValue=(value,keyboard=false)=>{
     if(select.disabled||!choices().some(option=>option.value===value&&!option.disabled))return;
     const changed=select.value!==value;
     select.value=value;
@@ -40,14 +47,18 @@ export function createImageRatioPicker({root,select}={}){
     }
     close();
     sync();
-    trigger.focus();
+    if(keyboard)trigger.focus({preventScroll:true});
   };
   function sync(){
-    const opts=choices();
+    const opts=menuChoices();
     const key=opts.map(option=>[option.value,option.textContent,option.disabled]).join('|');
     if(key!==signature){
       signature=key;
-      menu.replaceChildren(...opts.map(option=>{
+      const heading=document.createElement('div');
+      heading.className='pv-ratio-heading';
+      heading.textContent='Aspect ratio';
+      heading.setAttribute('role','presentation');
+      menu.replaceChildren(heading,...opts.map(option=>{
         const item=document.createElement('button');
         item.type='button';
         item.className='pv-ratio-option';
@@ -71,7 +82,7 @@ export function createImageRatioPicker({root,select}={}){
         check.textContent='✓';
         check.setAttribute('aria-hidden','true');
         item.append(preview,text,check);
-        item.addEventListener('click',()=>selectValue(option.value));
+        item.addEventListener('click',event=>selectValue(option.value,event.detail===0));
         return item;
       }));
     }
@@ -95,30 +106,31 @@ export function createImageRatioPicker({root,select}={}){
     // Keep the upward-opening menu fully on screen, including narrow phones.
     const anchor=root.getBoundingClientRect();
     menu.style.maxHeight=Math.max(100,Math.min(334,Math.floor(anchor.top-14)))+'px';
-    menu.style.left='auto';
-    menu.style.right='0';
+    // Anchor the left edge to the toolbar button, as in the reference.
+    // Shift only when a narrow viewport would clip the menu.
+    menu.style.right='auto';
+    menu.style.left='0';
     const popup=menu.getBoundingClientRect();
     const left=Math.max(8,Math.min(popup.left,window.innerWidth-popup.width-8));
-    if(Math.abs(left-popup.left)>1){
-      menu.style.right='auto';
-      menu.style.left=(left-anchor.left)+'px';
-    }
+    menu.style.left=(left-anchor.left)+'px';
   };
-  const open=()=>{
+  const open=(keyboard=false)=>{
     if(trigger.disabled)return;
     sync();
     menu.hidden=false;
     trigger.setAttribute('aria-expanded','true');
     positionMenu();
-    const options=[...menu.querySelectorAll('.pv-ratio-option:not(:disabled)')];
-    const selected=options.findIndex(button=>button.dataset.value===select.value);
-    focusOption(Math.max(selected,0));
+    if(keyboard){
+      const options=[...menu.querySelectorAll('.pv-ratio-option:not(:disabled)')];
+      const selected=options.findIndex(button=>button.dataset.value===select.value);
+      focusOption(Math.max(selected,0));
+    }
   };
-  trigger.addEventListener('click',()=>menu.hidden?open():close());
+  trigger.addEventListener('click',()=>menu.hidden?open(false):close());
   trigger.addEventListener('keydown',event=>{
     if(['ArrowDown','ArrowUp','Enter',' '].includes(event.key)){
       event.preventDefault();
-      if(menu.hidden)open();
+      if(menu.hidden)open(true);
       else if(event.key==='ArrowUp'||event.key==='ArrowDown')
         focusOption(event.key==='ArrowUp'?-1:1);
     }

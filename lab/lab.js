@@ -1,5 +1,5 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {createImageRatioPicker} from './image-ratio-picker.js?v=20261122-hf-size-menu1';
+import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-compact-coherent1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
 import {createVideoReferenceUploader} from './video-reference-upload.js?v=20261111-preupload1';
 import {soulNightFlashQuoteMatches} from './night-flash-soul.js?v=20261106v1&wonKarNight=20261106v1&ownerNightFlash=20261107v1';
