@@ -276,7 +276,7 @@ function resetAll(){invalidateQuote();clearTimeout(pollTimeout);submitting=false
  renderFiles();renderDirections();updateOptions();refreshSliderLabels();setIdentitySource('casting');go(curatedWorld?1:0);status('');
  if(curatedWorld)void loadWorldReferences();
 }
-function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWheelCoast();step=next;const panels=['model','style','mood','generate','progress','results'];
+function go(next){const previousStep=step;if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWheelCoast();step=next;const panels=['model','style','mood','generate','progress','results'];
  for(let i=0;i<panels.length;i++)$('panel-'+panels[i]).hidden=i!==Math.max(0,next-1);
  $('editorial-hero').hidden=next!==0;$('editorial-flow').hidden=next===0;
  document.body.classList.toggle('editorial-is-generating',next===5);
@@ -327,6 +327,14 @@ function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWhe
  renderIdentityFooter();renderStylingFooter();invalidateQuote();updateGenerationMotion();
  // The casting track has width 0 on the welcome screen; measure only once Identity is visible.
  if(next===1||next===2)requestAnimationFrame(updateCastCarouselControls);
+ // On first entry from Identity show Chrome in full; keep the user's chosen
+ // scroll position when returning from Location or a later editing step.
+ if(next===2&&previousStep===1)requestAnimationFrame(()=>{
+  if(step!==2)return;
+  stopStylingWheelCoast();
+  $('outfit-gallery').scrollLeft=0;
+  updateCastCarouselControls();
+ });
  if(next===4)updateSeriesSummary();
  if(next===0){window.scrollTo({top:0,left:0,behavior:'instant'});}else{document.getElementById('editorial-flow').scrollIntoView({block:'start',behavior:'instant'});}
 }
@@ -1068,7 +1076,7 @@ function setupCastCarousel(){
  // Wheel over the entire casting gallery advances portraits, not the pinned tile.
  $('casting-reference-gallery').addEventListener('wheel',handleCastingWheel,{passive:false});
  // The Styling outfit track uses the same wheel response and native touch swipe.
- $('editorial-outfit-rail').addEventListener('wheel',handleStylingWheel,{passive:false});
+ $('outfit-gallery').addEventListener('wheel',handleStylingWheel,{passive:false});
  $('editorial-outfit-rail').addEventListener('pointerdown',stopStylingWheelCoast,{passive:true});
  $('outfit-gallery').addEventListener('wheel',event=>{
   if(Math.abs(event.deltaX)>Math.abs(event.deltaY))stopStylingWheelCoast();
