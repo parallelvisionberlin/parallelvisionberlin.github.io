@@ -2622,12 +2622,13 @@ $('image-composer-prompt').addEventListener('input',event=>{
   $('prompt').value=textbox.value;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   updateElementSuggestions();
-  // A long paste at the end should land on the newest lines, not on the first.
-  // Wait for the normal composer sync to fit the field, then scroll the field only.
+  // Show the beginning of a pasted direction so its opening line is readable.
+  // Keep the existing bounded editor and let readers scroll through long text;
+  // a paste within earlier lines must not move their reading position.
   if(pastedAtEnd)requestAnimationFrame(()=>{
     if(document.activeElement!==textbox)return;
     fitImageComposerPrompt();
-    textbox.scrollTop=textbox.scrollHeight;
+    textbox.scrollTop=0;
   });
 });
 for(const [copy,real] of [
