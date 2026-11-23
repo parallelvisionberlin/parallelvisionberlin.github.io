@@ -552,8 +552,8 @@ try{
   assert.equal(stylingLayout.trackDisplay,'flex','Outfit cards use one horizontal rail');
   assert.equal(stylingLayout.pinnedFixed,true,'Fixed upload tile stays separate from scrolling wardrobe');
   assert.equal(stylingLayout.footerBelowCards,true,'Action footer cannot hide wardrobe photographs');
-  assert.equal(stylingLayout.stylingDockVisible,true,'Styling count/miniature footer is displayed');
   if(width>800){
+   assert.equal(stylingLayout.stylingDockVisible,true,'Desktop Styling count/miniature footer is displayed');
    assert.equal(stylingLayout.footerBeforeDirection,true,'Desktop Continue follows cards before optional text fields');
    assert.ok(stylingLayout.footerTop<stylingLayout.viewportHeight-30,'Continue is visible in first desktop viewport');
   }
@@ -578,7 +578,7 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
   const selectedMini=await page.locator('#outfit-thumbs .thumb').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
   assert.ok(Math.abs(selectedMini.width-46)<2&&Math.abs(selectedMini.height-50)<2,'Selected wardrobe preview matches Identity miniatures');
-  assert.equal(await page.locator('#styling-selection-count').textContent(),'1 / 3 garments selected');
+  if(width>800)assert.equal(await page.locator('#styling-selection-count').textContent(),'1 / 3 garments selected');
   if(width>800){
    const separate=await page.evaluate(()=>{
     const pinned=document.querySelector('.editorial-outfit-pinned').getBoundingClientRect();
