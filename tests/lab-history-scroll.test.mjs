@@ -14,7 +14,7 @@ function fixture(){
   // its surrounding account/browser state instead of replacing that function.
   const window={},document=new EventTarget();
   document.addEventListener('pv-image-preview-account',event=>previewEvents.push(event.detail));
-  const elements={more:{setAttribute(){}},emptyarchive:{},history:{children:[],replaceChildren(){this.children=[];}}};
+  const elements={more:{setAttribute(){},classList:{toggle(){}}},emptyarchive:{},history:{children:[],classList:{add(){},remove(){}},replaceChildren(){this.children=[];}}};
   let callback,frame=0;
   class Observer{
     constructor(fn,options){callback=fn;assert.equal(options.rootMargin,'0px 0px 600px 0px');}
@@ -22,10 +22,10 @@ function fixture(){
     disconnect(){observations.length=0;}
   }
   const rig=new Function('$','api','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','notify','window','document','CustomEvent','finalizeRequests','finishedJobs',`
-    let owner=true,userId='account-a',next=null,historyRevision=0,tool='image',config={};
+    let owner=true,userId='account-a',next=null,historyRevision=0,tool='image',config={},keepHistoryDuringFilter=false,historyMoodFilter='',historyModelFilter='',historyCharacterFilter='';
     const historySelected=new Set(),videoJobCache=new Map(),imageDetailCache=new Map(),cardUrls=new Set(),galleryPreviewQueue=[];
     const observer={disconnect(){}},assetLibrary={heading(){},query(){return new URLSearchParams({kind:tool});},active(){return false;}};
-    const release=()=>{},updateHistorySelectionUi=()=>{},renderPendingImageCards=()=>{},setActiveJobs=()=>{},syncImageGalleryEmpty=()=>{},restoreLatestVideoSelection=()=>{};
+    const release=()=>{},updateHistorySelectionUi=()=>{},renderPendingImageCards=()=>{},setActiveJobs=()=>{},syncImageGalleryEmpty=()=>{},restoreLatestVideoSelection=()=>{},hasGalleryFilters=()=>false,historyFilterEmptyLabel=()=>'';
     const imageReplacement={finalize:job=>new Promise((resolve,reject)=>finalizeRequests.push({job,resolve,reject}))};
     const surfaceHistoryJob=job=>finishedJobs.push(job);
     function renderCards(jobs,{upsert}){for(const job of jobs){if(upsert)$('history').children.unshift(job);else $('history').children.push(job);}}
@@ -55,7 +55,7 @@ test('approaching the bottom loads one cursor page, keeps existing work and stop
   assert.equal(r.requests.length,2,'repeated intersections and clicks share one in-flight page');
   assert.match(r.requests[1].url,/before=100&afterId=job-1/);
   assert.equal(r.elements.more.disabled,true);
-  assert.equal(r.elements.more.textContent,'Loading earlier work…');
+  assert.equal(r.elements.more.textContent,'Load more images');
   r.requests[1].resolve(page('job-2'));await settle();r.paint();
   assert.deepEqual(r.elements.history.children.map(j=>j.id),['job-1','job-2']);
   assert.equal(r.elements.more.hidden,true);
@@ -82,7 +82,7 @@ test('failed pages pause automatic retries and retain the cursor for a manual re
   r.requests[1].reject(Error('Offline'));await settle();r.paint();
   assert.equal(r.observations.length,0);
   assert.equal(r.elements.more.disabled,false);
-  assert.equal(r.elements.more.textContent,'Retry loading earlier work');
+  assert.equal(r.elements.more.textContent,'Retry loading images');
   assert.equal(r.notices.length,1);
   r.near();assert.equal(r.requests.length,2,'errors must not start an automatic request loop');
   const retry=r.loadEarlierHistory();assert.equal(r.requests[2].url,r.requests[1].url);

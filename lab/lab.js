@@ -367,31 +367,73 @@ const videoModelPicker=createVideoModelPicker({select:$('video-engine'),getBusy:
 let resultUrl=null, resultId=null, resultSettings=null, previewRevision=0, autoPreview=null, currentQuote=null, next=null, activeJob=null, timer=null, historyRevision=0;
 let transformOriginalURL=null,transformCompareJobId=null,transformCompareRevision=0;
 let activeJobs=[], polling=false, historySelectMode=false, historySelected=new Set();
-let historyMoodFilter='',historyModelFilter='',historyCharacterFilter='';
-const historyFilterMood=$('history-filter-mood'),historyFilterModel=$('history-filter-model'),historyFilterCharacter=$('history-filter-character');
-historyFilterMood.replaceChildren(
-  new Option('All moods',''),...MOODS.map(mood=>new Option(mood.name,mood.id)),
-  new Option('My Moods','custom'),new Option('Without a mood','none')
-);
-historyFilterModel.replaceChildren(
-  new Option('All models',''),...IMAGE_HISTORY_MODEL_LABELS.map(name=>new Option(name,name))
-);
-function imageHistoryFilterState(){
-  return {mood:historyMoodFilter,model:historyModelFilter,character:historyCharacterFilter};
-}
+let historyMoodFilter='',historyModelFilter='',historyCharacterFilter='',keepHistoryDuringFilter=false;
+const galleryFilterChoices={
+  mood:[['','All moods'],...MOODS.map(m=>[m.id,m.name]),['custom','My Moods'],['none','Without a mood']],
+  model:[['','All models'],...IMAGE_HISTORY_MODEL_LABELS.map(name=>[name,name])],
+  character:[['','All generations'],['saved','Saved Character used'],['none','Without saved Character']]
+};
+function imageHistoryFilterState(){return {mood:historyMoodFilter,model:historyModelFilter,character:historyCharacterFilter};}
 function hasGalleryFilters(){return hasImageHistoryFilter(imageHistoryFilterState());}
+function currentFilterValue(which){
+  return which==='mood'?historyMoodFilter:which==='model'?historyModelFilter:historyCharacterFilter;
+}
+function selectGalleryFilter(which,value){
+  if(which==='mood')historyMoodFilter=value;
+  else if(which==='model')historyModelFilter=value;
+  else historyCharacterFilter=value;
+  syncGalleryFilterChrome();
+  if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
+  setHistorySelectMode(false);
+  keepHistoryDuringFilter=true;
+  void action(()=>loadHistory());
+}
 function syncGalleryFilterChrome(){
   const active=hasGalleryFilters();
   $('image-gallery-filter-indicator').hidden=!active;
   $('image-gallery-filter-clear').hidden=!active;
   $('image-gallery-filters').classList.toggle('is-filtered',active);
+  for(const which of ['mood','model','character']){
+    const value=currentFilterValue(which),options=galleryFilterChoices[which];
+    $(`history-filter-${which}-current`).textContent=options.find(o=>o[0]===value)?.[1]||options[0][1];
+    for(const button of $(`history-filter-${which}-options`).querySelectorAll('button[data-filter-value]')){
+      const chosen=button.dataset.filterValue===value;
+      button.setAttribute('aria-pressed',String(chosen));button.classList.toggle('is-selected',chosen);
+    }
+  }
+}
+function setGalleryFilterSection(which,open){
+  for(const key of ['mood','model','character']){
+    const expanded=key===which&&open;
+    $(`history-filter-${key}-options`).hidden=!expanded;
+    $(`history-filter-${key}-trigger`).setAttribute('aria-expanded',String(expanded));
+  }
+}
+for(const which of ['mood','model','character']){
+  const options=$(`history-filter-${which}-options`);
+  options.replaceChildren(...galleryFilterChoices[which].map(([value,label])=>{
+    const button=document.createElement('button');button.type='button';button.dataset.filterValue=value;
+    button.className='gallery-filter-choice';
+    const title=document.createElement('span');title.textContent=label;
+    const marker=document.createElement('span');marker.className='gallery-filter-check';marker.setAttribute('aria-hidden','true');marker.textContent='✓';
+    button.append(title,marker);
+    button.addEventListener('click',()=>{setGalleryFilterSection(which,false);selectGalleryFilter(which,value);});
+    return button;
+  }));
+  $(`history-filter-${which}-trigger`).addEventListener('click',()=>{
+    const expanded=$(`history-filter-${which}-trigger`).getAttribute('aria-expanded')==='true';
+    setGalleryFilterSection(which,!expanded);
+  });
 }
 function historyFilterEmptyLabel(){
-  if(next)return 'Searching older generations…';
-  const selected=[historyMoodFilter?(historyMoodFilter==='none'?'without a mood':moodById(historyMoodFilter)?.name||'My Moods'):'',
-    historyModelFilter,historyCharacterFilter==='saved'?'Saved Character':historyCharacterFilter==='none'?'Without saved Character':''].filter(Boolean);
+  const selected=[
+    historyMoodFilter?(historyMoodFilter==='none'?'Without a mood':moodById(historyMoodFilter)?.name||'My Moods'):'',
+    historyModelFilter,
+    historyCharacterFilter==='saved'?'Saved Character':historyCharacterFilter==='none'?'Without saved Character':''
+  ].filter(Boolean);
   return 'No generations match '+selected.join(' · ')+'.';
 }
+syncGalleryFilterChrome();
 const downloadUrls=new Set();
 const workingCopies=new Map();
 // Prefetch only local files. Uploads, quotes and credits remain at their
@@ -5815,7 +5857,10 @@ function updateHistoryPagination(){
   historyPageObserver.disconnect();cancelAnimationFrame(historyPaginationFrame);
   const more=$('more');
   more.hidden=!owner||!next;more.disabled=historyLoading;
-  more.textContent=historyLoading?'Loading earlier work…':historyAutoLoadPaused?'Retry loading earlier work':'Load earlier work';
+  const imageGallery=tool==='image'&&!assetLibrary?.active();
+  more.classList.toggle('image-gallery-more',imageGallery);
+  more.textContent=imageGallery?(historyAutoLoadPaused?'Retry loading images':'Load more images')
+    :historyLoading?'Loading earlier work…':historyAutoLoadPaused?'Retry loading earlier work':'Load earlier work';
   more.setAttribute('aria-busy',String(historyLoading));
   if(owner&&next&&!historyLoading&&!historyAutoLoadPaused){
     // Recheck after the gallery has laid out the appended cards, including short
@@ -5837,22 +5882,39 @@ function syncImagePreviewAccount(hasHistory){
   window.__pvImagePreviewAccount=detail;
   document.dispatchEvent(new CustomEvent('pv-image-preview-account',{detail}));
 }
+function clearRenderedHistory(){
+  observer.disconnect();galleryPreviewQueue.length=0;
+  cardUrls.forEach(release);cardUrls.clear();$('history').replaceChildren();
+}
 async function loadHistory(append=false,incremental=false){
   if(!owner||(append&&(!next||historyLoading)))return;
   assetLibrary?.heading();
+  const retainOld=!append&&!incremental&&keepHistoryDuringFilter&&tool==='image'&&!assetLibrary?.active();
   if(!append&&!incremental){
-    // Prevent the empty Image welcome and its atmospheric hero flashing while
-    // the previous tool's cards are replaced by this account's saved History.
+    // Changing gallery filters leaves the previous page visible (dimmed) until
+    // its single metadata-filtered response arrives. No blank flashing gallery.
     const emptyImageGallery=$('image-gallery-empty');
     if(emptyImageGallery)emptyImageGallery.hidden=true;
-    historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;videoJobCache.clear();imageDetailCache.clear();historyRevision++;observer.disconnect();galleryPreviewQueue.length=0;cardUrls.forEach(release);cardUrls.clear();$('history').replaceChildren();updateHistorySelectionUi();}
+    historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;
+    videoJobCache.clear();imageDetailCache.clear();historyRevision++;
+    if(!retainOld)clearRenderedHistory();
+    else $('history').classList.add('is-gallery-filter-pending');
+    updateHistorySelectionUi();
+  }
   renderPendingImageCards();
   const rev=historyRevision,loadId=++historyLoadId,q=assetLibrary?.query()||new URLSearchParams();
+  if(tool==='image'&&!assetLibrary?.active()){
+    q.set('gallery','image');
+    if(historyMoodFilter)q.set('mood',historyMoodFilter);
+    if(historyModelFilter)q.set('model',historyModelFilter);
+    if(historyCharacterFilter)q.set('character',historyCharacterFilter);
+  }
   if(append&&next){q.set('before',next.before);q.set('afterId',next.afterId);}
   historyLoading=true;updateHistoryPagination();
   try{
     const data=await api('/api/jobs?'+q);
     if(!owner||rev!==historyRevision||loadId!==historyLoadId)return;
+    if(retainOld){clearRenderedHistory();renderPendingImageCards();}
     if(!append&&!incremental&&!assetLibrary?.active()&&!hasGalleryFilters())syncImagePreviewAccount((data.jobs||[]).length>0);
     renderCards(data.jobs,{upsert:incremental});
     void (async()=>{
@@ -5880,7 +5942,11 @@ async function loadHistory(append=false,incremental=false){
     if(append&&rev===historyRevision&&loadId===historyLoadId)historyAutoLoadPaused=true;
     throw error;
   }finally{
-    if(loadId===historyLoadId){historyLoading=false;updateHistoryPagination();if(owner&&tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();}
+    if(loadId===historyLoadId){
+      historyLoading=false;keepHistoryDuringFilter=false;
+      $('history').classList.remove('is-gallery-filter-pending');
+      updateHistoryPagination();if(owner&&tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();
+    }
   }
 }
 async function syncHistory(){return loadHistory(false,true);}
@@ -5909,19 +5975,12 @@ function refreshHistorySoon(){
   queueMicrotask(()=>syncHistory().catch(error=>{if(owner&&epoch===expectedEpoch)notify('History refresh delayed. Your queued job is safe. '+error.message,true);}));
 }
 $('refresh').onclick=()=>action(()=>loadHistory());$('more').onclick=loadEarlierHistory;
-function applyGalleryFilters(){
-  if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
-  historyMoodFilter=historyFilterMood.value;
-  historyModelFilter=historyFilterModel.value;
-  historyCharacterFilter=historyFilterCharacter.value;
-  syncGalleryFilterChrome();
-  setHistorySelectMode(false);
-  void action(()=>loadHistory());
-}
-for(const el of [historyFilterMood,historyFilterModel,historyFilterCharacter])el.addEventListener('change',applyGalleryFilters);
 $('image-gallery-filter-clear').addEventListener('click',()=>{
-  historyFilterMood.value='';historyFilterModel.value='';historyFilterCharacter.value='';
-  applyGalleryFilters();
+  historyMoodFilter='';historyModelFilter='';historyCharacterFilter='';
+  setGalleryFilterSection('',false);
+  syncGalleryFilterChrome();setHistorySelectMode(false);
+  keepHistoryDuringFilter=true;
+  void action(()=>loadHistory());
 });
 $('image-gallery-filters').addEventListener('toggle',()=>{
   if($('image-gallery-filters').open)$('image-gallery-view').open=false;
@@ -5951,7 +6010,7 @@ $('history-delete-selected').onclick=()=>action(async()=>{
   setHistorySelectMode(false);await loadHistory();if(assetLibrary?.active())await assetLibrary.load();notify((result.deleted||ids.length)+' History item'+((result.deleted||ids.length)===1?'':'s')+' deleted. Spending history is unchanged.');
 });
 function finishLabBoot(){window.__pvLabFinishBoot?.();document.documentElement.classList.remove('pv-studio-route-pending');}
-function lock(){imageViewerEditor.reset();imageReplacement?.reset();replacementReviewPending=false;videoUpscaler?.reset();videoPricing?.reset();$('app').removeAttribute('data-guest-preview');const pvStrip=$('pv-video-detail-reference-strip');if(pvStrip){pvStrip.replaceChildren();pvStrip.dataset.key='';}const pvRefPanel=$('pv-video-detail-references');if(pvRefPanel)pvRefPanel.hidden=true;sceneLibrary?.reset();setMoodDiscoveryOpen(false);customerPriceIntentPending=false;customerImagePricing?.reset();packStudio.forceClose();newCustomerGrant=null;hideFirstCreditToast();resetWelcomeStart();studioAccount.update();moodReferences.clear();void deviceMediaCache.signOut();document.documentElement.classList.remove('pv-native-route-pending');retouchActive=false;history.scrollRestoration='auto';precisionEditor.reset();$('app').classList.remove('retouch-studio-active');customerMode=false;customerVideoProfile={};customerCreditBalance=0;customerGenerationReady=false;customerTrialGenerationPaused=false;customerBillingReady=false;customerImagePricing?.reset();wallet.connect({customer:false});$('studio-invite-friends').hidden=true;fashionController?.lock();setFashionActive(false);assetLibrary?.reset();hf.reset();epoch++;imageSubmissionPending=false;pendingImageCards.clear();moodUI.clear(true);clearAssetCache();for(const p of composerPortraits.values())p.then(url=>{if(url)release(url);});composerPortraits.clear();composerLibraryKey='';composerPortraitKey='';closeComposerLibrary();historySelected.clear();historySelectMode=false;historyMoodFilter='';historyModelFilter='';historyCharacterFilter='';historyFilterMood.value='';historyFilterModel.value='';historyFilterCharacter.value='';$('image-gallery-filters').open=false;syncGalleryFilterChrome();clearSoulProPackPreview();soulProIdentity={configured:false,count:0,refs:[]};workingCopies.clear();fastImageHandoff.clear();autoPreview=null;downloadUrls.forEach(release);downloadUrls.clear();myMoods.reset();owner=false;ownerAccount=false;updateHistoryPagination();userId='';syncImagePreviewAccount();soul.reset();historyRevision++;galleryPreviewQueue.length=0;clearTimeout(timer);timer=null;activeJob=null;activeJobs=[];polling=false;requestControllers.forEach(c=>c.abort());requestControllers.clear();observer.disconnect();cardUrls.forEach(release);cardUrls.clear();clearMedia();clearStoredToolSources();clearStoredToolReferences();toolPromptDrafts.reset();mediaRefs.clear();frameMaker?.clear();$('prompt').value='';$('image-composer-prompt').value='';$('history').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('connection').hidden=true;$('logout').hidden=true;$('api-key').value='';for(const d of document.querySelectorAll('dialog[open]'))d.close();currentQuote=null;config={};packs=[];$('pack-select').replaceChildren(new Option('Choose a saved pack',''));closeImageModelMenu();toggleImageSettings(false);$('app').classList.remove('image-studio-active');imageStudio.hidden=true;imageDetailCache.clear();releaseImageDetailSource();videoJobCache.clear();selectedVideoJob=null;videoHistoryAutoSuppressed=false;effectViewOpen=false;activeVideoEffect=null;closeEffectPicker();syncVideoStudioMode();refreshEffectsView();$('pv-guest-closed-state').hidden=true;finishLabBoot();}
+function lock(){imageViewerEditor.reset();imageReplacement?.reset();replacementReviewPending=false;videoUpscaler?.reset();videoPricing?.reset();$('app').removeAttribute('data-guest-preview');const pvStrip=$('pv-video-detail-reference-strip');if(pvStrip){pvStrip.replaceChildren();pvStrip.dataset.key='';}const pvRefPanel=$('pv-video-detail-references');if(pvRefPanel)pvRefPanel.hidden=true;sceneLibrary?.reset();setMoodDiscoveryOpen(false);customerPriceIntentPending=false;customerImagePricing?.reset();packStudio.forceClose();newCustomerGrant=null;hideFirstCreditToast();resetWelcomeStart();studioAccount.update();moodReferences.clear();void deviceMediaCache.signOut();document.documentElement.classList.remove('pv-native-route-pending');retouchActive=false;history.scrollRestoration='auto';precisionEditor.reset();$('app').classList.remove('retouch-studio-active');customerMode=false;customerVideoProfile={};customerCreditBalance=0;customerGenerationReady=false;customerTrialGenerationPaused=false;customerBillingReady=false;customerImagePricing?.reset();wallet.connect({customer:false});$('studio-invite-friends').hidden=true;fashionController?.lock();setFashionActive(false);assetLibrary?.reset();hf.reset();epoch++;imageSubmissionPending=false;pendingImageCards.clear();moodUI.clear(true);clearAssetCache();for(const p of composerPortraits.values())p.then(url=>{if(url)release(url);});composerPortraits.clear();composerLibraryKey='';composerPortraitKey='';closeComposerLibrary();historySelected.clear();historySelectMode=false;keepHistoryDuringFilter=false;historyMoodFilter='';historyModelFilter='';historyCharacterFilter='';$('image-gallery-filters').open=false;setGalleryFilterSection('',false);syncGalleryFilterChrome();clearSoulProPackPreview();soulProIdentity={configured:false,count:0,refs:[]};workingCopies.clear();fastImageHandoff.clear();autoPreview=null;downloadUrls.forEach(release);downloadUrls.clear();myMoods.reset();owner=false;ownerAccount=false;updateHistoryPagination();userId='';syncImagePreviewAccount();soul.reset();historyRevision++;galleryPreviewQueue.length=0;clearTimeout(timer);timer=null;activeJob=null;activeJobs=[];polling=false;requestControllers.forEach(c=>c.abort());requestControllers.clear();observer.disconnect();cardUrls.forEach(release);cardUrls.clear();clearMedia();clearStoredToolSources();clearStoredToolReferences();toolPromptDrafts.reset();mediaRefs.clear();frameMaker?.clear();$('prompt').value='';$('image-composer-prompt').value='';$('history').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('connection').hidden=true;$('logout').hidden=true;$('api-key').value='';for(const d of document.querySelectorAll('dialog[open]'))d.close();currentQuote=null;config={};packs=[];$('pack-select').replaceChildren(new Option('Choose a saved pack',''));closeImageModelMenu();toggleImageSettings(false);$('app').classList.remove('image-studio-active');imageStudio.hidden=true;imageDetailCache.clear();releaseImageDetailSource();videoJobCache.clear();selectedVideoJob=null;videoHistoryAutoSuppressed=false;effectViewOpen=false;activeVideoEffect=null;closeEffectPicker();syncVideoStudioMode();refreshEffectsView();$('pv-guest-closed-state').hidden=true;finishLabBoot();}
 const pricingOverlay=createPricingOverlay({
   buy:(sku,report)=>wallet.buyPlan(sku,report),
   getAccount:()=>({signedIn:owner,customer:customerMode}),
