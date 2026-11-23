@@ -1,23 +1,22 @@
-# Fashion Templates below Effects (2026-11-23)
+# Fashion Templates in the Effects development page (2026-11-23)
 
-## Owner decision
-Keep the existing Video Effects grid intact. Directly after it, add a separate **Fashion Templates** collection. The user adds (1) a real person photo, (2) a garment photo; the selected scene is a third reference. The first approved photographic direction is the woman in a black faux-fur coat crouching on a wet curb at night, direct flash, natural texture. Fashion belongs in its own section and should not be dismissed as only a Video template.
+## Locked owner direction
+This is **not** a feature change to Fashion Studio, and not a new Fashion Studio page. Keep the existing six Video Effects templates unmodified. Below that gallery, the Effects page will host a second collection of Fashion Templates. This collection can eventually include **Image Templates** and **Video Templates**. Customers will bring a person identity/reference plus a garment item and step into a curated fashion scene.
 
-## Implemented in branch
-- Owner Effects explorer gains `Wear the scene.` directly beneath six existing Video templates.
-- First Fashion scene `Night Flash Couture` has its own poster, Person and Garment file slots, validation, drag-and-drop and `Prepare this look` button.
-- Selection reuses existing Seedream 5.5 Image Studio reference flow with Scene=Base, Person=Identity and Garment=Outfit, plus a scene-specific instruction. This is an image composition attempt, not a verified FASHN virtual-try-on or an exact texture/fit guarantee.
-- The new button never submits a paid job; Image Studio still owns price, upload, explicit Generate, result and History.
-- A populated Image draft is not overwritten. The user is asked to reset it before returning to the template.
-- Fashion Studio's existing Person+Garment workflow is unchanged, as are all existing Video cards.
-- The image is an owner-supplied screenshot, compressed into a low-resolution poster WebP inside a local SVG; this is a pilot scene input, not a production-quality full-res master. Replace with an approved original-resolution frame before a customer launch. Do not represent output quality or scene fidelity as validated.
-- All functionality is restricted by the existing Effects owner gate; no customer exposure.
+The black-fur-coat seated woman photo is **mood / concept guidance only**. The owner has **not yet generated or delivered the source video**. Do not copy the mood/reference screenshot into a runnable template or claim that a source asset exists.
 
-## Release gates
-- Run new `tests/lab-fashion-effects.test.mjs`, existing Video Effects tests and approved Image UI contract.
-- Review authoring JSX/DOM, image role mapping, 390px controls and asset fetch in a signed-in local/mock owner browser, no Generate.
-- Merge only after relevant CI. Cloudflare app check for the exact commit and live pvlab.studio asset/visual verification are separate.
-- Do not claim public availability or reliable preservation of chosen setting/garment until a successful controlled scene+person+garment generation and provider behavior check.
+## Scope in PR #1191
+- Owner-only Effects page displays a distinct `Wear the scene.` section below existing Video Effects cards.
+- Two intentionally inactive development slots: `Night Flash` for image and `Night Flash Film` for video.
+- Both are marked as missing required source media. No fictional photo poster, no video clip, no upload interaction, no payment, no Generate, no ability to select and submit.
+- Layout inherits the dark editorial style of the Effects page and remains responsive.
+- Existing `lab/fashion.html`, `lab/fashion.js`, `lab/fashion-studio.js`, the video templates, and all provider/billing paths are **untouched**.
 
-## Creative notes
-Animation source is the original black-coat still, not the poster. A five-second continuous fashion film should feature a slow shift from introspective to charged, eyes lifting, a controlled rise or touch to the coat, wet-street glint and gently creeping camera. Avoid oversaturated glow, grain overlays or face-warp; never prescribe movement that cannot fit naturally into the original pose.
+## Later implementation, once assets exist
+1. For an **image template**, get a selected original scene still. Design a tested workflow that consistently maps identity + garment + scene, including scene fidelity and garment construction. It may require more than current FASHN Try-On, which preserves the input person scene.
+2. For a **video template**, generate and approve the actual original source clip first; then establish a real person+garment+scene video-replacement provider path and verify motion/fit consistency, identity and output economics.
+3. Only after source approval, tested generation fidelity, live quote, credit safety and explicit owner sign-off should either slot become actionable.
+4. Keep original-resolution imagery; do not silently repurpose thumbnails or screenshots as paid generation sources.
+
+## Release protocol
+The branch is an owner-only editorial staging change. Run its static tests and the approved Image UI contract, relevant Effects browser checks, then review. Even if merged, Cloudflare deployment and custom-domain verification remain separate. Do not publish or claim public Fashion Studio changes; no source-video readiness is implied.
