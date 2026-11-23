@@ -2237,12 +2237,32 @@ function fitImageComposerPrompt(){
   // collapse to a single 56px line on desktop.
   const maximum=Math.max(minimum,Math.min(narrow?122:136,Math.floor(viewport*(short ? 0.21 : narrow ? 0.22 : 0.25))));
   const previousScroll=textbox.scrollTop;
+  // Remove the prior long-prompt scroll alignment before natural-height
+  // measurement; the approved empty and short editor padding stays untouched.
+  textbox.style.removeProperty('padding-bottom');
   const top=imageComposer.querySelector('.image-composer-top');
   top.style.removeProperty('min-height');
   textbox.style.height=minimum+'px';
   const naturalHeight=textbox.scrollHeight;
   textbox.style.height=Math.min(maximum,Math.max(minimum,naturalHeight))+'px';
   textbox.style.overflowY=naturalHeight>maximum?'auto':'hidden';
+  // A bottom-scrolled long prompt can start on a clipped half-line because the
+  // textarea viewport is not an exact multiple of its line-height. Give only
+  // overflowing desktop prompts enough internal bottom space to align the first
+  // visible line. Never resize the deck or alter the reader's chosen scroll.
+  if(!narrow&&naturalHeight>maximum&&!imageComposer.classList.contains('is-pv-soul')){
+    const style=getComputedStyle(textbox);
+    const lineHeight=parseFloat(style.lineHeight);
+    const topPadding=parseFloat(style.paddingTop);
+    const bottomPadding=parseFloat(style.paddingBottom);
+    if(Number.isFinite(lineHeight)&&lineHeight>0){
+      const lines=Math.floor((textbox.clientHeight-topPadding-bottomPadding)/lineHeight);
+      if(lines>0){
+        const alignedBottom=Math.max(bottomPadding,textbox.clientHeight-lines*lineHeight-2);
+        textbox.style.setProperty('padding-bottom',alignedBottom+'px','important');
+      }
+    }
+  }
   textbox.scrollTop=Math.min(previousScroll,Math.max(0,textbox.scrollHeight-textbox.clientHeight));
   // Soul's first grid row otherwise sizes to the textarea's one-line intrinsic
   // minimum and flex-shrinks even when the textarea has a bounded inline height.
@@ -2622,13 +2642,13 @@ $('image-composer-prompt').addEventListener('input',event=>{
   $('prompt').value=textbox.value;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   updateElementSuggestions();
-  // Show the beginning of a pasted direction so its opening line is readable.
-  // Keep the existing bounded editor and let readers scroll through long text;
-  // a paste within earlier lines must not move their reading position.
+  // As in Higgsfield, a long paste shows its newest lines. The editor's
+  // line-aligned internal scroll keeps the top visible row from being cropped.
+  // Pasting into an earlier part of the prompt keeps the reader there.
   if(pastedAtEnd)requestAnimationFrame(()=>{
     if(document.activeElement!==textbox)return;
     fitImageComposerPrompt();
-    textbox.scrollTop=0;
+    textbox.scrollTop=textbox.scrollHeight;
   });
 });
 for(const [copy,real] of [
