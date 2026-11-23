@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="./branding/pv-mark.png">
 <link rel="preload" href="./fonts/dm-sans-latin-v17.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1">
-<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261123-styling-footer-parity1">
+<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261123-styling-identity-contract2">
 <link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2">
 <link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261118-comp-face1">
 <link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261123-world-compact-desktop-mobile1">
@@ -169,8 +169,13 @@
        <div class="editorial-styling-selection-home" id="styling-selection-home"><div class="thumb-row outfit-row" id="outfit-thumbs" aria-label="Your selected garments"></div></div>
        <div class="atelier-inline-actions"><button class="upload-compact" type="button" id="add-outfits"><span>+</span> Add garment photographs</button></div>
        <input type="file" id="outfit-files" accept="image/jpeg,image/png,image/webp" multiple hidden>
-       <label for="styling-direction" class="field-name">Creative styling direction <small>(or describe without photographs)</small></label>
-       <textarea id="styling-direction" maxlength="800" rows="3" placeholder="Sculptural black tailoring, confident silhouette, tactile metal and real textile weight..."></textarea>
+       <section class="editorial-styling-direction" aria-labelledby="editorial-styling-direction-title">
+         <div class="editorial-styling-direction-heading"><h3 id="editorial-styling-direction-title">Direction</h3><p>HOW SHOULD THE LOOK FEEL?</p></div>
+         <div class="editorial-styling-direction-input">
+           <label for="styling-direction" class="field-name">Creative styling direction <small>(optional with reference looks)</small></label>
+           <textarea id="styling-direction" maxlength="800" rows="3" placeholder="Sculptural black tailoring, confident silhouette, tactile metal and real textile weight..."></textarea>
+         </div>
+       </section>
        <details class="identity-advanced"><summary>Garment emphasis <span>Advanced settings</span></summary><div class="control-row"><label for="garment-guide">Garment emphasis <output id="garment-value">70%</output></label><input id="garment-guide" type="range" min="25" max="100" value="70"><small>Prompt emphasis for garments, not a guarantee of exact fit.</small></div></details>
      </div>
    </section>
@@ -248,6 +253,6 @@
 </main>
 <dialog id="saved-elements-dialog" aria-labelledby="saved-elements-heading"><div class="confirm-inner"><span class="eyebrow">PV LAB / ELEMENTS</span><h2 id="saved-elements-heading">Saved Elements</h2><p>Use existing private reference images from your Elements library.</p><div id="saved-elements-list" class="saved-elements-list"></div><button type="button" class="secondary" id="saved-elements-close">Close</button></div></dialog>
 <script src="./studios-menu.js?v=20261101-unified-reveal1" defer></script>
-<script type="module" src="./full-editorial.js?v=20261123-styling-footer-parity1"></script>
+<script type="module" src="./full-editorial.js?v=20261123-styling-identity-contract2"></script>
 </body>
 </html>
