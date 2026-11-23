@@ -96,7 +96,8 @@ export async function refreshHiggsfield(env,j,p,d){
   const {run,now}=d;
   const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(!lock.meta.changes)return;
   try{
-    const r=await hfRequest(env,p.mode===TRAIN?'/v1/custom-references/'+j.provider_id:p.statusUrl),state=String(r.status||'');
+    const statusPath=p.mode===TRAIN?'/v1/custom-references/'+j.provider_id:(p.statusUrl||'/requests/'+j.provider_id+'/status');
+    const r=await hfRequest(env,statusPath),state=String(r.status||'');
     if(state==='completed'){
       if(p.mode===TRAIN){await run(env,"UPDATE jobs SET state='completed',error='',updated_at=? WHERE id=?",now(),j.id);return;}
       const output=p.type==='video'?(r.video?.url||r.videos?.[0]?.url):r.images?.[0]?.url;if(!output)throw new Error('Higgsfield completed without the expected media.');
