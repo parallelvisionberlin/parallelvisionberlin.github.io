@@ -208,3 +208,22 @@ test('SpicyAPI Transform rejects unsupported MOV, while the existing mode remain
   assert.equal(p.provider,'spicy');
   assert.equal(VIDEO_MODELS.seedance.endpoints.extend,'bytedance/seedance-2.5/video-extend');
 });
+
+test('Two-subject transform prompt keeps woman and man mapped separately',async()=>{
+  const p={...selected,prompt:'TWO-SUBJECT TEMPLATE: both subjects in the backseat.',referenceSourceIds:data.referenceSourceIds};
+  const instruction=characterTransformPrompt(p);
+  assert.match(instruction,/@Image1 is ONLY the woman sitting on the LEFT/);
+  assert.match(instruction,/@Image2 is ONLY the man sitting on the RIGHT/);
+  assert.doesNotMatch(instruction,/through @Image2/);
+  await assert.rejects(prepareCharacterTransform({},'owner',
+    {...data,referenceSourceIds:[photos[0].id]},structuredClone(p),deps),/exactly two identity photos/);
+});
+
+test('Single person choice preserves the unselected person in the edit prompt',async()=>{
+ for(const [role,expected] of [['WOMAN',/Preserve the original man on frame RIGHT/],['MAN',/Preserve the original woman on frame LEFT/]]){
+   const p={...selected,prompt:'SINGLE-SUBJECT TEMPLATE: '+role+': Close-up kiss scene.',referenceSourceIds:[photos[0].id]};
+   assert.match(characterTransformPrompt(p),expected);
+   await assert.rejects(prepareCharacterTransform({},'owner',
+     {...data,referenceSourceIds:photos.map(x=>x.id)},structuredClone(p),deps),/exactly one chosen identity photo/);
+ }
+});
