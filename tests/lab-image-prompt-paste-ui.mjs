@@ -237,12 +237,12 @@ try{
         const h=document.getElementById('image-composer-prompt').getBoundingClientRect().height;
         return h>=(innerWidth>899?125:95);
       },null,{timeout:2500});
-      // Pasted-at-end scrolling occurs on the next animation frame. Await
-      // that frame before asserting the final scroll position.
+      // The paste handler runs on the next frame. Wait for it to settle before
+      // checking that the beginning, rather than the cut-off ending, is shown.
+      await page.evaluate(()=>new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done))));
       await page.waitForFunction(()=>{
         const field=document.getElementById('image-composer-prompt');
-        return field.scrollHeight>field.clientHeight+140 &&
-          field.scrollTop>=field.scrollHeight-field.clientHeight-3;
+        return field.scrollHeight>field.clientHeight+140;
       },null,{timeout:2500});
       const result=await page.evaluate(()=>{
         const rect=selector=>{
@@ -267,7 +267,7 @@ try{
       else assert.equal(result.fontSize,16,'Phone prompt uses readable text to avoid iOS focus zoom');
       assert.equal(result.overflow,'auto','Long prompt scrolls in its own field');
       assert.ok(result.scrollMax>140,'The input must contain hidden text beyond the visible area');
-      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end shows the final lines');
+      assert.ok(result.scrollTop<=2,'Pasting a long prompt reveals its opening lines');
       assert.ok(result.field.height>= (viewport.width>899?125:95),'Prompt expands beyond one strip: '+JSON.stringify(result));
       assert.ok(result.field.height<= (viewport.width>899?138:124),'Prompt remains bounded');
       assert.ok(result.composer.height>empty+(viewport.width>899?70:40),'Composer grows only when needed');
