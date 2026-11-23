@@ -12,19 +12,22 @@ if(!/^[a-z][a-z0-9-]{1,26}$/.test(alias||'')||!/^[\p{L}0-9 .&'-]{3,70}$/u.test(n
 }else{
   const studio=alias+'-studio';
   const root=new URL('../',import.meta.url).pathname;
+  const safeName=name.replaceAll('&','&amp;');
   const p1=join(root,'lab',studio+'.html'),p2=join(root,'lab',alias+'.html');
   if(existsSync(p1)||existsSync(p2)){console.error('A partner page already exists. No files overwritten.');process.exitCode=3;}
   else{
     const html=readFileSync(join(root,'lab/teran-studio.html'),'utf8')
       .replaceAll('TERAN STUDIO',name.toUpperCase())
-      .replaceAll('Teran Studio',name)
+      .replaceAll('Teran Studio',safeName)
+      .replace('<h1 id="partner-title">Teran <em>Studio.</em></h1>','<h1 id="partner-title">'+safeName+'</h1>')
       .replaceAll('data-partner-workspace="teran-studio"','data-partner-workspace="'+studio+'"')
       .replaceAll('data-partner-alias="teran"','data-partner-alias="'+alias+'"');
     const short=readFileSync(join(root,'lab/teran.html'),'utf8')
       .replaceAll('TERAN STUDIO',name.toUpperCase())
       .replaceAll('Teran Studio',name)
       .replaceAll("resolvePartnerLink('teran')","resolvePartnerLink('"+alias+"')")
-      .replaceAll('enlace de Tony','enlace del colaborador');
+      .replaceAll('enlace de Tony','enlace del colaborador')
+      .replaceAll('Tony debe entrar','El colaborador debe entrar');
     writeFileSync(p1,html,{flag:'wx'});writeFileSync(p2,short,{flag:'wx'});
     const hash=createHash('sha256').update(normalized).digest('hex');
     console.log('Created lab/'+studio+'.html and lab/'+alias+'.html');
