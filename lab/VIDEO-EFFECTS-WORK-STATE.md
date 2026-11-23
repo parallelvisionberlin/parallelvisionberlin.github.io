@@ -39,3 +39,9 @@ Deployment: GitHub's Cloudflare Pages check reports **Deployed successfully** fo
 - No Worker changes, database migrations, provider calls, or paid generations were performed. No actual effect-output quality or reproducibility has been verified.
 - Before marketing effects with video previews, deliberately test several user-owned photographs per preset with explicitly authorized paid jobs, curate only repeatable results, and replace the illustrative static posters with verified owned generated video previews.
 - If a model/account is disabled, explain it; never silently fall back to another provider or bypass safety policies.
+
+## Owner-only template addition (2026-11-23)
+- Add **Private Jet Muse** after Metro Blonde in the existing owner-verified Effects gallery, using the user-supplied five-second video with a slow push-in toward the subject's face. Original video hosted on the same fal preview CDN as Metro Blonde: `https://v3b.fal.media/files/b/0ab38d49/C8HLvyQeqemV2N_iyT8he_ebb91cc4-c9be-478b-9fe2-a5b685209498.mp4`.
+- Use the unchanged Seedance 2.5 Transform / Replace Character handoff. The source clip guides camera/motion; the user's uploaded identity photos supply the replacement person. The approximately 5.056s clip rounds to 5 seconds for pricing. No paid job, changes to owner-only access, customer billing, wallet, provider accounting or safety controls.
+- Cards show their own duration and use template-specific source filenames/failure messages. Existing Metro Blonde stays available.
+- Focused tests cover both catalog entries and desktop/phone owner-gallery selection, identity-photo handoff and no paid submissions. Actual replacement-output fidelity remains untested until the owner elects to generate.
