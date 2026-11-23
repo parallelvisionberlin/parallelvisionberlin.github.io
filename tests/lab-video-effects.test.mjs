@@ -92,7 +92,7 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
     'video-effect-upload','video-effect-from-gallery','effect-gallery-picker','effect-gallery-picker-grid']){
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'One UI element: '+id);
   }
-  assert.match(html,/video-effects\.css\?v=20261111-metro-blonde1/);
+  assert.match(html,/video-effects\.css\?v=20261123-five-templates1/);
   assert.match(js,/video-effects\.js\?v=20261123-afterhours-kiss1/);
   assert.match(js,/new File\(\[clip\],effect\.sourceFilename/);
   assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/note\.textContent=effect\.duration/);
