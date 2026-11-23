@@ -9,7 +9,7 @@ const worker=readFileSync(new URL('../lab-worker/worker.mjs',import.meta.url),'u
 
 test('private Image gallery preserves all canonical Moods in its filter choices',()=>{
   assert.match(html,/id="image-gallery-filters"/);
-  assert.match(frontend,/mood:\\[\\.\\.\\.MOODS\\.map\\(m=>\\[m\\.id,m\\.name\\]\\),\\['custom','My Moods'\\],\\['none','Without a mood'\\]\\]/);
+  assert.match(frontend,/mood:\[\.\.\.MOODS\.map\(m=>\[m\.id,m\.name\]\),\['custom','My Moods'\],\['none','Without a mood'\]\]/);
   assert.match(frontend,/historyFilterEmptyLabel\(\)/);
 });
 test('selected Mood queries persisted metadata before cursor pagination',()=>{
