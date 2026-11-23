@@ -29,7 +29,7 @@ const assetId='30000000-0000-4000-8000-000000000081';
 const imageJob={id:'30000000-0000-4000-8000-000000000080',outputId:assetId,status:'completed',createdAt:Date.now(),
   settings:{type:'image',engine:'seedream',mode:'image',prompt:'Portrait',resolution:'2k',aspectRatio:'1:1',referenceSourceIds:[]}};
 try{
-  for(const width of [1440,390,1024,850,1180]){
+  for(const width of [1440,390,1024,850,1180,760]){
     const context=await browser.newContext({viewport:{width,height:920}});
     const page=await context.newPage(),errors=[],requests=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -70,7 +70,7 @@ try{
     await page.evaluate(()=>window.__labTest.setOwnerAccess(true));
     assert.equal(await page.locator('#tool-effects').isVisible(),true,'Verified owner sees Effects navigation');
     await page.click('#tool-effects');
-    assert.equal(await page.locator('.video-effect-card').count(),5);
+    assert.equal(await page.locator('.video-effect-card').count(),6);
     assert.equal(await page.locator('#video-effects-explore').isVisible(),true);
     // Effects occupies its own routed page, without any Video deck/history behind it.
     assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('pv-effects-page')),true);
@@ -93,9 +93,20 @@ try{
     assert.equal(await page.locator('[data-effect="night-drive-duo"] .video-effect-photo-input').count(),2);
     assert.equal(await page.locator('[data-effect="afterhours-kiss"]').count(),1);
     assert.equal(await page.locator('[data-effect="afterhours-kiss"] .video-effect-photo-input').count(),2);
-    const selectedEffect=width===1440?'night-drive-duo':width===390?'afterhours-kiss':width===1024?'private-jet-muse':width===850?'nina-superclub':'metro-blonde';
+    assert.equal(await page.locator('[data-effect="backseat-trouble"]').count(),1);
+    assert.equal(await page.locator('[data-effect="backseat-trouble"] .video-effect-photo-input').count(),2);
+    assert.match(await page.locator('[data-effect="backseat-trouble"] .video-effect-photo-input').first().getAttribute('aria-label'),/woman right/);
+    assert.match(await page.locator('[data-effect="backseat-trouble"] .video-effect-photo-input').last().getAttribute('aria-label'),/man left/);
+    const selectedEffect=width===1440?'night-drive-duo':width===390?'afterhours-kiss':width===1024?'private-jet-muse':width===850?'nina-superclub':width===760?'backseat-trouble':'metro-blonde';
     assert.equal(requests.filter(r=>r.path==='/api/quotes').length,0);
-    if(selectedEffect==='afterhours-kiss'){
+    if(selectedEffect==='backseat-trouble'){
+      const card=page.locator('[data-effect="backseat-trouble"]');
+      await card.locator('.video-effect-role-picker').selectOption('man');
+      assert.equal(await card.locator('.video-effect-photo-drop').first().isVisible(),false);
+      assert.equal(await card.locator('.video-effect-photo-drop').last().isVisible(),true);
+      await card.locator('.video-effect-photo-input').nth(1).setInputFiles({name:'man.jpg',mimeType:'image/jpeg',buffer:still});
+      assert.equal(await card.locator('.video-effect-photo-drop.has-identity').count(),1);
+    }else if(selectedEffect==='afterhours-kiss'){
       const card=page.locator('[data-effect="afterhours-kiss"]');
       const selector=card.locator('.video-effect-role-picker');
       assert.equal(await selector.inputValue(),'woman');
@@ -124,9 +135,14 @@ try{
     assert.equal(await page.locator('#video-engine').inputValue(),'seedance');
     assert.equal(await page.locator('#resolution').inputValue(),'720p');
     assert.equal(await page.locator('#audio').isChecked(),false);
-    assert.match(await page.locator('#prompt').inputValue(),selectedEffect==='metro-blonde'?/Replace the blonde woman/i:selectedEffect==='nina-superclub'?/Replace only the principal adult woman/i:selectedEffect==='night-drive-duo'?/TWO-SUBJECT TEMPLATE:/i:selectedEffect==='afterhours-kiss'?/SINGLE-SUBJECT TEMPLATE: MAN:/i:/Replace the adult woman seated/i);
-    await page.waitForFunction(name=>document.querySelector('#video-reference-list')?.textContent.includes(name),selectedEffect==='metro-blonde'?'METROBLONDE.mp4':selectedEffect==='nina-superclub'?'NINA_SUPERCLUB_10S.mp4':selectedEffect==='night-drive-duo'?'NIGHT_DRIVE_DUO_5S.mp4':selectedEffect==='afterhours-kiss'?'AFTERHOURS_KISS_5S.mp4':'PRIVATE_JET_MUSE.mp4');
+    assert.match(await page.locator('#prompt').inputValue(),selectedEffect==='metro-blonde'?/Replace the blonde woman/i:selectedEffect==='nina-superclub'?/Replace only the principal adult woman/i:selectedEffect==='night-drive-duo'?/TWO-SUBJECT TEMPLATE:/i:selectedEffect==='afterhours-kiss'?/SINGLE-SUBJECT TEMPLATE: MAN:/i:selectedEffect==='backseat-trouble'?/SINGLE-SUBJECT TEMPLATE: MAN: SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT/i:/Replace the adult woman seated/i);
+    await page.waitForFunction(name=>document.querySelector('#video-reference-list')?.textContent.includes(name),selectedEffect==='metro-blonde'?'METROBLONDE.mp4':selectedEffect==='nina-superclub'?'NINA_SUPERCLUB_10S.mp4':selectedEffect==='night-drive-duo'?'NIGHT_DRIVE_DUO_5S.mp4':selectedEffect==='afterhours-kiss'?'AFTERHOURS_KISS_5S.mp4':selectedEffect==='backseat-trouble'?'BACKSEAT_TROUBLE_5S.mp4':'PRIVATE_JET_MUSE.mp4');
     assert.equal(await page.locator('#video-effect-active').isVisible(),true);
+    if(selectedEffect==='backseat-trouble'){
+      await page.waitForFunction(()=>document.querySelectorAll('#reference-list .reference-item').length===1);
+      assert.match(await page.locator('#prompt').inputValue(),/SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT/);
+      assert.match(await page.locator('#reference-list .reference-item').first().textContent(),/man\.jpg/);
+    }
     if(selectedEffect==='afterhours-kiss'){
       await page.waitForFunction(()=>document.querySelectorAll('#reference-list .reference-item').length===1);
       assert.match(await page.locator('#reference-list').textContent(),/man\.jpg/);

@@ -30,7 +30,7 @@ import {captureReferralCode,claimReferral} from './referral-capture.js?v=2026101
 captureReferralCode();
 import {createSoul2UI} from './higgsfield-ui.js?v=20261013-character-studio1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
-import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-afterhours-kiss1';
+import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-backseat-trouble1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
 import {readProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
@@ -2988,16 +2988,18 @@ async function chooseVideoEffect(id,identityPhoto=null){
   $('duration').value=String(plan.duration);
   $('resolution').value=plan.resolution;
   $('audio').checked=plan.audio;
+  const womanSide=effect.subjectSides?.woman||'left',manSide=effect.subjectSides?.man||'right';
+  const layoutDirective=womanSide==='right'&&manSide==='left'?'SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. ':'';
   $('prompt').value=effect.selectableRoles
-    ?(subject==='both'?'TWO-SUBJECT TEMPLATE: ':subject==='woman'?'SINGLE-SUBJECT TEMPLATE: WOMAN: ':'SINGLE-SUBJECT TEMPLATE: MAN: ')+plan.prompt
+    ?(subject==='both'?'TWO-SUBJECT TEMPLATE: ':subject==='woman'?'SINGLE-SUBJECT TEMPLATE: WOMAN: ':'SINGLE-SUBJECT TEMPLATE: MAN: ')+layoutDirective+plan.prompt
     :plan.prompt;
   $('seed').value='';
   await mediaRefs.addVideoFiles([sourceVideo]);
   if(photos.length){
     const labels=effect.selectableRoles?(subject==='both'?[
-      {role:'identity',note:'@Image1 is only the woman on frame LEFT.'},
-      {role:'identity',note:'@Image2 is only the man on frame RIGHT.'}
-    ]:[{role:'identity',note:subject==='woman'?'@Image1 is only the woman on frame LEFT.':'@Image1 is only the man on frame RIGHT.'}])
+      {role:'identity',note:'@Image1 is only the woman on frame '+womanSide.toUpperCase()+'.'},
+      {role:'identity',note:'@Image2 is only the man on frame '+manSide.toUpperCase()+'.'}
+    ]:[{role:'identity',note:subject==='woman'?'@Image1 is only the woman on frame '+womanSide.toUpperCase()+'.':'@Image1 is only the man on frame '+manSide.toUpperCase()+'.'}])
       :effect.photoSlots===2?[
         {role:'identity',note:'ONLY the woman seated on the LEFT, mapping @Image1.'},
         {role:'identity',note:'ONLY the man seated on the RIGHT, mapping @Image2.'}
