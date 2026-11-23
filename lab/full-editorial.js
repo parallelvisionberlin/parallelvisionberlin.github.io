@@ -240,7 +240,7 @@ function resetAll(){invalidateQuote();clearTimeout(pollTimeout);submitting=false
  renderFiles();renderDirections();updateOptions();refreshSliderLabels();setIdentitySource('casting');go(curatedWorld?1:0);status('');
  if(curatedWorld)void loadWorldReferences();
 }
-function go(next){if(next!==1)stopCastingWheelCoast();step=next;const panels=['model','style','mood','generate','progress','results'];
+function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWheelCoast();step=next;const panels=['model','style','mood','generate','progress','results'];
  for(let i=0;i<panels.length;i++)$('panel-'+panels[i]).hidden=i!==Math.max(0,next-1);
  $('editorial-hero').hidden=next!==0;$('editorial-flow').hidden=next===0;
  document.body.classList.toggle('editorial-is-generating',next===5);
@@ -283,7 +283,7 @@ function go(next){if(next!==1)stopCastingWheelCoast();step=next;const panels=['m
  $('step-next').disabled=next===1&&modelGroups.length===0;
  renderIdentityFooter();invalidateQuote();updateGenerationMotion();
  // The casting track has width 0 on the welcome screen; measure only once Identity is visible.
- if(next===1)requestAnimationFrame(updateCastCarouselControls);
+ if(next===1||next===2)requestAnimationFrame(updateCastCarouselControls);
  if(next===4)updateSeriesSummary();
  if(next===0){window.scrollTo({top:0,left:0,behavior:'instant'});}else{document.getElementById('editorial-flow').scrollIntoView({block:'start',behavior:'instant'});}
 }
@@ -874,6 +874,7 @@ $('editorial-reset').addEventListener('click',()=>{if(submitting){status('A paid
 for(const b of document.querySelectorAll('[data-sample-kind]'))b.addEventListener('click',()=>void toggleSample(b));
 for(const b of document.querySelectorAll('[data-source-view]'))b.addEventListener('click',()=>setIdentitySource(b.dataset.sourceView));
 for(const b of document.querySelectorAll('[data-style-view]'))b.addEventListener('click',()=>{
+ stopStylingWheelCoast();
  $('panel-style').dataset.styleMode=b.dataset.styleView;
  for(const t of document.querySelectorAll('[data-style-view]')){const active=t===b;t.classList.toggle('is-selected',active);t.setAttribute('aria-pressed',String(active))}
  if(b.dataset.styleView==='upload')$('add-outfits').focus();
@@ -884,7 +885,8 @@ for(const b of document.querySelectorAll('[data-edit-step]'))b.addEventListener(
 function updateCastCarouselControls(){
  for(const [trackId,prevId,nextId] of [
   ['editorial-cast-track','editorial-cast-prev','editorial-cast-next'],
-  ['saved-character-gallery','editorial-saved-prev','editorial-saved-next']
+  ['saved-character-gallery','editorial-saved-prev','editorial-saved-next'],
+  ['outfit-gallery','editorial-outfit-prev','editorial-outfit-next']
  ]){
   const track=$(trackId);if(!track)continue;
   const max=Math.max(0,track.scrollWidth-track.clientWidth);
@@ -924,8 +926,8 @@ function coastCastingWheel(now){
 }
 function moveCastCarousel(direction,source){
  stopCastingWheelCoast();
- const track=$(source==='saved'?'saved-character-gallery':'editorial-cast-track');if(!track)return;
- const first=track.querySelector('.atelier-reference:not([hidden])');
+ const track=$(source==='outfit'?'outfit-gallery':source==='saved'?'saved-character-gallery':'editorial-cast-track');if(!track)return;
+ const first=track.querySelector(source==='outfit'?'.atelier-look:not([hidden])':'.atelier-reference:not([hidden])');
  const gap=parseFloat(getComputedStyle(track).columnGap)||12;
  const distance=(first?.getBoundingClientRect().width||220)+gap;
  track.scrollBy({left:direction*distance,behavior:castingReducedMotion.matches?'instant':'smooth'});
@@ -951,10 +953,58 @@ function handleCastingWheel(event){
  castingWheelMotion.target=Math.max(0,Math.min(max,castingWheelMotion.target+delta));
  if(!castingWheelMotion.frame)castingWheelMotion.frame=requestAnimationFrame(coastCastingWheel);
 }
+// Styling uses the same exponential, frame-rate independent wheel
+// as Identity, with independent motion state so switching steps cannot
+// leave animation frames running against a hidden track.
+const stylingWheelMotion={frame:0,target:0,lastFrame:0};
+function stopStylingWheelCoast(){
+ if(stylingWheelMotion.frame)cancelAnimationFrame(stylingWheelMotion.frame);
+ stylingWheelMotion.frame=0;stylingWheelMotion.lastFrame=0;
+ stylingWheelMotion.target=$('outfit-gallery')?.scrollLeft||0;
+}
+function coastStylingWheel(now){
+ stylingWheelMotion.frame=0;
+ if(document.hidden||step!==2||$('panel-style').dataset.styleMode==='upload'||
+    $('panel-style').dataset.styleMode==='describe'||castingReducedMotion.matches){
+  stopStylingWheelCoast();return;
+ }
+ const track=$('outfit-gallery'),max=Math.max(0,track.scrollWidth-track.clientWidth);
+ if(max<=4){stopStylingWheelCoast();return;}
+ const dt=stylingWheelMotion.lastFrame?Math.min(40,Math.max(1,now-stylingWheelMotion.lastFrame)):16;
+ stylingWheelMotion.lastFrame=now;
+ stylingWheelMotion.target=Math.max(0,Math.min(max,stylingWheelMotion.target));
+ const distance=stylingWheelMotion.target-track.scrollLeft;
+ if(Math.abs(distance)<.65){
+  track.scrollLeft=stylingWheelMotion.target;stopStylingWheelCoast();return;
+ }
+ const eased=track.scrollLeft+distance*(1-Math.exp(-dt/105));
+ track.scrollLeft=Math.max(0,Math.min(max,eased));
+ stylingWheelMotion.frame=requestAnimationFrame(coastStylingWheel);
+}
+function handleStylingWheel(event){
+ if(step!==2||$('panel-style').dataset.styleMode==='upload'||
+    $('panel-style').dataset.styleMode==='describe'||
+    event.ctrlKey||event.metaKey||innerWidth<=800)return;
+ if(!event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+ const track=$('outfit-gallery'),max=Math.max(0,track.scrollWidth-track.clientWidth);
+ if(max<=4)return;
+ event.preventDefault();
+ const delta=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?track.clientWidth:1);
+ if(castingReducedMotion.matches){
+  stopStylingWheelCoast();
+  track.scrollLeft=Math.max(0,Math.min(max,track.scrollLeft+delta));return;
+ }
+ if(!stylingWheelMotion.frame){
+  stylingWheelMotion.target=track.scrollLeft;stylingWheelMotion.lastFrame=0;
+ }
+ stylingWheelMotion.target=Math.max(0,Math.min(max,stylingWheelMotion.target+delta));
+ if(!stylingWheelMotion.frame)stylingWheelMotion.frame=requestAnimationFrame(coastStylingWheel);
+}
 function setupCastCarousel(){
  for(const [source,trackId,prevId,nextId] of [
   ['casting','editorial-cast-track','editorial-cast-prev','editorial-cast-next'],
-  ['saved','saved-character-gallery','editorial-saved-prev','editorial-saved-next']
+  ['saved','saved-character-gallery','editorial-saved-prev','editorial-saved-next'],
+  ['outfit','outfit-gallery','editorial-outfit-prev','editorial-outfit-next']
  ]){
   const track=$(trackId);
   $(prevId).addEventListener('click',()=>moveCastCarousel(-1,source));
@@ -973,6 +1023,23 @@ function setupCastCarousel(){
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopCastingWheelCoast()});
  // Wheel over the entire casting gallery advances portraits, not the pinned tile.
  $('casting-reference-gallery').addEventListener('wheel',handleCastingWheel,{passive:false});
+ // The Styling outfit track uses the same wheel response and native touch swipe.
+ $('editorial-outfit-rail').addEventListener('wheel',handleStylingWheel,{passive:false});
+ $('editorial-outfit-rail').addEventListener('pointerdown',stopStylingWheelCoast,{passive:true});
+ $('outfit-gallery').addEventListener('wheel',event=>{
+  if(Math.abs(event.deltaX)>Math.abs(event.deltaY))stopStylingWheelCoast();
+ },{passive:true});
+ castingReducedMotion.addEventListener('change',stopStylingWheelCoast);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)stopStylingWheelCoast()});
+ document.addEventListener('keydown',event=>{
+  if(step!==2||!['ArrowLeft','ArrowRight'].includes(event.key))return;
+  if(event.ctrlKey||event.altKey||event.metaKey)return;
+  const focus=document.activeElement,track=$('outfit-gallery');
+  if(focus?.closest('input,textarea,select,[contenteditable="true"]'))return;
+  if(!track.contains(focus))return;
+  event.preventDefault();
+  moveCastCarousel(event.key==='ArrowRight'?1:-1,'outfit');
+ });
  window.addEventListener('resize',updateCastCarouselControls);
  document.addEventListener('keydown',event=>{
   if(step!==1||!['ArrowLeft','ArrowRight'].includes(event.key))return;
