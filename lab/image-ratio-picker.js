@@ -1,7 +1,7 @@
 // Visual ratio picker for the web Image deck. The existing select remains the
 // single source of truth for model limits, automatic ratio, billing and quotes.
 export function ratioShape(value,label=''){
-  const match=String(value==='auto'?label:value).match(/(\d+)\s*:\s*(\d+)/);
+  const match=String(value==='auto'||value==='source'?label:value).match(/(\d+)\s*:\s*(\d+)/);
   if(!match)return {width:17,height:11};
   const width=Number(match[1]),height=Number(match[2]);
   if(!width||!height)return {width:17,height:11};
@@ -87,7 +87,7 @@ export function createImageRatioPicker({root,select}={}){
       }));
     }
     const current=activeChoice();
-    caption.textContent=current?.value==='auto'?(current?.textContent.match(/\d+\s*:\s*\d+/)?.[0]||'Auto'):current?.value||select.value||'16:9';
+    caption.textContent=current?.value==='source'?'Auto':current?.value==='auto'?(current?.textContent.match(/\d+\s*:\s*\d+/)?.[0]||'Auto'):current?.value||select.value||'16:9';
     trigger.title=current?.textContent?.trim()||'Aspect ratio';
     trigger.disabled=select.disabled||root.hidden||!opts.length;
     setShape(icon,current?.value||'16:9',current?.textContent||'');
