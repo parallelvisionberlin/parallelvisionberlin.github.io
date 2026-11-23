@@ -1,5 +1,5 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-compact-coherent1';
+import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-soul2-unified-ratio1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
 import {createVideoReferenceUploader} from './video-reference-upload.js?v=20261111-preupload1';
 import {soulNightFlashQuoteMatches} from './night-flash-soul.js?v=20261106v1&wonKarNight=20261106v1&ownerNightFlash=20261107v1';
@@ -2286,8 +2286,11 @@ function syncImageComposer(){
   textbox.disabled=busy || $('prompt').disabled;
   $('image-composer-model-label').textContent=imageStudioModelTitle();
   setModelIcon(document.querySelector('.composer-model-symbol'),imageEngine);
+  // The visible ratio pill always mirrors the model's actual submission field.
+  // Soul 2 uses #hf-bar-ratio, not the unrelated Seedream #ratio selector.
   for(const [copy,real] of [
-    ['image-composer-ratio','ratio'],['image-composer-resolution','resolution'],
+    ['image-composer-ratio',isSoul2()?'hf-bar-ratio':'ratio'],
+    ['image-composer-resolution','resolution'],
     ['image-composer-count','image-count']
   ])synchronizeComposerSelect(copy,real);
   // The stepper presents the exact same allowed image counts as the existing
@@ -2300,7 +2303,8 @@ function syncImageComposer(){
   $('image-composer-count-increase').disabled=busy||countIndex>=countChoices.length-1;
   $('image-composer-count-wrap').hidden=$('image-count-control').hidden;
   $('image-composer-resolution').parentElement.hidden=$('resolution-control').hidden;
-  $('image-composer-ratio').parentElement.hidden=$('ratio-control').hidden;
+  // The same single picker stays in the deck for PV Still, including text-only.
+  $('image-composer-ratio').parentElement.hidden=!isSoul2()&&$('ratio-control').hidden;
   for(const id of ['image-composer-ratio','image-composer-resolution','image-composer-count'])
     $(id).disabled=busy;
   imageRatioPicker.sync();
@@ -2638,11 +2642,15 @@ for(const [copy,real] of [
   // Some browsers fire input before change on selects; handle both consistently.
   const syncFromComposer=()=>{
     if(busy)return;
-    const next=$(copy).value,control=$(real);
-    if(![...control.options].some(option=>option.value===next))return;
-    if(control.value===next)return;
+    const next=$(copy).value;
+    const stillRatio=copy==='image-composer-ratio'&&isSoul2();
+    const control=$(stillRatio?'hf-bar-ratio':real);
+    const option=[...control.options].find(option=>option.value===next);
+    if(!option||option.disabled||control.value===next)return;
     control.value=next;
-    control.dispatchEvent(new Event('input',{bubbles:true}));
+    // Soul 2 owns a change handler that marks explicit/manual ratio selection
+    // and refreshes its real Higgsfield quote. Other model mirrors keep input.
+    control.dispatchEvent(new Event(stillRatio?'change':'input',{bubbles:true}));
   };
   $(copy).addEventListener('input',syncFromComposer);
   $(copy).addEventListener('change',syncFromComposer);
@@ -6213,12 +6221,23 @@ function syncSoulBar(){
     $('scene-characters-open').hidden=active;
   }
   document.querySelectorAll('.hf-bar-control').forEach(el=>el.hidden=!active);
+  // The existing web Image picker now mirrors this actual Soul 2 selector.
+  // Keep the legacy inline Higgsfield ratio only in the native shell.
+  $('hf-bar-ratio').closest('.hf-bar-control').hidden=!active||!native;
   $('hf-bar-source').hidden=!active||!!sourceUrl||!native;
   if(!active)return;
   $('hf-bar-resolution').value=$('hf-resolution').value;
   const ratios=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'];
   const ratio=sourceWidth&&sourceHeight?ratios.reduce((a,b)=>{const d=r=>{const [w,h]=r.split(':').map(Number);return Math.abs(Math.log(w/h/(sourceWidth/sourceHeight)));};return d(b)<d(a)?b:a;},'16:9'):'16:9';
-  $('hf-bar-ratio').options[0].textContent=ratio;
+  const sourceOption=$('hf-bar-ratio').options[0];
+  sourceOption.textContent='Auto · '+ratio;
+  sourceOption.disabled=!sourceUrl;
+  // Without a photo there is no "source" aspect to follow. The worker
+  // resolves text-only source to 16:9, so show that *actual* default.
+  if(!sourceUrl&&$('hf-bar-ratio').value==='source'){
+    $('hf-bar-ratio').value='16:9';
+    soulRatioExplicit=false;
+  }
   const img=$('hf-bar-source-photo');img.hidden=!sourceUrl;
   if(sourceUrl&&img.getAttribute('src')!==sourceUrl)img.src=sourceUrl;
   if(!sourceUrl)img.removeAttribute('src');
