@@ -40,6 +40,15 @@ export const VIDEO_EFFECTS=Object.freeze([
     sourceFilename:'AFTERHOURS_KISS_5S.mp4',engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
     photoSlots:2,selectableRoles:true,
     prompt:'Preserve the original five-second close-up of two adults kissing. The long dark-haired woman is on frame LEFT and the short dark-haired man is on frame RIGHT. Maintain their embrace, kiss, expressions, warm lighting, shot continuity, framing, clothing and genuine photographic texture. Replace only the explicitly selected identities. Do not change the unselected person. No extra people, face morphing, outfit changes, camera cuts or synthetic skin.'
+  }),
+  Object.freeze({
+    id:'backseat-trouble',name:'Backseat Trouble',category:'FASHION / REPLACE COUPLE',
+    metadata:Object.freeze({collection:'Fashion Editorial',moods:['Night Flash','Afterhours','Playful'],functions:['Replace Character','Replace Couple'],tags:['rockstar','limousine','couple','laughter','direct-flash','nightlife','fashion-film']}),
+    description:'A spontaneous, flash-lit laugh in the back of a limousine after dark.',
+    previewVideo:'https://v3b.fal.media/files/b/0ab39c9e/UoQwJKVwwiaT6bg2JwgtI_output.mp4',sourceFilename:'BACKSEAT_TROUBLE_5S.mp4',
+    engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
+    photoSlots:2,selectableRoles:true,subjectSides:Object.freeze({woman:'right',man:'left'}),
+    prompt:'Preserve the single continuous five-second luxury limo video at night. The adult man in a tailored black suit and tie is on frame LEFT. The blonde adult woman in a black evening outfit with long flowing hair is on frame RIGHT. They make eye contact, smile and spontaneously laugh together under direct candid flash photography. Keep their original seats and positions, lively but natural expressions, flash highlights, city lights behind the rear window, dark leather vehicle interior, exact camera framing, movement, realistic clothing, skin texture and body anatomy. Replace only the selected character or characters with the matching supplied identity, preserving the untouched person exactly. No outfit changes, invented shots, face morphs, unrealistic anatomy, new people or fake studio lighting.'
   })
 ]);
 export function getVideoEffect(id){return VIDEO_EFFECTS.find(effect=>effect.id===id)||null;}
@@ -106,7 +115,9 @@ export function mountVideoEffectsGallery(root,onSelect,onError=()=>{}){
         const photo=document.createElement('label');photo.className='video-effect-photo-drop video-effect-duo-photo';
         const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';
         input.className='video-effect-photo-input';
-        input.setAttribute('aria-label','Upload '+(i===0?'woman left':'man right')+' identity photograph for '+effect.name);
+        const person=i===0?'woman':'man';
+        const side=effect.subjectSides?.[person]||(i===0?'left':'right');
+        input.setAttribute('aria-label','Upload '+person+' '+side+' identity photograph for '+effect.name);
         const icon=document.createElement('span');icon.className='video-effect-photo-icon';icon.textContent='+';
         const label=document.createElement('span');label.className='video-effect-photo-label';label.textContent=i===0?'WOMAN':'MAN';
         const thumb=document.createElement('img');thumb.hidden=true;thumb.alt=i===0?'Woman reference':'Man reference';
