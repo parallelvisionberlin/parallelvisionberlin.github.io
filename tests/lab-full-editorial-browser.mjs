@@ -316,6 +316,19 @@ try{
   await page.locator('#casting-reference-gallery .atelier-reference').first().click();
   await page.locator('#model-thumbs .thumb').waitFor({state:'visible'});
   if(width>800){
+   const removeChip=await page.evaluate(()=>{
+    const track=document.querySelector('#model-thumbs');
+    const chip=track.querySelector('.editorial-model-remove');
+    const trackRect=track.getBoundingClientRect(),chipRect=chip.getBoundingClientRect();
+    return {overflowY:getComputedStyle(track).overflowY,
+      chipAbovePhoto:chipRect.top<track.querySelector('.editorial-model-cover').getBoundingClientRect().top,
+      withinFooter:chipRect.top>=document.getElementById('step-footer').getBoundingClientRect().top-12};
+   });
+   assert.equal(removeChip.overflowY,'visible','Identity selected model X is not clipped by the thumbnail scroller');
+   assert.equal(removeChip.chipAbovePhoto,true,'Remove chip keeps its original over-photo placement');
+   assert.equal(removeChip.withinFooter,true,'X remains close to the approved dock position');
+  }
+  if(width>800){
    const afterCastChoice=await page.evaluate(()=>{
     const r=selector=>document.querySelector(selector).getBoundingClientRect();
     const img=document.querySelector('#model-thumbs .editorial-model-cover img');
@@ -548,6 +561,22 @@ try{
     pinnedFixed:pinned.right<=track.getBoundingClientRect().left,trackDisplay:style.display,railVisible:rail.getBoundingClientRect().height>0};
   });
   assert.equal(stylingLayout.cardCount,6,'Styling keeps six original photographic wardrobe cards');
+  if(width>800){
+   await page.waitForFunction(()=>document.getElementById('outfit-gallery').scrollLeft<2);
+   const firstCardAligned=await page.evaluate(()=>{
+    const track=document.getElementById('outfit-gallery');
+    const first=track.querySelector('.atelier-look').getBoundingClientRect();
+    const bounds=track.getBoundingClientRect();
+    return {scrollLeft:track.scrollLeft,firstLeft:first.left,trackLeft:bounds.left};
+   });
+   assert.ok(Math.abs(firstCardAligned.scrollLeft)<2,'First entry to Styling begins at Chrome, not partially scrolled');
+   assert.ok(Math.abs(firstCardAligned.firstLeft-firstCardAligned.trackLeft)<4,'First garment is fully visible');
+   const pinnedHint=await page.locator('#editorial-outfit-pinned-upload small').evaluate(el=>({
+    display:getComputedStyle(el).display,height:el.getBoundingClientRect().height
+   }));
+   assert.equal(pinnedHint.display,'flex','Pinned garment upload hint is visible like Identity');
+   assert.ok(Math.abs(pinnedHint.height-35)<2,'Pinned garment upload hint matches Identity 35px height');
+  }
   assert.equal(stylingLayout.railVisible,true,'Styling reference rail remains visible');
   assert.equal(stylingLayout.trackDisplay,'flex','Outfit cards use one horizontal rail');
   assert.equal(stylingLayout.pinnedFixed,true,'Fixed upload tile stays separate from scrolling wardrobe');
@@ -596,6 +625,10 @@ try{
   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
   const selectedMini=await page.locator('#outfit-thumbs .thumb').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
   assert.ok(Math.abs(selectedMini.width-46)<2&&Math.abs(selectedMini.height-50)<2,'Selected wardrobe preview matches Identity miniatures');
+  if(width>800){
+   const overflow=await page.locator('#outfit-thumbs').evaluate(el=>getComputedStyle(el).overflowY);
+   assert.equal(overflow,'visible','Styling selected garment X controls are not clipped');
+  }
   if(width>800)assert.equal(await page.locator('#styling-selection-count').textContent(),'1 / 3 garments selected');
   if(width>800){
    const separate=await page.evaluate(()=>{
