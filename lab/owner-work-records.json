@@ -5263,6 +5263,56 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-23"
+    },
+    {
+      "id": "video-reference-role-selector-20261123",
+      "title": "Keep Video image-reference role picker selected",
+      "component": "PV LAB Video / Reference set",
+      "status": "in_progress",
+      "summary": "Owner screenshot: Video Reference set dropdown opens but switching Identity to Pose, Body or other roles appears to do nothing. Shared renderReferences() destroyed/recreated native <select> during its change event. Branch keeps the Video select mounted across role changes, commits role on input/change, scopes leftover Image Soul Pro role coercion to Image only and adds browser regression for repeated Video role selection. No provider, pricing, billing, credit or actual generation changes.",
+      "nextAction": "Review focused browser role test and approved Image UI CI at the exact PR head; merge only after checks. Verify Cloudflare Pages pvlab-studio for the merged SHA, updated lab.js query token, and signed-in Video role interaction. No paid generation.",
+      "baselineSha": "ec9dce4b6e12a8b82c443cca34b0864df86b1816",
+      "reviewedSha": null,
+      "branch": "fix/video-reference-role-selector-20261123",
+      "files": [
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-seedance-ui.mjs",
+        "lab/owner-work-records.json"
+      ],
+      "links": [
+        {
+          "label": "Video role selector source",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/lab.js"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Video role switching native-select stability / five viewports",
+          "result": "pending",
+          "scope": "Pose, Environment, Identity selection without selector remount; no paid provider API"
+        },
+        {
+          "label": "Approved Image UI contract",
+          "result": "pending",
+          "scope": "Must not regress Image Studio role selections"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "No live signed-in selection verified; source remains a PR candidate."
+        ]
+      },
+      "blockers": [
+        "PR CI review and production verification pending"
+      ],
+      "doNotRepeat": [
+        "Do not change dropdown labels, Image layout, video provider routing or any prices.",
+        "Do not confuse merged GitHub source with production Cloudflare Pages. No paid generation for a role-picker regression."
+      ],
+      "updatedAt": "2026-11-23"
     }
   ]
 }

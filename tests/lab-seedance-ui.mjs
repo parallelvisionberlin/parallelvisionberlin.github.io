@@ -140,6 +140,15 @@ try{
   await preview.page.click('#mode-reference');
   await still(preview,'reference-images');
   await preview.page.waitForFunction(()=>document.querySelector('#reference-list .reference-item')&&document.getElementById('app').classList.contains('pv-video-has-input'));
+  const roleControl=preview.page.getByLabel('Role for reference 1',{exact:true});
+  const roleElement=await roleControl.elementHandle();
+  await roleControl.selectOption('pose');
+  assert.equal(await roleControl.inputValue(),'pose','Pose remains selected in Video');
+  assert.equal(await roleElement.evaluate(el=>el.isConnected),true,'The Video role selector must not be rebuilt while changing roles');
+  await roleControl.selectOption('room');
+  assert.equal(await roleControl.inputValue(),'room','Environment replaces Pose without an upload or selector remount');
+  await roleControl.selectOption('identity');
+  assert.equal(await roleControl.inputValue(),'identity','Identity can be restored without re-uploading');
   assert.equal((await art()).visible,'none','Real references remove the background');
   assert.equal(await preview.page.locator('#pv-video-reference-preview').getAttribute('data-illustrative'),'false');
   await preview.page.click('#mode-extend');
