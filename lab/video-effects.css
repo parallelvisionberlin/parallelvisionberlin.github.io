@@ -80,3 +80,9 @@ body.pv-effects-page #main{min-height:calc(100dvh - 76px)}
 .video-effect-duo-slots .has-identity .video-effect-photo-label{position:absolute;bottom:0;left:0;right:0;padding:4px 2px;text-align:center;background:#000c;font-size:7px}
 .video-effect-duo-slots .has-identity .video-effect-photo-icon{display:none}
 @media(max-width:580px){.video-effect-duo-slots{top:27px;left:5px;gap:4px}.video-effect-duo-slots .video-effect-photo-drop{width:clamp(45px,27%,58px);height:59px}}
+
+.video-effect-role-picker{position:absolute;z-index:6;top:9px;left:8px;min-width:105px;max-width:calc(100% - 80px);min-height:25px;border:1px solid #666b72;border-radius:5px;background:#16171ae8;color:white;font:600 9px 'DM Sans',Arial,sans-serif;cursor:pointer}
+.video-effect-role-picker option{background:#16171a;color:white}
+.video-effect-card-choice .video-effect-duo-slots{top:42px}
+.video-effect-duo-slots .video-effect-photo-drop[hidden]{display:none!important}
+@media(max-width:580px){.video-effect-role-picker{top:7px;left:5px;min-width:88px;max-width:calc(100% - 54px);font-size:8px}.video-effect-card-choice .video-effect-duo-slots{top:36px}}
