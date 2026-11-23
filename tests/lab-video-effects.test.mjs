@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {VIDEO_EFFECTS,getVideoEffect,resolveVideoEffect,validateEffectIdentityPhoto} from '../lab/video-effects.js';
 import {VIDEO_MODELS} from '../lab/video-models.js';
 
-test('Effects lists five owner templates with the existing Transform model',()=>{
-  assert.deepEqual(VIDEO_EFFECTS.map(x=>x.id),['metro-blonde','private-jet-muse','nina-superclub','night-drive-duo','afterhours-kiss']);
+test('Effects lists six owner templates with the existing Transform model',()=>{
+  assert.deepEqual(VIDEO_EFFECTS.map(x=>x.id),['metro-blonde','private-jet-muse','nina-superclub','night-drive-duo','afterhours-kiss','backseat-trouble']);
   assert.equal(getVideoEffect('missing'),null);
   const effect=getVideoEffect('metro-blonde'),model=VIDEO_MODELS[effect.engine];
   assert.equal(effect.engine,'seedance');
@@ -58,6 +58,17 @@ test('Effects lists five owner templates with the existing Transform model',()=>
   assert.equal(kiss.duration,5);
   assert.equal(kiss.metadata.collection,'Romance');
   assert.ok(kiss.metadata.moods.includes('Dreamy'));
+  const backseat=getVideoEffect('backseat-trouble');
+  assert.equal(backseat.name,'Backseat Trouble');
+  assert.equal(backseat.sourceFilename,'BACKSEAT_TROUBLE_5S.mp4');
+  assert.equal(backseat.duration,5);
+  assert.equal(backseat.photoSlots,2);
+  assert.equal(backseat.selectableRoles,true);
+  assert.deepEqual(backseat.subjectSides,{woman:'right',man:'left'});
+  assert.equal(backseat.metadata.collection,'Fashion Editorial');
+  assert.ok(backseat.metadata.moods.includes('Night Flash'));
+  assert.ok(backseat.metadata.functions.includes('Replace Couple'));
+  assert.match(backseat.previewVideo,/^https:\/\/v3b\.fal\.media\/files\//);
   for(const item of VIDEO_EFFECTS){
     assert.ok(item.metadata.collection);
     assert.ok(item.metadata.moods.length);
@@ -93,7 +104,8 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'One UI element: '+id);
   }
   assert.match(html,/video-effects\.css\?v=20261123-five-templates1/);
-  assert.match(js,/video-effects\.js\?v=20261123-afterhours-kiss1/);
+  assert.match(html,/effectsGallery=20261123-six-templates1/);
+  assert.match(js,/video-effects\.js\?v=20261123-backseat-trouble1/);
   assert.match(js,/new File\(\[clip\],effect\.sourceFilename/);
   assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/note\.textContent=effect\.duration/);
   assert.match(js,/mountVideoEffectsGallery/);
@@ -101,7 +113,7 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
   assert.match(js,/fetch\(effect\.previewVideo/);
   assert.match(js,/setMode\('transform'\)/);
   assert.match(js,/await mediaRefs\.addVideoFiles\(\[sourceVideo\]\)/);
-  assert.match(js,/if\(identityPhoto\)await addReferences\(\[identityPhoto\]\)/);
+  assert.match(js,/await addReferences\(photos,\[\],labels\)/);
   assert.match(media,/addVideoFiles:files=>add\(files,'video'\)/);
   assert.match(js,/\$\('generate'\)\.onclick/);
   assert.match(js,/\$\('quote-dialog'\)\.showModal\(\)/);

@@ -1,3 +1,19 @@
+## 2026-11-23 / Styling second pass: actual Identity selection dock
+- Owner's live screenshots after PR #1170 showed Styling still visually wrong. The reference cards appeared ~340px tall against Identity's ~286px; selected garment miniatures fell under the pinned Add garment tile; the working Continue action was below optional creative-direction fields and out of the viewport.
+- Root cause: Styling selection row remained in the panel after the carousel, but Identity moves its selection into `#step-footer`. Styling also had its own taller gallery height and an old relative footer below its long form.
+- Fix: reuse the existing `#step-footer` for Styling (no duplicate or cloned Continue). Reparent it below `#editorial-outfit-rail` on desktop; move selected `#outfit-thumbs` into `#editorial-footer-styling`, display the 0–3 garment count, Clear all and Add garment, and align the button with Identity. Keep optional text/advanced inputs below; only Reference looks on desktop uses the compact dock. Upload/Describe, other steps and mobile retain the canonical footer and thumbnail placement.
+- Desktop Styling rail now aims for 280–298px (matching Identity's first viewport), cards use its height, the compact hero caption moves down. Preserve mobile touch swipe, original six wardrobe photos, file limits and the same `#step-next` navigation.
+- Tests to inspect: 1440px Styling layout and selections, 390px safe scroll/keyboard, styled text + Edit selection and transition to Location/Generate. No pricing or Worker changes.
+- Status: PR/CI/Cloudflare publishing and rendered production verification pending.
+
+## 2026-11-23 / Styling parity with approved Identity (desktop + touch)
+- Owner's side-by-side screenshots identify three differences: the Styling hero crops Chrome's male eyes; outfit cards are in a six-column non-scrollable grid rather than the approved Identity horizontal rail; selected outfit thumbnails are generic 100×130px rather than Identity's ~46×50px miniature.
+- Reuse the existing original `chrome-cast03.webp`. Move its hero object position from 32% to 24% (a crop targeted at the original model's eyes); match Identity's compact 216–232px desktop stage, title scale and upper-right navigation.
+- Preserve the six outfit cards in the existing order, existing selection toggle and limit of three. Present them in a horizontal overflow track with the same card width/gap as Identity and matching left/right controls, native touch swipe, keyboard arrows, wheel containment and 105ms exponential easing. Keep a separate frame state and cancel coast on step/mode transitions.
+- Selected outfit references use 46×50px miniatures with removable X controls; never change model references or the paid Generate data. The new carousel is hidden in Upload and Describe modes, restoring when Reference looks is selected.
+- Files: `lab/full-editorial.html`, `lab/full-editorial-atelier.css`, `lab/full-editorial.js` plus scoped tests. No provider/billing/Worker changes.
+- Publication and tested status are recorded in Owner index. Do not claim live without Cloudflare exact-commit success and public asset validation.
+
 ## 2026-11-23 / Generate and Styling match approved Identity presentation
 - Owner screenshots: the Chrome Desert shortcut's Generate step has an oversized two-line heading and a full-height illustrative photograph that push the actual settings below the fold. The standard Styling entry uses a different lighter typographic hierarchy than the approved condensed uppercase Identity stage.
 - Direction: use the locked Identity stage as the visual reference, not a new design system. Desktop Styling retains its existing compact photo (no asset change), but uses Identity's condensed uppercase heading, no redundant wardrobe intro, and brings reference tabs immediately beneath/over its header.

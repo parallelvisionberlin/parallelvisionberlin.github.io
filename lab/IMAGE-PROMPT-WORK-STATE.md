@@ -1,3 +1,17 @@
+## 2026-11-23 | PV Still compact resolution suffix correction
+
+- Owner screenshot: default Soul 2 resolution pill looks like `108Q` because the terminal lowercase `p` of `1080p` is cramped against the narrow chip's dropdown decoration.
+- Display-only correction: in web Image deck, show `1080` / `720` for Soul 2. Retain underlying option values `1080p` / `720p` and expose the complete unit in the select title. Native interface keeps full `p` suffix.
+- No changes to deck widths, output dimensions, provider parameters, pricing, job submission or character image selection. Scoped regression verifies web/native display and unchanged values. Browser render and Cloudflare publication require separate verification.
+
+## 2026-11-23 | PV Still single real ratio selector (no-photo case)
+
+- Owner screenshots show two visible ratio boxes in PV Still with no photo: dimmed `source` from Higgsfield Soul 2 and active `16:9` from the shared deck, which was mistakenly mirroring the generic Seedream `ratio` control.
+- Fix: the shared ratio popover mirrors `hf-bar-ratio` only for actual Soul 2, including its available manual formats; changing it dispatches the Soul 2 `change` handler, which owns quote invalidation and explicit selection. All other Image models still use `ratio`.
+- Hide only the redundant legacy Higgsfield ratio selector in the web Image deck; native retains that selector. The shared pill stays visible in PV Still even though the generic ratio settings field is hidden.
+- No Base image: the backend resolves `source` to 16:9, so display and select 16:9, and disable the meaningless Auto/Source option. Adding a Base restores Auto/Source unless the user explicitly selected a manual ratio. With Base, Auto is labeled as such and its icon/tooltip reflects the detected source proportion.
+- No model, provider, costs, credits, job queue, generated image settings, reference handoff or locked deck geometry changed. Focused unit/static tests; browser CI and Cloudflare deployment require separate verification.
+
 ## 2026-11-23 | Seedream → PV Still retains Base/first photo without losing references
 
 - Owner issue: on selecting PV Still after loading a photo in Seedream, the Image deck loses its photo; PV Still requires a separate single-file source slot while Seedream stores input photos as ordered references.

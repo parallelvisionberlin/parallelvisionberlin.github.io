@@ -1,5 +1,5 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-compact-coherent1';
+import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-soul2-unified-ratio1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
 import {createVideoReferenceUploader} from './video-reference-upload.js?v=20261111-preupload1';
 import {soulNightFlashQuoteMatches} from './night-flash-soul.js?v=20261106v1&wonKarNight=20261106v1&ownerNightFlash=20261107v1';
@@ -30,7 +30,7 @@ import {captureReferralCode,claimReferral} from './referral-capture.js?v=2026101
 captureReferralCode();
 import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
-import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-afterhours-kiss1';
+import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-backseat-trouble1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
 import {readProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
@@ -1856,7 +1856,7 @@ function referenceRatioLabel(){
 function synchronizeComposerSelect(composerId,realId){
   const mirror=$(composerId),real=$(realId);
   if(!mirror || !real)return;
-  const current=[...real.options].filter(option=>!(realId==='ratio'&&referencesOnly()&&option.value==='auto')).map(option=>[option.value,realId==='ratio'&&option.value==='auto'?'Auto · '+referenceRatioLabel():option.textContent]);
+  const current=[...real.options].filter(option=>!(realId==='ratio'&&referencesOnly()&&option.value==='auto')&&!(realId==='hf-bar-ratio'&&option.disabled)).map(option=>[option.value,realId==='ratio'&&option.value==='auto'?'Auto · '+referenceRatioLabel():option.textContent]);
   const previous=[...mirror.options].map(option=>[option.value,option.textContent]);
   if(JSON.stringify(current)!==JSON.stringify(previous))
     mirror.replaceChildren(...current.map(([value,label])=>new Option(label,value)));
@@ -2286,8 +2286,11 @@ function syncImageComposer(){
   textbox.disabled=busy || $('prompt').disabled;
   $('image-composer-model-label').textContent=imageStudioModelTitle();
   setModelIcon(document.querySelector('.composer-model-symbol'),imageEngine);
+  // The visible ratio pill always mirrors the model's actual submission field.
+  // Soul 2 uses #hf-bar-ratio, not the unrelated Seedream #ratio selector.
   for(const [copy,real] of [
-    ['image-composer-ratio','ratio'],['image-composer-resolution','resolution'],
+    ['image-composer-ratio',isSoul2()?'hf-bar-ratio':'ratio'],
+    ['image-composer-resolution','resolution'],
     ['image-composer-count','image-count']
   ])synchronizeComposerSelect(copy,real);
   // The stepper presents the exact same allowed image counts as the existing
@@ -2300,7 +2303,8 @@ function syncImageComposer(){
   $('image-composer-count-increase').disabled=busy||countIndex>=countChoices.length-1;
   $('image-composer-count-wrap').hidden=$('image-count-control').hidden;
   $('image-composer-resolution').parentElement.hidden=$('resolution-control').hidden;
-  $('image-composer-ratio').parentElement.hidden=$('ratio-control').hidden;
+  // The same single picker stays in the deck for PV Still, including text-only.
+  $('image-composer-ratio').parentElement.hidden=!isSoul2()&&$('ratio-control').hidden;
   for(const id of ['image-composer-ratio','image-composer-resolution','image-composer-count'])
     $(id).disabled=busy;
   imageRatioPicker.sync();
@@ -2638,11 +2642,15 @@ for(const [copy,real] of [
   // Some browsers fire input before change on selects; handle both consistently.
   const syncFromComposer=()=>{
     if(busy)return;
-    const next=$(copy).value,control=$(real);
-    if(![...control.options].some(option=>option.value===next))return;
-    if(control.value===next)return;
+    const next=$(copy).value;
+    const stillRatio=copy==='image-composer-ratio'&&isSoul2();
+    const control=$(stillRatio?'hf-bar-ratio':real);
+    const option=[...control.options].find(option=>option.value===next);
+    if(!option||option.disabled||control.value===next)return;
     control.value=next;
-    control.dispatchEvent(new Event('input',{bubbles:true}));
+    // Soul 2 owns a change handler that marks explicit/manual ratio selection
+    // and refreshes its real Higgsfield quote. Other model mirrors keep input.
+    control.dispatchEvent(new Event(stillRatio?'change':'input',{bubbles:true}));
   };
   $(copy).addEventListener('input',syncFromComposer);
   $(copy).addEventListener('change',syncFromComposer);
@@ -2980,16 +2988,18 @@ async function chooseVideoEffect(id,identityPhoto=null){
   $('duration').value=String(plan.duration);
   $('resolution').value=plan.resolution;
   $('audio').checked=plan.audio;
+  const womanSide=effect.subjectSides?.woman||'left',manSide=effect.subjectSides?.man||'right';
+  const layoutDirective=womanSide==='right'&&manSide==='left'?'SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. ':'';
   $('prompt').value=effect.selectableRoles
-    ?(subject==='both'?'TWO-SUBJECT TEMPLATE: ':subject==='woman'?'SINGLE-SUBJECT TEMPLATE: WOMAN: ':'SINGLE-SUBJECT TEMPLATE: MAN: ')+plan.prompt
+    ?(subject==='both'?'TWO-SUBJECT TEMPLATE: ':subject==='woman'?'SINGLE-SUBJECT TEMPLATE: WOMAN: ':'SINGLE-SUBJECT TEMPLATE: MAN: ')+layoutDirective+plan.prompt
     :plan.prompt;
   $('seed').value='';
   await mediaRefs.addVideoFiles([sourceVideo]);
   if(photos.length){
     const labels=effect.selectableRoles?(subject==='both'?[
-      {role:'identity',note:'@Image1 is only the woman on frame LEFT.'},
-      {role:'identity',note:'@Image2 is only the man on frame RIGHT.'}
-    ]:[{role:'identity',note:subject==='woman'?'@Image1 is only the woman on frame LEFT.':'@Image1 is only the man on frame RIGHT.'}])
+      {role:'identity',note:'@Image1 is only the woman on frame '+womanSide.toUpperCase()+'.'},
+      {role:'identity',note:'@Image2 is only the man on frame '+manSide.toUpperCase()+'.'}
+    ]:[{role:'identity',note:subject==='woman'?'@Image1 is only the woman on frame '+womanSide.toUpperCase()+'.':'@Image1 is only the man on frame '+manSide.toUpperCase()+'.'}])
       :effect.photoSlots===2?[
         {role:'identity',note:'ONLY the woman seated on the LEFT, mapping @Image1.'},
         {role:'identity',note:'ONLY the man seated on the RIGHT, mapping @Image2.'}
@@ -6213,12 +6223,31 @@ function syncSoulBar(){
     $('scene-characters-open').hidden=active;
   }
   document.querySelectorAll('.hf-bar-control').forEach(el=>el.hidden=!active);
+  // The existing web Image picker now mirrors this actual Soul 2 selector.
+  // Keep the legacy inline Higgsfield ratio only in the native shell.
+  $('hf-bar-ratio').closest('.hf-bar-control').hidden=!active||!native;
   $('hf-bar-source').hidden=!active||!!sourceUrl||!native;
   if(!active)return;
-  $('hf-bar-resolution').value=$('hf-resolution').value;
+  const resolutionSelect=$('hf-bar-resolution');
+  resolutionSelect.value=$('hf-resolution').value;
+  // Web's compact 1080p chip clipped the final small "p" against its caret,
+  // making it look like a mark on the zero. Keep the provider value untouched.
+  for(const option of resolutionSelect.options){
+    if(!['1080p','720p'].includes(option.value))continue;
+    option.textContent=native?option.value:option.value.slice(0,-1);
+  }
+  resolutionSelect.title='Output resolution · '+resolutionSelect.value;
   const ratios=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'];
   const ratio=sourceWidth&&sourceHeight?ratios.reduce((a,b)=>{const d=r=>{const [w,h]=r.split(':').map(Number);return Math.abs(Math.log(w/h/(sourceWidth/sourceHeight)));};return d(b)<d(a)?b:a;},'16:9'):'16:9';
-  $('hf-bar-ratio').options[0].textContent=ratio;
+  const sourceOption=$('hf-bar-ratio').options[0];
+  sourceOption.textContent='Auto · '+ratio;
+  sourceOption.disabled=!sourceUrl;
+  // Without a photo there is no "source" aspect to follow. The worker
+  // resolves text-only source to 16:9, so show that *actual* default.
+  if(!sourceUrl&&$('hf-bar-ratio').value==='source'){
+    $('hf-bar-ratio').value='16:9';
+    soulRatioExplicit=false;
+  }
   const img=$('hf-bar-source-photo');img.hidden=!sourceUrl;
   if(sourceUrl&&img.getAttribute('src')!==sourceUrl)img.src=sourceUrl;
   if(!sourceUrl)img.removeAttribute('src');

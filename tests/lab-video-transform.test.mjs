@@ -227,3 +227,18 @@ test('Single person choice preserves the unselected person in the edit prompt',a
      {...data,referenceSourceIds:photos.map(x=>x.id)},structuredClone(p),deps),/exactly one chosen identity photo/);
  }
 });
+
+test('Backseat Trouble maps woman to right and man to left for both and single choice',async()=>{
+  const both={...selected,prompt:'TWO-SUBJECT TEMPLATE: SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. Preserve the laughing couple.',referenceSourceIds:photos.map(p=>p.id)};
+  assert.match(characterTransformPrompt(both),/@Image1 is ONLY the woman sitting on frame RIGHT/);
+  assert.match(characterTransformPrompt(both),/@Image2 is ONLY the man sitting on frame LEFT/);
+  for(const [role,expected] of [
+    ['WOMAN',/Replace ONLY the woman on frame RIGHT using @Image1\. Preserve the original man on frame LEFT/],
+    ['MAN',/Replace ONLY the man on frame LEFT using @Image1\. Preserve the original woman on frame RIGHT/]
+  ]){
+    const one={...both,prompt:'SINGLE-SUBJECT TEMPLATE: '+role+': SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. Preserve the same scene.',referenceSourceIds:[photos[0].id]};
+    assert.match(characterTransformPrompt(one),expected);
+    assert.doesNotMatch(characterTransformPrompt(one),/through @Image2/);
+  }
+  assert.match(characterTransformPrompt({...both,prompt:'TWO-SUBJECT TEMPLATE: Normal layout.'}),/@Image1 is ONLY the woman sitting on the LEFT/);
+});
