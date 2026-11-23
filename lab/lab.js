@@ -2230,9 +2230,10 @@ function syncImageComposer(){
   const queueBlocked=!busy&&owner&&generationButton.disabled&&submissionBlocked();
   const showQueueState=web&&queueBlocked&&!exactPreparing&&!imageSubmissionPending&&
     !customerPriceIntentPending&&!replacementReviewPending;
-  const viewQueue=showQueueState&&!$('active').hidden;
+  // A full/uncertain queue blocks Generate, but never repurposes its primary
+  // label or click target. Queue inspection remains in the header control.
   const needsReplacementReview=!!currentReplacementIntent()&&!reviewedReplacement();
-  const generateActionLabel=showQueueState?(viewQueue?'View queue':'Queue full'):
+  const generateActionLabel=showQueueState?'Generate':
     replacementReviewPending?'Reviewing selection':needsReplacementReview?'Review selection':generationButton.textContent;
   const creditCost=showQueueState||needsReplacementReview?'':generationButton.dataset.credits||'';
   const priceState=customerMode?customerImagePricing?.current():null;
@@ -2245,12 +2246,11 @@ function syncImageComposer(){
   generate.classList.toggle('has-credit-cost',!!creditCost);
   generate.classList.toggle('has-price-pending',!showQueueState&&!creditCost&&(awaitingCreditPrice||priceUnavailable));
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
-  if(viewQueue)generate.setAttribute('aria-controls','active');
-  else generate.removeAttribute('aria-controls');
+  generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
-  generate.classList.toggle('is-long-label',showQueueState||generateActionLabel.length>16);
+  generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
-  generate.disabled=generateDisabled&&!viewQueue;
+  generate.disabled=generateDisabled;
   generate.setAttribute('aria-busy',String(imageSubmissionPending));
   generate.querySelector('.composer-generate-label').textContent=generateActionLabel;
   const generateSparkle=generate.querySelector('.composer-generate-sparkle');
@@ -2542,31 +2542,10 @@ for(const [id,step] of [['image-composer-count-decrease',-1],['image-composer-co
 }
 $('composer-review-queue').onclick=()=>{$('active').open=true;$('active').scrollIntoView({behavior:'smooth',block:'start'});$('active').querySelector('summary')?.focus();};
 const imageGenerateButton=$('image-composer-generate');
-const imageQueueAction=()=>imageGenerateButton.getAttribute('aria-controls')==='active';
-let imageQueuePress=false;
-// A slot can open between press and click. A Queue press must stay read-only.
-imageGenerateButton.addEventListener('pointerdown',()=>{imageQueuePress=imageQueueAction();});
-imageGenerateButton.addEventListener('pointercancel',()=>{imageQueuePress=false;});
-imageGenerateButton.addEventListener('keydown',event=>{
-  if(event.key!=='Enter'&&event.key!==' ')return;
-  if(event.repeat){
-    if(imageQueuePress||imageQueueAction())event.preventDefault();
-    return;
-  }
-  imageQueuePress=imageQueueAction();
-});
 imageGenerateButton.onclick=({currentTarget:button})=>{
-  const viewQueue=imageQueuePress||imageQueueAction();
-  imageQueuePress=false;
-  if(button.disabled||busy||tool!=='image')return;
-  if(viewQueue){
-    const queue=$('active');
-    if(queue.hidden)return;
-    queue.open=true;
-    queue.querySelector('summary').focus({preventScroll:true});
-    void poll();
-    return;
-  }
+  // Do not submit on a stale synthetic click or a queue-state change.
+  // The actual server/provider queue guards remain authoritative.
+  if(button.disabled||busy||tool!=='image'||submissionBlocked()||$('generate').disabled)return;
   // Show prices only after the customer's explicit Generate click, keeping
   // the editor and references intact. Never attempt unpaid provider work.
   if(customerMode&&customerBillingReady&&window.__PV_LAB_NATIVE__!==1&&
