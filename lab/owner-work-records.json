@@ -5237,11 +5237,11 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Identity's current Create Character pinned card is LOCKED as the canonical Full Editorial design; the owner wants Styling Add Garment and both Continue buttons to have matching computed dimensions. PR #1195 replaces Styling's single combined upload tile with the same two-control anatomy (main Add Garment plus separate Upload your photos action), applies Identity's exact narrow/wide desktop grid breakpoints and portrait card dimensions, and fixes desktop Continue to 260×52px. No Identity edits, credit/generation changes, or new closet gallery; Styling stays an editorial photo rail.",
-      "nextAction": "Review PR #1195 focused source and browser checks for actual pinned/card/CTA dimensions at 390px, desktop 1440px and low-height desktop, upload picker behavior, no duplicate buttons and no change in Identity. Merge only after scoped checks; verify exact Cloudflare Pages main SHA and compare a live screenshot before claiming visual QA.",
-      "baselineSha": "13a63fa38a3bcd6a19727c51a80fc8a08d00cb24",
-      "reviewedSha": "7b3f04d045aae10d98b84310789e44eacc402794",
-      "branch": "fix/editorial-identity-canonical-card-cta-20261123",
+      "summary": "User's live screenshots show Styling still does not match locked Identity, despite prior PR #1195. Root cause confirmed in source: earlier attempts copied outdated Identity 34px plus, bordered tile and 202–252px portrait rules, whereas approved final Identity CSS defines 57px plus, flat borderless tile, underlined 29px Upload action, and 211–254px portraits. PR #1202 replaces the last Styling-only canon block with those exact approved values, retains the shared two-control garment upload structure and 260×52px Continue, and refreshes the CSS URL cache key. Locked Identity unchanged.",
+      "nextAction": "Review PR #1202 tests, especially final-rule source assertions and computed desktop browser parity (pinned/card/CTA dimensions, plus font, upload underline, visibility). Merge after scoped checks are acceptable; verify exact main Cloudflare deployment, custom-domain asset and a real screenshot. Do not call visual parity confirmed from a CI queue or deployment alone.",
+      "baselineSha": "aefd0a3a7b50e161d8706c6470ce5ec4c6db623d",
+      "reviewedSha": "fab7918d255b8b64e6ee9edccf22e5d6b3e72ff2",
+      "branch": "fix/styling-actual-identity-canon-20261123",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5274,6 +5274,10 @@
         {
           "label": "Canonical Identity pinned card / Styling dimensions PR #1195",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1195"
+        },
+        {
+          "label": "Final approved Identity CSS for Styling PR #1202",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1202"
         }
       ],
       "tests": [
@@ -5312,6 +5316,12 @@
           "result": "not_run",
           "scope": "Source contract and browser comparison with ±3px threshold, CI queued",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1195"
+        },
+        {
+          "label": "Final Identity CSS mirror and computed Styling parity",
+          "result": "not_run",
+          "scope": "Source checks passed manually; GitHub scoped browser CI queued. Tests assert 57px symbol, 29px underlined upload, 211–254px portraits, same pinned/card/CTA actual widths and heights.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1202"
         }
       ],
       "deployment": {
@@ -5319,9 +5329,9 @@
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR #1195 is not merged into main yet.",
-          "GitHub browser CI and actual production rendering are not yet verified.",
-          "No paid generation submitted."
+          "PR #1202 is not merged.",
+          "Live rendered Styling not verified, custom-domain assets not yet fetched.",
+          "No generation or paid tasks executed."
         ]
       },
       "evidence": [
@@ -5397,6 +5407,15 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1195",
           "limitations": [
             "Actual browser geometry not yet measured."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Final Styling-only CSS block reauthored from latest approved Identity CSS rather than superseded initial rules; URL cache key updated and regression assertions changed.",
+          "scope": "Full Editorial Styling, desktop and mobile; Identity code locked and unchanged",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1202",
+          "limitations": [
+            "Browser tests queued and no production screenshot."
           ]
         }
       ],
