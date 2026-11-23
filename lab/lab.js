@@ -181,10 +181,12 @@ function bindExploreMoodsReturn(){
 bindExploreMoodsReturn();
 function renderPendingImageCards(){
   const visible=owner&&tool==='image'&&!fashionActive&&!assetLibrary?.active();
+  const matchesMood=entry=>!historyMoodFilter||(historyMoodFilter==='none'?!entry?.moodId:entry?.moodId===historyMoodFilter);
   for(const card of $('history').querySelectorAll('[data-local-submission]'))
-    if(!visible||!pendingImageCards.has(card.dataset.localSubmission))card.remove();
+    if(!visible||!pendingImageCards.has(card.dataset.localSubmission)||!matchesMood(pendingImageCards.get(card.dataset.localSubmission)))card.remove();
   if(!visible)return;
   for(const entry of [...pendingImageCards.values()].reverse()){
+    if(!matchesMood(entry))continue;
     let card=[...$('history').children].find(el=>el.dataset.localSubmission===entry.id);
     if(!card){
       card=document.createElement('article');card.className='card submission-card';
@@ -207,7 +209,7 @@ function renderPendingImageCards(){
 function beginImageFeedback(count,selected,ratio){
   for(const [id,entry] of pendingImageCards)if(entry.error)pendingImageCards.delete(id);
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
-  for(const id of ids)pendingImageCards.set(id,{id,ratio,title:'Preparing',detail:detailModelName({settings:selected}),error:false});
+  for(const id of ids)pendingImageCards.set(id,{id,ratio,moodId:selected?.moodId||'',title:'Preparing',detail:detailModelName({settings:selected}),error:false});
   syncImageGalleryEmpty();
   let drivesComposerButton=true;
   return {
@@ -1764,6 +1766,11 @@ function syncImageGalleryEmpty(){
   // A cleared gallery is not proof that History is empty while a tab switch is loading.
   // Show the first-image welcome only after the current History page has resolved.
   $('image-gallery-empty').hidden=!!historyMoodFilter||!historyHasPage||(imageCards>0&&!moodDiscoveryOpen);
+  // A filtered empty result is not a new account. Keep the gallery and filter visible.
+  if(historyMoodFilter&&!moodDiscoveryOpen&&owner&&tool==='image'&&!assetLibrary?.active()){
+    $('lab-welcome-start').hidden=true;
+    $('lab-image-empty-intro').hidden=false;
+  }
   // Empty History always returns to the approved Inspiration entrance.
   // Do not revive the older landscape/quick-actions screen after a refresh
   // or after closing Inspiration before the first image exists.
@@ -5844,6 +5851,7 @@ function refreshHistorySoon(){
 }
 $('refresh').onclick=()=>action(()=>loadHistory());$('more').onclick=loadEarlierHistory;
 historyMoodControl.addEventListener('change',()=>{
+  if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
   historyMoodFilter=historyMoodControl.value;
   setHistorySelectMode(false);
   void action(()=>loadHistory());
