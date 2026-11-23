@@ -520,6 +520,43 @@ function clearStoredToolSources(){
   for(const saved of toolSourceStates.values()){release(saved.sourceUrl);release(saved.lastUrl);}
   toolSourceStates.clear();
 }
+// PV Still submits a single source File while Seedream keeps its own reference
+// deck. Borrow Base (or first photo) without deleting or changing references.
+let pvStillSourceBeforeHandoff=null;
+function choosePvStillSourceReference(items){
+  return items.find(ref=>ref.role==='base')||items[0]||null;
+}
+function restorePvStillSource(){
+  if(!pvStillSourceBeforeHandoff)return;
+  const saved=pvStillSourceBeforeHandoff;
+  pvStillSourceBeforeHandoff=null;
+  if(sourceUrl&&sourceUrl!==saved.sourceUrl)release(sourceUrl);
+  file=saved.file;sourceId=saved.sourceId;sourceUrl=saved.sourceUrl;
+  sourceWidth=saved.sourceWidth;sourceHeight=saved.sourceHeight;
+  sourcePixels=saved.sourcePixels;
+  $('filemeta').textContent=saved.fileMeta;
+  ++imageRevision;
+}
+function borrowPvStillSource(){
+  if(pvStillSourceBeforeHandoff||!references.length)return;
+  const selected=choosePvStillSourceReference(references);
+  if(!selected?.file)return;
+  pvStillSourceBeforeHandoff={
+    file,sourceId,sourceUrl,sourceWidth,sourceHeight,sourcePixels,
+    fileMeta:$('filemeta').textContent
+  };
+  // This URL belongs to PV Still. The original reference's URLs and File
+  // stay owned by Seedream and remain usable when switching models back.
+  file=selected.file;
+  sourceId=selected.id||null;
+  sourceUrl=URL.createObjectURL(selected.file);
+  sourceWidth=selected.width||0;
+  sourceHeight=selected.height||0;
+  sourcePixels=sourceWidth*sourceHeight;
+  $('filemeta').textContent=(selected.file.name||'Base image')+
+    ' / '+sourceWidth+' × '+sourceHeight;
+  ++imageRevision;
+}
 let ratioSourceKey='';
 // New image drafts start by editing their first photo. Existing saved jobs
 // and explicit References only selections still restore per draft.
@@ -836,7 +873,7 @@ const hf=createSoul2UI({api,uploadAsset,assetPhoto:composerAssetPhoto,notify,get
 function referenceRoles(){return references.map(r=>normalizeReferenceLabel({name:r.file.name,role:r.role||'none',note:r.note||'',target:r.target||'',
   elementId:r.elementId,elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount}));}
 // Switching to a text-only model parks photos in the editor, it never deletes them.
-function imageInputReferences(){return tool==='image'&&imageEngine==='zspicy'?[]:references;}
+function imageInputReferences(){return tool==='image'&&(imageEngine==='zspicy'||isSoul2())?[]:references;}
 function imageMoodOptions(){
   if(isSoul2())return {engine:'soul2',referenceCount:file?1:0,referenceMode:'base'};
   const inputs=imageInputReferences(),referenceMode=imageEngine==='zspicy'?'base':imageReferenceMode;
@@ -1390,6 +1427,10 @@ function setTool(value){
   assetLibrary?.close();
   if($('soul-pro-identity-dialog').open)$('soul-pro-identity-dialog').close();
   const toolChanged=tool!==nextTool;
+  // Restore the Seedream source before switching away from PV Still.
+  if(pvStillSourceBeforeHandoff&&
+     (nextTool!=='image'||imageEngine!=='soulpro'||soulProModel!=='soul2'))
+    restorePvStillSource();
   if(toolChanged){
     if(nextTool==='video')videoHistoryAutoSuppressed=false;
     toolPromptDrafts.switch(tool,nextTool,$('prompt'));
@@ -1402,7 +1443,9 @@ function setTool(value){
   }
   if(effectViewOpen){effectViewOpen=false;updateEffectUrl(false);}
   if(nextTool!=='video')activeVideoEffect=null;
-  tool=nextTool;syncStudioRoute(tool);const image=tool==='image',upscale=tool==='upscale',video=tool==='video';
+  tool=nextTool;
+  if(isSoul2())borrowPvStillSource();
+  syncStudioRoute(tool);const image=tool==='image',upscale=tool==='upscale',video=tool==='video';
   // Seedance Create begins in a reference-friendly editor. Explicit opening-image
   // handoffs and subsequent choices retain their original provider mode.
   if(video&&!initialVideoEntryConfigured){initialVideoEntryConfigured=true;if(engine==='seedance'&&mode==='start'&&!file)mode='reference';}
@@ -3654,7 +3697,7 @@ function viewReference(item,index){
 }
 $('input-preview-dialog').addEventListener('close',()=>{$('input-preview-image').removeAttribute('src');});
 
-function clearMedia(){toolSourceStates.delete(tool);toolReferenceStates.delete(tool);$('reference-list').removeAttribute('aria-busy');if(tool==='video'){videoLoadJobId=null;videoLoadErrorJobId=null;++videoSelectionRevision;videoStartFrameHandoff=false;mediaRefs.clear();frameMaker?.clear();}if(tool==='image'){inspirationMoodId=null;imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();imageRatioExplicit=false;soulRatioExplicit=false;customerImagePricing?.reset();if(!fastImageHandoff.active())cancelImagePreparation();seedreamPreparer.clear();qwenPreparer.clear();poseMapSourceId=null;$('pose-preview-status').textContent='';}if(tool==='upscale')clearUpscalePrice();closeInputPreview();$('reference-progress').textContent='';imageRevision++;sourcePixels=0;sourceWidth=0;sourceHeight=0;release(sourceUrl);release(lastUrl);sourceUrl=null;lastUrl=null;file=null;sourceId=null;lastFile=null;lastSourceId=null;$('image').value='';$('last-image').value='';for(const r of references)releaseReference(r);references=[];$('reference-images').value='';$('filemeta').textContent=sourceHelp();$('last-filemeta').textContent='Leave empty for an open ending.';renderReferences();clearResult();resetPreview();update();}
+function clearMedia(){if(tool==='image'&&pvStillSourceBeforeHandoff){if(pvStillSourceBeforeHandoff.sourceUrl&&pvStillSourceBeforeHandoff.sourceUrl!==sourceUrl)release(pvStillSourceBeforeHandoff.sourceUrl);pvStillSourceBeforeHandoff=null;}toolSourceStates.delete(tool);toolReferenceStates.delete(tool);$('reference-list').removeAttribute('aria-busy');if(tool==='video'){videoLoadJobId=null;videoLoadErrorJobId=null;++videoSelectionRevision;videoStartFrameHandoff=false;mediaRefs.clear();frameMaker?.clear();}if(tool==='image'){inspirationMoodId=null;imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();imageRatioExplicit=false;soulRatioExplicit=false;customerImagePricing?.reset();if(!fastImageHandoff.active())cancelImagePreparation();seedreamPreparer.clear();qwenPreparer.clear();poseMapSourceId=null;$('pose-preview-status').textContent='';}if(tool==='upscale')clearUpscalePrice();closeInputPreview();$('reference-progress').textContent='';imageRevision++;sourcePixels=0;sourceWidth=0;sourceHeight=0;release(sourceUrl);release(lastUrl);sourceUrl=null;lastUrl=null;file=null;sourceId=null;lastFile=null;lastSourceId=null;$('image').value='';$('last-image').value='';for(const r of references)releaseReference(r);references=[];$('reference-images').value='';$('filemeta').textContent=sourceHelp();$('last-filemeta').textContent='Leave empty for an open ending.';renderReferences();clearResult();resetPreview();update();}
 async function inspectImage(candidate,{referenceOnly=false}={}){
   if(tool==='upscale'&&candidate?.size>20*1024*1024)candidate=await prepareUpscaleInput(candidate,{maxBytes:20*1024*1024});
   if(window.__PV_LAB_NATIVE__===1)candidate=await preparePhotoInput(candidate,{maxBytes:20*1024*1024});
@@ -3787,7 +3830,7 @@ function renderReferences(){
     const available=usesReferenceGuidance()?REFERENCE_ROLES:REFERENCE_ROLES.filter(([id])=>!['base','composition','detail'].includes(id));
     for(const [value,label] of available)role.add(new Option(label,value));
     if(r.role&&!available.some(([id])=>id===r.role))role.add(new Option(r.role+' (image role)',r.role));
-    if(imageEngine==='soulpro')r.role='identity';role.value=r.role||'none';role.disabled=busy||imageEngine==='soulpro';if(imageEngine==='soulpro')role.hidden=true;
+    role.value=r.role||'none';role.disabled=busy||imageEngine==='soulpro';if(imageEngine==='soulpro')role.hidden=true;
     role.onchange=()=>{
       if(role.value==='base'&&usesReferenceGuidance()){setBaseReference(r);return;}
       r.role=role.value;r.target=r.role==='outfit'?'full':'';autoPreview=null;
