@@ -37,6 +37,7 @@ import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.
 import {transformEditQuoteEstimate} from './video-transform-quote.js?v=20261119-quote-hold1';
 import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v=20261119-owner-v1';
 import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-source-final-v1';
+import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261123-v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1';
 import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
@@ -181,7 +182,7 @@ function bindExploreMoodsReturn(){
 bindExploreMoodsReturn();
 function renderPendingImageCards(){
   const visible=owner&&tool==='image'&&!fashionActive&&!assetLibrary?.active();
-  const matchesMood=entry=>!historyMoodFilter||(historyMoodFilter==='none'?!entry?.moodId:entry?.moodId===historyMoodFilter);
+  const matchesMood=entry=>!hasGalleryFilters()||matchesImageHistoryFilters({settings:entry?.settings},imageHistoryFilterState());
   for(const card of $('history').querySelectorAll('[data-local-submission]'))
     if(!visible||!pendingImageCards.has(card.dataset.localSubmission)||!matchesMood(pendingImageCards.get(card.dataset.localSubmission)))card.remove();
   if(!visible)return;
@@ -209,7 +210,7 @@ function renderPendingImageCards(){
 function beginImageFeedback(count,selected,ratio){
   for(const [id,entry] of pendingImageCards)if(entry.error)pendingImageCards.delete(id);
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
-  for(const id of ids)pendingImageCards.set(id,{id,ratio,moodId:selected?.moodId||'',title:'Preparing',detail:detailModelName({settings:selected}),error:false});
+  for(const id of ids)pendingImageCards.set(id,{id,ratio,settings:selected,title:'Preparing',detail:detailModelName({settings:selected}),error:false});
   syncImageGalleryEmpty();
   let drivesComposerButton=true;
   return {
@@ -366,14 +367,31 @@ const videoModelPicker=createVideoModelPicker({select:$('video-engine'),getBusy:
 let resultUrl=null, resultId=null, resultSettings=null, previewRevision=0, autoPreview=null, currentQuote=null, next=null, activeJob=null, timer=null, historyRevision=0;
 let transformOriginalURL=null,transformCompareJobId=null,transformCompareRevision=0;
 let activeJobs=[], polling=false, historySelectMode=false, historySelected=new Set();
-let historyMoodFilter='';
-const historyMoodControl=$('history-mood-filter');
-historyMoodControl.replaceChildren(
-  new Option('All moods',''),
-  ...MOODS.map(mood=>new Option(mood.name,mood.id)),
-  new Option('My Moods','custom'),
-  new Option('Without a mood','none')
+let historyMoodFilter='',historyModelFilter='',historyCharacterFilter='';
+const historyFilterMood=$('history-filter-mood'),historyFilterModel=$('history-filter-model'),historyFilterCharacter=$('history-filter-character');
+historyFilterMood.replaceChildren(
+  new Option('All moods',''),...MOODS.map(mood=>new Option(mood.name,mood.id)),
+  new Option('My Moods','custom'),new Option('Without a mood','none')
 );
+historyFilterModel.replaceChildren(
+  new Option('All models',''),...IMAGE_HISTORY_MODEL_LABELS.map(name=>new Option(name,name))
+);
+function imageHistoryFilterState(){
+  return {mood:historyMoodFilter,model:historyModelFilter,character:historyCharacterFilter};
+}
+function hasGalleryFilters(){return hasImageHistoryFilter(imageHistoryFilterState());}
+function syncGalleryFilterChrome(){
+  const active=hasGalleryFilters();
+  $('image-gallery-filter-indicator').hidden=!active;
+  $('image-gallery-filter-clear').hidden=!active;
+  $('image-gallery-filters').classList.toggle('is-filtered',active);
+}
+function historyFilterEmptyLabel(){
+  if(next)return 'Searching older generations…';
+  const selected=[historyMoodFilter?(historyMoodFilter==='none'?'without a mood':moodById(historyMoodFilter)?.name||'My Moods'):'',
+    historyModelFilter,historyCharacterFilter==='saved'?'Saved Character':historyCharacterFilter==='none'?'Without saved Character':''].filter(Boolean);
+  return 'No generations match '+selected.join(' · ')+'.';
+}
 const downloadUrls=new Set();
 const workingCopies=new Map();
 // Prefetch only local files. Uploads, quotes and credits remain at their
@@ -1765,16 +1783,16 @@ function syncImageGalleryEmpty(){
   const imageCards=$('history').querySelectorAll('.card[data-kind="image"]').length;
   // A cleared gallery is not proof that History is empty while a tab switch is loading.
   // Show the first-image welcome only after the current History page has resolved.
-  $('image-gallery-empty').hidden=!!historyMoodFilter||!historyHasPage||(imageCards>0&&!moodDiscoveryOpen);
+  $('image-gallery-empty').hidden=hasGalleryFilters()||!historyHasPage||(imageCards>0&&!moodDiscoveryOpen);
   // A filtered empty result is not a new account. Keep the gallery and filter visible.
-  if(historyMoodFilter&&!moodDiscoveryOpen&&owner&&tool==='image'&&!assetLibrary?.active()){
+  if(hasGalleryFilters()&&!moodDiscoveryOpen&&owner&&tool==='image'&&!assetLibrary?.active()){
     $('lab-welcome-start').hidden=true;
     $('lab-image-empty-intro').hidden=false;
   }
   // Empty History always returns to the approved Inspiration entrance.
   // Do not revive the older landscape/quick-actions screen after a refresh
   // or after closing Inspiration before the first image exists.
-  if(historyHasPage&&!imageCards&&!historyMoodFilter&&owner&&tool==='image'&&!assetLibrary?.active()
+  if(historyHasPage&&!imageCards&&!hasGalleryFilters()&&owner&&tool==='image'&&!assetLibrary?.active()
     &&!document.documentElement.classList.contains('pv-native-lab')
     &&!document.documentElement.classList.contains('pv-image-previews-hidden')){
     $('lab-welcome-start').hidden=false;
@@ -5579,9 +5597,7 @@ function setHistorySelectMode(on){
 function cleanupHistoryCard(card){if(!card)return;for(const img of card.querySelectorAll('img')){observer.unobserve(img);const u=img.dataset.objectUrl;if(u){release(u);cardUrls.delete(u);}}}
 function historyJobVisible(job){
   if(assetLibrary?.active())return true;
-  if(tool==='image'&&historyMoodFilter){
-    return job.settings?.type==='image'&&(historyMoodFilter==='none'?!job.settings?.moodId:job.settings?.moodId===historyMoodFilter);
-  }
+  if(tool==='image'&&hasGalleryFilters())return matchesImageHistoryFilters(job,imageHistoryFilterState());
   return tool==='upscale'?job.settings?.mode==='upscale'&&job.settings?.type===(videoUpscaler?.mode()==='video'?'video':'image'):job.settings?.type===tool;
 }
 function renderCards(jobs,{upsert=false}={}){
@@ -5793,7 +5809,7 @@ async function loadHistory(append=false,incremental=false){
   try{
     const data=await api('/api/jobs?'+q);
     if(!owner||rev!==historyRevision||loadId!==historyLoadId)return;
-    if(!append&&!incremental&&!assetLibrary?.active()&&!historyMoodFilter)syncImagePreviewAccount((data.jobs||[]).length>0);
+    if(!append&&!incremental&&!assetLibrary?.active()&&!hasGalleryFilters())syncImagePreviewAccount((data.jobs||[]).length>0);
     renderCards(data.jobs,{upsert:incremental});
     void (async()=>{
       for(const job of data.jobs||[]){
@@ -5813,7 +5829,7 @@ async function loadHistory(append=false,incremental=false){
     if(!incremental||!historyHasPage)next=data.next;historyHasPage=true;
     $('emptyarchive').hidden=$('history').children.length>0;
     $('emptyarchive').textContent=assetLibrary?.active()?'No items here yet. Add work using Select to Add to folder, or mark a heart for Favorites.'
-      :tool==='image'&&historyMoodFilter?(next?'Searching older generations…':historyMoodFilter==='none'?'No generations without a mood found.':'No '+(moodById(historyMoodFilter)?.name||(historyMoodFilter==='custom'?'My Moods':'matching Mood'))+' generations found.')
+      :tool==='image'&&hasGalleryFilters()?historyFilterEmptyLabel()
       :tool==='upscale'?'No upscaled images yet':'No saved work yet.';
     if(data.concurrency)config.concurrency=data.concurrency;setActiveJobs(data.activeJobs||(data.active?[data.active]:[]));syncImageGalleryEmpty();if(tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();
   }catch(error){
@@ -5849,11 +5865,32 @@ function refreshHistorySoon(){
   queueMicrotask(()=>syncHistory().catch(error=>{if(owner&&epoch===expectedEpoch)notify('History refresh delayed. Your queued job is safe. '+error.message,true);}));
 }
 $('refresh').onclick=()=>action(()=>loadHistory());$('more').onclick=loadEarlierHistory;
-historyMoodControl.addEventListener('change',()=>{
+function applyGalleryFilters(){
   if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
-  historyMoodFilter=historyMoodControl.value;
+  historyMoodFilter=historyFilterMood.value;
+  historyModelFilter=historyFilterModel.value;
+  historyCharacterFilter=historyFilterCharacter.value;
+  syncGalleryFilterChrome();
   setHistorySelectMode(false);
   void action(()=>loadHistory());
+}
+for(const el of [historyFilterMood,historyFilterModel,historyFilterCharacter])el.addEventListener('change',applyGalleryFilters);
+$('image-gallery-filter-clear').addEventListener('click',()=>{
+  historyFilterMood.value='';historyFilterModel.value='';historyFilterCharacter.value='';
+  applyGalleryFilters();
+});
+$('image-gallery-filters').addEventListener('toggle',()=>{
+  if($('image-gallery-filters').open)$('image-gallery-view').open=false;
+});
+$('image-gallery-view').addEventListener('toggle',()=>{
+  if($('image-gallery-view').open)$('image-gallery-filters').open=false;
+});
+document.addEventListener('click',event=>{
+  const panel=$('image-gallery-filters');
+  if(panel.open&&!panel.contains(event.target))panel.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('image-gallery-filters').open)$('image-gallery-filters').open=false;
 });
 for(const id of ['refresh','history-select'])$(id)?.addEventListener('click',()=>{if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);});
 $('history-select').onclick=()=>setHistorySelectMode(true);
@@ -5870,7 +5907,7 @@ $('history-delete-selected').onclick=()=>action(async()=>{
   setHistorySelectMode(false);await loadHistory();if(assetLibrary?.active())await assetLibrary.load();notify((result.deleted||ids.length)+' History item'+((result.deleted||ids.length)===1?'':'s')+' deleted. Spending history is unchanged.');
 });
 function finishLabBoot(){window.__pvLabFinishBoot?.();document.documentElement.classList.remove('pv-studio-route-pending');}
-function lock(){imageViewerEditor.reset();imageReplacement?.reset();replacementReviewPending=false;videoUpscaler?.reset();videoPricing?.reset();$('app').removeAttribute('data-guest-preview');const pvStrip=$('pv-video-detail-reference-strip');if(pvStrip){pvStrip.replaceChildren();pvStrip.dataset.key='';}const pvRefPanel=$('pv-video-detail-references');if(pvRefPanel)pvRefPanel.hidden=true;sceneLibrary?.reset();setMoodDiscoveryOpen(false);customerPriceIntentPending=false;customerImagePricing?.reset();packStudio.forceClose();newCustomerGrant=null;hideFirstCreditToast();resetWelcomeStart();studioAccount.update();moodReferences.clear();void deviceMediaCache.signOut();document.documentElement.classList.remove('pv-native-route-pending');retouchActive=false;history.scrollRestoration='auto';precisionEditor.reset();$('app').classList.remove('retouch-studio-active');customerMode=false;customerVideoProfile={};customerCreditBalance=0;customerGenerationReady=false;customerTrialGenerationPaused=false;customerBillingReady=false;customerImagePricing?.reset();wallet.connect({customer:false});$('studio-invite-friends').hidden=true;fashionController?.lock();setFashionActive(false);assetLibrary?.reset();hf.reset();epoch++;imageSubmissionPending=false;pendingImageCards.clear();moodUI.clear(true);clearAssetCache();for(const p of composerPortraits.values())p.then(url=>{if(url)release(url);});composerPortraits.clear();composerLibraryKey='';composerPortraitKey='';closeComposerLibrary();historySelected.clear();historySelectMode=false;historyMoodFilter='';historyMoodControl.value='';clearSoulProPackPreview();soulProIdentity={configured:false,count:0,refs:[]};workingCopies.clear();fastImageHandoff.clear();autoPreview=null;downloadUrls.forEach(release);downloadUrls.clear();myMoods.reset();owner=false;ownerAccount=false;updateHistoryPagination();userId='';syncImagePreviewAccount();soul.reset();historyRevision++;galleryPreviewQueue.length=0;clearTimeout(timer);timer=null;activeJob=null;activeJobs=[];polling=false;requestControllers.forEach(c=>c.abort());requestControllers.clear();observer.disconnect();cardUrls.forEach(release);cardUrls.clear();clearMedia();clearStoredToolSources();clearStoredToolReferences();toolPromptDrafts.reset();mediaRefs.clear();frameMaker?.clear();$('prompt').value='';$('image-composer-prompt').value='';$('history').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('connection').hidden=true;$('logout').hidden=true;$('api-key').value='';for(const d of document.querySelectorAll('dialog[open]'))d.close();currentQuote=null;config={};packs=[];$('pack-select').replaceChildren(new Option('Choose a saved pack',''));closeImageModelMenu();toggleImageSettings(false);$('app').classList.remove('image-studio-active');imageStudio.hidden=true;imageDetailCache.clear();releaseImageDetailSource();videoJobCache.clear();selectedVideoJob=null;videoHistoryAutoSuppressed=false;effectViewOpen=false;activeVideoEffect=null;closeEffectPicker();syncVideoStudioMode();refreshEffectsView();$('pv-guest-closed-state').hidden=true;finishLabBoot();}
+function lock(){imageViewerEditor.reset();imageReplacement?.reset();replacementReviewPending=false;videoUpscaler?.reset();videoPricing?.reset();$('app').removeAttribute('data-guest-preview');const pvStrip=$('pv-video-detail-reference-strip');if(pvStrip){pvStrip.replaceChildren();pvStrip.dataset.key='';}const pvRefPanel=$('pv-video-detail-references');if(pvRefPanel)pvRefPanel.hidden=true;sceneLibrary?.reset();setMoodDiscoveryOpen(false);customerPriceIntentPending=false;customerImagePricing?.reset();packStudio.forceClose();newCustomerGrant=null;hideFirstCreditToast();resetWelcomeStart();studioAccount.update();moodReferences.clear();void deviceMediaCache.signOut();document.documentElement.classList.remove('pv-native-route-pending');retouchActive=false;history.scrollRestoration='auto';precisionEditor.reset();$('app').classList.remove('retouch-studio-active');customerMode=false;customerVideoProfile={};customerCreditBalance=0;customerGenerationReady=false;customerTrialGenerationPaused=false;customerBillingReady=false;customerImagePricing?.reset();wallet.connect({customer:false});$('studio-invite-friends').hidden=true;fashionController?.lock();setFashionActive(false);assetLibrary?.reset();hf.reset();epoch++;imageSubmissionPending=false;pendingImageCards.clear();moodUI.clear(true);clearAssetCache();for(const p of composerPortraits.values())p.then(url=>{if(url)release(url);});composerPortraits.clear();composerLibraryKey='';composerPortraitKey='';closeComposerLibrary();historySelected.clear();historySelectMode=false;historyMoodFilter='';historyModelFilter='';historyCharacterFilter='';historyFilterMood.value='';historyFilterModel.value='';historyFilterCharacter.value='';$('image-gallery-filters').open=false;syncGalleryFilterChrome();clearSoulProPackPreview();soulProIdentity={configured:false,count:0,refs:[]};workingCopies.clear();fastImageHandoff.clear();autoPreview=null;downloadUrls.forEach(release);downloadUrls.clear();myMoods.reset();owner=false;ownerAccount=false;updateHistoryPagination();userId='';syncImagePreviewAccount();soul.reset();historyRevision++;galleryPreviewQueue.length=0;clearTimeout(timer);timer=null;activeJob=null;activeJobs=[];polling=false;requestControllers.forEach(c=>c.abort());requestControllers.clear();observer.disconnect();cardUrls.forEach(release);cardUrls.clear();clearMedia();clearStoredToolSources();clearStoredToolReferences();toolPromptDrafts.reset();mediaRefs.clear();frameMaker?.clear();$('prompt').value='';$('image-composer-prompt').value='';$('history').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('connection').hidden=true;$('logout').hidden=true;$('api-key').value='';for(const d of document.querySelectorAll('dialog[open]'))d.close();currentQuote=null;config={};packs=[];$('pack-select').replaceChildren(new Option('Choose a saved pack',''));closeImageModelMenu();toggleImageSettings(false);$('app').classList.remove('image-studio-active');imageStudio.hidden=true;imageDetailCache.clear();releaseImageDetailSource();videoJobCache.clear();selectedVideoJob=null;videoHistoryAutoSuppressed=false;effectViewOpen=false;activeVideoEffect=null;closeEffectPicker();syncVideoStudioMode();refreshEffectsView();$('pv-guest-closed-state').hidden=true;finishLabBoot();}
 const pricingOverlay=createPricingOverlay({
   buy:(sku,report)=>wallet.buyPlan(sku,report),
   getAccount:()=>({signedIn:owner,customer:customerMode}),
