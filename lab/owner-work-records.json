@@ -5237,10 +5237,10 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Owner's screenshots still show Styling differs from locked Identity: Continue typography is tiny because step 2 writes raw text while step 1 adds split-weight text, outfit card height/pinned tile are governed by different styling, and the lower direction textarea is a generic full-width form. PR #1189 reuses Identity CTA components (16px/15.5px), copies Identity's card height rules and centers Add garment, and presents existing direction field in a Composition-like split section. No new input/preset, credit, generation or customer behavior changes.",
+      "summary": "Owner's screenshots still show Styling differs from locked Identity: Continue typography is tiny because step 2 writes raw text while step 1 adds split-weight text, outfit card height/pinned tile are governed by different styling, and the lower direction textarea is a generic full-width form. PR #1189 reuses Identity CTA components (16px/15.5px), copies Identity's card height rules and centers Add garment, matches uppercase/bold Identity tabs and presents the existing direction field in a Composition-like split section. No new input/preset, credit, generation or customer behavior changes.",
       "nextAction": "Inspect relevant source and browser checks for PR #1189, especially desktop CTA computed font size, selected/reference snapshots, direction two-column placement, height matched Identity and mobile stacking. Merge only after relevant verification; confirm Cloudflare exact SHA and custom-domain bytes/rendered behavior before marking production visually correct.",
       "baselineSha": "36020dbb257ccaa82b6ae93335bd9ad7f597cfc8",
-      "reviewedSha": "9430c23eb861189aa1db70e77a78b6179995dbf8",
+      "reviewedSha": "8b7b9a4093244cae4abf5c5867ad567e1bd5d20d",
       "branch": "fix/styling-identity-typography-and-direction-20261123",
       "files": [
         "lab/full-editorial.html",
