@@ -585,12 +585,13 @@ try{
   if(width<=800){
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();
-    const heading=rect('settings-heading'),summary=document.querySelector('.selection-summary').getBoundingClientRect(),photo=document.querySelector('.atelier-review-photo').getBoundingClientRect(),action=rect('editorial-generate');
-    return {headingTop:heading.top,summaryBottom:summary.bottom,photoAfterAction:photo.top>action.bottom,titleSize:parseFloat(getComputedStyle(document.getElementById('settings-heading')).fontSize),footerPosition:getComputedStyle(document.getElementById('step-footer')).position,rows:Array.from(document.querySelectorAll('.selection-item')).map(el=>({height:el.getBoundingClientRect().height,editHeight:el.querySelector('button').getBoundingClientRect().height}))};
+    const heading=rect('settings-heading'),summary=document.querySelector('.selection-summary').getBoundingClientRect(),stage=document.querySelector('#panel-generate .stage-visual--generate').getBoundingClientRect();
+    return {heroHeight:stage.height,headingInsideHero:heading.top>=stage.top&&heading.bottom<=stage.bottom,summaryBottom:summary.bottom,heroAboveSummary:stage.bottom<=summary.top+1,titleSize:parseFloat(getComputedStyle(document.getElementById('settings-heading')).fontSize),footerPosition:getComputedStyle(document.getElementById('step-footer')).position,rows:Array.from(document.querySelectorAll('.selection-item')).map(el=>({height:el.getBoundingClientRect().height,editHeight:el.querySelector('button').getBoundingClientRect().height}))};
    });
-   assert.ok(layout.headingTop<160,'Phone begins with a compact functional heading');
+   assert.ok(layout.heroHeight<=190,'Phone uses a compact inspiration header');
+   assert.equal(layout.headingInsideHero,true,'Generate title stays within the short photo stage');
    assert.ok(layout.summaryBottom<650,'All three reference summaries are visible near the top');
-   assert.equal(layout.photoAfterAction,true,'Inspiration stays below the functional controls');
+   assert.equal(layout.heroAboveSummary,true,'Compact inspiration hero precedes functional controls');
    assert.ok(layout.titleSize<=38,'Phone Generate heading is compact');
    assert.equal(layout.footerPosition,'static','Back cannot float over reference rows');
    for(const row of layout.rows){assert.ok(row.height>=80,'Reference rows have independent spacing');assert.ok(row.editHeight>=44,'Edit remains a usable phone target')}

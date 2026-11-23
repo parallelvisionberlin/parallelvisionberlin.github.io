@@ -248,6 +248,10 @@ function go(next){if(next!==1)stopCastingWheelCoast();step=next;const panels=['m
  const navigation=$('stage-navigation'),stage=$('panel-'+panels[Math.max(0,next-1)])?.querySelector('.stage-visual');
  if(stage)stage.append(navigation);else document.querySelector('.flow-main').prepend(navigation);
  $('step-footer').hidden=next>=5||next<=0;
+ // The curated world has a two-stage shortcut; show its true step number on
+ // the shared Generate hero without changing navigation, quotes or jobs.
+ const seriesLabel=$('panel-generate').querySelector('.stage-index');
+ seriesLabel.textContent=(curatedWorld?'02 / 02':'04 / 04')+'  THE SERIES';
  $('progress-title').textContent=next>=1&&next<=4?'STEP '+next+' / 4':next===5?'GENERATING':next===6?'YOUR EDITORIAL':'GET STARTED';
  $('step-indicator').style.width=Math.min(100,Math.max(25,(next>=5?4:next)*25))+'%';
  for(const item of document.querySelectorAll('[data-flow-step]')){

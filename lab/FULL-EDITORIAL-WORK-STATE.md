@@ -1,3 +1,11 @@
+## 2026-11-23 / Generate and Styling match approved Identity presentation
+- Owner screenshots: the Chrome Desert shortcut's Generate step has an oversized two-line heading and a full-height illustrative photograph that push the actual settings below the fold. The standard Styling entry uses a different lighter typographic hierarchy than the approved condensed uppercase Identity stage.
+- Direction: use the locked Identity stage as the visual reference, not a new design system. Desktop Styling retains its existing compact photo (no asset change), but uses Identity's condensed uppercase heading, no redundant wardrobe intro, and brings reference tabs immediately beneath/over its header.
+- Generate reuses the existing ivory photograph as a shallow stage backdrop (labelled inspiration, never a generated customer preview) with condensed "Generate" heading. The separate tall preview column is removed. Beneath, keep all existing selected references and edit actions, with three compact summary cards plus image count/ratio controls side-by-side on desktop.
+- Phone Generate uses a short hero with accessible Back, one-column summary and single-row five ratio options; no sticky overlay. The functional `editorial-generate`, `editorial-cost`, quote, selected models, per-item edits, and normal/curated routes remain unchanged.
+- Code: `lab/full-editorial.html`, `lab/full-editorial-atelier.css` (new cache key); tests `tests/lab-full-editorial.test.mjs` and `tests/lab-full-editorial-browser.mjs`. No JS, Worker, credit or provider changes. Test and publication state recorded in Owner index.
+- Status: implementation pending CI, actual responsive browser check, merge, and live Cloudflare verification.
+
 ## 2026-11-19 / iPhone Full Editorial unintended page pinch zoom
 - User-provided iPhone Safari screenshots show the entire Styling workflow magnified far beyond its design viewport after two-finger pinch, requiring reverse pinch to recover. This is browser page-scale behavior, not intentionally resized cards.
 - Scope: only `lab/full-editorial.html`. Mobile touch screens in `#editorial-flow` use `touch-action:pan-x pan-y`; Safari `gesturestart` / `gesturechange` are canceled only within that flow. Single-finger vertical scrolling, horizontal galleries, desktop, navigation outside the workflow and the viewport meta are not changed.
