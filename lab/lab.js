@@ -2138,6 +2138,8 @@ async function attachCuratedSceneReference(scene,revision){
     return;
   }
   inspirationScenePending=true;
+  const selectedEngine=imageEngine,selectedReferences=references,selectedEpoch=epoch;
+  const stillActive=()=>revision===inspirationSceneRevision&&owner&&tool==='image'&&imageEngine===selectedEngine&&references===selectedReferences&&epoch===selectedEpoch;
   const generateButton=$('image-composer-generate');
   if(generateButton)generateButton.classList.add('scene-reference-pending');
   try{
@@ -2148,13 +2150,13 @@ async function attachCuratedSceneReference(scene,revision){
     const blob=await response.blob();
     if(!['image/png','image/jpeg','image/webp'].includes(blob.type)||!blob.size||blob.size>20*1024*1024)
       throw Error('Unsupported reference image');
-    if(revision!==inspirationSceneRevision||!owner||tool!=='image')return;
+    if(!stillActive())return;
     const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
     const file=new File([blob],scene.id+'-scene.'+ext,{type:blob.type});
     let issue=modelImageInputIssue(imageEngine,[...references,{file}]);
     if(issue||references.length>=referenceLimit())throw Error(issue||'Reference limit reached');
     const item=await inspectImage(file,{referenceOnly:true});
-    if(revision!==inspirationSceneRevision||!owner||tool!=='image'){
+    if(!stillActive()||!usesReferenceGuidance()||imageEngine==='kling'){
       releaseReference(item);return;
     }
     issue=modelImageInputIssue(imageEngine,[...references,{file:item.file}]);
@@ -3871,7 +3873,7 @@ function viewReference(item,index){
 }
 $('input-preview-dialog').addEventListener('close',()=>{$('input-preview-image').removeAttribute('src');});
 
-function clearMedia(){if(tool==='image'&&pvStillSourceBeforeHandoff){if(pvStillSourceBeforeHandoff.sourceUrl&&pvStillSourceBeforeHandoff.sourceUrl!==sourceUrl)release(pvStillSourceBeforeHandoff.sourceUrl);pvStillSourceBeforeHandoff=null;}toolSourceStates.delete(tool);toolReferenceStates.delete(tool);$('reference-list').removeAttribute('aria-busy');if(tool==='video'){videoLoadJobId=null;videoLoadErrorJobId=null;++videoSelectionRevision;videoStartFrameHandoff=false;mediaRefs.clear();frameMaker?.clear();}if(tool==='image'){inspirationMoodId=null;imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();imageRatioExplicit=false;soulRatioExplicit=false;customerImagePricing?.reset();if(!fastImageHandoff.active())cancelImagePreparation();seedreamPreparer.clear();qwenPreparer.clear();poseMapSourceId=null;$('pose-preview-status').textContent='';}if(tool==='upscale')clearUpscalePrice();closeInputPreview();$('reference-progress').textContent='';imageRevision++;sourcePixels=0;sourceWidth=0;sourceHeight=0;release(sourceUrl);release(lastUrl);sourceUrl=null;lastUrl=null;file=null;sourceId=null;lastFile=null;lastSourceId=null;$('image').value='';$('last-image').value='';for(const r of references)releaseReference(r);references=[];$('reference-images').value='';$('filemeta').textContent=sourceHelp();$('last-filemeta').textContent='Leave empty for an open ending.';renderReferences();clearResult();resetPreview();update();}
+function clearMedia(){if(tool==='image'&&pvStillSourceBeforeHandoff){if(pvStillSourceBeforeHandoff.sourceUrl&&pvStillSourceBeforeHandoff.sourceUrl!==sourceUrl)release(pvStillSourceBeforeHandoff.sourceUrl);pvStillSourceBeforeHandoff=null;}toolSourceStates.delete(tool);toolReferenceStates.delete(tool);$('reference-list').removeAttribute('aria-busy');if(tool==='video'){videoLoadJobId=null;videoLoadErrorJobId=null;++videoSelectionRevision;videoStartFrameHandoff=false;mediaRefs.clear();frameMaker?.clear();}if(tool==='image'){++inspirationSceneRevision;inspirationScenePending=false;$('image-composer-generate')?.classList.remove('scene-reference-pending');inspirationMoodId=null;imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();imageRatioExplicit=false;soulRatioExplicit=false;customerImagePricing?.reset();if(!fastImageHandoff.active())cancelImagePreparation();seedreamPreparer.clear();qwenPreparer.clear();poseMapSourceId=null;$('pose-preview-status').textContent='';}if(tool==='upscale')clearUpscalePrice();closeInputPreview();$('reference-progress').textContent='';imageRevision++;sourcePixels=0;sourceWidth=0;sourceHeight=0;release(sourceUrl);release(lastUrl);sourceUrl=null;lastUrl=null;file=null;sourceId=null;lastFile=null;lastSourceId=null;$('image').value='';$('last-image').value='';for(const r of references)releaseReference(r);references=[];$('reference-images').value='';$('filemeta').textContent=sourceHelp();$('last-filemeta').textContent='Leave empty for an open ending.';renderReferences();clearResult();resetPreview();update();}
 async function inspectImage(candidate,{referenceOnly=false}={}){
   if(tool==='upscale'&&candidate?.size>20*1024*1024)candidate=await prepareUpscaleInput(candidate,{maxBytes:20*1024*1024});
   if(window.__PV_LAB_NATIVE__===1)candidate=await preparePhotoInput(candidate,{maxBytes:20*1024*1024});
