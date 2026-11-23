@@ -2,7 +2,7 @@
 // Selection prepares the existing priced Seedance Transform workflow; it never generates.
 export const VIDEO_EFFECTS=Object.freeze([
   Object.freeze({
-    id:'metro-blonde',name:'Metro Blonde',category:'FASHION / REPLACE CHARACTER',
+    id:'metro-blonde',metadata:Object.freeze({"collection":"Fashion Editorial","moods":["Noir","Urban Night"],"functions":["Replace Character"],"tags":["fashion-film","metro","solo"]}),name:'Metro Blonde',category:'FASHION / REPLACE CHARACTER',
     description:'Take the lead in a nocturnal underground fashion film.',
     previewVideo:'https://v3b.fal.media/files/b/0ab20f45/14erHeV1g2-yYVnPAn42K_METROBLONDE.mp4',
     sourceFilename:'METROBLONDE.mp4',
@@ -10,7 +10,7 @@ export const VIDEO_EFFECTS=Object.freeze([
     prompt:'Replace the blonde woman in the supplied original underground-train video with the adult person in the attached identity photograph(s). Keep exactly one principal subject. Follow the original clip closely: same train interior, windows, dark reflective surfaces, passing light streaks, camera angles and movements, shot timing, expressions and natural head turns. Preserve the subject’s real facial structure, complexion, hair texture and proportions from the identity references rather than inheriting the original actress’s face. Keep the black editorial clothing, real fabric and skin texture, believable reflections and grainy photographic lighting. Natural human motion; preserve scene continuity, camera direction and original cinematic pacing. No additional characters, face melting, synthetic plastic skin, sudden cuts, fantasy effects or changes to the train setting.'
   }),
   Object.freeze({
-    id:'private-jet-muse',name:'Private Jet Muse',category:'LUXURY / REPLACE CHARACTER',
+    id:'private-jet-muse',metadata:Object.freeze({"collection":"Luxury","moods":["Cinematic","Warm"],"functions":["Replace Character"],"tags":["private-jet","fashion","solo"]}),name:'Private Jet Muse',category:'LUXURY / REPLACE CHARACTER',
     description:'Star in a restrained private-jet close-up with a slow cinematic push-in.',
     previewVideo:'https://v3b.fal.media/files/b/0ab38d49/C8HLvyQeqemV2N_iyT8he_ebb91cc4-c9be-478b-9fe2-a5b685209498.mp4',
     sourceFilename:'PRIVATE_JET_MUSE.mp4',
@@ -18,7 +18,7 @@ export const VIDEO_EFFECTS=Object.freeze([
     prompt:'Replace the adult woman seated in the supplied original private-jet video with the adult person in the attached identity photograph(s). Preserve the complete original five-second continuous camera movement: a very slow, steady push-in from the seated composition to the face, without cuts or acceleration. Keep the same ivory tailored suit and trousers, beige jet seat, cabin windows, warm interior lighting, centered seated pose, direct gaze, restrained facial microexpressions and minimal natural breathing. Use the identity photographs for the replacement person\'s distinctive facial structure, complexion, hair and body proportions, rather than the original actress\'s identity. Keep exactly one subject, realistic skin and hands, subtle fabric detail and precise shot continuity. No extra people, distorted face, sudden head turns, added gestures, clothing changes or camera shake.'
   }),
   Object.freeze({
-    id:'nina-superclub',name:'Superclub',category:'SCI-FI / REPLACE CHARACTER',
+    id:'nina-superclub',metadata:Object.freeze({"collection":"Sci-Fi","moods":["Futuristic","Nightlife"],"functions":["Replace Character"],"tags":["superclub","underground","solo"]}),name:'Superclub',category:'SCI-FI / REPLACE CHARACTER',
     description:'Become the protagonist entering a futuristic underground nightclub.',
     previewVideo:'https://v3b.fal.media/files/b/0ab39a66/I1jHVthVa007IVrUM7f7d_output.mp4',
     sourceFilename:'NINA_SUPERCLUB_10S.mp4',
@@ -26,11 +26,20 @@ export const VIDEO_EFFECTS=Object.freeze([
     prompt:'Replace only the principal adult woman in the black leather jacket in the supplied original ten-second Superclub video with the adult person from the attached identity photograph(s). Track the same principal subject across the opening rear view entering the raw concrete nightclub, the profile shot facing the illuminated futuristic android and the subsequent red-lit crowd sequence. Keep the exact original ten-second shot sequence, camera movement, pacing, wardrobe, venue, colored light, silhouettes and realistic photographic texture. Use the identity reference for the replacement person’s face, skin tone, hair and proportions rather than copying the original actress’s identity. Preserve the android and other clubgoers as separate unchanged background characters. Natural human body movement and consistent identity across cuts, including profile and back views. Do not replace background people, introduce extra subjects, alter the robot, add captions, change clothing or lighting, or invent extra cuts.'
   }),
   Object.freeze({
-    id:'night-drive-duo',name:'Night Drive Duo',category:'AFTERHOURS / REPLACE TWO',
+    id:'night-drive-duo',metadata:Object.freeze({"collection":"Romance","moods":["Afterhours","Cinematic"],"functions":["Replace Character","Replace Couple"],"tags":["luxury-car","couple","night-drive"]}),name:'Night Drive Duo',category:'AFTERHOURS / REPLACE TWO',
     description:'Enter the luxury backseat scene as two separate characters.',
     previewVideo:'https://v3b.fal.media/files/b/0ab39bcd/N5m6bBt0VDSBH5hQoq-kY_output.mp4',sourceFilename:'NIGHT_DRIVE_DUO_5S.mp4',
     engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,photoSlots:2,
     prompt:'TWO-SUBJECT TEMPLATE: Replace the adult blonde woman on the LEFT in the original car video ONLY with @Image1. Replace the dark-haired adult man on the RIGHT ONLY with @Image2. These are different people, never blend the identities or swap the subjects. Preserve the black lace top, leather jacket, dark suit and white shirt, black luxury car interior, direct flash lighting, seating positions, expressions, natural interaction and final look at the camera. Keep the exact five-second motion, photographic realism, stable facial features and natural anatomy. No extra characters, clothing alterations, face morphing, or invented camera cuts.'
+  }),
+  Object.freeze({
+    id:'afterhours-kiss',name:'Afterhours Kiss',category:'ROMANCE / REPLACE CHARACTER',
+    metadata:Object.freeze({collection:'Romance',moods:['Dreamy','Cinematic','Intimate'],functions:['Replace Character','Replace Couple'],tags:['kiss','couple','romantic','afterhours','vertical']}),
+    description:'Step into an intimate cinematic kiss as one or both characters.',
+    previewVideo:'https://v3b.fal.media/files/b/0ab39bf6/Yo5h9Ggw7YZlMnm1iG0aA_output.mp4',
+    sourceFilename:'AFTERHOURS_KISS_5S.mp4',engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
+    photoSlots:2,selectableRoles:true,
+    prompt:'Preserve the original five-second close-up of two adults kissing. The long dark-haired woman is on frame LEFT and the short dark-haired man is on frame RIGHT. Maintain their embrace, kiss, expressions, warm lighting, shot continuity, framing, clothing and genuine photographic texture. Replace only the explicitly selected identities. Do not change the unselected person. No extra people, face morphing, outfit changes, camera cuts or synthetic skin.'
   })
 ]);
 export function getVideoEffect(id){return VIDEO_EFFECTS.find(effect=>effect.id===id)||null;}
@@ -79,8 +88,20 @@ export function mountVideoEffectsGallery(root,onSelect,onError=()=>{}){
     copy.append(category,title,note);action.append(copy);
     if(effect.photoSlots===2){
       card.classList.add('video-effect-card-duo');
+      if(effect.selectableRoles)card.classList.add('video-effect-card-choice');
       const duo=document.createElement('div');duo.className='video-effect-duo-slots';
       const selectedPhotos=[null,null],photoUrls=[null,null];
+      let roleChoice='woman';
+      const selector=document.createElement('select');
+      if(effect.selectableRoles){
+        selector.className='video-effect-role-picker';
+        selector.setAttribute('aria-label','Choose character to replace in '+effect.name);
+        for(const [value,label] of [['woman','Replace woman'],['man','Replace man'],['both','Replace both']])selector.add(new Option(label,value));
+        selector.addEventListener('change',()=>{roleChoice=selector.value;syncSlots();});
+      }
+      function syncSlots(){
+        if(effect.selectableRoles)[...duo.children].forEach((slot,i)=>{slot.hidden=roleChoice!=='both'&&roleChoice!==(i===0?'woman':'man');});
+      }
       for(let i=0;i<2;i++){
         const photo=document.createElement('label');photo.className='video-effect-photo-drop video-effect-duo-photo';
         const input=document.createElement('input');input.type='file';input.accept='image/jpeg,image/png,image/webp';
@@ -108,11 +129,17 @@ export function mountVideoEffectsGallery(root,onSelect,onError=()=>{}){
         duo.append(photo);
       }
       action.addEventListener('click',()=>{
+        if(effect.selectableRoles){
+          const indexes=roleChoice==='both'?[0,1]:[roleChoice==='woman'?0:1];
+          if(indexes.some(i=>!selectedPhotos[i])){onError('Upload '+(roleChoice==='both'?'both photos':roleChoice+' photo')+' first. Nothing submitted.');return;}
+          onSelect(effect.id,{photos:indexes.map(i=>selectedPhotos[i]),replace:roleChoice});return;
+        }
         if(selectedPhotos.some(photo=>!photo)){
           onError('Add both the WOMAN and MAN photographs to use '+effect.name+'. Nothing was submitted.');return;
         }
         onSelect(effect.id,[...selectedPhotos]);
       });
+      if(effect.selectableRoles){card.append(selector);syncSlots();}
       card.append(video,shade,action,marker,duo);root.append(card);return;
     }
     const photo=document.createElement('label');photo.className='video-effect-photo-drop';
