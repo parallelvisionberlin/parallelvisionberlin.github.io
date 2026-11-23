@@ -12,7 +12,7 @@
 <link rel="icon" type="image/png" href="./branding/pv-mark.png">
 <link rel="preload" href="./fonts/dm-sans-latin-v17.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1">
-<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261123-styling-finish1">
+<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261123-identity-canon-parity1">
 <link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2">
 <link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1">
 <link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261123-world-compact-desktop-mobile1">
@@ -149,8 +149,9 @@
        <div class="atelier-section-top editorial-styling-top"><div><h3>What are they wearing?</h3><p>Choose a reference look, upload garments, or describe your styling. Your model's identity stays unchanged.</p></div></div>
        <div class="atelier-source-tabs" aria-label="Styling source"><button type="button" class="atelier-tab is-selected" data-style-view="reference" aria-pressed="true">Reference looks</button><button type="button" class="atelier-tab" data-style-view="upload" aria-pressed="false">My uploads</button><button type="button" class="atelier-tab" data-style-view="describe" aria-pressed="false">Describe</button><button type="button" class="atelier-tab" id="saved-outfit">Saved outfits</button></div>
        <div id="editorial-outfit-rail" class="editorial-outfit-rail" role="group" aria-label="Browse wardrobe references">
-         <div class="editorial-outfit-pinned">
-           <button type="button" id="editorial-outfit-pinned-upload" aria-label="Upload your garment photographs"><span class="editorial-outfit-create-symbol" aria-hidden="true">+</span><strong>Add garment</strong><small>Upload your photos</small></button>
+         <div class="editorial-outfit-pinned editorial-cast-pinned">
+           <button type="button" id="editorial-outfit-pinned-upload" class="editorial-create-character" aria-label="Add garment reference photographs"><span class="editorial-create-symbol editorial-outfit-create-symbol" aria-hidden="true">+</span><strong>Add garment</strong></button>
+           <button type="button" id="editorial-outfit-upload-action" class="editorial-cast-upload" aria-label="Upload garment photographs">Upload your photos</button>
          </div>
          <div class="editorial-outfit-track-shell">
          <button type="button" id="editorial-outfit-prev" class="editorial-outfit-arrow is-previous" aria-controls="outfit-gallery" aria-label="Previous styling looks" disabled><span aria-hidden="true">‹</span></button>
@@ -253,6 +254,6 @@
 </main>
 <dialog id="saved-elements-dialog" aria-labelledby="saved-elements-heading"><div class="confirm-inner"><span class="eyebrow">PV LAB / ELEMENTS</span><h2 id="saved-elements-heading">Saved Elements</h2><p>Use existing private reference images from your Elements library.</p><div id="saved-elements-list" class="saved-elements-list"></div><button type="button" class="secondary" id="saved-elements-close">Close</button></div></dialog>
 <script src="./studios-menu.js?v=20261101-unified-reveal1" defer></script>
-<script type="module" src="./full-editorial.js?v=20261123-styling-scroll-entry1"></script>
+<script type="module" src="./full-editorial.js?v=20261123-identity-canon-parity1"></script>
 </body>
 </html>
