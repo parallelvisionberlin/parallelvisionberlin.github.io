@@ -45,3 +45,9 @@ Deployment: GitHub's Cloudflare Pages check reports **Deployed successfully** fo
 - Use the unchanged Seedance 2.5 Transform / Replace Character handoff. The source clip guides camera/motion; the user's uploaded identity photos supply the replacement person. The approximately 5.056s clip rounds to 5 seconds for pricing. No paid job, changes to owner-only access, customer billing, wallet, provider accounting or safety controls.
 - Cards show their own duration and use template-specific source filenames/failure messages. Existing Metro Blonde stays available.
 - Focused tests cover both catalog entries and desktop/phone owner-gallery selection, identity-photo handoff and no paid submissions. Actual replacement-output fidelity remains untested until the owner elects to generate.
+
+## Superclub template addition (2026-11-23)
+- Owner source `NINA SUPERCLUB1.mp4` is 1080×1920 H.264/AAC, 21.409s. The latter segment includes baked-in promotional captions and end cards.
+- Original uploaded source: `https://v3b.fal.media/files/b/0ab39a5f/PwTs7pG6zOQ8n6EE6ynje_NINA%20SUPERCLUB1.mp4`. Clean first 10 seconds trimmed using fal video utility (verified output duration 10s): `https://v3b.fal.media/files/b/0ab39a66/I1jHVthVa007IVrUM7f7d_output.mp4`. Avoid marketing end cards and reduce customer source duration.
+- Third card: **Superclub**. Existing Seedance 2.5 Transform / Replace Character flow. Target only the lead adult woman in black leather; preserve the futuristic android and other clubgoers. 10 seconds, 720p, audio off. Selection does not generate or quote.
+- Leave the first two effects, owner-only visibility, credit and wallet handling, safety policies and provider integration unchanged. Output fidelity awaits an explicitly authorized paid test.
