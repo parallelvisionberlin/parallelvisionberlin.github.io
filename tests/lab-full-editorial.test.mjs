@@ -375,7 +375,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-footer-parity1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-identity-contract2/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -383,7 +383,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-footer-parity1/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-identity-contract2/);
 });
 
 test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
@@ -439,4 +439,30 @@ test('Styling shares Identity footer rather than placing selected garment minis 
  assert.match(css,/#styling-selected-thumbs #outfit-thumbs\.outfit-row/);
  assert.match(css,/width:46px!important;height:50px!important/);
  assert.match(css,/#styling-clear-outfits\[hidden\]/);
+});
+
+test('Styling matches approved Identity typography and Composition-like direction without new workflow actions',()=>{
+ const html=read('lab/full-editorial.html');
+ const js=read('lab/full-editorial.js');
+ const css=read('lab/full-editorial-atelier.css');
+ const markup=html.split('id="panel-style"')[1].split('id="panel-mood"')[0];
+ const parity=css.slice(css.indexOf('/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123'));
+ assert.ok(css.includes('/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123'),'Scoped parity rules');
+ assert.match(js,/if\(next===1\|\|next===2\)\{/,'Both steps use identical CTA DOM structure');
+ assert.match(js,/target\.textContent=next===1\?' to styling':' to location'/);
+ assert.match(parity,/#step-next \.editorial-next-verb/);
+ assert.match(parity,/font-size:16px;font-weight:650/);
+ assert.match(parity,/#step-next \.editorial-next-target/);
+ assert.match(parity,/font-size:15\.5px;font-weight:410/);
+ assert.match(parity,/font-family:DM/);
+ assert.match(parity,/height:clamp\(272px,33svh,295px\)!important/);
+ assert.match(parity,/height:clamp\(290px,calc\(33svh \+ 10px\),324px\)!important/);
+ assert.match(parity,/#editorial-outfit-pinned-upload small/);
+ assert.match(markup,/class="editorial-styling-direction"/);
+ assert.match(markup,/<h3 id="editorial-styling-direction-title">Direction<\/h3>/);
+ assert.match(markup,/id="styling-direction" maxlength="800"/);
+ assert.equal((markup.match(/id="styling-direction"/g)||[]).length,1);
+ assert.equal((html.match(/id="step-next"/g)||[]).length,1);
+ assert.equal((markup.match(/class="atelier-look"/g)||[]).length,6);
+ assert.match(parity,/@media\(max-width:800px\)/);
 });
