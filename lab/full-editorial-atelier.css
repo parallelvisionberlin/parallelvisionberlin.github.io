@@ -1619,3 +1619,117 @@ body.editorial-web #panel-style[data-style-mode="describe"] #editorial-outfit-ra
  }
  body.editorial-web #panel-style #outfit-thumbs.outfit-row{max-width:100%}
 }
+
+
+/* PVLAB_STYLING_FOOTER_IDENTITY_PARITY_20261123
+   Visual match with approved Identity: shorten wardrobe portraits and put
+   selected garments + Continue in a dedicated 72px bar immediately below
+   the reference rail. The remaining textarea and advanced controls stay below. */
+@media(min-width:801px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  box-sizing:border-box;height:clamp(280px,35svh,298px)!important;
+  min-height:0!important;max-height:298px!important;
+ }
+ body.editorial-web #panel-style #outfit-gallery .atelier-look{
+  height:100%!important;max-height:none!important;
+ }
+ body.editorial-web #panel-style .stage-copy{
+  bottom:clamp(58px,7.6svh,70px)!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-footer{
+  display:flex!important;position:relative!important;bottom:auto!important;
+  z-index:8!important;align-items:center!important;justify-content:space-between;
+  box-sizing:border-box!important;min-height:72px!important;height:72px!important;
+  max-height:72px!important;margin:8px 0 0!important;padding:8px 0!important;
+  border-top:0!important;border-bottom:1px solid #343638!important;
+  background:#08090a!important;backdrop-filter:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-back{
+  display:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
+  display:inline-flex!important;flex:0 0 auto!important;
+  min-width:235px!important;min-height:50px!important;
+  margin:0!important;padding:11px 18px!important;
+  align-items:center;justify-content:space-between!important;gap:24px;
+  border:1px solid #f4f1ea!important;border-radius:0!important;
+  background:#f4f1ea!important;color:#101112!important;
+  font-size:12px!important;font-weight:700!important;
+  box-shadow:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next::after{
+  content:'→'!important;position:static!important;display:inline-block!important;
+  width:auto!important;height:auto!important;border:0!important;
+  background:none!important;color:inherit!important;
+  transform:none!important;font-size:22px!important;line-height:1;
+ }
+ body.editorial-web #panel-style .editorial-reference-note{margin-top:12px}
+ body.editorial-web #panel-style .atelier-reference-note{margin-top:10px}
+}
+/* Keep the miniature previews entirely within the footer dock, no overlap
+   with the pinned upload tile or card bottoms. */
+body.editorial-web .editorial-footer-styling:not([hidden]){
+ display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:14px;
+ margin:0;color:#eeeae3;
+}
+body.editorial-web .editorial-footer-styling[hidden]{display:none!important}
+body.editorial-web .editorial-styling-selection-meta{
+ display:flex;flex:0 0 auto;align-items:center;gap:16px;
+}
+body.editorial-web #styling-selection-count{
+ color:#ecebe6;font-weight:600;font-size:11px;
+ letter-spacing:.025em;white-space:nowrap;
+}
+body.editorial-web #styling-clear-outfits{
+ background:transparent;border:0;border-left:1px solid #414345;
+ border-radius:0;padding:5px 0 5px 13px;
+ color:#a2a4a3;font-size:11px;min-height:0;min-width:0;cursor:pointer;
+}
+body.editorial-web #styling-clear-outfits[hidden]{display:none!important}
+body.editorial-web #styling-selected-thumbs{
+ min-width:0;flex:0 1 auto;max-width:min(52vw,620px);overflow:visible;
+}
+body.editorial-web #styling-selected-thumbs #outfit-thumbs.outfit-row{
+ display:flex!important;align-items:center;flex-wrap:nowrap;
+ gap:10px;box-sizing:border-box;height:56px!important;min-height:56px!important;
+ max-height:56px!important;margin:0!important;padding:3px 8px!important;
+ overflow-x:auto;overflow-y:visible;scrollbar-width:none;
+}
+body.editorial-web #styling-selected-thumbs #outfit-thumbs::-webkit-scrollbar{display:none}
+body.editorial-web #styling-selected-thumbs .thumb{
+ position:relative!important;display:block!important;flex:0 0 46px!important;
+ width:46px!important;height:50px!important;min-width:46px!important;
+ margin:0!important;overflow:visible!important;border:0!important;
+ border-radius:3px!important;background:transparent!important;
+}
+body.editorial-web #styling-selected-thumbs .thumb>img{
+ display:block;width:46px!important;height:50px!important;
+ object-fit:cover;object-position:center 28%;
+ border:1px solid #535453;border-radius:3px;
+}
+body.editorial-web #styling-selected-thumbs .thumb>button{
+ position:absolute;right:-7px;top:-7px;z-index:5;
+ width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;
+ display:grid;place-items:center;padding:0!important;
+ border:1px solid #aaa;border-radius:50%;background:#191b1bee;
+ color:#fff;font-size:13px;line-height:1;
+}
+body.editorial-web #styling-footer-add{
+ display:grid;place-items:center;flex:0 0 44px!important;
+ width:44px!important;height:50px!important;min-width:44px!important;
+ margin:0;padding:0;border:1px solid #444648;border-radius:3px;
+ background:#171819;color:#f2f0ea;font-size:24px;cursor:pointer;
+}
+body.editorial-web #styling-footer-add[hidden]{display:none!important}
+body.editorial-web #styling-footer-add:focus-visible,
+body.editorial-web #styling-clear-outfits:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:800px){
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-footer{
+  align-items:center;gap:10px;
+ }
+ body.editorial-web .editorial-footer-styling:not([hidden]){flex-wrap:wrap;gap:5px}
+ body.editorial-web #styling-selected-thumbs{max-width:100%}
+ body.editorial-web #styling-selected-thumbs #outfit-thumbs.outfit-row{
+  height:56px!important;min-height:56px!important;
+ }
+}

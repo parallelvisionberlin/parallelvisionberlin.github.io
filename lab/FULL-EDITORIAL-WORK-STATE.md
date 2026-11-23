@@ -1,3 +1,11 @@
+## 2026-11-23 / Styling second pass: actual Identity selection dock
+- Owner's live screenshots after PR #1170 showed Styling still visually wrong. The reference cards appeared ~340px tall against Identity's ~286px; selected garment miniatures fell under the pinned Add garment tile; the working Continue action was below optional creative-direction fields and out of the viewport.
+- Root cause: Styling selection row remained in the panel after the carousel, but Identity moves its selection into `#step-footer`. Styling also had its own taller gallery height and an old relative footer below its long form.
+- Fix: reuse the existing `#step-footer` for Styling (no duplicate or cloned Continue). Reparent it below `#editorial-outfit-rail` on desktop; move selected `#outfit-thumbs` into `#editorial-footer-styling`, display the 0–3 garment count, Clear all and Add garment, and align the button with Identity. Keep optional text/advanced inputs below; only Reference looks on desktop uses the compact dock. Upload/Describe, other steps and mobile retain the canonical footer and thumbnail placement.
+- Desktop Styling rail now aims for 280–298px (matching Identity's first viewport), cards use its height, the compact hero caption moves down. Preserve mobile touch swipe, original six wardrobe photos, file limits and the same `#step-next` navigation.
+- Tests to inspect: 1440px Styling layout and selections, 390px safe scroll/keyboard, styled text + Edit selection and transition to Location/Generate. No pricing or Worker changes.
+- Status: PR/CI/Cloudflare publishing and rendered production verification pending.
+
 ## 2026-11-23 / Styling parity with approved Identity (desktop + touch)
 - Owner's side-by-side screenshots identify three differences: the Styling hero crops Chrome's male eyes; outfit cards are in a six-column non-scrollable grid rather than the approved Identity horizontal rail; selected outfit thumbnails are generic 100×130px rather than Identity's ~46×50px miniature.
 - Reuse the existing original `chrome-cast03.webp`. Move its hero object position from 32% to 24% (a crop targeted at the original model's eyes); match Identity's compact 216–232px desktop stage, title scale and upper-right navigation.

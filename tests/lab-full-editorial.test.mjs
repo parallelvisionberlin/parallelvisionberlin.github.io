@@ -375,7 +375,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-carousel-identity1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261123-styling-footer-parity1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -383,7 +383,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-carousel-identity1/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261123-styling-footer-parity1/);
 });
 
 test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
@@ -413,4 +413,30 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(script,/\$\('editorial-outfit-rail'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
  assert.match(script,/\$\('editorial-outfit-pinned-upload'\)\.addEventListener\('click'/);
  assert.match(script,/if\(next!==2\)stopStylingWheelCoast\(\)/);
+});
+
+test('Styling shares Identity footer rather than placing selected garment minis below the gallery',()=>{
+ const source=read('lab/full-editorial.html');
+ const css=read('lab/full-editorial-atelier.css');
+ const script=read('lab/full-editorial.js');
+ const style=source.split('id="panel-style"')[1].split('id="panel-mood"')[0];
+ assert.match(source,/id="editorial-footer-styling" hidden/);
+ assert.match(source,/id="styling-selection-count"/);
+ assert.match(source,/id="styling-clear-outfits"/);
+ assert.match(source,/id="styling-selected-thumbs"/);
+ assert.match(source,/id="styling-footer-add"/);
+ assert.match(style,/id="styling-selection-home"/);
+ assert.match(style,/id="outfit-thumbs"/,'Keep the single existing model for selected wardrobe thumbnails');
+ assert.equal((source.match(/id="step-next"/g)||[]).length,1,'No duplicate Continue action');
+ assert.match(script,/function renderStylingFooter\(\)/);
+ assert.match(script,/note\.before\(footer\)/,'Same footer moves directly after wardrobe gallery');
+ assert.match(script,/holder\.append\(thumbs\)/);
+ assert.match(script,/staging\.append\(thumbs\)/,'Thumbnails restore on other steps');
+ assert.match(script,/if\(next!==2&&\$\('step-footer'\)\.parentElement!==document\.querySelector\('\.flow-main'\)\)/,'Never leave shared footer inside a hidden Styling step');
+ assert.match(css,/PVLAB_STYLING_FOOTER_IDENTITY_PARITY_20261123/);
+ assert.match(css,/#panel-style #editorial-outfit-rail/);
+ assert.match(css,/height:clamp\(280px,35svh,298px\)!important/);
+ assert.match(css,/#styling-selected-thumbs #outfit-thumbs\.outfit-row/);
+ assert.match(css,/width:46px!important;height:50px!important/);
+ assert.match(css,/#styling-clear-outfits\[hidden\]/);
 });

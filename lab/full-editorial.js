@@ -160,6 +160,42 @@ function renderIdentityFooter(){
  add.hidden=modelGroups.length===0||modelGroups.length>=MAX_EDITORIAL_CHARACTERS;
  add.disabled=submitting||files.model.length+savedRefs.model.length>=8;
 }
+// Styling shares Identity's compact selection / Continue dock. On desktop the
+// same footer moves immediately below the outfits; on phone preserve the
+// existing responsive footer placement without overlaying the image rail.
+function renderStylingFooter(){
+ const active=step===2,dock=$('editorial-footer-styling');
+ const footer=$('step-footer'),thumbs=$('outfit-thumbs');
+ const staging=$('styling-selection-home'),holder=$('styling-selected-thumbs');
+ const total=files.outfit.length+savedRefs.outfit.length;
+ // Keep the phone's existing form/footer placement. This change is the
+ // owner-approved desktop Identity layout, not a mobile workflow redesign.
+ const desktop=matchMedia('(min-width:801px)').matches;
+ const referenceMode=!['upload','describe'].includes($('panel-style').dataset.styleMode);
+ const compact=active&&desktop&&referenceMode;
+ dock.hidden=!compact;
+ if(!compact){
+  if(thumbs.parentElement!==staging)staging.append(thumbs);
+  if(footer.parentElement!==document.querySelector('.flow-main')){
+   document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
+  }
+  return;
+ }
+ if(desktop){
+  const note=$('panel-style').querySelector('.atelier-reference-note');
+  if(footer.parentElement!==note.parentElement||footer.nextElementSibling!==note){
+   note.before(footer);
+  }
+ }else if(footer.parentElement!==document.querySelector('.flow-main')){
+  document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
+ }
+ if(thumbs.parentElement!==holder)holder.append(thumbs);
+ $('styling-selection-count').textContent=total+' / 3 garments selected';
+ $('styling-clear-outfits').hidden=!total;
+ const add=$('styling-footer-add');
+ add.hidden=!total||total>=3;
+ add.disabled=submitting;
+}
 // Responsive casting feedback without changing the document height.
 function showCastLimitNotice(){
  if(step!==1)return;
@@ -248,6 +284,11 @@ function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWhe
  const navigation=$('stage-navigation'),stage=$('panel-'+panels[Math.max(0,next-1)])?.querySelector('.stage-visual');
  if(stage)stage.append(navigation);else document.querySelector('.flow-main').prepend(navigation);
  $('step-footer').hidden=next>=5||next<=0;
+ // Restore the shared footer before Identity repositions Composition.
+ // A footer stranded inside hidden Styling would put Composition there too.
+ if(next!==2&&$('step-footer').parentElement!==document.querySelector('.flow-main')){
+  document.querySelector('.flow-main').insertBefore($('step-footer'),$('editorial-status'));
+ }
  // The curated world has a two-stage shortcut; show its true step number on
  // the shared Generate hero without changing navigation, quotes or jobs.
  const seriesLabel=$('panel-generate').querySelector('.stage-index');
@@ -281,7 +322,7 @@ function go(next){if(next!==1)stopCastingWheelCoast();if(next!==2)stopStylingWhe
   }
  }
  $('step-next').disabled=next===1&&modelGroups.length===0;
- renderIdentityFooter();invalidateQuote();updateGenerationMotion();
+ renderIdentityFooter();renderStylingFooter();invalidateQuote();updateGenerationMotion();
  // The casting track has width 0 on the welcome screen; measure only once Identity is visible.
  if(next===1||next===2)requestAnimationFrame(updateCastCarouselControls);
  if(next===4)updateSeriesSummary();
@@ -345,7 +386,7 @@ function renderFiles(){
    remove.addEventListener('click',()=>{if(submitting)return;savedRefs[kind]=savedRefs[kind].filter(r=>r!==ref);if(ref.url)URL.revokeObjectURL(ref.url);invalidateQuote();renderFiles()});item.append(remove);
    const badge=document.createElement('small');badge.className='saved-badge';badge.textContent='ELEMENT';item.append(badge);box.append(item)}
  }
- updateSeriesSummary();refreshSampleStates();
+ renderStylingFooter();updateSeriesSummary();refreshSampleStates();
 }
 function openModelPicker(target=null){
  if(submitting)return;
@@ -876,6 +917,7 @@ for(const b of document.querySelectorAll('[data-source-view]'))b.addEventListene
 for(const b of document.querySelectorAll('[data-style-view]'))b.addEventListener('click',()=>{
  stopStylingWheelCoast();
  $('panel-style').dataset.styleMode=b.dataset.styleView;
+ renderStylingFooter();
  for(const t of document.querySelectorAll('[data-style-view]')){const active=t===b;t.classList.toggle('is-selected',active);t.setAttribute('aria-pressed',String(active))}
  if(b.dataset.styleView==='upload')$('add-outfits').focus();
  if(b.dataset.styleView==='describe')$('styling-direction').focus();
@@ -1040,7 +1082,7 @@ function setupCastCarousel(){
   event.preventDefault();
   moveCastCarousel(event.key==='ArrowRight'?1:-1,'outfit');
  });
- window.addEventListener('resize',updateCastCarouselControls);
+ window.addEventListener('resize',()=>{updateCastCarouselControls();if(step===2)renderStylingFooter()});
  document.addEventListener('keydown',event=>{
   if(step!==1||!['ArrowLeft','ArrowRight'].includes(event.key))return;
   if(event.ctrlKey||event.altKey||event.metaKey)return;
@@ -1071,6 +1113,15 @@ $('model-drop').addEventListener('drop',event=>{event.preventDefault();addFiles(
 
 $('add-outfits').addEventListener('click',()=>$('outfit-files').click());
 $('editorial-outfit-pinned-upload').addEventListener('click',()=>$('outfit-files').click());
+$('styling-footer-add').addEventListener('click',()=>$('outfit-files').click());
+$('styling-clear-outfits').addEventListener('click',()=>{
+ if(submitting)return;
+ for(const file of [...files.outfit])pruneFile(file);
+ files.outfit=[];
+ for(const ref of savedRefs.outfit)if(ref.url)URL.revokeObjectURL(ref.url);
+ savedRefs.outfit=[];
+ invalidateQuote();renderFiles();status('');
+});
 for(const button of document.querySelectorAll('[data-cast-composition]'))button.addEventListener('click',()=>{if(submitting)return;castComposition=button.dataset.castComposition;invalidateQuote();renderCastingControls();updateSeriesSummary()});
 $('editorial-mobile-upload').addEventListener('click',()=>openModelPicker());
 $('editorial-mobile-search').addEventListener('click',()=>{

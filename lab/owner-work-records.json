@@ -5210,11 +5210,11 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Identity remains the approved Full Editorial design reference. PR #1151 consolidated compact Styling/Generate stages (already merged). Follow-up PR #1170 fixes remaining Styling differences: Chrome hero face crop, six non-scrolling outfit references, and oversized selected garment thumbnails. This patch matches Identity's hero, pinned upload tile, horizontal wheel/touch carousel and 46×50px selected minis, without changing selections or credit/provider logic.",
-      "nextAction": "Review PR #1170 source CI and desktop/phone browser geometry, then merge and verify Cloudflare Pages main production release + actual CSS/JS on pvlab.studio. Run no paid generation for a layout change.",
-      "baselineSha": "5aed7e31f1a7a8ae6bb381729b66077e05960021",
-      "reviewedSha": "ea4ccf8622f99387a8cfb834ee63c72d6b4de723",
-      "branch": "fix/styling-carousel-identity-parity-20261123",
+      "summary": "Owner's production screenshots after PR #1170 reveal Styling still differs from the locked Identity design: selected garment minis overlap the pinned Add garment card, outfit cards are too tall, and Continue is below the fold. PR #1173 reduces desktop Styling gallery height and moves the existing shared Continue footer directly after the wardrobe track, with selected 46×50 minis, 0–3 count, clear and add controls. No duplicate CTA or generation change.",
+      "nextAction": "Check PR #1173 focused static/browser CI, especially 1440 and 390 layouts, selected-garment nonoverlap, and Identity -> Styling -> Location -> Identity footer/Composition restoration. Merge only after relevant issues resolved. Verify exact Cloudflare Pages production deploy and affected HTML/CSS/JS bytes, then rendered desktop and phone before declaring complete.",
+      "baselineSha": "0b735b2141e4b0f101cce60716611e09c5a881e2",
+      "reviewedSha": "388bc06659d5463cbc96ce296470582a4c811fb2",
+      "branch": "fix/styling-identity-footer-layout-20261123",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5231,6 +5231,10 @@
         {
           "label": "Styling carousel Identity parity PR #1170",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1170"
+        },
+        {
+          "label": "Styling footer and card-size fix PR #1173",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173"
         }
       ],
       "tests": [
@@ -5245,15 +5249,21 @@
           "result": "not_run",
           "scope": "Source test, 1440px desktop carousel wheel and selected thumbnail, mobile full editorial flow pending CI.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1170"
+        },
+        {
+          "label": "Styling shared footer, selected reference geometry and navigation",
+          "result": "not_run",
+          "scope": "Source contract tests and responsive full Editorial browser journey, pending PR CI.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173"
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "not_started",
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "The new Styling parity correction has not yet been merged; earlier PR #1151 is published but does not include this change.",
-          "Physical iPhone Safari and authenticated paid generation remain unverified."
+          "PR #1173 remains unmerged, old Styling overlap still exists on live site.",
+          "Browser CSS geometry and real paid generation not verified."
         ]
       },
       "evidence": [
@@ -5274,6 +5284,15 @@
           "limitations": [
             "No production browser screenshot yet.",
             "Existing owner record contains previous released stage work as history."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "PR #1173 moves the existing shared action footer below wardrobe cards, transfers the actual selected thumbnail container, and uses Identity-sized card height; restores footer before Identity composition reparenting.",
+          "scope": "Styling desktop and mobile, normal Full Editorial; customer quote/provider remain untouched",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173",
+          "limitations": [
+            "No real browser rendering yet."
           ]
         }
       ],
