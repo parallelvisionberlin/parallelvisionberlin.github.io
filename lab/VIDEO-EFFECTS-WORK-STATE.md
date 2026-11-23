@@ -51,3 +51,9 @@ Deployment: GitHub's Cloudflare Pages check reports **Deployed successfully** fo
 - Original uploaded source: `https://v3b.fal.media/files/b/0ab39a5f/PwTs7pG6zOQ8n6EE6ynje_NINA%20SUPERCLUB1.mp4`. Clean first 10 seconds trimmed using fal video utility (verified output duration 10s): `https://v3b.fal.media/files/b/0ab39a66/I1jHVthVa007IVrUM7f7d_output.mp4`. Avoid marketing end cards and reduce customer source duration.
 - Third card: **Superclub**. Existing Seedance 2.5 Transform / Replace Character flow. Target only the lead adult woman in black leather; preserve the futuristic android and other clubgoers. 10 seconds, 720p, audio off. Selection does not generate or quote.
 - Leave the first two effects, owner-only visibility, credit and wallet handling, safety policies and provider integration unchanged. Output fidelity awaits an explicitly authorized paid test.
+
+## Night Drive Duo (2026-11-23)
+- Owner supplied a 5.056s 834×1112 H.264 backseat video, with a blonde woman on frame-left and dark-haired man on frame-right, plus a still reference. Original uploaded on fal: `https://v3b.fal.media/files/b/0ab39baa/jOWF9gln0dBMdcK0tKYp2_11c33da1-9958-4a6c-9146-201e941c17bf.mp4`.
+- Five-second trimmed output (confirmed duration 5): `https://v3b.fal.media/files/b/0ab39bcd/N5m6bBt0VDSBH5hQoq-kY_output.mp4`. The video is 3:4; gallery card is 9:16 but shows it contained, not cropped, preserving both people.
+- Fourth owner-only Effects card **Night Drive Duo** shows two upload slots, WOMAN left and MAN right. Both references required; order preserved in Transform and notes. Backend recognizes a two-person prompt and explicitly maps @Image1 to left woman and @Image2 to right man. With only one image, fail before quote.
+- Existing three templates remain single-person. No changes to price accounting, wallet, safety, customer gating or paid generation. Quality of dual-character replacement is untested pending deliberate user-controlled generation.
