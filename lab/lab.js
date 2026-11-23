@@ -3741,7 +3741,7 @@ function renderReferences(){
     if(tool==='video')role.oninput=applyRole;
     const note=document.createElement('input');note.type='text';note.maxLength=300;note.placeholder='Use only the outfit, keep the room…';note.setAttribute('aria-label','Note for reference '+(i+1));note.value=r.note||'';note.disabled=busy;
     note.placeholder=r.role==='detail'?'Optional: left hand, shorter nails…':'Optional instruction for this reference';
-    note.oninput=()=>{r.note=note.value;autoPreview=null;update();};if(imageEngine==='soulpro')note.hidden=true;fields.append(title,role);
+    note.oninput=()=>{r.note=note.value;autoPreview=null;update();};if(tool==='image'&&imageEngine==='soulpro')note.hidden=true;fields.append(title,role);
     if(usesReferenceGuidance()&&REFERENCE_TARGETS[r.role]){
       const target=document.createElement('select');target.setAttribute('aria-label','Target for reference '+(i+1));
       if(r.role!=='outfit')target.add(new Option(r.role==='detail'?'Choose detail':'Whole object',''));
