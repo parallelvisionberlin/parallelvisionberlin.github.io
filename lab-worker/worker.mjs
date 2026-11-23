@@ -87,6 +87,7 @@ const GEMINI_RATIOS = ['auto','1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','
 const RATIOS = ['auto','1:1','4:3','3:4','16:9','9:16','3:2','2:3','4:5','5:4','21:9','9:21','2:1','1:2','3:1','1:3'];
 const MODEL = MODEL_IMAGE; // Stable encryption context for existing stored provider keys.
 const DOC = 'https://spicyapi.ai/models/wan-3-0';
+import {imageGalleryHistoryQuery} from './image-gallery-history.mjs';
 const RESOLUTIONS = new Set(['480p','720p','1080p']);
 const SOUL_PRO_IDENTITY_PACK='__pv_soul_pro_nina__';
 // No hard-coded provider price. A live, bound quote is required before each paid request.
@@ -2437,7 +2438,12 @@ async function route(request,env,ctx) {
   if(path==='/api/jobs'&&method==='GET') {
     const before=Number(url.searchParams.get('before')||now()+1),afterId=url.searchParams.get('afterId')||'~';
     if(!Number.isSafeInteger(before)||before<0||afterId.length>40)fail(400,'Invalid history cursor.');
-    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId);
+    // The Image gallery receives already-filtered pages. Filter on persisted JSON
+    // metadata BEFORE LIMIT instead of repeatedly downloading 20 unrelated jobs.
+    let galleryFilter;
+    try{galleryFilter=imageGalleryHistoryQuery(url.searchParams,IMAGE_MOOD_IDS);}
+    catch(error){fail(400,error.message);}
+    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?))'+galleryFilter.where+' ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId,...galleryFilter.args);
     const more=list.length>20;if(more)list.pop();const last=list.at(-1);
     const active=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','saving','uncertain') ORDER BY created_at,id",owner);
     const activeJobs=active.map(jobView);
