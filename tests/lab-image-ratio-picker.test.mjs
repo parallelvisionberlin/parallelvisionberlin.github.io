@@ -31,7 +31,7 @@ test('hover brightness and selected controls do not alter deck size or provider 
   assert.match(styles,/filter:brightness\(1\.10\)/);
   assert.match(styles,/\.pv-ratio-option\.is-selected/);
   assert.match(styles,/max-width:85px!important/);
-  assert.match(styles,/#image-composer-ratio-menu\[hidden\]\{display:none!important\}/);
+  assert.match(styles,/#image-composer-ratio-menu\[hidden\]\s*\{\s*display:none!important/);
   assert.match(script,/\['image-composer-ratio','ratio'\]/);
   assert.match(studio,/image-ratio-picker\.css\?v=20261123-compact-coherent1/);
   assert.match(studio,/lab\.js\?v=20261123-ratio-coherent1/);
