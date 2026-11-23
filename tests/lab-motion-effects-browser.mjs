@@ -29,7 +29,7 @@ const assetId='30000000-0000-4000-8000-000000000081';
 const imageJob={id:'30000000-0000-4000-8000-000000000080',outputId:assetId,status:'completed',createdAt:Date.now(),
   settings:{type:'image',engine:'seedream',mode:'image',prompt:'Portrait',resolution:'2k',aspectRatio:'1:1',referenceSourceIds:[]}};
 try{
-  for(const width of [1440,390]){
+  for(const width of [1440,390,1024]){
     const context=await browser.newContext({viewport:{width,height:920}});
     const page=await context.newPage(),errors=[],requests=[];
     page.on('pageerror',error=>errors.push(error.message));
@@ -70,7 +70,7 @@ try{
     await page.evaluate(()=>window.__labTest.setOwnerAccess(true));
     assert.equal(await page.locator('#tool-effects').isVisible(),true,'Verified owner sees Effects navigation');
     await page.click('#tool-effects');
-    assert.equal(await page.locator('.video-effect-card').count(),2);
+    assert.equal(await page.locator('.video-effect-card').count(),3);
     assert.equal(await page.locator('#video-effects-explore').isVisible(),true);
     // Effects occupies its own routed page, without any Video deck/history behind it.
     assert.equal(await page.locator('body').evaluate(el=>el.classList.contains('pv-effects-page')),true);
@@ -88,7 +88,8 @@ try{
     await page.evaluate(()=>window.scrollTo(0,0));
     assert.equal(await page.locator('[data-effect="metro-blonde"]').count(),1);
     assert.equal(await page.locator('[data-effect="private-jet-muse"]').count(),1);
-    const selectedEffect=width===1440?'private-jet-muse':'metro-blonde';
+    assert.equal(await page.locator('[data-effect="nina-superclub"]').count(),1);
+    const selectedEffect=width===1440?'nina-superclub':width===390?'metro-blonde':'private-jet-muse';
     assert.equal(requests.filter(r=>r.path==='/api/quotes').length,0);
     await page.locator('[data-effect="'+selectedEffect+'"] .video-effect-photo-input').setInputFiles({
       name:'identity.jpg',mimeType:'image/jpeg',buffer:still
@@ -101,8 +102,8 @@ try{
     assert.equal(await page.locator('#video-engine').inputValue(),'seedance');
     assert.equal(await page.locator('#resolution').inputValue(),'720p');
     assert.equal(await page.locator('#audio').isChecked(),false);
-    assert.match(await page.locator('#prompt').inputValue(),selectedEffect==='metro-blonde'?/Replace the blonde woman/i:/Replace the adult woman seated/i);
-    await page.waitForFunction(name=>document.querySelector('#video-reference-list')?.textContent.includes(name),selectedEffect==='metro-blonde'?'METROBLONDE.mp4':'PRIVATE_JET_MUSE.mp4');
+    assert.match(await page.locator('#prompt').inputValue(),selectedEffect==='metro-blonde'?/Replace the blonde woman/i:selectedEffect==='nina-superclub'?/Replace only the principal adult woman/i:/Replace the adult woman seated/i);
+    await page.waitForFunction(name=>document.querySelector('#video-reference-list')?.textContent.includes(name),selectedEffect==='metro-blonde'?'METROBLONDE.mp4':selectedEffect==='nina-superclub'?'NINA_SUPERCLUB_10S.mp4':'PRIVATE_JET_MUSE.mp4');
     assert.equal(await page.locator('#video-effect-active').isVisible(),true);
     assert.equal(requests.filter(r=>r.path==='/api/jobs'&&r.method==='POST').length,0);
     assert.equal(requests.filter(r=>r.path==='/api/quotes'&&r.method==='POST').length,0);
