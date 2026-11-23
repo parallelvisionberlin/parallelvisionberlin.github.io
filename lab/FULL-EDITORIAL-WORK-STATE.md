@@ -1,3 +1,11 @@
+## 2026-11-23 / Styling parity with approved Identity (desktop + touch)
+- Owner's side-by-side screenshots identify three differences: the Styling hero crops Chrome's male eyes; outfit cards are in a six-column non-scrollable grid rather than the approved Identity horizontal rail; selected outfit thumbnails are generic 100×130px rather than Identity's ~46×50px miniature.
+- Reuse the existing original `chrome-cast03.webp`. Move its hero object position from 32% to 24% (a crop targeted at the original model's eyes); match Identity's compact 216–232px desktop stage, title scale and upper-right navigation.
+- Preserve the six outfit cards in the existing order, existing selection toggle and limit of three. Present them in a horizontal overflow track with the same card width/gap as Identity and matching left/right controls, native touch swipe, keyboard arrows, wheel containment and 105ms exponential easing. Keep a separate frame state and cancel coast on step/mode transitions.
+- Selected outfit references use 46×50px miniatures with removable X controls; never change model references or the paid Generate data. The new carousel is hidden in Upload and Describe modes, restoring when Reference looks is selected.
+- Files: `lab/full-editorial.html`, `lab/full-editorial-atelier.css`, `lab/full-editorial.js` plus scoped tests. No provider/billing/Worker changes.
+- Publication and tested status are recorded in Owner index. Do not claim live without Cloudflare exact-commit success and public asset validation.
+
 ## 2026-11-23 / Generate and Styling match approved Identity presentation
 - Owner screenshots: the Chrome Desert shortcut's Generate step has an oversized two-line heading and a full-height illustrative photograph that push the actual settings below the fold. The standard Styling entry uses a different lighter typographic hierarchy than the approved condensed uppercase Identity stage.
 - Direction: use the locked Identity stage as the visual reference, not a new design system. Desktop Styling retains its existing compact photo (no asset change), but uses Identity's condensed uppercase heading, no redundant wardrobe intro, and brings reference tabs immediately beneath/over its header.
