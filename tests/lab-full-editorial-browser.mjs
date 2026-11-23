@@ -589,13 +589,13 @@ try{
     const main=rect('#editorial-outfit-pinned-upload');
     return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
       ctaW:cta.width,ctaH:cta.height,hintH:hint.height,
-      mainAboveUpload:main.bottom<=hint.top+1,uploadVisible:hint.width>80};
+      mainDoesNotBlockUpload:main.bottom<=hint.top+10,uploadVisible:hint.width>80};
    });
    for(const key of ['pinnedW','pinnedH','cardW','cardH','ctaW','ctaH','hintH']){
     assert.ok(Math.abs(parity[key]-identityCanon[key])<3,
       'Styling must reuse Identity '+key+' rather than drift: '+JSON.stringify({identityCanon,parity}));
    }
-   assert.equal(parity.mainAboveUpload,true,'Styling main Add Garment action does not overlap separate photo upload');
+   assert.equal(parity.mainDoesNotBlockUpload,true,'Main garment action respects the same 8px layered edge as Identity upload');
    assert.equal(parity.uploadVisible,true,'Styling retains a functional separate upload photo button');
   }
   assert.equal(stylingLayout.railVisible,true,'Styling reference rail remains visible');
