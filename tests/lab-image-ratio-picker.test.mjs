@@ -14,6 +14,7 @@ test('ratio pictograms are proportional and fit the compact menu',()=>{
   assert.deepEqual(ratioShape('1:1'),{width:14,height:14});
   assert.deepEqual(ratioShape('auto','Auto · 4:3'),{width:19,height:14});
   assert.deepEqual(ratioShape('source'),{width:17,height:11});
+  assert.deepEqual(ratioShape('source','Auto · 3:4'),{width:19,height:14});
 });
 test('new popover keeps the original authoritative ratio select and model-limited options',()=>{
   assert.match(studio,/<select id="image-composer-ratio" data-deck-control="ratio" aria-label="Aspect ratio"><\/select>/);
@@ -48,4 +49,19 @@ test('ratio popover matches compact reference hierarchy without stacking trigger
   assert.match(picker,/visualOrder=\['9:16','3:4','2:3','1:1','4:3','16:9','3:2','21:9'\]/);
   assert.match(picker,/menu\.style\.left='0'/);
   assert.match(picker,/if\(keyboard\)trigger\.focus/);
+});
+
+test('PV Still has exactly one real aspect-ratio control, including with no source photo',()=>{
+  assert.match(script,/\['image-composer-ratio',isSoul2\(\)\?'hf-bar-ratio':'ratio'\]/);
+  assert.match(script,/const stillRatio=copy==='image-composer-ratio'&&isSoul2\(\)/);
+  assert.match(script,/const control=\$\(stillRatio\?'hf-bar-ratio':real\)/);
+  assert.match(script,/control\.dispatchEvent\(new Event\(stillRatio\?'change':'input'/);
+  assert.match(script,/\$\('hf-bar-ratio'\)\.closest\('\.hf-bar-control'\)\.hidden=!active\|\|!native/);
+  assert.match(script,/\$\('image-composer-ratio'\)\.parentElement\.hidden=!isSoul2\(\)&&\$\('ratio-control'\)\.hidden/);
+  assert.match(script,/sourceOption\.textContent='Auto · '\+ratio/);
+  assert.match(script,/sourceOption\.disabled=!sourceUrl/);
+  assert.match(script,/if\(!sourceUrl&&\$\('hf-bar-ratio'\)\.value==='source'\)/);
+  assert.match(script,/\$\('hf-bar-ratio'\)\.value='16:9'/);
+  assert.match(picker,/current\?\.value==='source'\?'Auto'/);
+  assert.match(studio,/lab\.js\?v=20261123-soul2-unified-ratio1/);
 });
