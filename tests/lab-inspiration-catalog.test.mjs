@@ -14,7 +14,7 @@ test('Image Inspiration expands original eight cards without modifying Moods',()
   const guest=read('studio-guest-image.js');
   assert.equal((html.match(/data-guest-mood="/g)||[]).length,8);
   assert.equal((html.match(/data-welcome-mood="/g)||[]).length,8);
-  assert.equal(INSPIRATION_SCENES.length,48);
+  assert.equal(INSPIRATION_SCENES.length,49);
   assert.match(read('inspiration-carousel.js'),/import '.\/inspiration-catalog\.js/);
   assert.match(catalog,/\.inspiration-carousel-shell/);
   assert.match(catalog,/inspiration-view-all/);
@@ -29,14 +29,17 @@ test('Image Inspiration expands original eight cards without modifying Moods',()
   assert.doesNotMatch(catalog,/\/api\/|fetch\(|submitImage|createGeneration/);
 });
 
-test('catalog has 48 unique scene concepts, eight categories, valid covers and editable photographic prompts',()=>{
+test('catalog has 49 unique scene concepts, eight categories, valid covers and editable photographic prompts',()=>{
   const ids=new Set(),names=new Set(),categories=new Set();
   for(const scene of INSPIRATION_SCENES){
     assert.ok(!ids.has(scene.id),'duplicate id '+scene.id);
     assert.ok(!names.has(scene.title),'duplicate name '+scene.title);
     ids.add(scene.id);names.add(scene.title);categories.add(scene.category);
     assert.ok(scene.prompt.length>110&&scene.prompt.length<=5000,scene.title+' prompt length');
-    if(scene.id==='eros-lingerie'){
+    if(scene.id==='midnight-heat'){
+      assert.ok(scene.cover.startsWith('https://v3b.fal.media/'),'owner reference is a separately hosted exact photograph');
+      assert.equal(scene.sceneReference,scene.cover);
+    }else if(scene.id==='eros-lingerie'){
       assert.equal(new URL(scene.cover).origin,'https://d2ol7oe51mr4n9.cloudfront.net','preserve the approved EROS hosted cover');
     }else{
       assert.ok(scene.cover.startsWith('./'),'asset stays on PV LAB origin');
@@ -145,7 +148,7 @@ test('Inspiration visual families classify every existing card without duplicati
   const originalIds=['dream-blur','90s-cinema','fashion-editorial','fisheye-2000',
     'chrome-couture','hong-kong-nights','dreamcore','80s-film'];
   const all=[...originalIds.map(id=>({id,original:true})),...INSPIRATION_SCENES];
-  assert.equal(all.length,56);
+  assert.equal(all.length,57);
   const count=Object.fromEntries(INSPIRATION_FILTERS.slice(1).map(name=>[name,0]));
   for(const item of all){
     const tags=inspirationCategories(item);
@@ -195,13 +198,13 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
   const originalIds=['dream-blur','90s-cinema','fashion-editorial','fisheye-2000',
     'chrome-couture','hong-kong-nights','dreamcore','80s-film'];
   const approved=new Set(PUBLISHED_INSPIRATION_SCENE_IDS);
-  assert.equal(approved.size,13,'13 approved supplemental concepts, no duplication');
-  assert.equal(INSPIRATION_SCENES.length,48,'do not remove or rewrite any draft prompt');
+  assert.equal(approved.size,14,'14 approved supplemental concepts, no duplication');
+  assert.equal(INSPIRATION_SCENES.length,49,'do not remove or rewrite any draft prompt');
   assert.ok(PUBLISHED_INSPIRATION_SCENE_IDS.every(id=>INSPIRATION_SCENES.some(item=>item.id===id)),
     'every published concept exists with its original direction');
   const published=[...originalIds.map(id=>({id,original:true})),
     ...INSPIRATION_SCENES.filter(item=>approved.has(item.id))];
-  assert.equal(published.length,21,'eight original Moods and thirteen reviewed concepts');
+  assert.equal(published.length,22,'eight original Moods and fourteen reviewed concepts');
   const covers=published.filter(item=>!item.original).map(item=>item.cover);
   assert.equal(new Set(covers).size,covers.length,'no repeated primary image among reviewed concepts');
   const categorySizes=new Map(INSPIRATION_FILTERS.slice(1).map(name=>[name,0]));
@@ -219,6 +222,7 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
   assert.match(catalog,/publishedSceneIds\.has\(item\.id\)/);
   assert.match(catalog,/PUBLISHED_INSPIRATION_SCENE_IDS/);
   assert.match(catalog,/sorted\.slice\(0,7\)/,'keep the existing carousel order');
+  assert.match(catalog,/midnightCard/,'include the new card without displacing existing featured entries');
   assert.ok(INSPIRATION_SCENES.slice().sort((a,b)=>{
     const priority=['lost-highway','desert-stop','raver','eros-lingerie',
       'hotel-intimacy','post-human','desert-sculptures'];
@@ -247,4 +251,25 @@ test('Dreamcore uses the supplied train cover and pool hover in both frontend Im
   assert.ok(existsSync(new URL('../lab/'+cover,import.meta.url)));
   assert.ok(existsSync(new URL('../lab/'+hover,import.meta.url)));
   assert.doesNotMatch(html,/Choose Cloud Spa|>Cloud Spa</);
+});
+
+
+test('MIDNIGHT HEAT is a visible, removable scene attachment and never a Mood',()=>{
+  const scene=INSPIRATION_SCENES.find(x=>x.id==='midnight-heat');
+  assert.ok(scene&&scene.sceneReference===scene.cover);
+  assert.ok(PUBLISHED_INSPIRATION_SCENE_IDS.includes(scene.id));
+  const catalog=read('inspiration-catalog.js');
+  const auth=read('lab.js');
+  const guest=read('studio-guest-image.js');
+  assert.match(catalog,/sceneReference:item.sceneReference\|\|null/);
+  assert.match(auth,/async function attachCuratedSceneReference/);
+  assert.match(auth,/item.inspirationSceneId=scene.id/);
+  assert.match(auth,/imageReferenceMode='references'/);
+  assert.match(auth,/marker.textContent=ref.inspirationSceneId\?'SCENE'/);
+  assert.match(auth,/references.push\(item\)/);
+  assert.match(auth,/if\(target.inspirationSceneId\)/);
+  assert.match(auth,/scene-reference-pending/);
+  assert.match(guest,/guestScene=typeof scene.sceneReference/);
+  assert.match(guest,/guestScene=null;drawPhotos\(\);storeDraft\(\)/);
+  assert.doesNotMatch(catalog,/submitImage|createGeneration|createCheckout/);
 });
