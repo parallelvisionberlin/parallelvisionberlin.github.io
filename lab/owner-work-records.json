@@ -5426,6 +5426,72 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-23"
+    },
+    {
+      "id": "midnight-heat-scene-reference-20261123",
+      "title": "MIDNIGHT HEAT Inspiration and removable Scene Reference",
+      "component": "PV LAB Image Studio / Inspiration",
+      "status": "in_progress",
+      "summary": "Owner-approved MIDNIGHT HEAT scene uses the uploaded original moonlit convertible photograph. The Inspiration card preloads editable direction and optionally prepares one visible SCENE tile in the normal Image reference strip. X removes it from the same references array used for price and generation. Personal references are preserved, a selected Mood/model is not changed by this card, unsupported engines fall back to text with a notice; guests show the thumbnail without uploads until sign-in. No automatic generation or wallet charge.",
+      "nextAction": "Review PR #1203 GitHub CI, including approved Image UI and first-image browser. Resolve failures without weakening existing contracts. Merge if clean; confirm Cloudflare Pages pvlab-studio production commit and actual image availability, then separately check real signed-in generation/reference role. Original uploaded image currently resides on fal public media CDN, not the repository.",
+      "baselineSha": "fcb0699c17972c9a5e7404858e68bab9861b8c92",
+      "reviewedSha": null,
+      "branch": "feature/inspiration-scene-reference-midnight-heat-20261123",
+      "files": [
+        "lab/inspiration-midnight-heat.js",
+        "lab/inspiration-catalog-data.js",
+        "lab/inspiration-catalog.js",
+        "lab/inspiration-approved-cards.js",
+        "lab/inspiration-carousel.js",
+        "lab/lab.js",
+        "lab/studio-guest-image.js",
+        "lab/studio-guest-image.css",
+        "lab/inspiration-catalog.css",
+        "lab/studio.html",
+        "tests/lab-inspiration-catalog.test.mjs",
+        "tests/lab-inspiration-owner-sets.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "PR #1203",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1203"
+        },
+        {
+          "label": "Issue #1198",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1198"
+        }
+      ],
+      "tests": [
+        {
+          "label": "GitHub CI",
+          "result": "pending",
+          "scope": "Approved Image UI, reference limits, guest and authenticated first-image, catalog structure"
+        },
+        {
+          "label": "Production authenticated behavior",
+          "result": "not_run",
+          "scope": "Original image CORS retrieval, selection/removal, normal provider quote and generate; avoid a paid job solely for QA"
+        }
+      ],
+      "deployment": {
+        "state": "unverified",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Source PR not deployment",
+          "Public fal media URL is external, not first-party repo-hosted",
+          "No real signed-in session checked"
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Never load scenes as Base, Mood, or invisible provider reference",
+        "Never remove user references when switching Inspiration scenes",
+        "Do not change pricing, Stripe, image engine, or saved gallery",
+        "Retain existing 8 Mood tiles and featured Inspiration ordering"
+      ],
+      "updatedAt": "2026-11-23",
+      "evidence": []
     }
   ]
 }
