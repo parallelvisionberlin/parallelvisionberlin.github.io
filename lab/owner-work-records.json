@@ -5236,12 +5236,12 @@
       "id": "editorial-stage-consistency-20261123",
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
-      "status": "needs_verification",
-      "summary": "Full Editorial Styling parity PR #1189 was merged as 1109cdf6 and the exact-main-sha Cloudflare Pages deployment completed successfully at 2026-11-23T13:28:07Z. Styling CTA now shares Identity's split 16px/15.5px typography, the tabs share its uppercase font/spacing, wardrobe rail uses the Identity card-height clamps, pinned upload copy is centered, and the existing styling-direction field appears under a Composition-style two-column DIRECTION heading. All six wardrobe references, single Continue and customer credits/job logic unchanged.",
-      "nextAction": "When browser access or user screenshot is available, verify actual rendered desktop Styling at 1440/1760px and mobile 390px: CTA font, pinned gallery/photo sizing, direction block below CTA, selected miniature/add controls, and Identity->Styling->Location. Review queued GitHub browser CI if it completes. Do not claim pixel-perfect screenshot or paid signed-in generation from source/deploy evidence alone.",
-      "baselineSha": "36020dbb257ccaa82b6ae93335bd9ad7f597cfc8",
-      "reviewedSha": "1109cdf634cd98588b851f1ca74218d00f924c5a",
-      "branch": "fix/styling-identity-typography-and-direction-20261123",
+      "status": "in_progress",
+      "summary": "Identity is LOCKED by owner's 2026-11-23 screenshot. Only selected-model X badges are clipped at the top, due selected-thumbnail overflow. Styling follow-up PR #1192 matches the locked pinned tile and CTA dimensions, removes redundant text, shortens Direction field, resets the first garment to fully visible Chrome when entering from Identity, preserves wheel and mobile behavior, and unclamps garment X chips. No changes to paid generation.",
+      "nextAction": "Inspect PR #1192 relevant CI and regression tests, especially 1440 desktop Identity X badges / Styling initial carousel and 390px mobile unaffected. Merge and confirm Cloudflare exact main SHA, then request or inspect real screenshots for final visual QA.",
+      "baselineSha": "ef4fdd2c3fac35969d591d9b2418e4927cccbc25",
+      "reviewedSha": "d2d6821cc9ef9955cb54f112390ba8a3be07f163",
+      "branch": "fix/identity-remove-clipping-styling-final-parity-20261123",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5266,6 +5266,10 @@
         {
           "label": "Styling CTA typography and lower-section parity PR #1189",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189"
+        },
+        {
+          "label": "Locked Identity remove badges + Styling finishing PR #1192",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1192"
         }
       ],
       "tests": [
@@ -5292,18 +5296,22 @@
           "result": "not_run",
           "scope": "Source guards and 390/1440 browser geometry; GitHub CI pending.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189"
+        },
+        {
+          "label": "Desktop selected X visibility and Styling first-card alignment",
+          "result": "not_run",
+          "scope": "Source assertions plus desktop and mobile browser geometry tests, queued.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1192"
         }
       ],
       "deployment": {
-        "state": "deployed",
-        "sourceSha": "1109cdf634cd98588b851f1ca74218d00f924c5a",
+        "state": "not_started",
+        "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "verifiedBy": "Cloudflare Pages app check success for exact merged main SHA, 2026-11-23T13:28:07Z",
-        "deploymentId": "b2512e46-81ad-4f63-a246-f8255b6abfdf",
         "limitations": [
-          "Direct custom-domain bytes and visual geometry could not be fetched/rendered from this session.",
-          "Relevant GitHub Actions source and browser checks were queued, not marked passed.",
-          "No authenticated or paid generation executed."
+          "PR #1192 not yet merged.",
+          "Browser geometry and production custom domain not yet verified.",
+          "No paid generation performed."
         ]
       },
       "evidence": [
@@ -5361,6 +5369,15 @@
           "limitations": [
             "No direct custom-domain browser screenshot.",
             "No paid generation."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "PR #1192 leaves Identity entirely unchanged except a desktop-only selected thumbnail overflow fix; Styling has scoped cosmetic corrections and a first-entry scroll reset.",
+          "scope": "Full Editorial Identity selected thumbs and Styling Reference looks",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1192",
+          "limitations": [
+            "CI and production screenshots unverified."
           ]
         }
       ],

@@ -885,3 +885,18 @@ body.editorial-web .flow-main > #editorial-casting-controls .editorial-compositi
  object-position:center var(--composition-portrait-focus,28%)!important;
  object-fit:var(--composition-portrait-fit,cover)!important;
 }
+
+
+/* PVLAB_IDENTITY_THUMB_REMOVE_OVERFLOW_FIX_20261123
+   Selected-model photos and the negative-offset remove chips already have the
+   approved sizes. A scrollable #model-thumbs computes overflow-y:auto and
+   clips the upper semicircle of X chips. On desktop 4 thumbnails fit, so
+   expose overflow without changing any geometry or the Identity design. */
+@media(min-width:801px){
+ body.editorial-web #editorial-footer-cast #model-thumbs.editorial-selected-cast{
+  overflow:visible!important;
+ }
+ body.editorial-web #editorial-footer-cast .editorial-model-remove{
+  z-index:7;
+ }
+}
