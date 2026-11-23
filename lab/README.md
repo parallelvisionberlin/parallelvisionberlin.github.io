@@ -1,4 +1,5 @@
 > Amatista Studio / Opal Evolution private workspace: [Amatista work state](AMATISTA-PLAYGROUND-WORK-STATE.md).
+> Reusable partner deck and Teran Studio activation: [Teran work state](TERAN-STUDIO-WORK-STATE.md); use `scripts/scaffold-pvlab-partner.mjs` for the next approved partner.
 > Fashion Wardrobe editorial archive: [Wardrobe work state](FASHION-WARDROBE-WORK-STATE.md).
 <!-- Wordmark visual identity handoff: see BRANDING-WORK-STATE.md for the 2026-11-01 cinematic logo revision. -->
 > Beauty Studio and shared Studios header navigation: [BEAUTY-WORK-STATE.md](./BEAUTY-WORK-STATE.md).
