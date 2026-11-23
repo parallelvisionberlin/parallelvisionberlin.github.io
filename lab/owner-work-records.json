@@ -5236,11 +5236,11 @@
       "id": "editorial-stage-consistency-20261123",
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
-      "status": "in_progress",
-      "summary": "Owner's screenshots still show Styling differs from locked Identity: Continue typography is tiny because step 2 writes raw text while step 1 adds split-weight text, outfit card height/pinned tile are governed by different styling, and the lower direction textarea is a generic full-width form. PR #1189 reuses Identity CTA components (16px/15.5px), copies Identity's card height rules and centers Add garment, matches uppercase/bold Identity tabs and presents the existing direction field in a Composition-like split section. No new input/preset, credit, generation or customer behavior changes.",
-      "nextAction": "Inspect relevant source and browser checks for PR #1189, especially desktop CTA computed font size, selected/reference snapshots, direction two-column placement, height matched Identity and mobile stacking. Merge only after relevant verification; confirm Cloudflare exact SHA and custom-domain bytes/rendered behavior before marking production visually correct.",
+      "status": "needs_verification",
+      "summary": "Full Editorial Styling parity PR #1189 was merged as 1109cdf6 and the exact-main-sha Cloudflare Pages deployment completed successfully at 2026-11-23T13:28:07Z. Styling CTA now shares Identity's split 16px/15.5px typography, the tabs share its uppercase font/spacing, wardrobe rail uses the Identity card-height clamps, pinned upload copy is centered, and the existing styling-direction field appears under a Composition-style two-column DIRECTION heading. All six wardrobe references, single Continue and customer credits/job logic unchanged.",
+      "nextAction": "When browser access or user screenshot is available, verify actual rendered desktop Styling at 1440/1760px and mobile 390px: CTA font, pinned gallery/photo sizing, direction block below CTA, selected miniature/add controls, and Identity->Styling->Location. Review queued GitHub browser CI if it completes. Do not claim pixel-perfect screenshot or paid signed-in generation from source/deploy evidence alone.",
       "baselineSha": "36020dbb257ccaa82b6ae93335bd9ad7f597cfc8",
-      "reviewedSha": "8b7b9a4093244cae4abf5c5867ad567e1bd5d20d",
+      "reviewedSha": "1109cdf634cd98588b851f1ca74218d00f924c5a",
       "branch": "fix/styling-identity-typography-and-direction-20261123",
       "files": [
         "lab/full-editorial.html",
@@ -5295,13 +5295,15 @@
         }
       ],
       "deployment": {
-        "state": "pending",
-        "sourceSha": null,
+        "state": "deployed",
+        "sourceSha": "1109cdf634cd98588b851f1ca74218d00f924c5a",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "verifiedBy": "Cloudflare Pages app check success for exact merged main SHA, 2026-11-23T13:28:07Z",
+        "deploymentId": "b2512e46-81ad-4f63-a246-f8255b6abfdf",
         "limitations": [
-          "New parity correction unmerged; previously deployed Styling remains visually different.",
-          "Full browser screenshots and exact custom-domain asset bytes not yet verified.",
-          "No authenticated paid generation submitted."
+          "Direct custom-domain bytes and visual geometry could not be fetched/rendered from this session.",
+          "Relevant GitHub Actions source and browser checks were queued, not marked passed.",
+          "No authenticated or paid generation executed."
         ]
       },
       "evidence": [
@@ -5349,6 +5351,16 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189",
           "limitations": [
             "Source and CI pending; production appearance unverified."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Cloudflare Pages app check completed success for PR #1189 commit 1109cdf6; main source has v=20261123-styling-identity-contract2 CSS/JS. Rendering and CI remain separate unverified gates.",
+          "scope": "pvlab-studio production",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189",
+          "limitations": [
+            "No direct custom-domain browser screenshot.",
+            "No paid generation."
           ]
         }
       ],
