@@ -9,14 +9,33 @@ export function ratioShape(value,label=''){
   return {width:Math.max(5,Math.round(width*scale)),height:Math.max(5,Math.round(height*scale))};
 }
 
+// Presentation only: PV Still follows the original source, not the model's
+// generic manual-ratio selector. Never imply an exact ratio when unknown.
+export function sourceAspectLabel(width,height){
+  const w=Number(width),h=Number(height);
+  if(!Number.isFinite(w)||!Number.isFinite(h)||w<=0||h<=0)return '';
+  const candidates=['9:16','3:4','2:3','1:1','4:3','16:9','3:2','21:9','4:5','5:4','5:7','7:5'];
+  const relativeError=ratio=>{
+    const [a,b]=ratio.split(':').map(Number);
+    return Math.abs((w/h)/(a/b)-1);
+  };
+  const closest=candidates.reduce((a,b)=>relativeError(b)<relativeError(a)?b:a);
+  if(relativeError(closest)<0.006)return closest;
+  const gcd=(a,b)=>b?gcd(b,a%b):a;
+  const a=Math.round(w),b=Math.round(h),divisor=gcd(a,b);
+  return divisor&&a/divisor<=21&&b/divisor<=21?a/divisor+':'+b/divisor:'';
+}
+
 export function createImageRatioPicker({root,select}={}){
   if(!root||!select)return {sync(){}};
   const trigger=root.querySelector('#image-composer-ratio-trigger');
   const caption=root.querySelector('#image-composer-ratio-current');
   const icon=root.querySelector('#image-composer-ratio-icon');
+  const autoLabel=root.querySelector('#image-composer-ratio-auto');
   const menu=root.querySelector('#image-composer-ratio-menu');
-  if(!trigger||!caption||!icon||!menu)return {sync(){}};
+  if(!trigger||!caption||!icon||!menu||!autoLabel)return {sync(){}};
   let signature='';
+  let sourceMode={locked:false,width:0,height:0};
   const choices=()=>[...select.options].filter(option=>!option.hidden);
   const activeChoice=()=>choices().find(option=>option.value===select.value);
   // Display-only order matches the reference design. Never add or remove a
@@ -37,6 +56,7 @@ export function createImageRatioPicker({root,select}={}){
     trigger.setAttribute('aria-expanded','false');
   };
   const selectValue=(value,keyboard=false)=>{
+    if(sourceMode.locked)return;
     if(select.disabled||!choices().some(option=>option.value===value&&!option.disabled))return;
     const changed=select.value!==value;
     select.value=value;
@@ -49,7 +69,11 @@ export function createImageRatioPicker({root,select}={}){
     sync();
     if(keyboard)trigger.focus({preventScroll:true});
   };
-  function sync(){
+  function sync(context){
+    if(context&&typeof context==='object'){
+      sourceMode={locked:context.sourceLocked===true,width:context.sourceWidth||0,height:context.sourceHeight||0};
+    }
+    const locked=sourceMode.locked;
     const opts=menuChoices();
     const key=opts.map(option=>[option.value,option.textContent,option.disabled]).join('|');
     if(key!==signature){
@@ -87,8 +111,24 @@ export function createImageRatioPicker({root,select}={}){
       }));
     }
     const current=activeChoice();
-    caption.textContent=current?.value==='auto'?(current?.textContent.match(/\d+\s*:\s*\d+/)?.[0]||'Auto'):current?.value||select.value||'16:9';
-    trigger.title=current?.textContent?.trim()||'Aspect ratio';
+    const ratio=locked?sourceAspectLabel(sourceMode.width,sourceMode.height):'';
+    root.classList.toggle('pv-ratio-source',locked);
+    autoLabel.hidden=!locked;
+    caption.textContent=locked?ratio:current?.value==='auto'?(current?.textContent.match(/\d+\s*:\s*\d+/)?.[0]||'Auto'):current?.value||select.value||'16:9';
+    trigger.title=locked?('Auto aspect ratio'+(ratio?' · '+ratio:'')+
+      (sourceMode.width&&sourceMode.height?' · Original '+sourceMode.width+' × '+sourceMode.height:'')+
+      '. PV Still follows the Base image.'):current?.textContent?.trim()||'Aspect ratio';
+    trigger.setAttribute('aria-label',locked?'Automatic source aspect ratio'+(ratio?', '+ratio:'')+', follows Base image':'Choose aspect ratio');
+    if(locked){
+      trigger.setAttribute('aria-disabled','true');
+      trigger.removeAttribute('aria-haspopup');
+      trigger.removeAttribute('aria-controls');
+      close();
+    }else{
+      trigger.removeAttribute('aria-disabled');
+      trigger.setAttribute('aria-haspopup','listbox');
+      trigger.setAttribute('aria-controls','image-composer-ratio-menu');
+    }
     trigger.disabled=select.disabled||root.hidden||!opts.length;
     setShape(icon,current?.value||'16:9',current?.textContent||'');
     for(const item of menu.querySelectorAll('.pv-ratio-option')){
@@ -115,7 +155,7 @@ export function createImageRatioPicker({root,select}={}){
     menu.style.left=(left-anchor.left)+'px';
   };
   const open=(keyboard=false)=>{
-    if(trigger.disabled)return;
+    if(trigger.disabled||sourceMode.locked)return;
     sync();
     menu.hidden=false;
     trigger.setAttribute('aria-expanded','true');
@@ -126,8 +166,9 @@ export function createImageRatioPicker({root,select}={}){
       focusOption(Math.max(selected,0));
     }
   };
-  trigger.addEventListener('click',()=>menu.hidden?open(false):close());
+  trigger.addEventListener('click',()=>{if(sourceMode.locked)return;menu.hidden?open(false):close();});
   trigger.addEventListener('keydown',event=>{
+    if(sourceMode.locked)return;
     if(['ArrowDown','ArrowUp','Enter',' '].includes(event.key)){
       event.preventDefault();
       if(menu.hidden)open(true);
