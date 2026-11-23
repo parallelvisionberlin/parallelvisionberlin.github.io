@@ -5763,10 +5763,44 @@ function renderCards(jobs,{upsert=false}={}){
       figure.addEventListener('dragend',()=>imageComposer.classList.remove('is-dragging'));
       img.onclick=e=>{e.stopPropagation();openCard();};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click();}};
      }else if(ready&&j.settings.engine==='video-upscale'){
-      const figure=document.createElement('figure');figure.className='history-video-thumb pv-video-upscale-history';
-      const still=document.createElement('div');still.className='pv-video-upscale-history-symbol';still.textContent='▶';
-      const label=document.createElement('strong');label.textContent='ENHANCED VIDEO';
-      figure.append(still,label);card.append(figure);
+      // Use the existing private, range-streamed video URL. Never download a
+      // potentially multi-GB output as a gallery thumbnail.
+      const figure=document.createElement('figure');figure.className='history-media history-video-thumb pv-video-upscale-history';
+      figure.setAttribute('aria-label','Enhanced video preview');
+      const video=document.createElement('video');video.className='pv-video-upscale-history-frame';
+      video.muted=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-hidden','true');
+      const fallback=document.createElement('span');fallback.className='pv-video-upscale-history-fallback';
+      fallback.textContent='Loading video preview…';
+      const play=document.createElement('span');play.className='pv-video-upscale-history-play';
+      play.setAttribute('aria-hidden','true');play.textContent='▶';
+      const label=document.createElement('strong');label.className='pv-video-upscale-history-label';
+      label.textContent='ENHANCED VIDEO';
+      figure.append(video,fallback,play,label);card.append(figure);
+      const unavailable=()=>{if(!card.isConnected)return;figure.classList.add('is-unavailable');fallback.textContent='Preview unavailable · Open video to play';};
+      video.addEventListener('loadeddata',()=>{
+        if(!card.isConnected)return;
+        figure.classList.add('has-image');figure.classList.remove('is-unavailable');
+        fallback.hidden=true;
+      });
+      video.addEventListener('error',unavailable);
+      video.addEventListener('loadedmetadata',()=>{
+        if(!card.isConnected)return;
+        // Seek slightly into the clip to paint a real frame while paused.
+        if(Number.isFinite(video.duration)&&video.duration>0.2){
+          try{video.currentTime=Math.min(0.2,video.duration/2);}catch{}
+        }
+      });
+      const previewObserver=new IntersectionObserver(entries=>{
+        if(!entries.some(entry=>entry.isIntersecting))return;
+        previewObserver.disconnect();
+        if(!owner||!card.isConnected||!j.outputId)return;
+        void api('/api/assets/'+encodeURIComponent(j.outputId)+'/video-url').then(link=>{
+          if(!owner||!card.isConnected)return;
+          if(!link?.url||link.mime!=='video/mp4')throw Error('No playable video link');
+          video.src=link.url;
+        }).catch(unavailable);
+      },{rootMargin:'200px'});
+      previewObserver.observe(card);
     }else if(ready&&j.sourceId){
       const {figure,img}=historyImage(j.sourceId,'Original start frame thumbnail, not the video');previews.push(img);
       figure.classList.add('history-video-thumb');
