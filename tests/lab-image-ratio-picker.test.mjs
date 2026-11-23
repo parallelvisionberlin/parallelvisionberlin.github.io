@@ -14,7 +14,7 @@ test('ratio pictograms are proportional and fit the compact menu',()=>{
   assert.deepEqual(ratioShape('1:1'),{width:14,height:14});
   assert.deepEqual(ratioShape('auto','Auto · 4:3'),{width:19,height:14});
   assert.deepEqual(ratioShape('source'),{width:17,height:11});
-  assert.deepEqual(ratioShape('source','Auto · 3:4'),{width:19,height:14});
+  assert.deepEqual(ratioShape('source','Auto · 3:4'),{width:11,height:14});
 });
 test('new popover keeps the original authoritative ratio select and model-limited options',()=>{
   assert.match(studio,/<select id="image-composer-ratio" data-deck-control="ratio" aria-label="Aspect ratio"><\/select>/);
@@ -60,6 +60,7 @@ test('PV Still has exactly one real aspect-ratio control, including with no sour
   assert.match(script,/\$\('image-composer-ratio'\)\.parentElement\.hidden=!isSoul2\(\)&&\$\('ratio-control'\)\.hidden/);
   assert.match(script,/sourceOption\.textContent='Auto · '\+ratio/);
   assert.match(script,/sourceOption\.disabled=!sourceUrl/);
+  assert.match(script,/realId==='hf-bar-ratio'&&option\.disabled/);
   assert.match(script,/if\(!sourceUrl&&\$\('hf-bar-ratio'\)\.value==='source'\)/);
   assert.match(script,/\$\('hf-bar-ratio'\)\.value='16:9'/);
   assert.match(picker,/current\?\.value==='source'\?'Auto'/);
