@@ -1249,7 +1249,7 @@ async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
     return;
   }
   // Recover only the original acknowledged provider task; never submit or infer a failure.
-  if(j.state==='uncertain'&&!['higgsfield','spicyapi','spicy'].includes(params.provider||'')&&params.provider!==undefined)return;
+  if(j.state==='uncertain'&&(params.provider&& !['higgsfield','spicyapi','spicy'].includes(params.provider) || (!params.provider&&(['gemini','fal','soulpro','h3maxfal','omni'].includes(params.engine)||/^gemini-|^fal-ai\\//.test(params.model||'')))))return;
   if(params.provider==='higgsfield')return refreshHiggsfield(env,j,params,hfDeps());
   if(params.provider==='fal')return refreshFalJob(env,j,params);
   if(params.provider==='fashn')return refreshFashionJob(env,j,{run,stmt,copyResult});
@@ -2552,7 +2552,8 @@ async function maintenance(env) {
   const checkedAt=now();
   await run(env,"UPDATE jobs SET state='uncertain',error='Submission was interrupted. No new generation was sent; check provider activity before retrying.',updated_at=? WHERE state='submitting' AND ((COALESCE(json_extract(params,'$.provider'),'')='gemini' AND updated_at<?) OR (COALESCE(json_extract(params,'$.provider'),'')!='gemini' AND updated_at<?))",checkedAt,checkedAt-240000,checkedAt-120000);
   // Known provider IDs can be reconciled automatically; unknown submissions remain reserved for review.
-  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') OR (state='uncertain' AND provider_id IS NOT NULL AND (json_extract(params,'$.provider')='higgsfield' OR COALESCE(json_extract(params,'$.provider'),'') NOT IN ('fal','gemini','openrouter','fashn'))) ORDER BY last_poll LIMIT 5");
+  const recoverableSql="(json_extract(params,'$.provider')='higgsfield' OR (COALESCE(json_extract(params,'$.provider'),'') NOT IN ('fal','gemini','openrouter','fashn') AND COALESCE(json_extract(params,'$.engine'),'') NOT IN ('gemini','fal','soulpro','h3maxfal','omni') AND COALESCE(json_extract(params,'$.model'),'') NOT LIKE 'gemini-%' AND COALESCE(json_extract(params,'$.model'),'') NOT LIKE 'fal-ai/%'))";
+  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') OR (state='uncertain' AND provider_id IS NOT NULL AND "+recoverableSql+") ORDER BY last_poll LIMIT 5");
   for(const j of pending){const owner=await env.OWNER_DB.prepare("SELECT id FROM users WHERE id=? AND role='owner' AND auth_provider='clerk'").bind(j.owner_id).first();if(owner||await isLabCustomer(env,j.owner_id))await refreshJob(env,j);}
   await run(env,'DELETE FROM quotes WHERE expires_at<? AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.quote_id=quotes.id)',now());
   const unused=await rows(env,"SELECT * FROM assets WHERE kind='source' AND created_at<? ORDER BY created_at LIMIT 30",now()-86400000);
