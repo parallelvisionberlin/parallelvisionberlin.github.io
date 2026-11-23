@@ -4,8 +4,8 @@ import {readFileSync} from 'node:fs';
 import {VIDEO_EFFECTS,getVideoEffect,resolveVideoEffect,validateEffectIdentityPhoto} from '../lab/video-effects.js';
 import {VIDEO_MODELS} from '../lab/video-models.js';
 
-test('Effects lists only Metro Blonde and uses the existing Transform model',()=>{
-  assert.deepEqual(VIDEO_EFFECTS.map(x=>x.id),['metro-blonde']);
+test('Effects lists Metro Blonde and Private Jet Muse with the existing Transform model',()=>{
+  assert.deepEqual(VIDEO_EFFECTS.map(x=>x.id),['metro-blonde','private-jet-muse']);
   assert.equal(getVideoEffect('missing'),null);
   const effect=getVideoEffect('metro-blonde'),model=VIDEO_MODELS[effect.engine];
   assert.equal(effect.engine,'seedance');
@@ -17,6 +17,19 @@ test('Effects lists only Metro Blonde and uses the existing Transform model',()=
   assert.match(effect.prompt,/Replace the blonde woman/i);
   assert.match(effect.prompt,/original.*video/i);
   assert.match(effect.previewVideo,/^https:\/\/v3b\.fal\.media\/files\//);
+  assert.equal(effect.sourceFilename,'METROBLONDE.mp4');
+  const jet=getVideoEffect('private-jet-muse');
+  assert.equal(jet.engine,'seedance');
+  assert.equal(jet.mode,'transform');
+  assert.equal(jet.duration,5);
+  assert.ok(jet.duration>=model.minSeconds&&jet.duration<=model.maxSeconds);
+  assert.ok(model.resolutions.includes(jet.resolution));
+  assert.equal(jet.audio,false);
+  assert.equal(jet.sourceFilename,'PRIVATE_JET_MUSE.mp4');
+  assert.match(jet.previewVideo,/^https:\/\/v3b\.fal\.media\/files\//);
+  assert.match(jet.prompt,/Replace the adult woman seated/i);
+  assert.match(jet.prompt,/five-second continuous camera movement/i);
+  assert.equal(resolveVideoEffect(jet.id,[jet.engine]).settings.duration,5);
   const resolved=resolveVideoEffect(effect.id,[effect.engine]);
   assert.equal(resolved.ok,true);
   assert.equal(resolved.settings.mode,'transform');
@@ -46,7 +59,9 @@ test('Effects stay attached to existing owner Studio, Transform and paid review'
     assert.equal((html.match(new RegExp('id="'+id+'"','g'))||[]).length,1,'One UI element: '+id);
   }
   assert.match(html,/video-effects\.css\?v=20261111-metro-blonde1/);
-  assert.match(js,/video-effects\.js\?v=20261111-metro1/);
+  assert.match(js,/video-effects\.js\?v=20261123-private-jet1/);
+  assert.match(js,/new File\(\[clip\],effect\.sourceFilename/);
+  assert.match(readFileSync(new URL('../lab/video-effects.js',import.meta.url),'utf8'),/note\.textContent=effect\.duration/);
   assert.match(js,/mountVideoEffectsGallery/);
   assert.match(js,/resolveVideoEffect\(id,config\.videoEngines\)/);
   assert.match(js,/fetch\(effect\.previewVideo/);

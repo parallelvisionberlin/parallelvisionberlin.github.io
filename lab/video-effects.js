@@ -5,8 +5,17 @@ export const VIDEO_EFFECTS=Object.freeze([
     id:'metro-blonde',name:'Metro Blonde',category:'FASHION / REPLACE CHARACTER',
     description:'Take the lead in a nocturnal underground fashion film.',
     previewVideo:'https://v3b.fal.media/files/b/0ab20f45/14erHeV1g2-yYVnPAn42K_METROBLONDE.mp4',
+    sourceFilename:'METROBLONDE.mp4',
     engine:'seedance',mode:'transform',duration:10,resolution:'720p',audio:false,
     prompt:'Replace the blonde woman in the supplied original underground-train video with the adult person in the attached identity photograph(s). Keep exactly one principal subject. Follow the original clip closely: same train interior, windows, dark reflective surfaces, passing light streaks, camera angles and movements, shot timing, expressions and natural head turns. Preserve the subject’s real facial structure, complexion, hair texture and proportions from the identity references rather than inheriting the original actress’s face. Keep the black editorial clothing, real fabric and skin texture, believable reflections and grainy photographic lighting. Natural human motion; preserve scene continuity, camera direction and original cinematic pacing. No additional characters, face melting, synthetic plastic skin, sudden cuts, fantasy effects or changes to the train setting.'
+  }),
+  Object.freeze({
+    id:'private-jet-muse',name:'Private Jet Muse',category:'LUXURY / REPLACE CHARACTER',
+    description:'Star in a restrained private-jet close-up with a slow cinematic push-in.',
+    previewVideo:'https://v3b.fal.media/files/b/0ab38d49/C8HLvyQeqemV2N_iyT8he_ebb91cc4-c9be-478b-9fe2-a5b685209498.mp4',
+    sourceFilename:'PRIVATE_JET_MUSE.mp4',
+    engine:'seedance',mode:'transform',duration:5,resolution:'720p',audio:false,
+    prompt:'Replace the adult woman seated in the supplied original private-jet video with the adult person in the attached identity photograph(s). Preserve the complete original five-second continuous camera movement: a very slow, steady push-in from the seated composition to the face, without cuts or acceleration. Keep the same ivory tailored suit and trousers, beige jet seat, cabin windows, warm interior lighting, centered seated pose, direct gaze, restrained facial microexpressions and minimal natural breathing. Use the identity photographs for the replacement person\'s distinctive facial structure, complexion, hair and body proportions, rather than the original actress\'s identity. Keep exactly one subject, realistic skin and hands, subtle fabric detail and precise shot continuity. No extra people, distorted face, sudden head turns, added gestures, clothing changes or camera shake.'
   })
 ]);
 export function getVideoEffect(id){return VIDEO_EFFECTS.find(effect=>effect.id===id)||null;}
@@ -51,7 +60,7 @@ export function mountVideoEffectsGallery(root,onSelect,onError=()=>{}){
     const copy=document.createElement('span');copy.className='video-effect-card-copy';
     const category=document.createElement('small');category.textContent=effect.category;
     const title=document.createElement('strong');title.textContent=effect.name;
-    const note=document.createElement('span');note.textContent='10 SEC · VIDEO / REPLACE';
+    const note=document.createElement('span');note.textContent=effect.duration+' SEC · VIDEO / REPLACE';
     copy.append(category,title,note);action.append(copy);
     const photo=document.createElement('label');photo.className='video-effect-photo-drop';
     photo.title='Drop your photograph or click to choose';

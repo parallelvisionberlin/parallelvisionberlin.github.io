@@ -30,7 +30,7 @@ import {captureReferralCode,claimReferral} from './referral-capture.js?v=2026101
 captureReferralCode();
 import {createSoul2UI} from './higgsfield-ui.js?v=20261013-character-studio1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
-import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261111-metro1';
+import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-private-jet1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
 import {readProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
@@ -2837,14 +2837,14 @@ async function chooseVideoEffect(id,identityPhoto=null){
   const session=epoch;
   let response;
   try{response=await fetch(effect.previewVideo,{mode:'cors',credentials:'omit'});}
-  catch{throw new Error('The Metro Blonde video could not be loaded. Your existing Video work was not changed.');}
-  if(!response.ok)throw new Error('The Metro Blonde video is unavailable ('+response.status+'). Your Video work was not changed.');
+  catch{throw new Error(effect.name+' video could not be loaded. Your existing Video work was not changed.');}
+  if(!response.ok)throw new Error(effect.name+' video is unavailable ('+response.status+'). Your Video work was not changed.');
   const declaredSize=Number(response.headers.get('content-length'))||0;
   if(declaredSize>20*1048576)throw new Error('The template video exceeds the supported Transform source limit.');
   const clip=await response.blob();
   if(!clip.size||clip.size>20*1048576)throw new Error('The template source is not a valid video under 20 MiB.');
   if(!owner||!ownerAccount||epoch!==session||!effectViewOpen)throw new Error('Your session or page changed while loading the template.');
-  const sourceVideo=new File([clip],'METROBLONDE.mp4',{type:'video/mp4'});
+  const sourceVideo=new File([clip],effect.sourceFilename,{type:'video/mp4'});
   if(replaceExisting)clearMedia();
   if(engine!==plan.engine){
     $('video-engine').value=plan.engine;
@@ -2852,6 +2852,7 @@ async function chooseVideoEffect(id,identityPhoto=null){
     if(engine!==plan.engine)throw new Error('Seedance 2.5 Transform is not enabled. Nothing generated.');
   }
   setMode('transform');
+  $('duration').value=String(plan.duration);
   $('resolution').value=plan.resolution;
   $('audio').checked=plan.audio;
   $('prompt').value=plan.prompt;
