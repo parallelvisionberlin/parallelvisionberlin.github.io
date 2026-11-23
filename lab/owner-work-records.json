@@ -5236,12 +5236,12 @@
       "id": "editorial-stage-consistency-20261123",
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
-      "status": "needs_verification",
-      "summary": "Styling selection overlap second-pass fix is merged as PR #1173, commit 7daa39cc. CSS aligns the desktop wardrobe track with Identity at 280–298px, moves existing selected garment minis and the single Continue button directly below the rail in Reference looks mode, and restores the shared footer for other steps; mobile and Upload/Describe remain unchanged. Main source and the exact Cloudflare Pages deployment succeeded; live browser geometry is not independently verified.",
-      "nextAction": "Verify actual pvlab.studio desktop Styling screenshot at ~1440/1760px and iPhone, ensure miniatures do not overlap Add garment, CTA is first-screen visible and Identity->Styling->Location navigation is intact. Investigate related CI if it completes with failures; do not submit paid jobs.",
-      "baselineSha": "0b735b2141e4b0f101cce60716611e09c5a881e2",
-      "reviewedSha": "7daa39cc414dfa9a59795722526843a638adbcee",
-      "branch": "fix/styling-identity-footer-layout-20261123",
+      "status": "in_progress",
+      "summary": "Owner's screenshots still show Styling differs from locked Identity: Continue typography is tiny because step 2 writes raw text while step 1 adds split-weight text, outfit card height/pinned tile are governed by different styling, and the lower direction textarea is a generic full-width form. PR #1189 reuses Identity CTA components (16px/15.5px), copies Identity's card height rules and centers Add garment, matches uppercase/bold Identity tabs and presents the existing direction field in a Composition-like split section. No new input/preset, credit, generation or customer behavior changes.",
+      "nextAction": "Inspect relevant source and browser checks for PR #1189, especially desktop CTA computed font size, selected/reference snapshots, direction two-column placement, height matched Identity and mobile stacking. Merge only after relevant verification; confirm Cloudflare exact SHA and custom-domain bytes/rendered behavior before marking production visually correct.",
+      "baselineSha": "36020dbb257ccaa82b6ae93335bd9ad7f597cfc8",
+      "reviewedSha": "8b7b9a4093244cae4abf5c5867ad567e1bd5d20d",
+      "branch": "fix/styling-identity-typography-and-direction-20261123",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5262,6 +5262,10 @@
         {
           "label": "Styling footer and card-size fix PR #1173",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173"
+        },
+        {
+          "label": "Styling CTA typography and lower-section parity PR #1189",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189"
         }
       ],
       "tests": [
@@ -5282,17 +5286,22 @@
           "result": "not_run",
           "scope": "Source contract tests and responsive full Editorial browser journey, pending PR CI.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173"
+        },
+        {
+          "label": "Identity-equivalent Styling CTA and direction split",
+          "result": "not_run",
+          "scope": "Source guards and 390/1440 browser geometry; GitHub CI pending.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189"
         }
       ],
       "deployment": {
-        "state": "deployed",
-        "sourceSha": "7daa39cc414dfa9a59795722526843a638adbcee",
+        "state": "pending",
+        "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "verifiedBy": "Cloudflare Pages exact-main-SHA check success 2026-11-23T11:35:24Z",
-        "deploymentId": "0af98989-847f-4e5a-9dce-963331d8edda",
         "limitations": [
-          "Direct production custom-domain bytes not independently fetched; render geometry not browser verified.",
-          "GitHub Actions browser/editorial tests were still queued when documented; no paid generation executed."
+          "New parity correction unmerged; previously deployed Styling remains visually different.",
+          "Full browser screenshots and exact custom-domain asset bytes not yet verified.",
+          "No authenticated paid generation submitted."
         ]
       },
       "evidence": [
@@ -5331,6 +5340,15 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1173",
           "limitations": [
             "No direct customer-domain screenshot or paid session."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "PR #1189 reconstructs #step-next label with Identity's same two styled spans on step 2, matches approved desktop card height and pin, and adapts existing #styling-direction to Composition-style split.",
+          "scope": "Styling reference looks desktop and phone; unchanged customer generation",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1189",
+          "limitations": [
+            "Source and CI pending; production appearance unverified."
           ]
         }
       ],
