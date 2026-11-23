@@ -458,6 +458,9 @@ test('Styling matches approved Identity typography and Composition-like directio
  assert.match(parity,/height:clamp\(272px,33svh,295px\)!important/);
  assert.match(parity,/height:clamp\(290px,calc\(33svh \+ 10px\),324px\)!important/);
  assert.match(parity,/#editorial-outfit-pinned-upload small/);
+ assert.match(parity,/#panel-style \.atelier-source-tabs \.atelier-tab/);
+ assert.match(parity,/font-size:12px!important;font-weight:650!important/);
+ assert.match(parity,/letter-spacing:\.13em!important;text-transform:uppercase/);
  assert.match(markup,/class="editorial-styling-direction"/);
  assert.match(markup,/<h3 id="editorial-styling-direction-title">Direction<\/h3>/);
  assert.match(markup,/id="styling-direction" maxlength="800"/);
