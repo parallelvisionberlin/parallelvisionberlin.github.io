@@ -30,7 +30,7 @@ import {captureReferralCode,claimReferral} from './referral-capture.js?v=2026101
 captureReferralCode();
 import {createSoul2UI} from './higgsfield-ui.js?v=20261013-character-studio1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
-import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-superclub1';
+import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-afterhours-kiss1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
 import {readProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
@@ -2947,6 +2947,12 @@ async function chooseVideoEffect(id,identityPhoto=null){
   const resolved=resolveVideoEffect(id,config.videoEngines);
   if(!resolved.ok)throw new Error(resolved.message);
   const {effect,settings:plan}=resolved;
+  const choice=identityPhoto&&!Array.isArray(identityPhoto)&&Array.isArray(identityPhoto.photos)?identityPhoto:null;
+  const photos=choice?choice.photos:Array.isArray(identityPhoto)?identityPhoto:(identityPhoto?[identityPhoto]:[]);
+  const subject=effect.selectableRoles?choice?.replace:null;
+  if(effect.selectableRoles&&(!['woman','man','both'].includes(subject)||photos.length!==(subject==='both'?2:1)))
+    throw new Error('Choose the correct person to replace and upload the matching photo(s).');
+  if(effect.photoSlots===2&&!effect.selectableRoles&&photos.length!==2)throw new Error('Night Drive Duo requires a woman photo and a man photo.');
   if(plan.mode!=='transform')throw new Error('This template requires the Transform editor.');
   if(tool!=='video')setTool('video');
   const replaceExisting=!!file||!!lastFile||references.length>0||mediaRefs.count()>0;
@@ -2974,13 +2980,25 @@ async function chooseVideoEffect(id,identityPhoto=null){
   $('duration').value=String(plan.duration);
   $('resolution').value=plan.resolution;
   $('audio').checked=plan.audio;
-  $('prompt').value=plan.prompt;
+  $('prompt').value=effect.selectableRoles
+    ?(subject==='both'?'TWO-SUBJECT TEMPLATE: ':subject==='woman'?'SINGLE-SUBJECT TEMPLATE: WOMAN: ':'SINGLE-SUBJECT TEMPLATE: MAN: ')+plan.prompt
+    :plan.prompt;
   $('seed').value='';
   await mediaRefs.addVideoFiles([sourceVideo]);
-  if(identityPhoto)await addReferences([identityPhoto]);
+  if(photos.length){
+    const labels=effect.selectableRoles?(subject==='both'?[
+      {role:'identity',note:'@Image1 is only the woman on frame LEFT.'},
+      {role:'identity',note:'@Image2 is only the man on frame RIGHT.'}
+    ]:[{role:'identity',note:subject==='woman'?'@Image1 is only the woman on frame LEFT.':'@Image1 is only the man on frame RIGHT.'}])
+      :effect.photoSlots===2?[
+        {role:'identity',note:'ONLY the woman seated on the LEFT, mapping @Image1.'},
+        {role:'identity',note:'ONLY the man seated on the RIGHT, mapping @Image2.'}
+      ]:[];
+    await addReferences(photos,[],labels);
+  }
   activeVideoEffect=effect;
   closeEffectsView();update();refreshEffectsView();
-  notify(effect.name+' is ready in Transform. '+(identityPhoto?'Your identity photo is attached.':'Add your identity photograph.')+' Review the exact credit price before Generate.');
+  notify(effect.name+' is ready in Transform. '+(effect.selectableRoles?(subject==='both'?'Both characters selected.':'Replace '+subject+' selected.'):effect.photoSlots===2?'Both separately mapped identity photos are attached.':photos.length?'Your identity photo is attached.':'Add your identity photograph.')+' Review the exact credit price before Generate.');
 }
 mountVideoEffectsGallery($('video-effects-grid'),(id,photo)=>{
   if(applyingVideoEffect||busy||!owner||!ownerAccount)return;
