@@ -5204,6 +5204,65 @@
         "No paid tests without explicit authorization"
       ],
       "updatedAt": "2026-11-22"
+    },
+    {
+      "id": "editorial-stage-consistency-20261123",
+      "title": "Full Editorial Styling and Generate match approved Identity",
+      "component": "PV LAB Full Editorial / Styling and review",
+      "status": "in_progress",
+      "summary": "Owner-approved Identity hero is the visual standard. PR #1151 updates Styling to condensed uppercase, repositions its tabs and replaces the oversized Generate heading and tall right-hand illustration with a compact photographic stage. Existing reference edits, image count, ratios and Generate/credits remain functional.",
+      "nextAction": "Review focused and browser CI. Verify 390px/1440px stage geometry, controls, references and no overflows; merge when safe. Check exact Cloudflare Pages main release and custom-domain asset before marking deployed.",
+      "baselineSha": "b08853df18a893b59d0be26bd7752898dccaf46f",
+      "reviewedSha": "2d2e4a821559af039c5965fff632bfc6c638c696",
+      "branch": "fix/editorial-review-styling-identity-consistency-20261123",
+      "files": [
+        "lab/full-editorial.html",
+        "lab/full-editorial-atelier.css",
+        "tests/lab-full-editorial.test.mjs",
+        "tests/lab-full-editorial-browser.mjs",
+        "lab/FULL-EDITORIAL-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped review and styling PR #1151",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1151"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Focused Full Editorial stage contract and browser checks",
+          "result": "not_run",
+          "scope": "Static source contracts and responsive 390px/1440px browser flow pending CI.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1151"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Implementation is only in the PR branch.",
+          "Actual live responsive layout and signed-in paid generation are unverified."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "PR #1151 updates the existing client-only stage CSS, HTML structure and regression tests; no worker or customer pricing modifications.",
+          "scope": "Full Editorial Styling and Generate stages; normal and Chrome Desert routes",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1151",
+          "limitations": [
+            "No authenticated or paid jobs performed."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not replace the locked Identity assets, casting arrangement, original Styling looks, or composition.",
+        "Do not change pricing/credit quote, provider, form IDs, selected references or reset behavior.",
+        "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
+      ],
+      "updatedAt": "2026-11-23"
     }
   ]
 }
