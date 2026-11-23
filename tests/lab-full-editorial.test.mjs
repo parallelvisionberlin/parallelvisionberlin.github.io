@@ -402,7 +402,8 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(rules,/PVLAB_STYLING_IDENTITY_CAROUSEL_PARITY_20261123/);
  assert.match(rules,/object-position:center 24%!important/);
  assert.match(rules,/#panel-style #outfit-gallery\.editorial-outfit-track/);
- assert.match(rules,/flex:0 0 clamp\(202px,18vw,252px\)!important/);
+ const finalCanon=rules.slice(rules.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
+ assert.match(finalCanon,/flex:0 0 clamp\(211px,17vw,254px\)!important/);
  assert.match(rules,/#panel-style #outfit-thumbs \.thumb/);
  assert.match(rules,/width:46px!important;height:50px!important/);
  assert.match(rules,/@media\(max-width:800px\)/);
@@ -485,7 +486,8 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(html,/full-editorial-atelier\.css\?v=20261123-approved-canon-final2/);
  assert.match(html,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
- assert.match(outfitFix,/grid-template-columns:clamp\(155px,16vw,222px\) minmax\(0,1fr\)!important/);
+ const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
+ assert.match(approvedCanon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);
  assert.match(outfitFix,/#editorial-outfit-pinned-upload/);
  assert.match(outfitFix,/#styling-selected-thumbs #outfit-thumbs\.outfit-row\{\s*overflow:visible!important/);
  assert.match(outfitFix,/#panel-style \.atelier-reference-note/);
