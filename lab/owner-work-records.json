@@ -83,7 +83,7 @@
       "links": [],
       "tests": [],
       "deployment": {
-        "state": "not_deployed",
+        "state": "not_started",
         "environment": "pvlab.studio",
         "limitations": [
           "PR-only source; no Cloudflare or signed-in production verification yet."
@@ -5210,7 +5210,7 @@
         {
           "label": "PR Image/Video/finance regressions",
           "scope": "Existing approved Image and video suites, plus new source/model/supplier quote/D1 debit parity coverage",
-          "result": "pending"
+          "result": "not_run"
         }
       ],
       "deployment": {
@@ -5329,7 +5329,7 @@
         },
         {
           "label": "Late Identity responsive breakpoints and computed parity",
-          "result": "source_checked",
+          "result": "documented",
           "scope": "Manual static tests passed; browser CI queued",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
         }
@@ -5466,10 +5466,12 @@
       "tests": [
         {
           "label": "DOM/CSS/JS structural validation",
+          "scope": "Scoped Estero markup controls, safe per-account referral link, typography and no unapproved financial rates.",
           "result": "passed"
         },
         {
           "label": "Partner and Owner role/browser CI",
+          "scope": "Synthetic verified and denied partner and Owner states, personal referral attribution and responsive mobile and desktop QA.",
           "result": "not_run"
         }
       ],
