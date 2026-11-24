@@ -34,6 +34,7 @@ import {IMAGE_PRICES,IMAGE_RATIOS,imageModelParameters,buildImageModelInput} fro
 import {KREA3_EDIT,KREA3_TEXT,krea3Parameters,krea3EstimateMicros,krea3Input} from './krea3.mjs';
 import {FLASH_TEXT,FLASH_EDIT,seedreamFlashParameters,seedreamFlashInput} from './seedream-flash.mjs';
 import {QWEN3_TEXT,QWEN3_EDIT,Z_IMAGE_SPICY,experimentalImageParameters,buildExperimentalImageInput} from './experimental-image-models.mjs';
+import {FLUX_KLEIN9B_TEXT,FLUX_KLEIN9B_EDIT,fluxKleinParameters,fluxKleinInput} from './flux-klein-spicy.mjs';
 import {ensureGalleryDimensions} from './gallery-dimensions.mjs';
 import {serveGalleryThumbnail,galleryThumbnailKey} from './gallery-thumbnails.mjs';
 import {analyzeElementProfile,elementCategoryFromName} from './element-profiles.mjs';
@@ -308,7 +309,7 @@ function parseParameters(value) {
   const prompt=typeof value.prompt==='string'?value.prompt.trim():'';
   const referenceMode=value.referenceMode==='references'?'references':'base';
   const referenceRoles=referenceLabels(value.referenceRoles,10);
-  if(value.type==='image'&&['seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(value.engine)&&referenceMode==='references'){
+  if(value.type==='image'&&['seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3','fluxklein'].includes(value.engine)&&referenceMode==='references'){
     for(const r of referenceRoles)if(r.role==='base')r.role='none';
     if(!value.aspectRatio||value.aspectRatio==='auto')value={...value,aspectRatio:'16:9'};
   }
@@ -316,6 +317,7 @@ function parseParameters(value) {
   if(value.type==='image'&&value.engine==='kling')return imageModelParameters({...value,referenceMode},{fail,referenceRoles});
   if(value.type==='image'&&value.engine==='krea3')return {...krea3Parameters({...value,referenceMode},{fail,referenceRoles}),...imageMoodMetadata(value)};
   if(value.type==='image'&&['qwen3','zspicy'].includes(value.engine))return experimentalImageParameters(value,{fail,referenceRoles,moodMetadata:imageMoodMetadata});
+   if(value.type==='image'&&value.engine==='fluxklein')return fluxKleinParameters({...value,referenceMode},{fail,referenceRoles});
   if(value.type==='image'&&value.engine==='seedreamlite')return seedreamLiteParameters(value,{fail,referenceRoles,moodMetadata:imageMoodMetadata});
   if(value.type==='image'&&value.engine==='soulpro'&&value.soulProModel==='soul2')return soul2Parameters(value,fail);
   if(value.type==='image'&&value.engine==='soulpro')return soulProParameters({...value,referenceRoles},{fail,referenceLabels});
@@ -605,7 +607,18 @@ async function prepareInput(env,owner,data,p,url) {
     p.model=refs.length||builtInMoodReferenceCount(p)?SEEDREAM_LITE_EDIT:SEEDREAM_LITE_TEXT;
     input=seedreamLiteInput(p,{prompt:assembledPrompt(p)});
     if(refs.length&&url)input.image_urls=await Promise.all(refs.map(a=>signedInput(env,url,a.id)));
-  }else if(p.type==='image'&&['qwen3','zspicy'].includes(p.engine)){
+  }else if(p.type==='image'&&p.engine==='fluxklein'){
+    const ids=data.referenceSourceIds||[];
+    if(!Array.isArray(ids)||ids.length>3||data.lastSourceId||data.sourceId||data.transferSourceIds?.length)
+      fail(400,'FLUX.2 Klein accepts up to three image references and no extra source frame.');
+    const refs=ids.length?await sources(env,owner,ids,3):[];
+    if(refs.some(a=>!['image/jpeg','image/png','image/webp'].includes(a.mime)||a.bytes>10000000))
+      fail(400,'FLUX.2 Klein accepts JPEG, PNG or WebP images up to 10 MB each.');
+    primary=refs[0]||null;p.referenceSourceIds=refs.map(a=>a.id);p.lastSourceId=null;
+    p.model=refs.length?FLUX_KLEIN9B_EDIT:FLUX_KLEIN9B_TEXT;
+    input=fluxKleinInput(p,refs.length);
+    if(refs.length&&url)input.image_urls=await Promise.all(refs.map(a=>signedInput(env,url,a.id)));
+   }else if(p.type==='image'&&['qwen3','zspicy'].includes(p.engine)){
     const ids=data.referenceSourceIds||[];
     if(!Array.isArray(ids))fail(400,'Reference photos must be a list.');
     if(p.engine==='zspicy'&&(ids.length||data.sourceId||data.lastSourceId||data.transferSourceIds?.length))
@@ -1585,6 +1598,7 @@ async function route(request,env,ctx) {
       if(!canCustomerGenerate(env,owner))
         fail(503,'Customer generation pricing is not available for this account.');
       const data=await body(request),p=parameters(data.settings);
+      if(p.engine==='fluxklein')fail(403,'FLUX.2 Klein is owner-only until commercial authorization is verified.');
       try{return json(quoteCustomerImageCredits(p,Number(data.count??1),{geminiEstimateMicros}));}
       catch(e){fail(400,String(e?.message||'This model cannot be quoted.').slice(0,260));}
     }
@@ -1852,6 +1866,7 @@ async function route(request,env,ctx) {
   }
   if(path==='/api/drafts'&&method==='POST') {
     const data=await body(request),p=parameters(data.settings),id=crypto.randomUUID();
+    if(customer&&p.engine==='fluxklein')fail(403,'FLUX.2 Klein is owner-only until commercial authorization is verified.');
     const {primary}=await prepareInput(env,owner,data,p,null);
     await run(env,"INSERT INTO jobs(id,owner_id,source_id,params,state,created_at,updated_at) VALUES(?,?,?,?,'draft',?,?)",id,owner,primary?.id||null,JSON.stringify(p),now(),now());
     return json({job:jobView(await first(env,'SELECT * FROM jobs WHERE id=?',id))},201);
@@ -2072,9 +2087,11 @@ async function route(request,env,ctx) {
   if(path==='/api/quotes'&&method==='POST') {
     const quoteStartedAt=now();
     const data=await body(request),p=parameters(data.settings);
+    // BFL 9B open weights require commercial authorization; protect public credit traffic.
+    if(customer&&p.engine==='fluxklein')fail(403,'FLUX.2 Klein is owner-only until commercial authorization is verified.');
     const quoteCount=data.count===undefined?1:Number(data.count);
     if(!Number.isInteger(quoteCount)||quoteCount<1||quoteCount>4)fail(400,'Choose 1 to 4 images for one price check.');
-    if(quoteCount>1&&!(p.type==='image'&&['seedream55','seedream','seedreamlite','flash','qwen3','zspicy'].includes(p.engine)&&p.mode==='image'&&p.provider==='spicy'))fail(400,'Multiple prices in one request are supported only for SpicyAPI image generation.');
+    if(quoteCount>1&&!(p.type==='image'&&['seedream55','seedream','seedreamlite','flash','qwen3','zspicy','fluxklein'].includes(p.engine)&&p.mode==='image'&&p.provider==='spicy'))fail(400,'Multiple prices in one request are supported only for SpicyAPI image generation.');
     if(!['upscale','reinterpret'].includes(p.mode)&&!p.prompt&&!(p.engine==='seedance'&&p.mode==='transform')&&!(supportsReferenceGuidance(p)&&Array.isArray(data.referenceSourceIds)&&data.referenceSourceIds.length>0))fail(400,'Add a prompt or at least one reference photograph.');
     // SpicyAPI Extend only accepts one source video. Never switch providers
     // or silently omit attached identity photos when quoting a continuation.
