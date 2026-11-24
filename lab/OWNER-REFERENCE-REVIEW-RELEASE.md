@@ -1,26 +1,47 @@
-# Owner reference review: proposed release, 2026-11-24
+# Restricted reference quality review
 
-Owner request: show recorded input photographs next to their generated result in Customer Activity, with recorded roles where available. Do not change generation, billing, customer gallery, retention or deletion.
+Updated 24 November 2026. Owner-authorized prospective quality review.
 
-## Proposed notice text (not published)
+## Approved behavior
 
-For generation troubleshooting, customer support and quality assurance, authorized PV LAB personnel may review relevant retained input images, generated outputs, prompts and generation settings when the applicable legal basis permits it. Access is restricted to the relevant job and logged. Review does not publish content, create a separate media archive, extend retention, or permit marketing or model training. Customers may exercise applicable data protection rights using the contact information in this notice.
+Authorized personnel may occasionally review retained uploaded photographs and
+references alongside generated results to assess quality and investigate defects.
+The public policy states the purpose, restricted access, occasional nature,
+legitimate-interest basis and data-subject rights. Current server access is owner-only.
+The owner requested policy wording without a new deck notice or consent checkbox.
+No claim is made about another product's access arrangements.
 
-The existing notice specifically excludes source uploads from internal review. Do not apply the proposed language retroactively to previously collected inputs. Review of historical uploads requires a separately established lawful basis consistent with that promise, e.g. an explicit, job-specific customer request/permission for troubleshooting. For prospective inputs, document the applicable legal basis, necessity, proportionality, and any additional safeguards for special-category data; give affected customers notice before expanding processing. Notice alone is not consent or proof of lawful basis. Obtain qualified privacy review before activation.
+## Scope and necessity
 
-## Release checks
+Reference fidelity, wardrobe transfer and unwanted identity changes cannot always
+be evaluated from the output and technical success code alone. Viewing the actual
+reference with its result can establish the error. Use relevant examples and the
+minimum required inputs. Start with output/settings where sufficient. Reviews
+are occasional quality checks, rather than routine inspection of every upload.
+Private portraits, third-party content and unpublished work carry confidentiality
+risks. Owner authorization, job linkage, closed-account exclusion, authenticated
+no-store delivery, logged access and unchanged retention limit that exposure.
+The policy grants no marketing, training, publication or separate-archive use.
+Requests to object/restrict processing use the existing privacy contact.
+This operational assessment records the proposed safeguards and does not certify
+compliance for every category of image or replace assessment of a specific request.
 
-- Default deployment stays disabled. The draft feature flag is not a customer consent mechanism and must not be enabled globally for real customer uploads as implemented.
-- Implement and test an actual server-side eligibility gate for each reviewed job, including historical uploads, and the customer notice/permission workflow before real activation.
-- Preserve current server owner authorization, customer/job linkage, private storage, closed-account exclusion and audit fail-closed behavior.
-- Add browser tests for actual thumbnails, close/page/session changes, missing files, historical formats, reference roles, and bounded requests.
-- Verify latest exact-head CI, frontend and Worker publication independently. No customer-media reads or paid generation for testing; use synthetic fixtures.
-- Existing output preview and separate promotional-abuse review remain unchanged.
+## Implementation
 
-## Evidence
+The Worker records `ownerQualityReview=20261124-restricted-qa-v1` on newly uploaded
+original image objects only when the matching policy configuration is active.
+Activation waits for the exact updated production privacy page. Existing objects
+are never backfilled. Reusing an old upload cannot upgrade its access conditions.
+Historical originals retain the earlier owner/self or exact customer/job approval.
+Generated outputs already within quality review remain available.
+`OWNER_REFERENCE_REVIEW_BLOCKED_CUSTOMERS` excludes listed accounts from input
+review, including historical approvals. Invalid exclusion configuration fails closed.
+No migrations, paid generations, customer messages or extra upload UI are required.
 
-Initial candidate 0fa7acfcb8f356c657796b30a9f177ab1804b2a8: new backend reference test passed in owner job 138463508606; promotions/owner security run 45399340366 passed. Owner suite: 41/46 passed, five failures report the unrelated soul2-maximum-identity-20261123 evidence length limit. Browser checks have not completed successfully. New role-label changes require fresh validation. No production changes or customer notification performed.
+## Verification checkpoint
 
-## 24 November follow-up
-
-The actual privacy page is now edited on this branch, not published. The server requires both the feature flag and either the owner's own customer identity or an exact individually authorized customer/job pair in OWNER_REFERENCE_REVIEW_APPROVALS (JSON array of objects with customerId and jobId). Default is no access. A global feature flag cannot expose all customer inputs. The approval list is a temporary support mechanism; do not populate it without documented customer permission and a working withdrawal process. No real approvals or environment values were created. A self-service permission workflow and dedicated reference audit action are still outstanding. The revised policy and implementation need qualified review and exact-head CI before activation.
+Focused upload, provenance, historical reuse, owner isolation, primary-image role,
+closed-account and audit-failure tests pass locally. Customer/billing/Worker
+regressions pass. Synthetic mobile/desktop browser and production release results
+are recorded in the shared Owner work record. A synthetic browser fixture is
+separate from observation in a real signed-in production account.

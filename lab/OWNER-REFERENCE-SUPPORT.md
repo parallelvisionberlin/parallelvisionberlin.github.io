@@ -1,5 +1,18 @@
-# Reference inspection for support
+# Reference review operations
 
-Use the support contact in the published privacy notice. Accept requests from the authenticated customer or verify control of their registered address. Identify the exact generation and explain which retained inputs staff will inspect, why, and that permission is optional and can be withdrawn through the same channel. Record the customer's affirmative reply, job, purpose, time and expiry in the private support case. Do not attach images to the case.
+New originals recorded under the restricted quality-review policy can be opened
+by the verified owner from Customer Activity without a per-generation approval.
+Only retained images linked to the selected customer's job are resolved. The
+existing viewer supports original images, role labels and full-screen expansion.
 
-Only after verification, an authorized operator may add the exact customerId and jobId to the private Worker approval list. Preserve other active approvals. Never put real identifiers or approval lists in GitHub. Check the effective Worker configuration and record activation in the case. Remove the pair upon withdrawal, expiry or case closure. Suspend inspection immediately upon receipt of withdrawal, close open previews, verify that a fresh request is denied, and confirm withdrawal to the customer. If removal cannot be verified, disable reference review pending resolution. The published notice alone grants no access to historical jobs.
+Earlier uploads keep their collection conditions. If a customer specifically
+requests review of an older original, verify their identity and the exact job
+before recording the existing exact customer/job approval. Remove that approval
+when withdrawn or no longer required. Store permission evidence privately.
+
+Privacy requests use the contact in the published policy. To suspend input
+review for an account, add its exact ID to the private Worker variable
+OWNER_REFERENCE_REVIEW_BLOCKED_CUSTOMERS, preserving existing exclusions.
+Verify a fresh review request is denied and close any open preview. The owner
+can disable all input review with OWNER_REFERENCE_REVIEW_ENABLED=false.
+Never publish customer IDs, approval lists or private media in this repository.
