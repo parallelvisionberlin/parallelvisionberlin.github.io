@@ -11,7 +11,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   release:
-    # An explicitly reviewed, named squash merge only, not a general Worker deploy.
+    # Scoped release of original image references, including video input frames.
     if: startsWith(github.event.head_commit.message, 'Release owner reference inspection')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
