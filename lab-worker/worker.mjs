@@ -1552,7 +1552,7 @@ async function route(request,env,ctx) {
   if(path.startsWith('/api/music/admin/'))return musicAdminRoute(request,env,owner);
   if(path==='/api/admin/partner-payouts'||/^\/api\/admin\/partners\/(bellini-studio|robin-studio)\/payouts/.test(path))return partnerPayoutRoute(request,env,owner,{ownerView:true});
   if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio)\//.test(path))return partnerVoucherRoute(request,env,owner,{ownerView:true});
-  if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio|amatista-playground)$/.test(path))return ownerPartnerDashboardRoute(request,env,owner);
+  if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio|amatista-playground|estero-estudio)$/.test(path))return ownerPartnerDashboardRoute(request,env,owner);
   if(path.startsWith('/api/admin/agency/'))return agencyAdminRoute(request,env,owner);
   if(path==='/api/admin/operations')return ownerOperationsRoute(request,env,owner);
   if(path.startsWith('/api/admin/'))return labAdminRoute(request,env,owner,{decryptKey});
