@@ -3311,20 +3311,17 @@
       "id": "image-generate-queue-20261110",
       "title": "Image Generate handoff and queue access",
       "component": "PV LAB Image Deck",
-      "status": "deployed",
-      "summary": "The web Image button uses a normal cursor while blocked and hides browser tooltips for submission and capacity states. At capacity it opens the existing Queue when there is a server job to review. The two-second single-image owner handoff now also covers PV Still's direct Higgsfield route. A Queue press stays a read-only action if a slot opens mid-click.",
-      "nextAction": "Refresh Image Studio to load the deployed Generate button. Browser behavior was exercised with simulated signed-in jobs.",
-      "baselineSha": "21999e34f80a3f34d735eb0bc11517624dddf2df",
-      "reviewedSha": "70041f397c94761ead2e0dd8cb5b318ee96348b0",
-      "branch": "fix/image-generate-queue-20261110",
+      "status": "in_progress",
+      "summary": "Keep Generate as the primary Image action, disabled at real capacity or interruption; Queue opens independently from its header. Summarize actual job states without provider counters or IDs; preserve owner-only interrupted diagnostics and customer credit-review guidance. Supersedes the older unmerged #1154 correction.",
+      "nextAction": "Run required Image UI and mock browser CI; merge only when relevant gates pass; verify Cloudflare deployment and signed-in behavior.",
+      "baselineSha": "db821123e50c183055f3cdba024830d70b1244b1",
+      "reviewedSha": "40386e314911b7e75593cfa6631132c4a3091ee1",
+      "branch": "fix/image-queue-separate-20261125",
       "files": [
         "lab/lab.js",
-        "lab/studio-finish-v2.css",
         "lab/studio.html",
         "tests/lab-fastqueue-browser.mjs",
-        "tests/lab-image-generate-disabled-ui.mjs",
-        "tests/lab-image-submit-handoff.test.mjs",
-        ".github/workflows/pv-lab-fastqueue-browser.yml"
+        "lab/owner-work-records.json"
       ],
       "links": [
         {
@@ -3334,69 +3331,39 @@
         {
           "label": "Generate fix PR #954",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/954"
+        },
+        {
+          "label": "Prior unmerged queue correction",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1154"
         }
       ],
       "tests": [
         {
-          "label": "Image UI, handoff and provider safeguards",
-          "result": "passed",
-          "scope": "24 local tests and the exact reviewed Image UI GitHub check.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42844887699/job/129929617188"
+          "label": "Focused source inspection",
+          "result": "documented",
+          "scope": "Existing capacity and billing guards retained; exact replacements checked."
         },
         {
-          "label": "Desktop and phone button appearance",
-          "result": "passed",
-          "scope": "Normal disabled cursor, stable position and dimensions.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42844887503/job/129929616108"
-        },
-        {
-          "label": "Image queue and button browser",
-          "result": "passed",
-          "scope": "Focused step verified the two-second handoff, both queue states and the slot change during a held press.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42844887799/job/129929617659"
-        },
-        {
-          "label": "Existing mixed-tool viewer check",
-          "result": "failed",
-          "scope": "The same phone Video badge assertion fails on unchanged main and after the passing Image queue step."
+          "label": "Approved Image UI and mock browser regression",
+          "result": "not_run",
+          "scope": "Required CI pending; full local checkout unavailable."
         }
       ],
       "deployment": {
-        "state": "verified",
+        "state": "unverified",
+        "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Signed-in production generation has not been exercised."
-        ],
-        "sourceSha": "21edda3fd4351ca1ca8186f4a639a1380921b253",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/21edda3fd4351ca1ca8186f4a639a1380921b253/checks?check_run_id=129935425645",
-        "observedAt": "2026-11-10T15:41:08Z"
+          "No production verification or paid generation."
+        ]
       },
-      "evidence": [
-        {
-          "kind": "deployment",
-          "summary": "The exact merged commit passed the Cloudflare Pages pvlab-studio deployment check.",
-          "scope": "Cloudflare Pages pvlab-studio production",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/21edda3fd4351ca1ca8186f4a639a1380921b253/checks?check_run_id=129935425645",
-          "observedAt": "2026-11-10T15:41:08Z",
-          "limitations": []
-        },
-        {
-          "kind": "production_asset",
-          "summary": "Studio uses the new cache markers and both asset SHA-256 hashes match the reviewed source. lab/lab.js ab2bf3b3321d5776ff887a7d8f02ae58ea6313119dd46423d707dc1b3b4ed46f, lab/studio-finish-v2.css b40f222846ee378ad525fe4a2b4b021cb9b24f7bc67d1ab9271646e79b24f2d1",
-          "scope": "Production Studio HTML and Generate controller and stylesheet bytes",
-          "source": "https://pvlab.studio/studio?tool=image",
-          "observedAt": "2026-11-10T15:41:08Z",
-          "limitations": [
-            "Signed-in generation behavior was tested with simulated jobs."
-          ]
-        }
-      ],
+      "evidence": [],
       "blockers": [],
       "doNotRepeat": [
         "Use mocked generation requests for browser verification.",
         "Keep server capacity, price validation, spending and provider safeguards."
       ],
-      "updatedAt": "2026-11-10T15:41:08Z"
+      "updatedAt": "2026-11-25"
     },
     {
       "id": "upscaler-compact-loaded-deck",
