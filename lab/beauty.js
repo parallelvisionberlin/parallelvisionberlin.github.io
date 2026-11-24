@@ -1,7 +1,7 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
-import {createAccountMenu} from './account-menu.js?v=20261121-amatista-studio2';
+import {createAccountMenu} from './account-menu.js?v=20261124-estero1';
 import {beautySettings,validateBeautyQuote,BEAUTY_PROMPT_PREFIX,beautyAutoRatio} from './beauty-settings.js?v=20261119-makeup30-1&seedream55Default=20261119-15k1';
 import {beautyLookCatalog} from './beauty-look-catalog.js?v=20261119-makeup30-1';
 const API='https://parallel-vision-lab.parallelvision.workers.dev',$=id=>document.getElementById(id);
