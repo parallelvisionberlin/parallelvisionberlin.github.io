@@ -204,9 +204,15 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
         zoom.textContent=actual?'Fit screen':'Actual size';
         stage.scrollTop=stage.scrollLeft=0;
       });
-      close.addEventListener('click',()=>dialog.close());
-      dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dialog.close();}});
-      dialog.addEventListener('close',()=>{dialog.remove();if(trigger.isConnected)trigger.focus();},{once:true});
+      const dismiss=()=>{
+        if(dialog.open)dialog.close();
+        dialog.remove();
+        if(trigger.isConnected)trigger.focus();
+      };
+      close.addEventListener('click',dismiss);
+      dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismiss();}});
+      dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
       bar.append(zoom,close);stage.append(img);dialog.append(bar,stage);viewer.append(dialog);
       dialog.showModal();close.focus();
     }
