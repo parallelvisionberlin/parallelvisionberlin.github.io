@@ -18,7 +18,7 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
     const valid=()=>!signal.aborted&&turn===serial&&accountRevision===revision()&&ownerReady();
     const section=el('section','owner-inspect-section');
     section.append(el('h3','','Generation quality review'),el('p','owner-customer-activity-caption',
-      'Internal quality assurance · Owner access is logged · Retained generated results only'));
+      'Internal quality assurance · Owner access is logged · Retained results and authorized references'));
     const toolbar=el('div','owner-inspect-toolbar'),filters={};
     for(const [key,label] of [['mood','Mood'],['feature','Feature'],['model','Model'],['status','Status']]){
       const wrap=el('label','owner-inspect-filter-label',label),select=el('select','owner-inspect-filter');
@@ -181,7 +181,7 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
         }
         references.append(tiles);
       }else references.append(el('p','owner-inspect-detail-note','No image references recorded.'));
-      references.append(el('p','owner-inspect-detail-note',item.referenceReviewEnabled?'Retained job-linked references only. Access is logged.':'Input uploads remain private. The review shows their recorded count, not their photographs or unverified roles.'));
+      references.append(el('p','owner-inspect-detail-note',item.referenceReviewEnabled?'Retained job-linked references only. Access is logged.':'Reference previews are not authorized for this generation.'));
       main.append(references);
       main.append(el('p','owner-inspect-job-id','Job ID: '+item.jobId+' · Created '+formatDate(item.createdAt)));
       columns.append(side,main);panel.append(columns);
