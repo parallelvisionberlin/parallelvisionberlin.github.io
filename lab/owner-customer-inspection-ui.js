@@ -40,11 +40,13 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
     previous.addEventListener('click',()=>{page--;void load();});next.addEventListener('click',()=>{page++;void load();});
     nav.append(previous,count,next);section.append(toolbar,status,viewer,grid,nav);container.append(section);
     let page=1,pageSerial=0,previewSerial=0,viewerUrl=null;
+    const referenceUrls=new Set();
     function clearViewer(){
       previewSerial++;previewController?.abort();previewController=null;
       viewer.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load();});
       viewer.replaceChildren();viewer.hidden=true;
       if(viewerUrl){URL.revokeObjectURL(viewerUrl);urls.delete(viewerUrl);viewerUrl=null;}
+      for(const url of referenceUrls){URL.revokeObjectURL(url);urls.delete(url);}referenceUrls.clear();
     }
     const money=value=>Number.isFinite(Number(value))?'$'+Number(value).toFixed(4):'Not recorded';
     const readableKey={resolution:'Resolution',aspectRatio:'Aspect ratio',referenceMode:'Reference mode',outputFormat:'Output format',duration:'Duration',audio:'Audio',quality:'Quality',processing:'Processing',seed:'Seed',strength:'Strength',identityStrength:'Identity strength',generationMode:'Generation mode',count:'Image count',batchCount:'Batch count'};
@@ -173,12 +175,13 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
         const tiles=el('div','owner-inspect-reference-tiles');
         for(let i=0;i<Math.min(refCount,20);i++){
           const tile=el('div','owner-inspect-reference-tile');
-          tile.append(el('strong','',String(i+1).padStart(2,'0')),el('span','','Private input'));
+          tile.append(el('strong','',String(i+1).padStart(2,'0')),el('span','',item.referenceReviewEnabled?'Loading reference…':'Private input'));
+          if(item.referenceReviewEnabled)tile.dataset.referenceIndex=String(i);
           tiles.append(tile);
         }
         references.append(tiles);
       }else references.append(el('p','owner-inspect-detail-note','No image references recorded.'));
-      references.append(el('p','owner-inspect-detail-note','Input uploads remain private. The review shows their recorded count, not their photographs or unverified roles.'));
+      references.append(el('p','owner-inspect-detail-note',item.referenceReviewEnabled?'Retained job-linked references only. Access is logged.':'Input uploads remain private. The review shows their recorded count, not their photographs or unverified roles.'));
       main.append(references);
       main.append(el('p','owner-inspect-job-id','Job ID: '+item.jobId+' · Created '+formatDate(item.createdAt)));
       columns.append(side,main);panel.append(columns);
@@ -197,6 +200,25 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
       close.addEventListener('click',()=>{clearViewer();button.focus();});
       viewer.append(detail(item,media,close));
       close.focus();
+      const current=()=>valid()&&currentPage===pageSerial&&preview===previewSerial&&!previewSignal.aborted;
+      const tiles=[...viewer.querySelectorAll('[data-reference-index]')];
+      let refCursor=0;
+      const loadReferences=async()=>{
+        while(refCursor<tiles.length&&current()){
+          const tile=tiles[refCursor++],index=tile.dataset.referenceIndex;
+          try{
+            const response=await request('/api/admin/customers/inspect-media?'+new URLSearchParams({customerId:customer.id,jobId:item.jobId,referenceIndex:index}),{method:'GET',cache:'no-store',signal:previewSignal});
+            if(!response.ok||!['image/jpeg','image/png','image/webp'].includes(response.headers.get('content-type')?.split(';')[0]))throw Error();
+            const blob=await response.blob();
+            if(!current())return;
+            const url=URL.createObjectURL(blob);urls.add(url);referenceUrls.add(url);
+            const img=el('img','');img.alt='Input reference '+(Number(index)+1);img.src=url;
+            img.style.cssText='width:100%;max-height:180px;object-fit:contain;display:block;';
+            tile.replaceChildren(img,el('span','',img.alt));
+          }catch{if(current())tile.textContent='Reference '+(Number(index)+1)+' unavailable';}
+        }
+      };
+      void Promise.all(Array.from({length:Math.min(3,tiles.length)},loadReferences));
       if(!item.hasPreview)return;
       try{
         const response=await request('/api/admin/customers/inspect-media?'+new URLSearchParams({customerId:customer.id,jobId:item.jobId}),
