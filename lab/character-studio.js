@@ -5,8 +5,11 @@ import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const publicCard=[...document.querySelectorAll('#cs-public-gallery .cs-card')].find(card=>new URL(card.href).searchParams.get('character')===query.get('character'));
-const nav=$('editorial-primary-nav'),mobile=$('editorial-mobile-menu');
-mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(next));nav.classList.toggle('is-open',next);});
+const mobile=$('editorial-mobile-menu');
+function closeMobile(){document.querySelector('.editorial-header').classList.remove('menu-open');mobile.setAttribute('aria-expanded','false');mobile.setAttribute('aria-label','Open site navigation');}
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobile()});
+document.addEventListener('click',event=>{if(!event.target.closest('.editorial-header,.pv-studios-panel'))closeMobile()});
+mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(next));document.querySelector('.editorial-header').classList.toggle('menu-open',next);mobile.setAttribute('aria-label',next?'Close site navigation':'Open site navigation');});
 let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null;
 const urls=new Set();
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
@@ -14,7 +17,7 @@ function clearPrivate(){
  epoch++;controller?.abort();controller=null;
  for(const url of urls)URL.revokeObjectURL(url);urls.clear();
  $('cs-private-track').replaceChildren();$('cs-identity').replaceChildren();
- if(activePack){$('cs-portrait').removeAttribute('src');$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
+ if(activePack){$('cs-portrait').removeAttribute('src');$('cs-image').href='./studio.html?tool=image';$('cs-video').href='./studio.html?tool=video';$('cs-editorial').onclick=null;$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
  activePack=null;$('cs-private-actions').hidden=true;
 }
 function current(version,id){return version===epoch&&!!id&&clerk?.session?.id===id}
