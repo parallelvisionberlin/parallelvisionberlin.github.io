@@ -2501,9 +2501,8 @@ function syncImageComposer(){
   const queueBlocked=!busy&&owner&&generationButton.disabled&&submissionBlocked();
   const showQueueState=web&&queueBlocked&&!exactPreparing&&!imageSubmissionPending&&
     !customerPriceIntentPending&&!replacementReviewPending;
-  const viewQueue=showQueueState&&!$('active').hidden;
   const needsReplacementReview=!!currentReplacementIntent()&&!reviewedReplacement();
-  const generateActionLabel=showQueueState?(viewQueue?'View queue':'Queue full'):
+  const generateActionLabel=showQueueState?'Generate':
     replacementReviewPending?'Reviewing selection':needsReplacementReview?'Review selection':generationButton.textContent;
   const creditCost=showQueueState||needsReplacementReview?'':generationButton.dataset.credits||'';
   const priceState=customerMode?customerImagePricing?.current():null;
@@ -2516,12 +2515,11 @@ function syncImageComposer(){
   generate.classList.toggle('has-credit-cost',!!creditCost);
   generate.classList.toggle('has-price-pending',!showQueueState&&!creditCost&&(awaitingCreditPrice||priceUnavailable));
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
-  if(viewQueue)generate.setAttribute('aria-controls','active');
-  else generate.removeAttribute('aria-controls');
+  generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
-  generate.classList.toggle('is-long-label',showQueueState||generateActionLabel.length>16);
+  generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
-  generate.disabled=generateDisabled&&!viewQueue;
+  generate.disabled=generateDisabled;
   generate.setAttribute('aria-busy',String(imageSubmissionPending));
   generate.querySelector('.composer-generate-label').textContent=generateActionLabel;
   const generateSparkle=generate.querySelector('.composer-generate-sparkle');
@@ -2817,31 +2815,8 @@ for(const [id,step] of [['image-composer-count-decrease',-1],['image-composer-co
 }
 $('composer-review-queue').onclick=()=>{$('active').open=true;$('active').scrollIntoView({behavior:'smooth',block:'start'});$('active').querySelector('summary')?.focus();};
 const imageGenerateButton=$('image-composer-generate');
-const imageQueueAction=()=>imageGenerateButton.getAttribute('aria-controls')==='active';
-let imageQueuePress=false;
-// A slot can open between press and click. A Queue press must stay read-only.
-imageGenerateButton.addEventListener('pointerdown',()=>{imageQueuePress=imageQueueAction();});
-imageGenerateButton.addEventListener('pointercancel',()=>{imageQueuePress=false;});
-imageGenerateButton.addEventListener('keydown',event=>{
-  if(event.key!=='Enter'&&event.key!==' ')return;
-  if(event.repeat){
-    if(imageQueuePress||imageQueueAction())event.preventDefault();
-    return;
-  }
-  imageQueuePress=imageQueueAction();
-});
 imageGenerateButton.onclick=({currentTarget:button})=>{
-  const viewQueue=imageQueuePress||imageQueueAction();
-  imageQueuePress=false;
-  if(button.disabled||busy||tool!=='image')return;
-  if(viewQueue){
-    const queue=$('active');
-    if(queue.hidden)return;
-    queue.open=true;
-    queue.querySelector('summary').focus({preventScroll:true});
-    void poll();
-    return;
-  }
+  if(button.disabled||busy||tool!=='image'||submissionBlocked())return;
   // Show prices only after the customer's explicit Generate click, keeping
   // the editor and references intact. Never attempt unpaid provider work.
   if(customerMode&&customerBillingReady&&window.__PV_LAB_NATIVE__!==1&&
@@ -2849,7 +2824,7 @@ imageGenerateButton.onclick=({currentTarget:button})=>{
     void pricingOverlay.open();
     return;
   }
-  $('generate').click();
+  if(!$('generate').disabled)$('generate').click();
 };
 $('image-composer-moods-clear').onclick=event=>{
   event.preventDefault();event.stopPropagation();
@@ -4629,17 +4604,23 @@ function setActiveJobs(list){
   queueSummary.title=queueHint;
   queueSummary.setAttribute('aria-label',queueHint);
   if(!activeJobs.length)$('active').open=false;
-  const saving=activeJobs.filter(j=>j.status==='saving').length;
-  const batchImages=activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type==='image'&&jobProvider(j)==='gemini'&&j.settings?.processing==='batch').length;
-  const spicyImages=activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type==='image'&&jobProvider(j)==='spicy').length;
-  const geminiRunning=activeJobs.filter(j=>slotStates.has(j.status)&&j.status!=='uncertain'&&j.settings?.type==='image'&&jobProvider(j)==='gemini'&&j.settings?.processing!=='batch').length;
-  const geminiInterrupted=activeJobs.filter(j=>j.status==='uncertain'&&j.settings?.type==='image'&&jobProvider(j)==='gemini').length;
-  const falImages=activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type==='image'&&jobProvider(j)==='fal').length;
-  const videos=activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type!=='image').length;
-  $('active-status').textContent='Seedream '+spicyImages+' / '+limitFor('image')+' · Nano '+geminiRunning+' / '+limitFor('image')+(geminiInterrupted?' · '+geminiInterrupted+(customerMode?' Nano result(s) to review':' old Nano interrupted'):'')+(batchImages?' · '+batchImages+' Nano batch queued':'')+' · Controlled Pose '+falImages+' / '+limitFor('image')+' · videos '+videos+' / '+limitFor('video')+(saving?' · '+saving+' saving (no generation slot)':'');
-  const labels={submitting:'Submitting',queued:'Queued',running:'Generating',saving:'Saving to private archive',uncertain:customerMode?'Result unconfirmed; original credits under review':'Interrupted: check provider before another attempt'};
-  const providerLabel=j=>jobProvider(j)==='gemini'?'Gemini':jobProvider(j)==='openrouter'?'OpenRouter':jobProvider(j)==='fal'?'FAL':'SpicyAPI';
-  $('active-detail').textContent=activeJobs.map((j,i)=>(i+1)+'. '+(j.settings?.type==='image'?'Image':'Video')+' · '+providerLabel(j)+' · '+labels[j.status]+(j.error?' · '+j.error:'')+(j.providerTaskId?' · '+j.providerTaskId:'')).join('\n')+(customerMode&&uncertainCount?'\nPV LAB cannot confirm this earlier result. No automatic retry or duplicate charge. Its credits remain reserved for provider review. A new generation has a separate charge. Contact support for the original request.':'');
+  // Report the actual jobs, not provider-specific capacity counters. Keep
+  // sensitive provider diagnostics in the owner-only interrupted-job review.
+  const labels={submitting:'starting',queued:'queued',running:'generating',saving:'saving',uncertain:'to review'};
+  const groups=new Map();
+  for(const j of activeJobs){
+    const kind=j.settings?.type==='image'?'image':'video';
+    const key=kind+' '+j.status;
+    groups.set(key,(groups.get(key)||0)+1);
+  }
+  $('active-status').textContent=[...groups].map(([key,count])=>{
+    const [kind,status]=key.split(' ');
+    return count+' '+kind+(count===1?'':'s')+' '+labels[status];
+  }).join(' · ');
+  const interrupted=activeJobs.filter(j=>j.status==='uncertain');
+  $('active-detail').textContent=customerMode
+    ?(uncertainCount?'PV LAB cannot confirm this earlier result. No automatic retry or duplicate charge. Its credits remain reserved for provider review. A new generation has a separate charge. Contact support for the original request.':'')
+    :interrupted.map(j=>'Interrupted: check provider before another attempt'+(j.error?' · '+j.error:'')+(j.providerTaskId?' · '+j.providerTaskId:'')).join('\n');
   $('active-detail').style.whiteSpace='pre-line';
   $('resolve').hidden=customerMode||!activeJobs.some(j=>j.status==='uncertain');
   if($('queue-support'))$('queue-support').hidden=!customerMode||!uncertainCount;
