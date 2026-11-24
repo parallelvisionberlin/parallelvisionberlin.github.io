@@ -658,6 +658,8 @@ test('Estero Estudio keeps the approved private partner layout and excludes unag
   assert.doesNotMatch(html,/Amatista|Opal Evolution|50%|45%|20%|Entrar al estudio|Infinitas escenas/);
   assert.match(html,/Acuerdo comercial por definir/);
   assert.doesNotMatch(script,/\/vouchers|\/payouts|\/budget|\/amatista/);
+  assert.doesNotMatch(script,/dataset\.opal/);
+  for(const key of ['View','Filter','Jump','FilterJump'])assert.match(script,new RegExp('dataset\\.estero'+key));
   assert.match(styles,/\.pv-estero-estudio/);
   assert.match(styles,/font-size:clamp\(29px,3vw,41px\)/);
   assert.match(script,/data\.workspace\?\.slug!==slug/);
