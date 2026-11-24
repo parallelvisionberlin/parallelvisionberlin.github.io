@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T21:57:00.000Z",
+  "updatedAt": "2026-11-24T22:43:00.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5682,6 +5682,53 @@
           "limitations": [
             "Static catalogue snapshot, not a live provider availability check."
           ]
+        }
+      ]
+    },
+    {
+      "id": "mobile-inspiration-history-hit-target-20261124",
+      "title": "Signed-in mobile Inspiration History hit target",
+      "component": "PV LAB Image Inspiration",
+      "status": "needs_verification",
+      "summary": "Owner iPhone Chrome reports History overlaps the heading and cannot be tapped. The retained archive host has z-index 1 while the welcome surface has z-index 6, trapping the History button's local z-index 80. Elevate the host only during visible Inspiration and make its non-control area transparent to taps. Reserve a phone-only History row, bound expanded-prompt lift below History, and restore the approved photographic backdrop. Guest and normal History untouched.",
+      "nextAction": "Review focused Image UI and browser checks, merge, then verify production and real iPhone Chrome/Safari. Existing PR #1225 separately addresses pending History refresh state; do not duplicate its changes.",
+      "branch": "fix/inspiration-history-hit-target-20261124",
+      "files": [
+        "lab/mobile-image-compact-welcome.css",
+        "lab/image-editorial-deck.js",
+        "lab/studio.html",
+        "lab/owner-work-records.json"
+      ],
+      "tests": [
+        {
+          "label": "Source diagnosis",
+          "result": "passed",
+          "scope": "open-atmosphere.css sets archive host z-index 1, image-editorial-deck.css sets visible welcome z-index 6. New layer and pointer-event rules explicitly scoped to visible signed-in Inspiration."
+        },
+        {
+          "label": "Isolated Chromium touch fixture",
+          "result": "passed",
+          "scope": "320x568, 390x740, 430x820, 1440x900; History and scene both receive taps; phone title clears button. Synthetic fixture only, not full Studio."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Physical iOS Chrome and signed-in production not verified."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve approved guest flow and normal History, native, fixed composer, generation, credits and pricing.",
+        "Do not stack a high-z-index button inside a lower stacking context."
+      ],
+      "updatedAt": "2026-11-24T22:43:00.000Z",
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Three source changes committed on fix/inspiration-history-hit-target-20261124; no payment or backend code touched.",
+          "scope": "Signed-in Inspiration only."
         }
       ]
     }
