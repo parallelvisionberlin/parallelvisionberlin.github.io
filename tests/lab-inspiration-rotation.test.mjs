@@ -105,7 +105,9 @@ test('explicit Inspiration card clicks replace a previous preset or custom promp
   const auth=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
   assert.match(auth,/inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true\}\)/);
-  assert.match(guest,/inspirationRotation\.select\(button\.dataset\.guestMood,prompt\.value,\{replace:true\}\)/);
+  assert.match(guest,/inspirationRotation\.select\(id,prompt\.value,\{replace:true\}\)/);
+  assert.match(guest,/cards\.forEach\(button=>button\.addEventListener\('click',\(\)=>useGuestMood\(button\.dataset\.guestMood\)\)\)/);
+  assert.match(guest,/event\.detail\.applied=useGuestMood\(event\.detail\.id\)===true/);
 });
 
 test('guest and signed-in studio can share rotation through session storage',()=>{
