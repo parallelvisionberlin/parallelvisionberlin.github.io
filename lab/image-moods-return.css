@@ -38,7 +38,7 @@
 #app.image-studio-active.pv-moods-discovery-open #history,
 #app.image-studio-active.pv-moods-discovery-open #history-selection,
 #app.image-studio-active.pv-moods-discovery-open #more{display:none!important}
-#app.image-studio-active.pv-moods-discovery-open
+html:not(.pv-image-previews-hidden) #app.image-studio-active.pv-moods-discovery-open
   .image-gallery-shell>.image-gallery-host:has(.card[data-kind="image"]) + #image-gallery-empty{
   display:flex!important
 }
