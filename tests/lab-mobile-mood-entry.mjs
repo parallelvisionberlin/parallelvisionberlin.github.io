@@ -343,6 +343,26 @@ try{
       });
       const signedRest=await signedCards();
       assert.ok(signedRest.margin>=12,'Signed-in iPhone Inspiration keeps the original positive card spacing');
+      // When Inspiration is reopened, the absolute History switch may occupy
+      // the mobile heading's top row. Keep it clickable without crossing text.
+      await page.evaluate(()=>document.getElementById('app').classList.add('pv-moods-discovery-open'));
+      await page.waitForFunction(()=>{
+        const button=document.getElementById('history-moods-toggle');
+        const title=document.getElementById('lab-welcome-title');
+        if(!button.getClientRects().length)return false;
+        const a=button.getBoundingClientRect(),b=title.getBoundingClientRect();
+        return !(a.left<b.right&&a.right>b.left&&a.top<b.bottom&&a.bottom>b.top);
+      },null,{timeout:4000});
+      const historyClearance=await page.evaluate(()=>{
+        const button=document.getElementById('history-moods-toggle').getBoundingClientRect();
+        const title=document.getElementById('lab-welcome-title').getBoundingClientRect();
+        const cards=document.getElementById('lab-welcome-presets').getBoundingClientRect();
+        return {buttonBottom:button.bottom,titleTop:title.top,titleBottom:title.bottom,cardTop:cards.top};
+      });
+      assert.ok(historyClearance.titleBottom<historyClearance.cardTop,
+        'History clearance must not move the headline into the photographs: '+JSON.stringify(historyClearance));
+      await page.evaluate(()=>document.getElementById('app').classList.remove('pv-moods-discovery-open'));
+      await page.waitForFunction(()=>!document.getElementById('lab-welcome-title').style.translate);
       await page.locator('#image-composer-prompt').fill('Analog atmosphere. '.repeat(60));
       await page.waitForFunction(()=>document.getElementById('image-composer').classList.contains('pv-deck-expanded'));
       const signedExpanded=await signedCards();
