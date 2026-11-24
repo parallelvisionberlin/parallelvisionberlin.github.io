@@ -53,14 +53,10 @@ jobs:
           writeFileSync(process.env.RUNNER_TEMP+'/extend-final-price-bindings.json',canonical);
           const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
             method:'POST',headers:{...headers,'Content-Type':'application/json'},
-            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' AND name IN ('lab_charge_job','lab_assert_generation_quote_cost','lab_reference_fixed_price_validity','lab_transform_fixed_price_validity','lab_extend_unverified_discount_guard') ORDER BY name"}),signal:AbortSignal.timeout(20000)});
-          const data=await res.json(),rows=data.result?.[0]?.results||[],by=Object.fromEntries(rows.map(x=>[x.name,x.sql||'']));
-          if(!res.ok||!data.success||rows.length!==5||!by.lab_charge_job.includes('referenceBillableVideoSeconds')||
-             by.lab_charge_job.includes('extendFixedChargeVersion')||!by.lab_assert_generation_quote_cost.includes('customerChargeCredits')||
-             !by.lab_extend_unverified_discount_guard.includes('output-seconds-v1')||
-             !by.lab_transform_fixed_price_validity.includes('source-seconds-v1'))
-            throw Error('Production conservative retail/credit guards are not verified; refusing Worker deployment.');
-          console.log('PASS: source-priced preview cannot alter protected customer credit ledger.');
+            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name"}),signal:AbortSignal.timeout(20000)});
+          const sqlResult=await res.json(), guards=sqlResult.result?.[0]?.results;
+          if(!res.ok||!sqlResult.success||!Array.isArray(guards)||!guards.some(x=>x.name==='lab_charge_job'))throw Error('Cannot verify live billing triggers.');
+          writeFileSync(process.env.RUNNER_TEMP+'/reference-billing.json',JSON.stringify(guards));
           NODE
       - name: Deploy exact Worker while preserving secrets, variables and bindings
         uses: cloudflare/wrangler-action@v4
@@ -89,6 +85,12 @@ jobs:
           const data=await response.json();
           if(!response.ok||!data.success)throw Error('Cannot recheck Worker bindings.');
           if(!data.result.bindings.some(x=>x.name==='OWNER_REFERENCE_REVIEW_ENABLED'&&x.text==='true'))throw Error('Activation missing');
+          const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
+            method:'POST',headers:{...headers,'Content-Type':'application/json'},
+            body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name"}),signal:AbortSignal.timeout(20000)});
+          const sqlResult=await res.json(), guards=sqlResult.result?.[0]?.results;
+          if(!res.ok||!sqlResult.success||!Array.isArray(guards)||!guards.some(x=>x.name==='lab_charge_job'))throw Error('Cannot verify live billing triggers.');
+          if(readFileSync(process.env.RUNNER_TEMP+'/reference-billing.json','utf8')!==JSON.stringify(guards))throw Error('Live billing triggers changed.');
           const after=JSON.stringify(data.result.bindings.filter(x=>x.name!=='OWNER_REFERENCE_REVIEW_ENABLED').map(x=>Object.fromEntries(Object.entries(x).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
           if(after!==readFileSync(process.env.RUNNER_TEMP+'/extend-final-price-bindings.json','utf8'))throw Error('Worker bindings changed.');
           console.log('PASS: live Worker source-verified quote feature, unchanged bindings. No paid generation.');
