@@ -773,7 +773,13 @@ try{
   const privateBackground=await page.locator('.image-gallery-shell').evaluate(shell=>getComputedStyle(shell,'::before').backgroundImage);
   assert.match(privateBackground,/open-atmosphere-hd\.jpg/,
     'Discreet Mode keeps the original private-preview background');
+  assert.equal(await page.locator('#image-gallery-empty').isVisible(),false,
+    'Discreet Mode must conceal reopened Inspiration even with populated History');
+  assert.equal(await page.locator('#lab-welcome-presets').isVisible(),false,
+    'No Inspiration cards may remain visible over the private backdrop');
   await page.locator('#history-preview-toggle').click();
+  assert.equal(await page.locator('#lab-welcome-presets').isVisible(),true,
+    'Showing previews restores the existing Inspiration cards');
   await page.evaluate(()=>window.__welcomeMockInspiration(false));
   assert.equal(await page.locator('#history').isVisible(),true,
     'Returning to populated History must restore the actual gallery');

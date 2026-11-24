@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T02:25:39.310Z",
+  "updatedAt": "2026-11-24T19:53:00.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5497,6 +5497,50 @@
         "Do not grant credits or change payment records."
       ],
       "updatedAt": "2026-11-24T02:25:39.306Z"
+    },
+    {
+      "id": "image-discreet-inspiration-20261124",
+      "title": "Discreet Mode conceals reopened Inspiration",
+      "component": "Image Studio / Discreet Mode",
+      "status": "in_progress",
+      "summary": "Fix the populated-History reveal rule overriding hidden previews. Preserve the approved atmosphere, History return, prompt and user preference.",
+      "nextAction": "Run existing approved Image contract and first-image browser CI, inspect results, merge through normal gates, verify exact Cloudflare Pages assets and signed-in behavior.",
+      "baselineSha": "ef53d5c5faf1904dc6316571e77db10e7987728c",
+      "reviewedSha": null,
+      "branch": "fix/image-discreet-inspiration-20261124",
+      "files": [
+        "lab/image-moods-return.css",
+        "lab/studio.html",
+        "tests/lab-first-image-instant-browser.mjs",
+        "lab/IMAGE-DISCREET-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-DISCREET-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Populated History Inspiration hide/show browser regression",
+          "result": "not_run",
+          "scope": "Actual visibility and restoration plus existing background assertion."
+        }
+      ],
+      "deployment": {
+        "state": "unverified",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "No local repository checkout or signed-in production browser available."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "No layout redesign or provider, credit, billing changes."
+      ],
+      "updatedAt": "2026-11-24"
     }
   ]
 }
