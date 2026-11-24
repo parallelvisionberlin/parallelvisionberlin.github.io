@@ -162,6 +162,8 @@ test('draft reference preview is disabled by default and resolves only retained 
   await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
   assert.deepEqual(f.reads,[]);
   f.env.OWNER_REFERENCE_REVIEW_ENABLED='true';
+  await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
+  f.env.OWNER_REFERENCE_REVIEW_APPROVALS=JSON.stringify([{customerId:'user_PAID',jobId:'job_image_001'}]);
   f.run('UPDATE jobs SET params=? WHERE id=?',JSON.stringify({...f.params,referenceRoles:[{role:'identity',note:'private note'}]}),'job_image_001');
   const row=(await(await f.admin(f.path)).json()).items.find(v=>v.jobId==='job_image_001');
   assert.deepEqual(row.referenceRoles,['identity']);
@@ -176,7 +178,12 @@ test('draft reference preview is disabled by default and resolves only retained 
   await assert.rejects(()=>f.admin(path,'user_PAID'),/owner access required/);
   await assert.rejects(()=>f.admin(path.replace('referenceIndex=0','referenceIndex=1')),/Reference unavailable/);
   f.job('job_bad_ref_001',image,{...f.params,referenceSourceIds:[other]});
+  await assert.rejects(()=>f.admin(path.replace('job_image_001','job_bad_ref_001')),/Reference review unavailable/);
+  f.env.OWNER_REFERENCE_REVIEW_APPROVALS=JSON.stringify([{customerId:'user_PAID',jobId:'job_image_001'},{customerId:'user_PAID',jobId:'job_bad_ref_001'}]);
   await assert.rejects(()=>f.admin(path.replace('job_image_001','job_bad_ref_001')),/Reference unavailable/);
+  f.env.OWNER_REFERENCE_REVIEW_APPROVALS='[]';
+  await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
+  f.env.OWNER_REFERENCE_REVIEW_APPROVALS=JSON.stringify([{customerId:'user_PAID',jobId:'job_image_001'}]);
   f.run("INSERT INTO lab_account_closures(customer_id,requested_at) VALUES('user_PAID',1)");
   await assert.rejects(()=>f.admin(path),/account closed/);
   assert.deepEqual(f.reads,[key]);
