@@ -5704,6 +5704,11 @@
           "label": "Source diagnosis",
           "result": "passed",
           "scope": "open-atmosphere.css sets archive host z-index 1, image-editorial-deck.css sets visible welcome z-index 6. New layer and pointer-event rules explicitly scoped to visible signed-in Inspiration."
+        },
+        {
+          "label": "Isolated Chromium touch fixture",
+          "result": "passed",
+          "scope": "320x568, 390x740, 430x820, 1440x900; History and scene both receive taps; phone title clears button. Synthetic fixture only, not full Studio."
         }
       ],
       "deployment": {
