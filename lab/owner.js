@@ -5,11 +5,11 @@ import {createOwnerOperationsUI} from './owner-operations-ui.js?v=20261106-activ
 import {createOwnerPayoutNotice} from './partner-payouts.js?v=20261028-cost1';
 import {loadLabAccount} from './native-account.js?v=20261012-unified-header1&studioAuth=20261015-1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
-import {createOwnerProviderUI} from './owner-providers-ui.js?v=20261014-v2-finance1';
+import {createOwnerProviderUI} from './owner-providers-ui.js?v=20261124-no-arrows1';
 import {createOwnerAcquisitionUI} from './owner-acquisition-ui.js?v=20261106-activity3';
 import {renderOwnerPagination} from './owner-pagination.js?v=20261025-paged1';
 import {createOwnerGenerationReviewUI} from './owner-generation-review-ui.js?v=20261017-v1';
-import {createOwnerCustomerInspectionUI} from './owner-customer-inspection-ui.js?v=20261124-refpreview1';
+import {createOwnerCustomerInspectionUI} from './owner-customer-inspection-ui.js?v=20261124-refpreview2';
 import {createOwnerAuthGuard} from './owner-auth-guard.js?v=20261017-stability1';
 const $=id=>document.getElementById(id);
 const apiBase='https://parallel-vision-lab.parallelvision.workers.dev';

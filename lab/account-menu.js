@@ -26,7 +26,7 @@ export function createAccountMenu(root) {
   const voucherLink=document.createElement('a'),adminLink=document.createElement('a'),agencyLink=document.createElement('a');
   voucherLink.href='./account.html#voucher';voucherLink.textContent='Redeem voucher';voucherLink.dataset.accountVouchers='';voucherLink.hidden=true;
   adminLink.href='./owner.html';adminLink.textContent='Owner dashboard';adminLink.dataset.accountAdmin='';adminLink.hidden=true;
-  agencyLink.href='https://parallelvisionlabel.com/agency/';agencyLink.textContent='Agency preview ↗';agencyLink.dataset.accountAgency='';agencyLink.hidden=true;
+  agencyLink.href='https://parallelvisionlabel.com/agency/';agencyLink.textContent='Agency preview';agencyLink.dataset.accountAgency='';agencyLink.hidden=true;
   const partnerLink=document.createElement('a');
   partnerLink.href='./vitolas-studio.html';partnerLink.textContent='Vitolas Studio';partnerLink.dataset.accountPartner='';partnerLink.hidden=true;
   // Keep the established wordmark. Add an authenticated identity row and quiet navigation icons.

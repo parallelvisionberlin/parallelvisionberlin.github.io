@@ -89,7 +89,10 @@
           "PR-only source; no Cloudflare or signed-in production verification yet."
         ]
       },
-      "updatedAt": "2026-11-23"
+      "updatedAt": "2026-11-23",
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": []
     },
     {
       "id": "home-hero-still-first",
@@ -5230,7 +5233,8 @@
         "Never charge customer on supplier's 60-second preauthorization if source clip is shorter",
         "No paid tests without explicit authorization"
       ],
-      "updatedAt": "2026-11-22"
+      "updatedAt": "2026-11-22",
+      "evidence": []
     },
     {
       "id": "editorial-stage-consistency-20261123",
