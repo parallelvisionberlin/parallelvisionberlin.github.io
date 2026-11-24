@@ -93,6 +93,10 @@ export async function ownerQualityReviewRoute(request,env,owner){
     const items=rows.map(({params,payload,settledCostUsd,estimateMicrousd,outputKey,...row})=>{
       const hasPreview=row.state==='completed'&&resultKey(outputKey,customerId)&&[...IMAGE_TYPES,...VIDEO_TYPES].includes(row.outputMime);
       return {...row,...details(params,payload),hasPreview,referenceReviewEnabled:referenceReviewEnabled(env),
+        ...(referenceReviewEnabled(env)?{referenceRoles:(Array.isArray(object(params).referenceRoles)?object(params).referenceRoles:[]).slice(0,20).map(v=>{
+          const role=typeof v?.role==='string'?v.role.toLowerCase():'';
+          return ['base','identity','body','pose','general','style','outfit','environment','face','lighting','composition','none'].includes(role)?role:null;
+        })}:{}),
         mediaKind:IMAGE_TYPES.includes(row.outputMime)?'image':VIDEO_TYPES.includes(row.outputMime)?'video':null,
         availability:hasPreview?'retained':row.state==='completed'?'deleted-or-unavailable':'no-completed-result',
         providerCostUsd:settledCostUsd??null,estimatedCostUsd:estimateMicrousd/1000000,
