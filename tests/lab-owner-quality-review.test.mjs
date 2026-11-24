@@ -156,3 +156,24 @@ test('audit failure blocks prompt disclosure and media reads',async t=>{
   await assert.rejects(()=>f.admin('/api/admin/customers/inspect-media?customerId=user_PAID&jobId=job_image_001'),/audit offline/);
   assert.deepEqual(f.reads,[]);
 });
+
+test('draft reference preview is disabled by default and resolves only retained same-customer job references',async t=>{
+  const f=fixture(t),path='/api/admin/customers/inspect-media?customerId=user_PAID&jobId=job_image_001&referenceIndex=0';
+  await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
+  assert.deepEqual(f.reads,[]);
+  f.env.OWNER_REFERENCE_REVIEW_ENABLED='true';
+  const key='user_PAID/sources/'+source;
+  f.run('UPDATE assets SET object_key=? WHERE id=?',key,source);
+  f.media.set(key,bytes);
+  const response=await f.admin(path);
+  assert.equal(response.headers.get('cache-control'),'private, no-store');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
+  assert.equal(f.get("SELECT COUNT(*) n FROM lab_owner_quality_review_audit WHERE action='preview_requested'").n,1);
+  await assert.rejects(()=>f.admin(path,'user_PAID'),/owner access required/);
+  await assert.rejects(()=>f.admin(path.replace('referenceIndex=0','referenceIndex=1')),/Reference unavailable/);
+  f.job('job_bad_ref_001',image,{...f.params,referenceSourceIds:[other]});
+  await assert.rejects(()=>f.admin(path.replace('job_image_001','job_bad_ref_001')),/Reference unavailable/);
+  f.run("INSERT INTO lab_account_closures(customer_id,requested_at) VALUES('user_PAID',1)");
+  await assert.rejects(()=>f.admin(path),/account closed/);
+  assert.deepEqual(f.reads,[key]);
+});
