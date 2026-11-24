@@ -127,7 +127,7 @@ try{
       const dlg=page.locator('dialog.pv-inspiration-catalog');
       assert.equal(await dlg.isVisible(),true);
       assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),22);
-      const bottom=await dlg.locator('.pv-inspiration-catalog-scroll').evaluate(el=>{
+      const bottom=await dlg.evaluate(el=>{
         el.scrollTop=el.scrollHeight;
         const last=el.querySelector('.pv-inspiration-catalog-card:last-child').getBoundingClientRect();
         const frame=el.getBoundingClientRect();
@@ -144,6 +144,21 @@ try{
       assert.equal(await dlg.isVisible(),false,'Original catalog Mood applies and closes');
       assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
         'Original Mood from Explore all writes its editable prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await dlg.getByRole('button',{name:'Fashion',exact:true}).tap();
+      assert.equal(await dlg.evaluate(el=>el.scrollTop),0,'Category change resets actual scroll surface');
+      await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      assert.equal(await dlg.isVisible(),false,'Close stays usable after scrolling');
+      const beforeWake=await page.locator('#pv-guest-prompt').inputValue();
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      assert.equal(await dlg.isVisible(),false,'Page suspension releases native modal');
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      assert.equal(await page.locator('#pv-guest-prompt').inputValue(),beforeWake,'Resume preserves the deck draft');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      assert.equal(await dlg.isVisible(),true,'Catalog can open again after resume');
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
       assert.deepEqual(errors,[],'No browser script errors in Inspiration touch path');
       console.log('MOBILE_INSPIRATION_TOUCH_CATALOG=1');
     }finally{await context.close();}
