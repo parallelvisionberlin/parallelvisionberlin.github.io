@@ -11,6 +11,10 @@ These instructions apply to all changes under `lab/`, in addition to the reposit
 - Treat previously approved interface decisions as locked. If a requested fix truly requires changing one, explain the conflict and ask before changing it.
 - Inspect the current code and the scoped work-state note before editing. Review the final diff for unrelated edits.
 
+## Navigation icon rule (owner reaffirmed 2026-11-24)
+- Never use decorative arrows in links, menus, buttons, cards or calls to action, on mobile or desktop. No Unicode arrow glyphs (including U+2197), emoji, CSS-generated arrows, or SVG substitutes for decoration. Use text-only actions. Keep existing meaningful navigation icons, functional back/carousel controls and disclosure indicators.
+- Check shared account menus and Owner dashboard on iOS-size layouts; never allow native emoji rendering of navigation decorations.
+
 ## Approved Image prompt copy
 - Empty Image input: `What do you imagine?`
 - Base image: `What would you like to change?`
