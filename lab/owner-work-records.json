@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T02:25:39.310Z",
+  "updatedAt": "2026-11-24",
   "handoffs": [
     {
       "id": "owner",
@@ -4981,8 +4981,8 @@
       "title": "iPhone Inspiration carousel and Explore all selection regression",
       "component": "PV LAB Image Studio / mobile Inspiration",
       "status": "in_progress",
-      "summary": "Owner iPhone screenshots on 22 Nov show card rail slipping offscreen, occasional empty rail, and Explore all apparent clipping. Scoped PR #1119 changes phone-only rail to native two-up flex (no JS-driven touch drag), isolates dialog vertical scroll, resets stale restored horizontal offsets, verifies original Mood selection before dismissing catalog, and exposes failure instead of silent no-op. Prompt, image data, saved assets, models, wallet, price and generation unchanged.",
-      "nextAction": "Review PR #1119 relevant Lab tests, first-image and approved-image/UI checks; inspect failures before merge. After merge verify Cloudflare Pages pvlab-studio exact commit publication, then test the real iPhone Safari card swipe/tap, original and concept prompt selection and full catalog scroll. Do not claim a live repair until verified.",
+      "summary": "Previous PR #1119 fixed mobile rail and catalog touch interactions in source. On 24 Nov owner observes Safari iPhone selecting prompts correctly with centered headline, but iOS Chrome renders History overlapping the headline, card taps do not populate prompts, and the page can appear black after background/app switching. PR #1204 explicitly moved History to mobile top-left, providing a credible source for the collision. Draft PR #1210 adds rendered-rectangle clearance for History/title only where they overlap, recalculates on visibility return, and expands mobile browser regression. Chrome prompt and black foreground behavior remain unresolved; no speculative provider or generation changes.",
+      "nextAction": "Validate PR #1210 in relevant CI including the new mobile History/title regression. Do not merge until required checks pass and any observed visual conflicts are resolved. Reproduce iOS Chrome fresh versus existing tab to isolate cache/version vs actual event handler failure, confirm Safari remains good, then investigate blank-screen foreground separately. After merge confirm Cloudflare Pages exact commit and live HTML/script bytes; physical Chrome/Safari owner verification remains necessary.",
       "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
       "reviewedSha": null,
       "branch": "fix/mobile-inspiration-touch-catalog-20261122",
@@ -5004,6 +5004,10 @@
         {
           "label": "Inspiration original work state",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/INSPIRATION-WORK-STATE.md"
+        },
+        {
+          "label": "PR #1210 mobile Inspiration History clearance",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1210"
         }
       ],
       "tests": [
@@ -5016,6 +5020,11 @@
           "label": "Production native iPhone Safari",
           "result": "not_run",
           "scope": "Owner physical device still required after publication, no paid generation."
+        },
+        {
+          "label": "PR #1210 mobile Image History headline overlap and foreground recalc",
+          "result": "pending_ci",
+          "scope": "Scoped mobile browser geometry, unchanged deck and prompt handlers; no physical iPhone Chrome access."
         }
       ],
       "deployment": {
@@ -5023,9 +5032,9 @@
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR code is not production publication.",
-          "Screenshots are evidence of failure, not proof of root cause or repair.",
-          "Physical iOS Safari interaction has not yet been reproduced in a browser connected to the device."
+          "PR #1210 is draft and not published.",
+          "Chrome prompt-card failure and black foreground not reproduced or repaired by this layout-only patch.",
+          "Safari works per owner's physical-device observation; automated cross-browser parity and Chrome iOS still need verification."
         ]
       },
       "blockers": [],
@@ -5034,7 +5043,7 @@
         "Keep two-up photos and fixed editor, native kinetic touch, and desktop six-up.",
         "No paid generations for this visual UI regression."
       ],
-      "updatedAt": "2026-11-22",
+      "updatedAt": "2026-11-24",
       "evidence": []
     },
     {
