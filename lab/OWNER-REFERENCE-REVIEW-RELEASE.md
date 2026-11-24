@@ -20,3 +20,7 @@ The existing notice specifically excludes source uploads from internal review. D
 ## Evidence
 
 Initial candidate 0fa7acfcb8f356c657796b30a9f177ab1804b2a8: new backend reference test passed in owner job 138463508606; promotions/owner security run 45399340366 passed. Owner suite: 41/46 passed, five failures report the unrelated soul2-maximum-identity-20261123 evidence length limit. Browser checks have not completed successfully. New role-label changes require fresh validation. No production changes or customer notification performed.
+
+## 24 November follow-up
+
+The actual privacy page is now edited on this branch, not published. The server requires both the feature flag and either the owner's own customer identity or an exact individually authorized customer/job pair in OWNER_REFERENCE_REVIEW_APPROVALS (JSON array of objects with customerId and jobId). Default is no access. A global feature flag cannot expose all customer inputs. The approval list is a temporary support mechanism; do not populate it without documented customer permission and a working withdrawal process. No real approvals or environment values were created. A self-service permission workflow and dedicated reference audit action are still outstanding. The revised policy and implementation need qualified review and exact-head CI before activation.
