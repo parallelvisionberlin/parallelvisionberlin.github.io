@@ -5546,11 +5546,11 @@
       "id": "owner-reference-quality-review",
       "title": "Restricted owner review of original references",
       "component": "Owner Customer Activity",
-      "status": "needs_verification",
+      "status": "deployed",
       "summary": "Occasional restricted quality review of new original image uploads alongside generated results. Prior collection conditions remain attached to historical objects. Policy-only disclosure, without a new deck notice or per-generation approval.",
-      "nextAction": "Verify exact production policy before activating the Worker, then verify live configuration and observe the authenticated owner flow when a session is available.",
-      "baselineSha": "19b871918f460d7f2e3754bfd0fd913fb363f2e9",
-      "reviewedSha": null,
+      "nextAction": "Observe the authenticated owner flow with an available owner session. Keep historical uploads under their earlier conditions.",
+      "baselineSha": "615e92850c88fd1af7ecf85c17fce71fec2b9b42",
+      "reviewedSha": "82f5606bfeed7f0e71a801029df2840cee2389b0",
       "branch": "release/owner-restricted-quality-review",
       "files": [
         "lab-worker/reference-review-policy.mjs",
@@ -5579,17 +5579,46 @@
           "label": "Worker and customer regressions",
           "result": "passed",
           "scope": "157 Worker, billing, promotions, customer closure and provider tests."
+        },
+        {
+          "label": "Final release safeguards",
+          "result": "passed",
+          "scope": "180 synthetic Worker, upload, reference, authentication, billing and customer checks.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601"
+        },
+        {
+          "label": "Owner mobile and desktop browser",
+          "result": "passed",
+          "scope": "Existing private reference previews, role labels, fullscreen, cleanup and bounded media loads at 320, 375, 390, 430, 768, 1280 and 1792 pixels, with synthetic data.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45490943789"
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "verified",
         "environment": "Cloudflare Pages pvlab-studio and Worker parallel-vision-lab",
+        "sourceSha": "82f5606bfeed7f0e71a801029df2840cee2389b0",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601",
         "limitations": [
-          "Real signed-in production owner observation pending."
+          "Real signed-in production owner journey remains unobserved. Browser checks used synthetic fixtures."
         ]
       },
-      "evidence": [],
-      "blockers": [],
+      "evidence": [
+        {
+          "kind": "deployment",
+          "summary": "Final production Worker version 099801f5-1d2c-4b52-9178-20c11d3b1a58. Feature and policy flags active. Health, anonymous-access denial, storage bindings and unchanged billing triggers verified.",
+          "scope": "Production release checks and settings. No paid generation or customer-media read.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601"
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Cloudflare Pages succeeded for the release commit. The complete published quality-review section at /privacy/ matched the reviewed source before Worker activation.",
+          "scope": "Public privacy policy and exact Cloudflare production release.",
+          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1"
+        }
+      ],
+      "blockers": [
+        "An authenticated owner session is required for observation of the real production dashboard flow."
+      ],
       "doNotRepeat": [
         "Preserve historical upload conditions and existing role-based owner authentication.",
         "Use the existing production deployment credential. No migrations or paid generations."
