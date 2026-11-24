@@ -156,3 +156,16 @@
 
 /* Disable accidental submit while a selected Scene Reference is being prepared. */
 #image-composer .composer-generate.scene-reference-pending{opacity:.55!important;cursor:wait!important}
+
+/* iPhone: one native vertical scroll owner, not a nested overflow layer
+   inside a top-layer dialog. Keep the existing two columns and sticky controls. */
+.pv-inspiration-catalog-top{flex:0 0 auto;background:#0c0d0f;min-width:0}
+@media(max-width:720px){
+  .pv-inspiration-catalog[open]{display:block;overflow-x:hidden;overflow-y:auto;overscroll-behavior-y:contain;overflow-anchor:none;touch-action:pan-y pinch-zoom}
+  .pv-inspiration-catalog-top{position:sticky;top:0;z-index:2;isolation:isolate}
+  .pv-inspiration-catalog-scroll{display:block;overflow:visible;min-height:0;overscroll-behavior:auto;-webkit-overflow-scrolling:auto}
+  .pv-inspiration-catalog-filters{touch-action:pan-x pinch-zoom;overflow-y:hidden}
+  .pv-inspiration-catalog-close,.pv-inspiration-catalog-filters button{min-height:40px;touch-action:manipulation}
+  .pv-inspiration-catalog-card{touch-action:pan-y pinch-zoom}
+  .pv-inspiration-catalog-card img{pointer-events:none}
+}
