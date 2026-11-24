@@ -235,3 +235,14 @@ test('reference review includes a primary uploaded frame and preserves its Base 
   const response=await f.admin('/api/admin/customers/inspect-media?customerId=user_PAID&jobId=job_video_001&referenceIndex=0');
   assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
 });
+
+test('reference review retains the recorded end frame after the primary image',async t=>{
+  const f=fixture(t);
+  f.env.OWNER_REFERENCE_REVIEW_ENABLED='true';
+  f.env.OWNER_REFERENCE_REVIEW_APPROVALS=JSON.stringify([{customerId:'user_PAID',jobId:'job_video_001'}]);
+  f.run('UPDATE jobs SET source_id=?,params=? WHERE id=?',source,JSON.stringify({type:'video',lastSourceId:image}),'job_video_001');
+  const row=(await(await f.admin(f.path)).json()).items.find(v=>v.jobId==='job_video_001');
+  assert.equal(row.settings.referencesCount,2);assert.deepEqual(row.referenceRoles,['base','end frame']);
+  const response=await f.admin('/api/admin/customers/inspect-media?customerId=user_PAID&jobId=job_video_001&referenceIndex=1');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
+});

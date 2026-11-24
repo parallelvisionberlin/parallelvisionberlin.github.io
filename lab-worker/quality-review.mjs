@@ -41,6 +41,7 @@ function imageReferences(params,sourceId){
   const roles=Array.isArray(p.referenceRoles)?p.referenceRoles:[];
   const refs=ids.slice(0,20).map((id,index)=>({id,role:roles[index]?.role}));
   if(sourceId&&!ids.includes(sourceId))refs.unshift({id:sourceId,role:'base'});
+  if(p.lastSourceId&&!refs.some(ref=>ref.id===p.lastSourceId))refs.push({id:p.lastSourceId,role:'end frame'});
   return refs.slice(0,20);
 }
 function details(params,payload,sourceId){
@@ -115,7 +116,7 @@ export async function ownerQualityReviewRoute(request,env,owner){
       return {...row,...details(params,payload,sourceId),hasPreview,referenceReviewEnabled:referenceReviewEnabled(env,owner,customerId,row.jobId),
         ...(referenceReviewEnabled(env,owner,customerId,row.jobId)?{referenceRoles:imageReferences(params,sourceId).map(v=>{
           const role=typeof v?.role==='string'?v.role.toLowerCase():'';
-          return ['base','identity','body','pose','general','style','outfit','environment','face','lighting','composition','none'].includes(role)?role:null;
+          return ['base','identity','body','pose','general','style','outfit','environment','face','lighting','composition','none','end frame'].includes(role)?role:null;
         })}:{}),
         mediaKind:IMAGE_TYPES.includes(row.outputMime)?'image':VIDEO_TYPES.includes(row.outputMime)?'video':null,
         availability:hasPreview?'retained':row.state==='completed'?'deleted-or-unavailable':'no-completed-result',
