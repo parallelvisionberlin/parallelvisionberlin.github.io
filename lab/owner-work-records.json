@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T21:33:00.000Z",
+  "updatedAt": "2026-11-24T21:57:00.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5629,6 +5629,61 @@
         "Use the existing production deployment credential. No migrations or paid generations."
       ],
       "updatedAt": "2026-11-24"
+    },
+    {
+      "id": "home-engine-index-marquee",
+      "title": "PV LAB editorial engine index",
+      "component": "PV LAB homepage",
+      "status": "needs_verification",
+      "summary": "Insert a monochrome continuously scrolling index below the existing static hero. Model labels mirror the non-hidden Image and Video selectors and available Upscale choices at implementation time. Availability caveat, pause control and reduced-motion wrapping; no external assets or provider changes.",
+      "nextAction": "Verify required CI and landing layout at phone and desktop widths, merge and verify exact Cloudflare Pages release and live behavior.",
+      "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
+      "branch": "feat/pvlab-engine-marquee-20261124",
+      "files": [
+        "lab/index.html",
+        "lab/owner-work-records.json"
+      ],
+      "tests": [
+        {
+          "label": "Insertion-only source round trip",
+          "result": "passed",
+          "scope": "Removing only added HTML and CSS restores original homepage bytes; current selector labels inspected."
+        },
+        {
+          "label": "Approved Image contract and landing browser checks",
+          "result": "not_run",
+          "scope": "Await hosted CI; no local browser execution in connector session."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Branch source only; no live verification."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve approved hero, navigation, cards and generation flows.",
+        "Use editorial model names rather than unverified third-party logos. Update static catalogue when public model options change."
+      ],
+      "updatedAt": "2026-11-24T21:57:00.000Z",
+      "links": [
+        {
+          "label": "Implementation source",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/2640b34857bacf72844ef1a4c8033bcaf24c899e"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Homepage model strip inserted immediately after hero; existing HTML preserved byte for byte outside additions.",
+          "scope": "Public landing presentation only.",
+          "limitations": [
+            "Static catalogue snapshot, not a live provider availability check."
+          ]
+        }
+      ]
     }
   ]
 }
