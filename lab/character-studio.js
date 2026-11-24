@@ -1,11 +1,73 @@
 import {saveModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
-const byId=id=>document.getElementById(id);
-const selected=[...document.querySelectorAll('.cs-card')].find(card=>new URL(card.href).searchParams.get('character')===new URLSearchParams(location.search).get('character'));
-const nav=byId('editorial-primary-nav'),mobile=byId('editorial-mobile-menu');
+import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1';
+import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
+import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
+const $=id=>document.getElementById(id);
+const query=new URLSearchParams(location.search);
+const publicCard=[...document.querySelectorAll('#cs-public-gallery .cs-card')].find(card=>new URL(card.href).searchParams.get('character')===query.get('character'));
+const nav=$('editorial-primary-nav'),mobile=$('editorial-mobile-menu');
 mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(next));nav.classList.toggle('is-open',next);});
-if(selected){
- const image=selected.querySelector('img'),name=image.alt,src=image.src;
- byId('cs-discover').hidden=true;byId('cs-profile').hidden=false;
- byId('cs-name').textContent=name;byId('cs-portrait').src=src;byId('cs-reference').src=src;byId('cs-reference').alt=name+' casting reference';
- byId('cs-editorial').addEventListener('click',async()=>{const button=byId('cs-editorial');button.disabled=true;try{const response=await fetch(src);if(!response.ok)throw Error('Reference unavailable.');const blob=await response.blob();const id=await saveModelPhotos([new File([blob],name+'.'+(blob.type==='image/webp'?'webp':'jpg'),{type:blob.type})]);location.assign('./full-editorial.html?start=1&modelPhoto='+encodeURIComponent(id));}catch(error){byId('cs-status').textContent=error.message;button.disabled=false;}});
+let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null;
+const urls=new Set();
+const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
+function clearPrivate(){
+ epoch++;controller?.abort();controller=null;
+ for(const url of urls)URL.revokeObjectURL(url);urls.clear();
+ $('cs-private-track').replaceChildren();$('cs-identity').replaceChildren();
+ if(activePack){$('cs-portrait').removeAttribute('src');$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
+ activePack=null;$('cs-private-actions').hidden=true;
 }
+function current(version,id){return version===epoch&&!!id&&clerk?.session?.id===id}
+async function thumbnail(ref,img,version,id){
+ try{const response=await request('/api/assets/'+encodeURIComponent(ref.id)+'/thumbnail',{signal:controller?.signal});
+ if(!response.ok)throw Error('Photo unavailable');
+ const blob=await response.blob();if(!current(version,id)||!img.isConnected)return;
+ const url=URL.createObjectURL(blob);urls.add(url);img.src=url;
+ }catch{if(current(version,id))img.alt='Reference unavailable';}
+}
+function privateProfile(pack,version,id){
+ if(!current(version,id))return;
+ activePack=pack;view='profile';$('cs-discover').hidden=true;$('cs-profile').hidden=false;
+ const name=pack.name.split('|').slice(2).join('|');
+ $('cs-name').textContent=name;$('cs-profile-label').textContent='PV LAB / MY CHARACTERS';
+ $('cs-public-reference').hidden=true;$('cs-private-actions').hidden=false;$('cs-identity').hidden=false;$('cs-identity').replaceChildren();
+ $('cs-status').textContent='';$('cs-portrait').removeAttribute('src');
+ const front=pack.refs.find(r=>r.characterView==='face-front')||pack.refs[0];
+ void thumbnail(front,$('cs-portrait'),version,id);
+ for(const ref of pack.refs){
+ const card=document.createElement('div');card.className='cs-card';const image=document.createElement('img');image.alt='Identity reference';
+ const label=document.createElement('span');label.textContent=({'face-front':'Front','face-profile':'Profile','body-front':'Full body','body-back':'Back'})[ref.characterView]||'Reference';
+ card.append(image,label);$('cs-identity').append(card);void thumbnail(ref,image,version,id);
+ }
+ for(const [button,tool] of [['cs-image','image'],['cs-video','video']])$(button).href='./studio.html?tool='+tool+'&useCharacter='+encodeURIComponent(pack.id);
+ $('cs-editorial').onclick=()=>{if(current(version,id))location.assign('./full-editorial.html?start=1&useCharacter='+encodeURIComponent(pack.id))};
+}
+async function myCharacters(){
+ clearPrivate();view='mine';$('cs-profile').hidden=true;$('cs-discover').hidden=false;
+ $('cs-public-gallery').hidden=true;$('cs-private-gallery').hidden=false;$('cs-discover-tab').removeAttribute('aria-current');$('cs-mine-tab').setAttribute('aria-current','page');
+ const status=$('cs-private-status');$('cs-signin').hidden=true;status.textContent='Connecting your account…';
+ try{
+ clerk=await loadLabAccount();if(!sessionListener){sessionListener=true;clerk.addListener(()=>{const next=clerk?.session?.id||'';if(next!==sessionId){sessionId=next;const wasPrivate=view==='mine'||view==='profile';clearPrivate();if(wasPrivate)void myCharacters();}})}
+ const id=clerk?.session?.id||'';sessionId=id;
+ if(!clerk?.isSignedIn||!id){status.textContent='Sign in to view your private characters.';$('cs-signin').hidden=false;return;}
+ const version=epoch;controller=new AbortController();
+ const response=await request('/api/packs',{signal:controller.signal});if(!response.ok)throw Error('Could not load your characters.');
+ const data=await response.json();if(!current(version,id)||view!=='mine')return;
+ const packs=(data.packs||[]).filter(p=>typeof p.id==='string'&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length&&p.refs.every(r=>typeof r.id==='string'));
+ status.textContent=packs.length?'':'No saved characters yet.';
+ const create=document.createElement('a');create.className='cs-create';create.href='./studio.html?tool=image&createCharacter=1';create.textContent='+ Create character';$('cs-private-track').append(create);
+ for(const pack of packs){const button=document.createElement('button');button.type='button';button.className='cs-card';const image=document.createElement('img');image.alt='';const label=document.createElement('span');label.textContent=pack.name.split('|').slice(2).join('|');button.append(image,label);$('cs-private-track').append(button);button.onclick=()=>privateProfile(pack,version,id);void thumbnail(pack.refs.find(r=>r.characterView==='face-front')||pack.refs[0],image,version,id);}
+ }catch(error){if(view==='mine')status.textContent=error.message;}
+}
+let sessionListener=false;
+$('cs-signin').onclick=()=>{if(clerk)openLabSignIn(clerk,{forceRedirectUrl:location.href,signInForceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})};
+$('cs-mine-tab').onclick=()=>{history.replaceState(history.state,'','?view=mine');void myCharacters()};
+$('cs-discover-tab').onclick=()=>{clearPrivate();view='discover';$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
+window.addEventListener('pagehide',clearPrivate);
+window.addEventListener('pageshow',event=>{if(event.persisted&&query.get('view')==='mine')void myCharacters()});
+if(publicCard){
+ const image=publicCard.querySelector('img'),name=image.alt,src=image.src;
+ $('cs-discover').hidden=true;$('cs-profile').hidden=false;
+ $('cs-name').textContent=name;$('cs-portrait').src=src;$('cs-reference').src=src;$('cs-reference').alt=name+' casting reference';
+ $('cs-editorial').onclick=async()=>{const button=$('cs-editorial');button.disabled=true;try{const response=await fetch(src);if(!response.ok)throw Error('Reference unavailable.');const blob=await response.blob();const id=await saveModelPhotos([new File([blob],name+'.'+(blob.type==='image/webp'?'webp':'jpg'),{type:blob.type})]);location.assign('./full-editorial.html?start=1&modelPhoto='+encodeURIComponent(id));}catch(error){$('cs-status').textContent=error.message;button.disabled=false;}};
+}else if(query.get('view')==='mine')void myCharacters();
