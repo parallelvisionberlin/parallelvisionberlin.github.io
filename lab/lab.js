@@ -52,7 +52,7 @@ import { createSessionRequest } from './session-request.js?v=20261015-canonical-
 import { createSoulController } from './soul.js?v=20261122-photo-gallery1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
-import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
+import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261124-one-second1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
 import {createVideoUpscaler} from './video-upscale.js?v=20261122-spicy-upscale-duo1';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
@@ -6580,7 +6580,7 @@ async function submitImageSnapshot(){
   const sourceMode=imageEngine==='soulpro'||isReinterpret();
   const chosen=sourceMode?(selectedBase?[{file:selectedBase,id:selectedSourceId,width:sourceWidth,height:sourceHeight}]:[]):imageEngine==='soul'?[]:imageInputReferences().map(ref=>({file:ref.file,id:ref.id,width:ref.width,height:ref.height,ref}));
   const ownerStill=window.__PV_LAB_NATIVE__!==1&&ownerAccount&&selected.soulProModel==='soul2'&&provider==='higgsfield';
-  const fastEligible=!customerMode&&requested===1&&(selected.engine==='seedream'&&provider==='spicy'||ownerStill);
+  const fastEligible=!customerMode&&requested===1&&(['seedream','seedream55'].includes(selected.engine)&&provider==='spicy'||ownerStill);
   const requestKey=fastEligible?currentImageSubmissionKey(selected,requested):'';
   const check=()=>{if(!owner||epoch!==sessionEpoch)throw new Error('Session changed. No further requests submitted.');};
   let feedback=null,dispatched=false,detached=false,fastTicket=null;
