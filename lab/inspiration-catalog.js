@@ -96,8 +96,27 @@ function carouselCard(item,guest){
   button.addEventListener('click',()=>select(item));
   return button;
 }
-let dialog,restoreFocus;
-function openAll(){
+let dialog,restoreFocus,resetCatalogScroll;
+const phoneCatalog=matchMedia('(max-width:720px)');
+function closeCatalog({restore=true}={}){
+  if(!dialog?.open)return;
+  const target=restore?restoreFocus:null;
+  restoreFocus=null;
+  dialog.close();
+  if(target?.isConnected&&!document.hidden)requestAnimationFrame(()=>{
+    if(!dialog.open)target.focus({preventScroll:true});
+  });
+}
+// A suspended native modal can retain the iOS top-layer/backdrop after resume.
+// Release it before suspension; do not reload the page or discard the draft.
+window.addEventListener('pagehide',()=>closeCatalog({restore:false}));
+document.addEventListener('visibilitychange',()=>{
+  if(document.hidden)closeCatalog({restore:false});
+});
+window.addEventListener('pageshow',event=>{
+  if(event.persisted)closeCatalog({restore:false});
+});
+function openAll(event){
   if(!dialog){
     dialog=document.createElement('dialog');
     dialog.className='pv-inspiration-catalog';
@@ -109,13 +128,15 @@ function openAll(){
     copy.append(title,subtitle);
     const close=document.createElement('button');close.type='button';close.className='pv-inspiration-catalog-close';
     close.textContent='Close';close.setAttribute('aria-label','Close Inspiration gallery');
-    close.onclick=()=>dialog.close();
+    close.onclick=()=>closeCatalog();
     header.append(copy,close);
     const filters=document.createElement('div');filters.className='pv-inspiration-catalog-filters';
     filters.setAttribute('role','group');filters.setAttribute('aria-label','Inspiration categories');
     const scroller=document.createElement('div');scroller.className='pv-inspiration-catalog-scroll';
     const gallery=document.createElement('div');gallery.className='pv-inspiration-catalog-grid';
     scroller.append(gallery);
+    const top=document.createElement('div');top.className='pv-inspiration-catalog-top';
+    resetCatalogScroll=()=>{dialog.scrollTop=0;scroller.scrollTop=0;};
     const status=document.createElement('p');status.className='pv-inspiration-catalog-status';
     status.setAttribute('role','status');status.hidden=true;
     const showSelectionError=()=>{
@@ -131,25 +152,24 @@ function openAll(){
         const button=document.createElement('button');button.type='button';
         button.className='pv-inspiration-catalog-card';button.setAttribute('aria-label','Select '+item.title);
         if(!item.original){button.dataset.inspirationConcept=item.id;button.setAttribute('aria-pressed','false');}
-        button.append(photo(item));
+        const image=photo(item);
+        // Catalog is deliberately small; eager image decode avoids stale lazy
+        // intersection tracking in a restored iOS modal scrolling layer.
+        image.loading='eager';button.append(image);
         const name=document.createElement('strong');name.textContent=item.title;
         const sub=document.createElement('small');sub.textContent=inspirationCategories(item)[0];
         button.append(name,sub);
         button.onclick=()=>{
+          // Both original and scene selections use their existing deck
+          // handlers directly. Never click an inert background control or
+          // close/reopen the native dialog to attempt the handoff.
+          let applied=false;
           if(item.original){
-            const owner=!!document.querySelector('#app.image-studio-active:not([hidden]) #lab-welcome-start:not([hidden])');
-            const target=document.querySelector(owner?
-              '[data-welcome-mood="'+item.id+'"]':'[data-guest-mood="'+item.id+'"]');
-            // Modal dialogs make background controls inert. Close before
-            // invoking the original Mood button; confirm that its existing
-            // synchronous handler applied the selection, or show an error.
-            dialog.close();
-            target?.click();
-            if(target?.getAttribute('aria-pressed')!=='true'){
-              dialog.showModal();
-              showSelectionError();
-            }
-          }else if(select(item))dialog.close();
+            const detail={id:item.id,applied:false};
+            window.dispatchEvent(new CustomEvent('pv-inspiration-original',{detail}));
+            applied=detail.applied===true;
+          }else applied=select(item);
+          if(applied)closeCatalog({restore:false});
           else showSelectionError();
         };
         gallery.append(button);
@@ -160,16 +180,19 @@ function openAll(){
     for(const name of categories){
       const button=document.createElement('button');button.type='button';
       button.dataset.category=name;button.textContent=name;button.setAttribute('aria-pressed',String(name===category));
-      button.onclick=()=>{category=name;scroller.scrollTop=0;render();};
+      button.onclick=()=>{category=name;render();resetCatalogScroll();};
       filters.append(button);
     }
-    dialog.append(header,filters,status,scroller);
-    dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
-    dialog.addEventListener('close',()=>restoreFocus?.focus({preventScroll:true}));
+    top.append(header,filters,status);dialog.append(top,scroller);
+    dialog.addEventListener('click',event=>{if(event.target===dialog&&
+      !phoneCatalog.matches)closeCatalog();});
+    dialog.addEventListener('cancel',event=>{event.preventDefault();closeCatalog();});
     document.body.append(dialog);render();
   }
-  restoreFocus=document.activeElement;dialog.showModal();
-  dialog.querySelector('.pv-inspiration-catalog-scroll').scrollTop=0;
+  if(dialog.open)return;
+  restoreFocus=event?.currentTarget||document.activeElement;
+  dialog.showModal();
+  resetCatalogScroll();
 }
 for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   const track=shell.querySelector('.pv-guest-cards,.lab-welcome-presets');
@@ -211,5 +234,5 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   viewAll.addEventListener('click',openAll);shell.append(viewAll);
 }
 const stylesheet=document.createElement('link');
-stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1&sceneRef=20261123';
+stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1&mobileLifecycle=20261125v1&sceneRef=20261123';
 document.head.append(stylesheet);
