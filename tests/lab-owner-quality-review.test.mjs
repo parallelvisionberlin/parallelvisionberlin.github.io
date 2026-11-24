@@ -162,6 +162,10 @@ test('draft reference preview is disabled by default and resolves only retained 
   await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
   assert.deepEqual(f.reads,[]);
   f.env.OWNER_REFERENCE_REVIEW_ENABLED='true';
+  f.run('UPDATE jobs SET params=? WHERE id=?',JSON.stringify({...f.params,referenceRoles:[{role:'identity',note:'private note'}]}),'job_image_001');
+  const row=(await(await f.admin(f.path)).json()).items.find(v=>v.jobId==='job_image_001');
+  assert.deepEqual(row.referenceRoles,['identity']);
+  assert.equal(JSON.stringify(row).includes('private note'),false);
   const key='user_PAID/sources/'+source;
   f.run('UPDATE assets SET object_key=? WHERE id=?',key,source);
   f.media.set(key,bytes);
