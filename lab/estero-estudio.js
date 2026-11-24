@@ -45,13 +45,13 @@ $('estero-invite-copy').onclick=()=>copyLink('estero-invite-status');
 const tabs=[...document.querySelectorAll('[data-estero-view]')];
 function showView(name,write=true){
   if(!['inicio','clientes','invitaciones','comisiones','guia'].includes(name))name='inicio';
-  for(const tab of tabs){const selected=tab.dataset.opalView===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;}
+  for(const tab of tabs){const selected=tab.dataset.esteroView===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;}
   for(const section of document.querySelectorAll('.estero-view'))section.hidden=section.id!=='estero-'+name;
   if(write){const url=new URL(location.href);url.hash=name==='inicio'?'':name;history.replaceState(null,'',url);}
   if(name==='clientes'&&!ownerWaiting&&basePath&&clients.length===0)void loadCustomers();
 }
 for(const tab of tabs){
-  tab.onclick=()=>showView(tab.dataset.opalView);
+  tab.onclick=()=>showView(tab.dataset.esteroView);
   tab.addEventListener('keydown',event=>{
     let index=tabs.indexOf(tab);
     if(event.key==='ArrowRight')index=(index+1)%tabs.length;
@@ -59,7 +59,7 @@ for(const tab of tabs){
     else if(event.key==='Home')index=0;
     else if(event.key==='End')index=tabs.length-1;
     else return;
-    event.preventDefault();tabs[index].focus();showView(tabs[index].dataset.opalView);
+    event.preventDefault();tabs[index].focus();showView(tabs[index].dataset.esteroView);
   });
 }
 window.addEventListener('hashchange',()=>showView(location.hash.slice(1),false));
@@ -109,8 +109,8 @@ async function loadCustomers(more=false){
   }
 }
 for(const button of document.querySelectorAll('[data-estero-filter]'))button.onclick=()=>{
-  if(filter===button.dataset.opalFilter)return;
-  filter=button.dataset.opalFilter;
+  if(filter===button.dataset.esteroFilter)return;
+  filter=button.dataset.esteroFilter;
   for(const item of document.querySelectorAll('[data-estero-filter]'))item.setAttribute('aria-pressed',String(item===button));
   void loadCustomers();
 };
@@ -118,12 +118,12 @@ $('estero-search').oninput=()=>{clearTimeout(searchDelay);++customerRequest;sear
 $('estero-more').onclick=()=>void loadCustomers(true);
 for(const button of document.querySelectorAll('[data-estero-jump]')){
   button.onclick=()=>{
-    const target=button.dataset.opalJump;
-    const requestedFilter=button.dataset.opalFilterJump;
+    const target=button.dataset.esteroJump;
+    const requestedFilter=button.dataset.esteroFilterJump;
     if(requestedFilter&&filter!==requestedFilter){
       filter=requestedFilter;
       for(const item of document.querySelectorAll('[data-estero-filter]'))
-        item.setAttribute('aria-pressed',String(item.dataset.opalFilter===filter));
+        item.setAttribute('aria-pressed',String(item.dataset.esteroFilter===filter));
       // Force a refreshed request with the chosen filter, never reuse previous rows.
       ++customerRequest;clients=[];customerOffset=null;
     }
@@ -151,7 +151,7 @@ function reset(){
   ++customerRequest;clearTimeout(searchDelay);
   ownerWaiting=false;basePath='';clients=[];customerOffset=null;filter='all';
   $('estero-search').value='';
-  for(const button of document.querySelectorAll('[data-estero-filter]'))button.setAttribute('aria-pressed',String(button.dataset.opalFilter==='all'));
+  for(const button of document.querySelectorAll('[data-estero-filter]'))button.setAttribute('aria-pressed',String(button.dataset.esteroFilter==='all'));
   $('estero-shell').hidden=true;
   $('estero-client-status').textContent='';
   drawTotals(null);clearLink();renderClients();drawRecent([]);menu.update();
