@@ -93,6 +93,53 @@ await context.route('https://**/*',async route=>{
   return send({error:'Unmocked '+path},404);
 });
 try{
+  if(process.argv.includes('--inspiration-toggle-only')){
+    // Run the actual signed-in Studio touch path independently of unrelated
+    // welcome geometry and paid-generation mock assertions.
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
+    await page.waitForFunction(()=>window.__welcomeMockReady===true);
+    await page.evaluate(()=>{
+      const card=document.createElement('article');
+      card.className='card';card.dataset.kind='image';card.dataset.state='queued';
+      card.dataset.deletable='false';card.textContent='Queued';
+      document.getElementById('history').append(card);
+      document.getElementById('lab-welcome-start').hidden=true;
+      window.__welcomeMockGalleryChanged();
+    });
+    const prompt=page.locator('#image-composer-prompt');
+    const draft='Natural afternoon daylight, casual iPhone photograph, realistic skin.';
+    await prompt.fill(draft);
+    await prompt.blur();
+    const toggle=page.locator('#history-moods-toggle');
+    const session=await context.newCDPSession(page);
+    await session.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+    async function tapToggle(){
+      await toggle.scrollIntoViewIfNeeded();
+      const rect=await toggle.boundingBox();
+      assert.ok(rect,'Visible Inspiration/History tap target');
+      const x=rect.x+rect.width/2,y=rect.y+rect.height/2;
+      assert.equal(await toggle.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),{x,y}),true,'Tap target is not covered');
+      await session.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+      await session.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    }
+    await tapToggle();
+    await page.locator('#lab-welcome-presets').waitFor({state:'visible'});
+    assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+    assert.equal(await page.locator('#history').isVisible(),false);
+    assert.deepEqual(await page.evaluate(()=>window.__welcomeMockHistoryRace()),{panelHidden:false,galleryHidden:false},'Late filtered/loading History cannot hide the chosen Inspiration view');
+    assert.equal(await page.locator('#lab-welcome-presets').isVisible(),true);
+    assert.equal(await page.locator('#history-preview-toggle').isVisible(),false);
+    assert.equal(await prompt.inputValue(),draft,'Navigation preserves the typed draft');
+    await tapToggle();
+    await page.locator('#history').waitFor({state:'visible'});
+    assert.equal(await toggle.getAttribute('aria-pressed'),'false');
+    assert.equal(await page.locator('#history .card[data-state="queued"]').count(),1,'Queued History remains mounted');
+    assert.equal(await prompt.inputValue(),draft);
+    assert.equal(submissions,0,'Navigation never submits a job');
+    await session.detach();
+    console.log('MOBILE_INSPIRATION_TOGGLE_OK=1');
+  }else{
   // A flow-height change must not reframe the public artwork on editor focus.
   // Compare actual painted pixels away from text/cards at two desktop sizes.
   for(const viewport of [{width:1920,height:900},{width:1280,height:720}]){
@@ -979,6 +1026,7 @@ try{
     'Mobile History resumes after closing Inspiration without losing results');
   assert.deepEqual(errors,[]);
   console.log('FIRST_IMAGE_INSTANT_QUOTED_GENERATE_OK=1');
+  }
 }finally{
   await context.close();
   await browser.close();
