@@ -6372,6 +6372,18 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
       const createCharacterButton=$('scene-new');
       if(createCharacterButton&&!createCharacterButton.disabled)createCharacterButton.click();
     }
+    // One-use text-only entry; let the existing Image composer and quote flow handle generation.
+    if(requestedRoute==='image'&&tool==='image'&&new URLSearchParams(location.search).get('characterDescription')==='1'){
+      try{
+        const raw=sessionStorage.getItem('pv-character-description-v1');
+        sessionStorage.removeItem('pv-character-description-v1');
+        const data=JSON.parse(raw||'null');
+        if(!data||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
+        const prompt=data.prompt.trim()+'\nPhotorealistic studio casting portrait, head and shoulders, neutral expression, natural skin texture, neutral background.';
+        $('prompt').value=prompt;update();
+      }catch(error){notify(error.message,true);}
+      finally{const clean=new URL(location.href);clean.searchParams.delete('characterDescription');history.replaceState(history.state,'',clean);}
+    }
     // Character Studio only attaches an existing authenticated reference pack. No job is submitted.
     if(characterHandoff&&owner&&['image','video'].includes(requestedRoute)&&tool===requestedRoute){
       try{
