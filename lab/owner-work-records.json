@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24",
+  "updatedAt": "2026-11-24T02:25:39.310Z",
   "handoffs": [
     {
       "id": "owner",
@@ -83,7 +83,7 @@
       "links": [],
       "tests": [],
       "deployment": {
-        "state": "not_deployed",
+        "state": "not_started",
         "environment": "pvlab.studio",
         "limitations": [
           "PR-only source; no Cloudflare or signed-in production verification yet."
@@ -5210,7 +5210,7 @@
         {
           "label": "PR Image/Video/finance regressions",
           "scope": "Existing approved Image and video suites, plus new source/model/supplier quote/D1 debit parity coverage",
-          "result": "pending"
+          "result": "not_run"
         }
       ],
       "deployment": {
@@ -5329,7 +5329,7 @@
         },
         {
           "label": "Late Identity responsive breakpoints and computed parity",
-          "result": "source_checked",
+          "result": "documented",
           "scope": "Manual static tests passed; browser CI queued",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
         }
@@ -5436,6 +5436,63 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-24"
+    },
+    {
+      "id": "estero-estudio",
+      "title": "Estero Estudio / Parallel Vision",
+      "component": "PV LAB private partner workspace",
+      "status": "in_progress",
+      "summary": "Private Spanish Estero partner desk: own verified referral analytics, five compact tabs, Owner access. No sales commission agreement, no voucher budget or payouts.",
+      "nextAction": "Verify partner CI and Cloudflare Pages/Worker, then have Estero sign in with his verified account to activate the real personal referral URL.",
+      "branch": "feat/estero-estudio-20261124",
+      "files": [
+        "lab/estero-estudio.html",
+        "lab/estero-estudio.css",
+        "lab/estero-estudio.js",
+        "lab-worker/partner-dashboard.mjs",
+        "lab-worker/worker.mjs",
+        "lab/account-menu.js",
+        "lab/owner.html",
+        "lab/owner.js",
+        "tests/lab-estero-estudio-browser.mjs",
+        "lab/ESTERO-ESTUDIO-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Work state",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/estero-estudio-20261124/lab/ESTERO-ESTUDIO-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "DOM/CSS/JS structural validation",
+          "scope": "Scoped Estero markup controls, safe per-account referral link, typography and no unapproved financial rates.",
+          "result": "passed"
+        },
+        {
+          "label": "Partner and Owner role/browser CI",
+          "scope": "Synthetic verified and denied partner and Owner states, personal referral attribution and responsive mobile and desktop QA.",
+          "result": "not_run"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio and Cloudflare Worker",
+        "limitations": [
+          "Cloudflare publication and real Estero sign-in not yet verified."
+        ]
+      },
+      "evidence": [],
+      "blockers": [
+        "Partner must sign in with his verified email before a personal referral code can be confirmed."
+      ],
+      "doNotRepeat": [
+        "Do not copy Amatista's 50/20% commissions.",
+        "Do not invent /estero branded referral redirect or unverified code.",
+        "Do not grant credits or change payment records."
+      ],
+      "updatedAt": "2026-11-24T02:25:39.306Z"
     }
   ]
 }

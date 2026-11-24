@@ -1,5 +1,5 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {createAccountMenu} from './account-menu.js?v=20261121-amatista-studio2';
+import {createAccountMenu} from './account-menu.js?v=20261124-estero1';
 import {metaConsentGranted,metaPixelIdentifiers,trackLabEvent,trackLabRegistration} from './meta-pixel.js?v=20261101-cookies1';
 import {captureReferralCode,claimReferral} from './referral-capture.js?v=20261010-referrals1';
 captureReferralCode();

@@ -1,3 +1,4 @@
+> Estero Estudio / private artist partner workspace: [Estero work state](ESTERO-ESTUDIO-WORK-STATE.md).
 > Amatista Studio / Opal Evolution private workspace: [Amatista work state](AMATISTA-PLAYGROUND-WORK-STATE.md).
 > Fashion Wardrobe editorial archive: [Wardrobe work state](FASHION-WARDROBE-WORK-STATE.md).
 <!-- Wordmark visual identity handoff: see BRANDING-WORK-STATE.md for the 2026-11-01 cinematic logo revision. -->
