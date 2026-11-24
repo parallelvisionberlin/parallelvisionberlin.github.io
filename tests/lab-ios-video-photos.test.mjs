@@ -17,7 +17,7 @@ test('iOS share uses the authenticated already loaded original MP4 within a user
   assert.match(source,/let resultUrl=null, resultBlob=null, resultId=null/);
   assert.match(source,/resultUrl=decodedURL\|\|URL\.createObjectURL\(blob\);resultBlob=blob;/);
   assert.match(source,/resultBlob=null;resultId=null;resultSettings=null;\$\('save-video-photos'\)\.hidden=true/);
-  const action=source.split("\\$('save-video-photos').onclick=()=>{")[1]?.split("\\n};")[0];
+  const action=source.split("$('save-video-photos').onclick=()=>{")[1]?.split("\n};")[0];
   assert.ok(action,'Photos click handler exists');
   assert.match(action,/new File\(\[resultBlob\]/);
   assert.match(action,/navigator\.share\(\{files:\[file\]\}\)/);
