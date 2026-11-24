@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T19:53:00.000Z",
+  "updatedAt": "2026-11-24T21:33:00.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5500,14 +5500,14 @@
     },
     {
       "id": "image-discreet-inspiration-20261124",
-      "title": "Discreet Mode conceals reopened Inspiration",
+      "title": "Discreet Mode eye belongs to private Image History",
       "component": "Image Studio / Discreet Mode",
       "status": "in_progress",
-      "summary": "Fix the populated-History reveal rule overriding hidden previews. Preserve the approved atmosphere, History return, prompt and user preference.",
-      "nextAction": "Run existing approved Image contract and first-image browser CI, inspect results, merge through normal gates, verify exact Cloudflare Pages assets and signed-in behavior.",
-      "baselineSha": "ef53d5c5faf1904dc6316571e77db10e7987728c",
+      "summary": "Owner supersedes eye on public Inspiration: hide control absent in visible first-image and reopened Inspiration, retained in private History and concealed canvas recovery.",
+      "nextAction": "Review approved Image contract and browser CI, then merge and verify Cloudflare production CSS and real signed-in History.",
+      "baselineSha": "35b39546e82b44e0057fb70ae8668a91cde87a11",
       "reviewedSha": null,
-      "branch": "fix/image-discreet-inspiration-20261124",
+      "branch": "fix/history-only-discreet-eye-20261124",
       "files": [
         "lab/image-moods-return.css",
         "lab/studio.html",
@@ -5522,9 +5522,14 @@
       ],
       "tests": [
         {
-          "label": "Populated History Inspiration hide/show browser regression",
+          "label": "Chromium CSS/interaction fixture",
+          "result": "passed",
+          "scope": "1739x864 and 390x844; History Hide/Show, first-image/reopened Inspiration no eye, saved concealed recovery."
+        },
+        {
+          "label": "Full Studio browser regression",
           "result": "not_run",
-          "scope": "Actual visibility and restoration plus existing background assertion."
+          "scope": "Updated actual Studio expectations in existing test suite."
         }
       ],
       "deployment": {
@@ -5532,7 +5537,7 @@
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "No local repository checkout or signed-in production browser available."
+          "Full repository checkout and signed-in production browser unavailable."
         ]
       },
       "evidence": [],
