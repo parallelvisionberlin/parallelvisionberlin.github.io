@@ -1,3 +1,8 @@
+## Mobile Inspiration toggle resilience, 2026-11-24
+- Owner reports Inspiration button not opening in iPhone Chrome, while Safari shows the Inspiration screen. The screenshot shows a queued generation in History.
+- Source defects: explicit discovery visibility depended on History pagination/filter state; a late welcome decision could hide the panel; nonincremental History refresh hid the gallery unconditionally. Decouple explicit discovery from those private History transitions, preserving filters and Discreet Mode. Enable native tap manipulation on the existing button without altering its geometry.
+- Scope: lab.js, studio.html cache keys, image-moods-return.css, first-image browser regression. Tests include real Chromium touch dispatch, hit testing, and delayed/filtered History with late welcome evaluation; no paid provider calls. Real iOS Chrome reproduction and production verification are still required. Base 301791c599b2d410824cdb66c9a6d26ffe9bd464.
+
 ## Mobile native swipe inertia, 2026-11-18
 - User-approved phone Image Studio Inspiration swipes: retain the existing two-up card imagery/sizes and fixed Generate deck, but stop forced card snapping so finger swipes carry native iOS momentum.
 - Same PR #1040: `inspiration-carousel.css` now scopes free kinetic scrolling to <=680px for both signed-out and signed-in Inspiration; `studio.html` refreshes only that stylesheet cache version.
