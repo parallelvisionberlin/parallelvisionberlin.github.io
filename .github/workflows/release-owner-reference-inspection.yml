@@ -1,4 +1,4 @@
-name: Release PV LAB owner reference inspection
+name: Release PV LAB restricted quality review
 on:
   push:
     branches: [main]
@@ -23,16 +23,27 @@ jobs:
           ref: ${{ github.sha }}
       - uses: actions/setup-node@v4
         with:
-          node-version: '22.16.0'
-      - name: Verify source-aware estimate, video credit safeguards, and Worker syntax
+          node-version: '24'
+      - name: Verify quality review, upload provenance and customer safeguards
         run: |
-          set -euo pipefail
           node --check lab-worker/quality-review.mjs
-          node --test --test-name-pattern="reference" tests/lab-owner-quality-review.test.mjs
-          node --check lab/lab.js
+          node --check lab-worker/reference-review-policy.mjs
           node --check lab-worker/worker.mjs
-          node --test tests/lab-seedance-extend-estimate.test.mjs tests/lab-seedance.test.mjs tests/lab-seedance-extend-retail.test.mjs tests/lab-seedance-reference-retail.test.mjs tests/lab-transform-fixed-retail.test.mjs
-          node --test tests/lab-approved-image-ui-contract.test.mjs
+          node --test tests/lab-owner-quality-review.test.mjs tests/lab-owner-auth-guard.test.mjs tests/lab-worker.test.mjs tests/lab-promotions.test.mjs tests/lab-customer-lifecycle.test.mjs tests/lab-owner-providers.test.mjs tests/lab-approved-image-ui-contract.test.mjs
+      - name: Wait for the matching production privacy policy before new-upload activation
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const expected=readFileSync('lab/privacy/index.html','utf8');
+          let ready=false;
+          for(let attempt=0;attempt<48;attempt++){
+            const response=await fetch('https://pvlab.studio/privacy/?release='+process.env.GITHUB_SHA,{cache:'no-store',signal:AbortSignal.timeout(20000)});
+            if(response.ok&&await response.text()===expected){ready=true;break;}
+            await new Promise(r=>setTimeout(r,10000));
+          }
+          if(!ready)throw Error('Matching privacy policy is not live. Worker activation stopped.');
+          console.log('PASS: production policy exactly matches this release.');
+          NODE
       - name: Verify unchanged production Worker bindings and established billing guards
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -49,8 +60,8 @@ jobs:
           for(const name of ['LAB_DB','LAB_MEDIA','OWNER_DB'])if(!bindings.some(b=>b.name===name))throw Error('Missing required binding: '+name);
           const approvals=bindings.find(b=>b.name==='OWNER_REFERENCE_REVIEW_APPROVALS');
           if(approvals && (approvals.type!=='plain_text'||JSON.stringify(JSON.parse(approvals.text))!=='[]'))throw Error('Existing approval list requires review before activation.');
-          const canonical=JSON.stringify(bindings.filter(x=>x.name!=='OWNER_REFERENCE_REVIEW_ENABLED').map(x=>Object.fromEntries(Object.entries(x).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
-          writeFileSync(process.env.RUNNER_TEMP+'/extend-final-price-bindings.json',canonical);
+          const canonical=JSON.stringify(bindings.filter(x=>!['OWNER_REFERENCE_REVIEW_ENABLED','OWNER_REFERENCE_REVIEW_POLICY'].includes(x.name)).map(x=>Object.fromEntries(Object.entries(x).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          writeFileSync(process.env.RUNNER_TEMP+'/reference-bindings.json',canonical);
           const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+account+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
             method:'POST',headers:{...headers,'Content-Type':'application/json'},
             body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name"}),signal:AbortSignal.timeout(20000)});
@@ -65,7 +76,7 @@ jobs:
           accountId: a40ce1725295563a7b7db9fc3160480a
           workingDirectory: lab-worker
           wranglerVersion: '4'
-          command: deploy --keep-vars --var OWNER_REFERENCE_REVIEW_ENABLED:true
+          command: deploy --keep-vars --var OWNER_REFERENCE_REVIEW_ENABLED:true --var OWNER_REFERENCE_REVIEW_POLICY:20261124-restricted-qa-v1
       - name: Verify live Worker feature marker, unchanged bindings and credit guards
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
@@ -76,22 +87,27 @@ jobs:
           for(let i=0;i<8;i++){
             const r=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/health',{signal:AbortSignal.timeout(15000)});
             const h=await r.json();
-            if(r.ok&&h.ok&&h.videoExtendEstimate==='20261122-source-verified-final-estimate-v1'){ready=true;break;}
+            if(r.ok&&h.ok&&h.ownerReferenceReview==='20261124-restricted-qa-v1'){ready=true;break;}
             await new Promise(resolve=>setTimeout(resolve,3000));
           }
-          if(!ready)throw Error('Exact source-verified Extend quote Worker not live.');
+          if(!ready)throw Error('Restricted reference review Worker not live.');
           const headers={Authorization:'Bearer '+(process.env.CLOUDFLARE_API_TOKEN||'').trim()};
           const response=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/parallel-vision-lab/settings',{headers,signal:AbortSignal.timeout(20000)});
           const data=await response.json();
           if(!response.ok||!data.success)throw Error('Cannot recheck Worker bindings.');
           if(!data.result.bindings.some(x=>x.name==='OWNER_REFERENCE_REVIEW_ENABLED'&&x.text==='true'))throw Error('Activation missing');
+          if(!data.result.bindings.some(x=>x.name==='OWNER_REFERENCE_REVIEW_POLICY'&&x.text==='20261124-restricted-qa-v1'))throw Error('Prospective policy activation missing');
           const res=await fetch('https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query',{
             method:'POST',headers:{...headers,'Content-Type':'application/json'},
             body:JSON.stringify({sql:"SELECT name,sql FROM sqlite_master WHERE type='trigger' ORDER BY name"}),signal:AbortSignal.timeout(20000)});
           const sqlResult=await res.json(), guards=sqlResult.result?.[0]?.results;
           if(!res.ok||!sqlResult.success||!Array.isArray(guards)||!guards.some(x=>x.name==='lab_charge_job'))throw Error('Cannot verify live billing triggers.');
           if(readFileSync(process.env.RUNNER_TEMP+'/reference-billing.json','utf8')!==JSON.stringify(guards))throw Error('Live billing triggers changed.');
-          const after=JSON.stringify(data.result.bindings.filter(x=>x.name!=='OWNER_REFERENCE_REVIEW_ENABLED').map(x=>Object.fromEntries(Object.entries(x).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
-          if(after!==readFileSync(process.env.RUNNER_TEMP+'/extend-final-price-bindings.json','utf8'))throw Error('Worker bindings changed.');
-          console.log('PASS: live Worker source-verified quote feature, unchanged bindings. No paid generation.');
+          const after=JSON.stringify(data.result.bindings.filter(x=>!['OWNER_REFERENCE_REVIEW_ENABLED','OWNER_REFERENCE_REVIEW_POLICY'].includes(x.name)).map(x=>Object.fromEntries(Object.entries(x).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          if(after!==readFileSync(process.env.RUNNER_TEMP+'/reference-bindings.json','utf8'))throw Error('Worker bindings changed.');
+          for(const path of ['/api/admin/customers/inspect?customerId=user_synthetic','/api/admin/customers/inspect-media?customerId=user_synthetic&jobId=job_synthetic&referenceIndex=0']){
+            const denied=await fetch('https://parallel-vision-lab.parallelvision.workers.dev'+path,{signal:AbortSignal.timeout(15000)});
+            if(![401,403].includes(denied.status))throw Error('Anonymous review request not denied.');
+          }
+          console.log('PASS: live restricted reference review, unchanged storage bindings and billing triggers.');
           NODE

@@ -5541,6 +5541,60 @@
         "No layout redesign or provider, credit, billing changes."
       ],
       "updatedAt": "2026-11-24"
+    },
+    {
+      "id": "owner-reference-quality-review",
+      "title": "Restricted owner review of original references",
+      "component": "Owner Customer Activity",
+      "status": "needs_verification",
+      "summary": "Occasional restricted quality review of new original image uploads alongside generated results. Prior collection conditions remain attached to historical objects. Policy-only disclosure, without a new deck notice or per-generation approval.",
+      "nextAction": "Verify exact production policy before activating the Worker, then verify live configuration and observe the authenticated owner flow when a session is available.",
+      "baselineSha": "19b871918f460d7f2e3754bfd0fd913fb363f2e9",
+      "reviewedSha": null,
+      "branch": "release/owner-restricted-quality-review",
+      "files": [
+        "lab-worker/reference-review-policy.mjs",
+        "lab-worker/quality-review.mjs",
+        "lab-worker/worker.mjs",
+        "lab/privacy/index.html",
+        "tests/lab-owner-quality-review.test.mjs",
+        "tests/lab-worker.test.mjs",
+        ".github/workflows/release-owner-reference-inspection.yml",
+        "lab/OWNER-REFERENCE-REVIEW-RELEASE.md",
+        "lab/OWNER-REFERENCE-SUPPORT.md"
+      ],
+      "links": [
+        {
+          "label": "Release guide",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/OWNER-REFERENCE-REVIEW-RELEASE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Owner reference privacy and primary inputs",
+          "result": "passed",
+          "scope": "10 synthetic backend tests, including no-approval prospective review and denial of unmarked historical reuse."
+        },
+        {
+          "label": "Worker and customer regressions",
+          "result": "passed",
+          "scope": "157 Worker, billing, promotions, customer closure and provider tests."
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Pages pvlab-studio and Worker parallel-vision-lab",
+        "limitations": [
+          "Real signed-in production owner observation pending."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve historical upload conditions and existing role-based owner authentication.",
+        "Use the existing production deployment credential. No migrations or paid generations."
+      ],
+      "updatedAt": "2026-11-24"
     }
   ]
 }

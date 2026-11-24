@@ -30,7 +30,7 @@ class DB {
  }
  async batch(statements){this.db.exec('BEGIN');try{const a=[];for(const s of statements)a.push(await s.run());this.db.exec('COMMIT');return a;}catch(e){this.db.exec('ROLLBACK');throw e;}}
 }
-function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',FAL_KEY:'fal-synthetic-test-key',LAB_MEDIA:{async put(k,value){objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k,options){if(!objects.has(k))return null;const v=objects.get(k),r=options?.range,part=r&&typeof r.offset==='number'?v.slice(r.offset,r.offset+r.length):v;return{body:new Response(part).body,size:v.length,arrayBuffer:async()=>part.slice().buffer};},async head(k){return objects.has(k)?{size:objects.get(k).length}:null;},async delete(k){objects.delete(k);}}};return{env,objects};}
+function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map(),objectMetadata=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',FAL_KEY:'fal-synthetic-test-key',LAB_MEDIA:{async put(k,value,options){objectMetadata.set(k,options?.customMetadata||{});objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k,options){if(!objects.has(k))return null;const v=objects.get(k),r=options?.range,part=r&&typeof r.offset==='number'?v.slice(r.offset,r.offset+r.length):v;return{body:new Response(part).body,size:v.length,arrayBuffer:async()=>part.slice().buffer};},async head(k){return objects.has(k)?{size:objects.get(k).length}:null;},async delete(k){objects.delete(k);}}};return{env,objects,objectMetadata};}
 let calls=[],quotedRequest=null,createCount=0,providerState='queued',createMode='ok',maxPrice='2.700000';
 let samRequestCounter=0;
 let uploadedReference=null,falState='IN_QUEUE',falSubmitCount=0,falResult422=false,falSubmitMode='ok',falVideoReject=false;
@@ -2775,4 +2775,17 @@ test('account closure aborts unfinished multipart media before removing its uplo
   await processAccountClosures(env,async()=>true);
   assert.equal(uploads.size,0,'No multipart fragments remain after account cleanup');
   assert.equal([...objects.keys()].filter(k=>k.startsWith(account.owner+'/')).length,0);
+});
+
+ test('original upload records the active reference review policy without changing historical objects',async()=>{
+  const {env,objectMetadata}=fixture();
+  const previous=await setup(env);
+  const oldKey='owner-internal/sources/'+previous;
+  assert.deepEqual(objectMetadata.get(oldKey),{});
+  env.OWNER_REFERENCE_REVIEW_ENABLED='true';env.OWNER_REFERENCE_REVIEW_POLICY='20261124-restricted-qa-v1';
+  const upload=await req(env,'/api/uploads',{method:'POST',raw:new Uint8Array([137,80,78,71,13,10,26,10,0]),headers:{'Content-Type':'image/png'}});
+  assert.equal(upload.status,201);
+  const {id}=await upload.json();
+  assert.deepEqual(objectMetadata.get('owner-internal/sources/'+id),{ownerQualityReview:'20261124-restricted-qa-v1'});
+  assert.deepEqual(objectMetadata.get(oldKey),{});
 });

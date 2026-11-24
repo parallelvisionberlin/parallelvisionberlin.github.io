@@ -188,3 +188,50 @@ test('draft reference preview is disabled by default and resolves only retained 
   await assert.rejects(()=>f.admin(path),/account closed/);
   assert.deepEqual(f.reads,[key]);
 });
+
+test('prospective reference review serves new originals without a job approval and keeps historical originals private',async t=>{
+  const f=fixture(t),policy='20261124-restricted-qa-v1';
+  f.env.OWNER_REFERENCE_REVIEW_ENABLED='true';
+  f.env.OWNER_REFERENCE_REVIEW_POLICY=policy;
+  const key='user_PAID/sources/'+source;
+  f.run('UPDATE assets SET object_key=? WHERE id=?',key,source);
+  f.media.set(key,bytes);
+  const get=f.env.LAB_MEDIA.get;
+  let metadata={};
+  f.env.LAB_MEDIA.get=async k=>{const stored=await get(k);return stored?{...stored,customMetadata:metadata}:null;};
+  const path='/api/admin/customers/inspect-media?customerId=user_PAID&jobId=job_image_001&referenceIndex=0';
+  await assert.rejects(()=>f.admin(path),/earlier access conditions/);
+  // A newer job cannot upgrade the collection conditions of a reused old upload.
+  f.job('job_reused_001',image,f.params,'completed','user_PAID',Date.now());
+  await assert.rejects(()=>f.admin(path.replace('job_image_001','job_reused_001')),/earlier access conditions/);
+  metadata={ownerQualityReview:policy};
+  const response=await f.admin(path);
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
+  assert.equal(response.headers.get('cache-control'),'private, no-store');
+  assert.equal(f.env.OWNER_REFERENCE_REVIEW_APPROVALS,undefined);
+  // Objects created through other processes are never inferred to be new uploads.
+  metadata={ownerQualityReview:'unrecognized-policy'};
+  await assert.rejects(()=>f.admin(path),/earlier access conditions/);
+  metadata={ownerQualityReview:policy};
+  f.env.OWNER_REFERENCE_REVIEW_BLOCKED_CUSTOMERS=JSON.stringify(['user_PAID']);
+  await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
+  f.env.OWNER_REFERENCE_REVIEW_BLOCKED_CUSTOMERS='invalid';
+  await assert.rejects(()=>f.admin(path),/Reference review unavailable/);
+  f.env.OWNER_REFERENCE_REVIEW_BLOCKED_CUSTOMERS='[]';
+  await assert.rejects(()=>f.admin(path,'user_PAID'),/owner access required/);
+});
+
+test('reference review includes a primary uploaded frame and preserves its Base role',async t=>{
+  const f=fixture(t);
+  f.env.OWNER_REFERENCE_REVIEW_ENABLED='true';
+  f.env.OWNER_REFERENCE_REVIEW_APPROVALS=JSON.stringify([{customerId:'user_PAID',jobId:'job_video_001'}]);
+  f.run('UPDATE jobs SET source_id=? WHERE id=?',source,'job_video_001');
+  const row=(await(await f.admin(f.path)).json()).items.find(v=>v.jobId==='job_video_001');
+  assert.equal(row.settings.referencesCount,1);
+  assert.deepEqual(row.referenceRoles,['base']);
+  assert.equal(JSON.stringify(row).includes(source),false);
+  const key='user_PAID/sources/'+source;
+  f.run('UPDATE assets SET object_key=? WHERE id=?',key,source);f.media.set(key,bytes);
+  const response=await f.admin('/api/admin/customers/inspect-media?customerId=user_PAID&jobId=job_video_001&referenceIndex=0');
+  assert.deepEqual(new Uint8Array(await response.arrayBuffer()),bytes);
+});
