@@ -10,6 +10,23 @@
   const mobile=window.matchMedia('(max-width:680px)');
   let frame=0;
   let wasImageEntry=false;
+  const historySwitch=document.getElementById('history-moods-toggle');
+  const welcomeTitle=welcome.querySelector('h2');
+  // The History switch is absolutely positioned on Inspiration. On narrow
+  // screens it can cross the heading even when the desktop layout is correct.
+  // Move the title only if the rendered rectangles actually intersect.
+  // This leaves working Safari positions untouched and never moves the cards.
+  function avoidHistoryTitleOverlap(imageEntry){
+    if(!welcomeTitle||!historySwitch)return;
+    welcomeTitle.style.removeProperty('translate');
+    if(!imageEntry||!app.classList.contains('pv-moods-discovery-open')||
+      !historySwitch.getClientRects().length)return;
+    const titleRect=welcomeTitle.getBoundingClientRect();
+    const backRect=historySwitch.getBoundingClientRect();
+    const crossing=backRect.left<titleRect.right&&backRect.right>titleRect.left&&
+      backRect.top<titleRect.bottom&&backRect.bottom>titleRect.top;
+    if(crossing)welcomeTitle.style.translate='0 '+Math.ceil(backRect.bottom-titleRect.top+12)+'px';
+  }
   function update(){
     frame=0;
     const guestImage=!gate.hidden&&gate.classList.contains('pv-guest-image')&&
@@ -21,6 +38,7 @@
     // Both guests and signed-in first-image users keep the same 78px masthead.
     // Scroll thresholds must never resize it underneath a viewport-fixed dock.
     header.classList.toggle('pv-mobile-entry-condensed',imageEntry);
+    avoidHistoryTitleOverlap(imageEntry);
     if(imageEntry&&!wasImageEntry&&window.scrollY>0)window.scrollTo(0,0);
     wasImageEntry=imageEntry;
   }
@@ -31,6 +49,8 @@
   window.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('resize',schedule,{passive:true});
   window.addEventListener('pageshow',schedule);
+  // Recalculate the iOS gallery/header geometry after returning from another app.
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule();});
   const observer=new MutationObserver(schedule);
   for(const node of [gate,app,welcome,empty]){
     // Public tool navigation updates data-guest-tool without hiding the gate.
