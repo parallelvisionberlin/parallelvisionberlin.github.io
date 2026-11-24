@@ -173,9 +173,10 @@ try{
       assert.equal(await p.locator('#image-composer:visible,#pv-guest-composer:visible').count(),1,
         role+' has one visible Image editor, not a separate role-specific copy');
       if(role!=='guest'){
-        assert.equal(await p.locator('#tool-retouch').isVisible(),false,role+' has Retouch only inside Studios');
+        assert.equal(await p.locator('#tool-retouch').isVisible(),false,role+' has no standalone Retouch navigation');
         await p.locator('.pv-studios-trigger').click();
-        assert.equal(await p.locator('.pv-studios-retouch-link').isVisible(),true,role+' can still reach Retouch');
+        assert.equal(await p.locator('.pv-studios-retouch-link').count(),0,role+' Retouch tile removed');
+        assert.equal(await p.locator('.pv-studios-character-link').isVisible(),true,role+' can reach Character Studio');
         await p.keyboard.press('Escape');
       }
       const states={};
