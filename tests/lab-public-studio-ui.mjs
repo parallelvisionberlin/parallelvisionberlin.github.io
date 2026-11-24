@@ -312,6 +312,20 @@ try{
     await page.locator('#pv-guest-selected-tool button').click();
     await page.waitForFunction(()=>window.__publicAccount.signins.length===1);
     assert.equal(new URL(await page.evaluate(()=>window.__publicAccount.signins[0].forceRedirectUrl)).searchParams.get('tool'),'assets');
+    // Character deep links must not silently land on public Image Inspiration.
+    await page.goto(base+'/lab/studio.html?tool=image&createCharacter=1');
+    await page.locator('#pv-guest-selected-tool').waitFor({state:'visible'});
+    assert.equal(await page.locator('#pv-guest-title').textContent(),'Create your character.');
+    assert.equal(await page.locator('#pv-guest-composer').isVisible(),false);
+    assert.equal(await page.locator('#app').isVisible(),false);
+    assert.deepEqual(requests,[],'Character entry is private until sign-in');
+    await page.locator('#pv-guest-selected-tool button').click();
+    await page.waitForFunction(()=>window.__publicAccount.signins.length===1);
+    assert.equal(new URL(await page.evaluate(()=>window.__publicAccount.signins[0].forceRedirectUrl)).searchParams.get('createCharacter'),'1');
+    await page.locator('#tool-image').click();await settled(page,'image');
+    assert.equal(new URL(page.url()).searchParams.has('createCharacter'),false);
+    await page.goBack();await page.locator('#pv-guest-selected-tool').waitFor({state:'visible'});
+    assert.equal(await page.locator('#pv-guest-title').textContent(),'Create your character.');
     // Visible tabs, Back/Forward, canceled authentication and draft preservation.
     await page.goto(base+'/lab/studio.html?tool=image');await settled(page,'image');
     await page.locator('#pv-guest-prompt').fill('Keep my public Image draft.');
