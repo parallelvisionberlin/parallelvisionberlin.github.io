@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow,noarchive">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#101010">
+<title>Estero Estudio / Parallel Vision / PV LAB</title>
+<link rel="icon" href="./branding/pv-mark.png" type="image/png">
+<link rel="stylesheet" href="./public-header.css?v=20261012-unified-header1">
+<link rel="stylesheet" href="./account-menu.css?v=20261022-bold-consistent1">
+<link rel="stylesheet" href="./account.css?v=20261014-delete-account1">
+<link rel="stylesheet" href="./vitolas-studio.css?v=20261025-stable-session1">
+<link rel="stylesheet" href="./estero-estudio.css?v=20261124-estero1">
+</head>
+<body data-partner-workspace="estero-estudio" class="pv-account-page pv-partner-page pv-estero-estudio">
+<a class="account-skip" href="#partner-main">Ir al espacio</a>
+<header class="landing-header landing-header--moods partner-hero estero-hero">
+  <img class="partner-hero-image" src="./visuals/vitolas/future-beauty-v1.webp" alt="" width="1983" height="793" fetchpriority="high" decoding="async">
+  <div class="lab-home-group">
+    <a class="lab-brand" href="./" aria-label="PV LAB inicio"><span class="lab-wordmark-label">PV LAB</span><img class="lab-wordmark" src="./branding/pvlab-wordmark-bold.svg?v=20261022-bold1" alt="" aria-hidden="true" width="5588" height="1761"></a>
+    <span class="partner-brand-divider" aria-hidden="true"></span>
+    <div class="partner-identity"><p>ESTERO / PARALLEL VISION / PARTNER WORKSPACE</p><h1 id="partner-title">Estero <em>Estudio.</em></h1></div>
+  </div>
+  <div class="landing-header-actions">
+    <button id="partner-signin" class="lab-auth-link" type="button" disabled>Iniciar sesión</button>
+    <details id="account-menu" class="pv-account-menu" hidden>
+      <summary aria-label="Abrir menú de cuenta" aria-expanded="false"><span class="pv-account-avatar" data-account-avatar aria-hidden="true"></span></summary>
+      <div class="pv-account-panel">
+        <a href="./studio.html">Abrir Studio</a>
+        <div class="pv-account-details"><strong data-account-name></strong><small data-account-balance></small></div>
+        <a href="./account.html#balance">Credits &amp; billing</a>
+        <a href="./mood-creator.html#my-moods">My moods</a>
+        <a href="./account.html#referrals" data-account-referrals hidden>Invite friends</a>
+        <a href="./account.html#settings">Settings</a>
+        <button id="partner-signout" data-account-signout type="button">Sign out</button>
+      </div>
+    </details>
+  </div>
+</header>
+<main id="partner-main" class="account-shell partner-shell">
+  <p id="partner-status" class="account-status estero-access-status" role="status" aria-live="polite">Verificando acceso privado…</p>
+  <div id="estero-shell" hidden>
+    <nav class="partner-worknav estero-tabs" role="tablist" aria-label="Estero Estudio">
+      <button type="button" role="tab" data-estero-view="inicio" aria-controls="estero-inicio" aria-selected="true" tabindex="0">Resumen</button>
+      <button type="button" role="tab" data-estero-view="clientes" aria-controls="estero-clientes" aria-selected="false" tabindex="-1">Clientes</button>
+      <button type="button" role="tab" data-estero-view="invitaciones" aria-controls="estero-invitaciones" aria-selected="false" tabindex="-1">Invitaciones</button>
+      <button type="button" role="tab" data-estero-view="comisiones" aria-controls="estero-comisiones" aria-selected="false" tabindex="-1">Comisiones</button>
+      <button type="button" role="tab" data-estero-view="guia" aria-controls="estero-guia" aria-selected="false" tabindex="-1">Guía</button>
+    </nav>
+    <section id="estero-inicio" class="estero-view" role="tabpanel" tabindex="-1" aria-label="Resumen">
+      <div class="estero-heading">
+        <div><p class="estero-kicker">ESTERO / TU COLABORACIÓN</p><h2>Tus resultados.</h2><p>Registros y compras de las personas que llegan a PV LAB con tu enlace.</p></div>
+        <button type="button" class="estero-quiet-action" data-estero-jump="clientes">Ver clientes</button>
+      </div>
+      <section class="estero-share" aria-label="Tu enlace de invitación">
+        <div class="estero-share-intro"><span class="estero-kicker">TU ENLACE PERSONAL</span><h3>Un enlace. Toda tu red.</h3><p>Compártelo con tus contactos. Sus registros y compras se atribuyen a tu cuenta.</p></div>
+        <div class="estero-link-actions"><label for="estero-referral-url">Enlace para compartir</label>
+          <div class="estero-input-action"><input id="estero-referral-url" type="url" readonly aria-label="Enlace personal" placeholder="Disponible al activar tu cuenta"><button id="estero-copy" type="button">Copiar enlace</button></div>
+          <small id="estero-copy-status" role="status" aria-live="polite"></small>
+        </div>
+      </section>
+      <div class="estero-metrics" aria-label="Actividad de referidos">
+        <div><span>Registros</span><strong id="estero-registered">0</strong><button type="button" data-estero-jump="clientes">Ver registros</button></div>
+        <div><span>Clientes de pago</span><strong id="estero-paying">0</strong><button type="button" data-estero-jump="clientes" data-estero-filter-jump="paying">Ver clientes</button></div>
+        <div><span>Suscriptores activos</span><strong id="estero-subscribed">0</strong><button type="button" data-estero-jump="clientes" data-estero-filter-jump="subscribed">Ver suscriptores</button></div>
+        <div><span>Compras verificadas</span><strong id="estero-purchases">0</strong><button type="button" data-estero-jump="comisiones">Ver seguimiento</button></div>
+      </div>
+      <div class="estero-activity-head"><h3>Actividad reciente</h3><span>Solo datos registrados en PV LAB</span></div>
+      <div class="estero-activity-grid">
+        <section><div class="estero-activity-title"><h4>Últimos registros</h4><button type="button" data-estero-jump="clientes">Ver todos</button></div><div id="estero-latest-signups" class="estero-activity-list">Sin registros todavía.</div></section>
+        <section><div class="estero-activity-title"><h4>Clientes que compraron</h4><button type="button" data-estero-jump="clientes" data-estero-filter-jump="paying">Ver todos</button></div><div id="estero-latest-purchases" class="estero-activity-list">Sin compras todavía.</div></section>
+      </div>
+    </section>
+    <section id="estero-clientes" class="estero-view" role="tabpanel" tabindex="-1" aria-label="Clientes" hidden>
+      <div class="estero-heading"><div><p class="estero-kicker">CLIENTES / ESTERO</p><h2>Tu red.</h2><p>Contactos atribuidos a tu enlace. Las cuentas cerradas se muestran sin datos personales.</p></div></div>
+      <div class="estero-filters"><div role="group" aria-label="Filtrar clientes">
+        <button type="button" data-estero-filter="all" aria-pressed="true">Todos</button>
+        <button type="button" data-estero-filter="registered" aria-pressed="false">Registrados</button>
+        <button type="button" data-estero-filter="paying" aria-pressed="false">De pago</button>
+        <button type="button" data-estero-filter="subscribed" aria-pressed="false">Suscripciones</button>
+      </div><label>Buscar cliente <input id="estero-search" type="search" placeholder="Correo del cliente" autocomplete="off" maxlength="80"></label></div>
+      <p id="estero-client-status" class="account-status" role="status" aria-live="polite"></p>
+      <div class="estero-table-wrap"><table><thead><tr><th scope="col">Contacto</th><th scope="col">Registro</th><th scope="col">Estado</th><th scope="col">Compras</th></tr></thead><tbody id="estero-client-rows"></tbody></table></div>
+      <div class="estero-table-footer"><span id="estero-client-count">0 contactos</span><button id="estero-more" type="button" disabled>Ver más</button></div>
+    </section>
+    <section id="estero-invitaciones" class="estero-view" role="tabpanel" tabindex="-1" aria-label="Invitaciones" hidden>
+      <div class="estero-heading"><div><p class="estero-kicker">INVITACIONES / ESTERO</p><h2>Comparte PV LAB.</h2><p>Tu enlace identifica a los clientes que se registran a través de ti.</p></div></div>
+      <section class="estero-share estero-share-secondary"><div class="estero-share-intro"><span class="estero-kicker">ENLACE PERSONAL</span><h3>Listo para compartir.</h3><p>Usa el mismo enlace para tus contactos, redes y colaboraciones. Los resultados aparecerán en Resumen y Clientes.</p></div>
+        <div class="estero-link-actions"><label for="estero-invite-url">Tu enlace</label><div class="estero-input-action"><input id="estero-invite-url" type="url" readonly><button id="estero-invite-copy" type="button">Copiar enlace</button></div><small id="estero-invite-status" role="status" aria-live="polite"></small></div>
+      </section>
+      <p class="estero-aside">Las invitaciones con créditos promocionales requieren un presupuesto aprobado. Compartir tu enlace personal no consume créditos.</p>
+    </section>
+    <section id="estero-comisiones" class="estero-view" role="tabpanel" tabindex="-1" aria-label="Comisiones" hidden>
+      <div class="estero-heading"><div><p class="estero-kicker">COMISIONES / ESTERO</p><h2>Tus comisiones.</h2><p>Estado de las condiciones comerciales de esta colaboración.</p></div></div>
+      <div class="estero-commissions-state"><h3>Acuerdo comercial por definir</h3><p>Este espacio muestra únicamente registros y compras atribuidos a tu enlace personal. Las comisiones, los porcentajes y la liquidación se establecerán en un acuerdo independiente con Parallel Vision. No hay pagos ni importes de comisión habilitados todavía.</p></div>
+    </section>
+    <section id="estero-guia" class="estero-view" role="tabpanel" tabindex="-1" aria-label="Guía" hidden>
+      <div class="estero-heading"><div><p class="estero-kicker">GUÍA / ESTERO</p><h2>Así funciona.</h2><p>Un proceso directo para presentar PV LAB y seguir tus resultados.</p></div></div>
+      <div class="estero-guide-grid">
+        <article><span>01</span><h3>Comparte tu enlace.</h3><p>Cópialo desde Resumen o Invitaciones y envíalo a artistas, marcas o contactos a los que pueda servirles PV LAB.</p></article>
+        <article><span>02</span><h3>Los clientes se registran.</h3><p>Cuando se atribuye su registro a tu enlace, aparece en Clientes. Puedes identificar quién se ha registrado y quién ha comprado.</p></article>
+        <article><span>03</span><h3>Consulta tus resultados.</h3><p>Resumen muestra registros, compras y suscripciones verificadas. El historial permite buscar y filtrar clientes.</p></article>
+        <article><span>04</span><h3>Revisa las comisiones.</h3><p>Las condiciones comerciales se definirán con Parallel Vision antes de activar pagos por referencias.</p></article>
+      </div>
+      <p class="estero-guide-foot">ESTERO × PARALLEL VISION / PV LAB</p>
+    </section>
+  </div>
+</main>
+<script type="module" src="./estero-estudio.js?v=20261124-estero1"></script>
+</body></html>
