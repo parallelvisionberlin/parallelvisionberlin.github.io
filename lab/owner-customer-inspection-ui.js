@@ -212,7 +212,8 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
             const blob=await response.blob();
             if(!current())return;
             const url=URL.createObjectURL(blob);urls.add(url);referenceUrls.add(url);
-            const img=el('img','');img.alt='Input reference '+(Number(index)+1);img.src=url;
+            const img=el('img','');const role=item.referenceRoles?.[Number(index)];
+            img.alt='Input reference '+(Number(index)+1)+(role&&role!=='none'?' · '+role.charAt(0).toUpperCase()+role.slice(1):'');img.src=url;
             img.style.cssText='width:100%;max-height:180px;object-fit:contain;display:block;';
             tile.replaceChildren(img,el('span','',img.alt));
           }catch{if(current())tile.textContent='Reference '+(Number(index)+1)+' unavailable';}
