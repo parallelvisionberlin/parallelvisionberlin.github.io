@@ -1,5 +1,11 @@
 # PV LAB Image Studio: Discreet Mode
 
+## 2026-11-24: reopened Inspiration remains visible in Discreet Mode
+- Owner screenshots show the atmospheric backdrop and crossed eye but still-visible Inspiration cards.
+- Cause: the populated-History discovery reveal selector in image-moods-return.css has greater specificity than the hidden-state display rule. Restrict that reveal selector to html without pv-image-previews-hidden; no layout redesign or privacy preference change.
+- Bump only the affected stylesheet cache key. Add actual hide/show assertions to the existing populated-History browser test, which previously checked the backdrop only.
+- Base: ef53d5c5faf1904dc6316571e77db10e7987728c. Branch: fix/image-discreet-inspiration-20261124. Browser and required CI checks pending; no production publication verified. No Worker, provider, credits or billing changes.
+
 ## Active: History CI fixture repair (2026-10-29)
 - Base/latest main reproduced: `70f87bbee522c3ab58eb2eb8551d04b3444d7190`.
 - Video CI job `123472975446`: 859 tests, 855 pass, four History failures; browser steps never ran.
