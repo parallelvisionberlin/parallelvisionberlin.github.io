@@ -310,10 +310,11 @@ try{
               await dismiss.click();
               assert.equal(await rolePage.locator('#lab-credit-banner').isVisible(),false,'Dismiss reveals the workspace toolbar');
             }
-            assert.ok(await rolePage.evaluate(()=>['refresh','history-preview-toggle'].every(id=>{
-              const el=document.getElementById(id),r=el.getBoundingClientRect();
+            assert.ok(await rolePage.evaluate(()=>{
+              const el=document.getElementById('refresh'),r=el.getBoundingClientRect();
               return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-            })),'Refresh and the eye remain accessible after dismissing the approved overlay '+JSON.stringify({role,viewport,banner}));
+            }),'Refresh remains accessible after dismissing the approved overlay '+JSON.stringify({role,viewport,banner}));
+            assert.equal(await rolePage.locator('#history-preview-toggle').isVisible(),false,'No private-preview button on the first-image Inspiration');
             if(banner)await rolePage.evaluate(()=>{document.getElementById('lab-credit-banner').hidden=false;});
           }
           const before=await roleDeck.boundingBox(),photos=await rolePage.locator('#lab-welcome-presets').boundingBox();
@@ -578,16 +579,9 @@ try{
   assert.equal(await page.locator('#history-select').isVisible(),false);
   assert.ok(Math.abs((await page.locator('#lab-welcome-title').evaluate(el=>el.getBoundingClientRect().top))-welcomePosition)<2,
     'Trying Select on an empty customer gallery must not move welcome content');
-  // Discreet Mode remains a separate user-visible control, available even
-  // before the customer's first image and unaffected by selection changes.
-  const eye=page.locator('#history-preview-toggle');
-  await eye.click();
-  assert.equal(await eye.getAttribute('aria-pressed'),'true',
-    'Customer can independently activate Discreet Mode');
-  assert.equal(await page.locator('#history-selection').isVisible(),false);
-  await eye.click();
-  assert.equal(await eye.getAttribute('aria-pressed'),'false',
-    'Customer can return to the same eight-look welcome');
+  // The first-image Inspiration contains public editorial cards, not private History.
+  assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,
+    'No Hide button on first-image Inspiration');
   assert.equal(await page.locator('#history-select').isVisible(),false);
   await field.click();
   await page.keyboard.press('ArrowRight');
@@ -767,22 +761,20 @@ try{
   assert.ok(inspirationViewport.controlsConnected&&inspirationViewport.prevDisabled&&!inspirationViewport.nextDisabled,
     'Left arrow is visible but disabled at the start; next is actionable: '+JSON.stringify(inspirationViewport));
 
-  // Discreet Mode is a distinct intentional backdrop and must win over the
-  // Inspiration artwork while images are hidden.
-  await page.locator('#history-preview-toggle').click();
-  const privateBackground=await page.locator('.image-gallery-shell').evaluate(shell=>getComputedStyle(shell,'::before').backgroundImage);
-  assert.match(privateBackground,/open-atmosphere-hd\.jpg/,
-    'Discreet Mode keeps the original private-preview background');
-  assert.equal(await page.locator('#image-gallery-empty').isVisible(),false,
-    'Discreet Mode must conceal reopened Inspiration even with populated History');
-  assert.equal(await page.locator('#lab-welcome-presets').isVisible(),false,
-    'No Inspiration cards may remain visible over the private backdrop');
-  await page.locator('#history-preview-toggle').click();
-  assert.equal(await page.locator('#lab-welcome-presets').isVisible(),true,
-    'Showing previews restores the existing Inspiration cards');
+  assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,
+    'No Hide button on reopened Inspiration');
   await page.evaluate(()=>window.__welcomeMockInspiration(false));
   assert.equal(await page.locator('#history').isVisible(),true,
     'Returning to populated History must restore the actual gallery');
+  const historyEye=page.locator('#history-preview-toggle');
+  assert.equal(await historyEye.isVisible(),true,'Private History keeps Discreet Mode');
+  await historyEye.click();
+  assert.equal(await page.locator('#history').isVisible(),false,'Hide conceals actual private generations');
+  assert.equal(await historyEye.isVisible(),true,'Show remains available on the concealed canvas');
+  const privateBackground=await page.locator('.image-gallery-shell').evaluate(shell=>getComputedStyle(shell,'::before').backgroundImage);
+  assert.match(privateBackground,/open-atmosphere-hd\.jpg/,'Discreet Mode retains its backdrop');
+  await historyEye.click();
+  assert.equal(await page.locator('#history').isVisible(),true,'Show restores private generations');
   // Mobile regression: Inspiration must not appear below an empty, viewport-sized History.
   await page.setViewportSize({width:390,height:844});
   // History and first-image Inspiration must share the SAME compact editor,
@@ -831,6 +823,7 @@ try{
   assert.equal(mobileInspire.label,'"Inspire"','The mobile sparkle carries its visible Inspire label');
   await page.locator('#history-moods-toggle').click();
   assert.equal(await page.locator('#lab-welcome-start').isVisible(),true);
+  assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,'No Hide button on mobile Inspiration');
   const mobileDiscovery=await page.evaluate(()=>{
     const r=id=>document.querySelector(id).getBoundingClientRect();
     return {

@@ -304,3 +304,7 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
     right:20px;
   }
 }
+
+/* Public Inspiration has no private-preview action. Retain the Show control
+   on a concealed canvas so an existing saved preference cannot trap a user. */
+html:not(.pv-native-lab):not(.pv-image-previews-hidden) #app.image-studio-active:is(.pv-moods-discovery-open,:has(#image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))) #history-preview-toggle{display:none!important}
