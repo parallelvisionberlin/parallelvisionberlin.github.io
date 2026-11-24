@@ -9,7 +9,9 @@ const partners=Object.freeze([
   {workspace:Object.freeze({slug:'bellini-studio',name:'Bellini Studios'}),alias:'bellini',emailHash:'c484790dd1d02365be89451c4917401abe80da73d059b7f159995a59dac5aefd'},
   {workspace:Object.freeze({slug:'robin-studio',name:'Robin / König Media'}),alias:'robin',emailHash:'b7cae886d711f0a9cbc38c5323cd744d9ac59c7d7a3b209869e202422d265248'},
   // Access is tied to a currently verified Clerk account; no commissions or gift-credit budget are provisioned.
-  {workspace:Object.freeze({slug:'amatista-playground',name:'Amatista Studio'}),alias:'amatista',emailHash:'704e983feba0b035ad5efa009f25169f9a02aa00bee834595fdc61af0ca89986'}
+  {workspace:Object.freeze({slug:'amatista-playground',name:'Amatista Studio'}),alias:'amatista',emailHash:'704e983feba0b035ad5efa009f25169f9a02aa00bee834595fdc61af0ca89986'},
+  // Estero gets a private dashboard only after fresh verified account sign-in. No vanity URL, payouts or commissions.
+  {workspace:Object.freeze({slug:'estero-estudio',name:'Estero Estudio'}),alias:null,emailHash:'d77e07ce4e8499d2f77319e7e1ee70e2e4b5da35a059530ff383d553d653a33c'}
 ]);
 export const partnerConfiguration=slug=>partners.find(partner=>partner.workspace.slug===slug)||null;
 const one=(env,sql,...args)=>env.LAB_DB.prepare(sql).bind(...args).first();
