@@ -1929,7 +1929,8 @@ function syncImageGalleryEmpty(){
   const imageCards=$('history').querySelectorAll('.card[data-kind="image"]').length;
   // A cleared gallery is not proof that History is empty while a tab switch is loading.
   // Show the first-image welcome only after the current History page has resolved.
-  $('image-gallery-empty').hidden=hasGalleryFilters()||!historyHasPage||(imageCards>0&&!moodDiscoveryOpen);
+  // Explicit Inspiration navigation is independent of a private History request/filter.
+  $('image-gallery-empty').hidden=!moodDiscoveryOpen&&(hasGalleryFilters()||!historyHasPage||imageCards>0);
   // A filtered empty result is not a new account. Keep the gallery and filter visible.
   if(hasGalleryFilters()&&!moodDiscoveryOpen&&owner&&tool==='image'&&!assetLibrary?.active()){
     $('lab-welcome-start').hidden=true;
@@ -2030,6 +2031,8 @@ $('history-moods-toggle')?.addEventListener('click',()=>setMoodDiscoveryOpen(!mo
 function showWelcomeStart(session){
   const panel=$('lab-welcome-start');
   if(!panel)return;
+  // A late History/boot response must not undo a deliberate Inspiration tap.
+  if(moodDiscoveryOpen){syncImageGalleryEmpty();return;}
   // Do not infer new-user eligibility from the URL or a localStorage flag.
   // Show only after authenticated /api/session and history have both arrived.
   // Normal Image entry is as eligible as the promotional welcome link.
@@ -6160,7 +6163,7 @@ async function loadHistory(append=false,incremental=false){
     // Changing gallery filters leaves the previous page visible (dimmed) until
     // its single metadata-filtered response arrives. No blank flashing gallery.
     const emptyImageGallery=$('image-gallery-empty');
-    if(emptyImageGallery)emptyImageGallery.hidden=true;
+    if(emptyImageGallery&&!moodDiscoveryOpen)emptyImageGallery.hidden=true;
     historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;
     videoJobCache.clear();imageDetailCache.clear();historyRevision++;
     if(!retainOld)clearRenderedHistory();
