@@ -1,5 +1,5 @@
 // Credit wallet UI. Backend verifies every price, balance, webhook and receipt.
-import {referralsAvailable} from './account-menu.js?v=20261030-robin-partner1';
+import {referralsAvailable} from './account-menu.js?v=20261124-estero1';
 import {metaConsentGranted,metaPixelIdentifiers,trackLabEvent} from './meta-pixel.js?v=20261101-cookies1';
 export function createCustomerWallet({api,notify=()=>{},onClosed=()=>{},onBalance=()=>{},beforeCheckout=async()=>{},openPricing=()=>{window.location.assign('./#pricing');}}){
   const $=id=>document.getElementById(id);
