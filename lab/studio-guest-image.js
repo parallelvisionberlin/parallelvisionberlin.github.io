@@ -231,8 +231,9 @@ guestSubtitle?.after(guestToolPanel);
 function syncGuestToolRoute(){
   if(!gate||!guestBrowsing())return;
   const requested=new URLSearchParams(location.search).get('tool')||'image';
-  const route=Object.hasOwn(guestToolPages,requested)?requested:'image';
-  const entry=guestToolPages[route];
+  const characterIntent=requested==='image'&&new URLSearchParams(location.search).get('createCharacter')==='1';
+  const route=characterIntent?'character':Object.hasOwn(guestToolPages,requested)?requested:'image';
+  const entry=characterIntent?{name:'Character Studio',title:'Create your character.',description:'Save a consistent identity using your own reference photographs.'}:guestToolPages[route];
   gate.dataset.guestTool=route;
   // The Image composer has force-display rules for its editorial desktop/mobile
   // deck. Suppress those at the element level for every non-Image guest route.
@@ -246,14 +247,18 @@ function syncGuestToolRoute(){
   guestKicker.textContent='PV LAB / '+entry.name.toUpperCase();
   guestTitle.textContent=entry.title;
   guestSubtitle.textContent=entry.description;
-  guestToolPanel.hidden=route!=='assets';
+  guestToolPanel.hidden=route!=='assets'&&route!=='character';
   window.dispatchEvent(new CustomEvent('pv-studio-public-route',{detail:route}));
-  if(route==='image'||route==='assets'){
+  if(route==='image'||route==='assets'||route==='character'){
     if(gate.hidden)gate.hidden=false;
   }
   if(route==='assets'){
     guestToolNote.textContent='Sign in to open '+entry.name+'. Your account and saved work remain private.';
     guestToolAction.textContent='Sign in to '+entry.name;
+  }
+  if(route==='character'){
+    guestToolNote.textContent='Sign in to upload and save your character. Your photographs and saved characters stay private.';
+    guestToolAction.textContent='Sign in to create character';
   }
   for(const button of document.querySelectorAll('#studio-header .tool-tab')){
     const current=button.id==='tool-'+route;
@@ -270,7 +275,8 @@ document.querySelectorAll('#studio-header .tool-tab').forEach(button=>{
     if(!Object.hasOwn(guestToolPages,selected))return;
     event.preventDefault();event.stopImmediatePropagation();
     const url=new URL(location.href);
-    if(url.searchParams.get('tool')!==selected){
+    if(url.searchParams.get('tool')!==selected||url.searchParams.has('createCharacter')){
+      url.searchParams.delete('createCharacter');
       url.searchParams.set('tool',selected);
       history.pushState(history.state,'',url);
     }
@@ -285,6 +291,6 @@ window.addEventListener('pv-studio-public-ready',syncGuestToolRoute);
 
 window.addEventListener('pv-studio-public-navigate',event=>{
   if(!guestBrowsing()||!Object.hasOwn(guestToolPages,event.detail))return;
-  const url=new URL(location.href);url.searchParams.set('tool',event.detail);
+  const url=new URL(location.href);url.searchParams.delete('createCharacter');url.searchParams.set('tool',event.detail);
   history.pushState(history.state,'',url);syncGuestToolRoute();
 });
