@@ -179,10 +179,12 @@ test('Image hero has no floating filter menu; Explore all keeps functional categ
   assert.match(js,/filters\.className='pv-inspiration-catalog-filters'/);
   assert.match(js,/for\(const name of categories\)/);
   assert.match(js,/category!=='All'&&!inspirationCategories\(item\)\.includes\(category\)/);
-  assert.match(js,/button\.onclick=\(\)=>\{category=name;scroller\.scrollTop=0;render\(\);\}/);
-  assert.match(js,/target\?\.click\(\)/);
+  assert.match(js,/button\.onclick=\(\)=>\{category=name;render\(\);resetCatalogScroll\(\);\}/);
+  assert.match(js,/pv-inspiration-original/);
+  assert.doesNotMatch(js,/target\?\.click\(\)/);
+  assert.match(js,/if\(applied\)closeCatalog\(\{restore:false\}\)/);
   assert.match(js,/showSelectionError\(\)/);
-  assert.match(js,/dialog\.append\(header,filters,status,scroller\)/);
+  assert.match(js,/top\.append\(header,filters,status\);dialog\.append\(top,scroller\)/);
   assert.match(js,/for\(const item of sorted\.slice\(0,7\)\)/);
   assert.match(js,/installHoverPreview\(button,cover\)/);
   assert.match(css,/\.inspiration-carousel-shell \.pv-inspiration-view-all\{/);
@@ -272,4 +274,15 @@ test('MIDNIGHT HEAT is a visible, removable scene attachment and never a Mood',(
   assert.match(guest,/guestScene=typeof scene.sceneReference/);
   assert.match(guest,/guestScene=null;drawPhotos\(\);storeDraft\(\)/);
   assert.doesNotMatch(catalog,/submitImage|createGeneration|createCheckout/);
+});
+
+test('mobile catalog uses a single scroll owner and releases top layer on suspension',()=>{
+  const css=read('inspiration-catalog.css'),js=read('inspiration-catalog.js');
+  assert.match(css,/\.pv-inspiration-catalog\[open\]\{display:block;overflow-x:hidden;overflow-y:auto/);
+  assert.match(css,/\.pv-inspiration-catalog-top\{position:sticky;top:0/);
+  assert.match(css,/\.pv-inspiration-catalog-scroll\{display:block;overflow:visible/);
+  assert.match(js,/addEventListener\('pagehide',\(\)=>closeCatalog\(\{restore:false\}\)\)/);
+  assert.match(js,/if\(document.hidden\)closeCatalog\(\{restore:false\}\)/);
+  assert.match(read('lab.js'),/pv-inspiration-original/);
+  assert.match(read('studio-guest-image.js'),/pv-inspiration-original/);
 });
