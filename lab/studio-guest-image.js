@@ -35,10 +35,11 @@ try{
   }
 }catch{}
 showSelection();
-cards.forEach(button=>button.addEventListener('click',()=>{
-  const choice=inspirationRotation.select(button.dataset.guestMood,prompt.value,{replace:true});
-  if(!choice)return;
-  selected=button.dataset.guestMood;
+function useGuestMood(id){
+  if(!gate||gate.hidden||gate.dataset.guestTool!=='image')return false;
+  const choice=inspirationRotation.select(id,prompt.value,{replace:true});
+  if(!choice)return false;
+  selected=id;
   guestScene=null;drawPhotos();
   prompt.value=choice.prompt;
   showSelection();storeDraft();
@@ -58,10 +59,17 @@ cards.forEach(button=>button.addEventListener('click',()=>{
   }
   // Desktop also keeps focus on the chosen card. Editing starts only after
   // the user intentionally clicks the prompt deck.
-}));
+  prompt.dispatchEvent(new Event('input',{bubbles:true}));
+  return true;
+}
+cards.forEach(button=>button.addEventListener('click',()=>useGuestMood(button.dataset.guestMood)));
+window.addEventListener('pv-inspiration-original',event=>{
+  if(event.detail?.applied)return;
+  event.detail.applied=useGuestMood(event.detail.id)===true;
+});
 window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
-  if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden)return;
+  if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden||gate.dataset.guestTool!=='image')return;
   selected='';
   guestScene=typeof scene.sceneReference==='string'&&scene.sceneReference?{id:scene.id,cover:scene.sceneReference}:null;
   drawPhotos();
@@ -142,7 +150,9 @@ photoPicker?.addEventListener('change',()=>{
   const notice=document.getElementById('auth-status');
   if(notice)notice.textContent=issue||'Photos are ready on this device. Sign in only when you choose Generate.';
 });
-window.addEventListener('pagehide',()=>{
+window.addEventListener('pagehide',event=>{
+  // A cached page resumes with the same File objects and visible preview URLs.
+  if(event.persisted)return;
   for(const url of previewUrls)URL.revokeObjectURL(url);
   previewUrls=[];
 });
