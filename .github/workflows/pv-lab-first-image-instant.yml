@@ -67,6 +67,10 @@ jobs:
         run: |
           npm install --prefix /tmp/pv-first-image --no-audit --no-fund playwright@1.62.1
           /tmp/pv-first-image/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify signed-in mobile Inspiration catalog and resume
+        env:
+          PV_PLAYWRIGHT_MODULE: /tmp/pv-first-image/node_modules/playwright/index.mjs
+        run: node tests/lab-first-image-instant-browser.mjs --inspiration-toggle-only
       - name: Verify mobile Mood selection scrolls to Generate without keyboard
         env:
           PV_PLAYWRIGHT_MODULE: /tmp/pv-first-image/node_modules/playwright/index.mjs
