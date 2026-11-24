@@ -1,0 +1,5 @@
+# Reference inspection for support
+
+Use the support contact in the published privacy notice. Accept requests from the authenticated customer or verify control of their registered address. Identify the exact generation and explain which retained inputs staff will inspect, why, and that permission is optional and can be withdrawn through the same channel. Record the customer's affirmative reply, job, purpose, time and expiry in the private support case. Do not attach images to the case.
+
+Only after verification, an authorized operator may add the exact customerId and jobId to the private Worker approval list. Preserve other active approvals. Never put real identifiers or approval lists in GitHub. Check the effective Worker configuration and record activation in the case. Remove the pair upon withdrawal, expiry or case closure. Suspend inspection immediately upon receipt of withdrawal, close open previews, verify that a fresh request is denied, and confirm withdrawal to the customer. If removal cannot be verified, disable reference review pending resolution. The published notice alone grants no access to historical jobs.
