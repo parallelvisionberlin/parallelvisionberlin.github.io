@@ -34,6 +34,15 @@ if(mockRole==='guest'){
 window.__welcomeMockGalleryChanged=()=>syncImageGalleryEmpty();
 window.__welcomeMockInspiration=open=>setMoodDiscoveryOpen(open);
 window.__welcomeMockSubmissionPending=()=>imageSubmissionPending;
+window.__welcomeMockHistoryRace=()=>{
+  const previousPage=historyHasPage,previousMood=historyMoodFilter;
+  try{
+    historyHasPage=false;historyMoodFilter='dream-blur';
+    syncImageGalleryEmpty();
+    showWelcomeStart({customer:customerMode,balanceCredits:200});
+    return {panelHidden:$('lab-welcome-start').hidden,galleryHidden:$('image-gallery-empty').hidden};
+  }finally{historyHasPage=previousPage;historyMoodFilter=previousMood;syncImageGalleryEmpty();}
+};
 window.__welcomeMockReady=true;
 `;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png',
@@ -816,12 +825,27 @@ try{
   const mobileInspire=await page.locator('#history-moods-toggle').evaluate(button=>({
     width:button.getBoundingClientRect().width,
     visible:button.getBoundingClientRect().height>0,
-    label:getComputedStyle(button.querySelector('.mood-view-label'),'::after').content
+    label:button.querySelector('.mood-view-label').textContent.trim()
   }));
   assert.ok(mobileInspire.visible&&mobileInspire.width>=72,
     'Mobile History keeps an identifiable Inspiration button: '+JSON.stringify(mobileInspire));
-  assert.equal(mobileInspire.label,'"Inspire"','The mobile sparkle carries its visible Inspire label');
-  await page.locator('#history-moods-toggle').click();
+  assert.equal(mobileInspire.label,'Inspiration','The approved full Inspiration label is visible');
+  // Exercise a real touch input, not a direct state helper or a desktop click.
+  const inspirationTouch=await context.newCDPSession(page);
+  await inspirationTouch.send('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:1});
+  const inspirationTarget=page.locator('#history-moods-toggle');
+  await inspirationTarget.scrollIntoViewIfNeeded();
+  const tapPoint=await inspirationTarget.boundingBox();
+  assert.ok(tapPoint,'Inspiration must have a mobile tap target');
+  const x=tapPoint.x+tapPoint.width/2,y=tapPoint.y+tapPoint.height/2;
+  assert.equal(await inspirationTarget.evaluate((el,p)=>el.contains(document.elementFromPoint(p.x,p.y)),{x,y}),true,'Inspiration tap target must not be covered');
+  await inspirationTouch.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  await inspirationTouch.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  await page.locator('#lab-welcome-start').waitFor({state:'visible'});
+  await inspirationTouch.send('Emulation.setTouchEmulationEnabled',{enabled:false});
+  await inspirationTouch.detach();
+  assert.equal(await inspirationTarget.getAttribute('aria-pressed'),'true');
+  assert.deepEqual(await page.evaluate(()=>window.__welcomeMockHistoryRace()),{panelHidden:false,galleryHidden:false},'Inspiration stays open during delayed/filtered History and late welcome evaluation');
   assert.equal(await page.locator('#lab-welcome-start').isVisible(),true);
   assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,'No Hide button on mobile Inspiration');
   const mobileDiscovery=await page.evaluate(()=>{
