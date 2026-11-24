@@ -3,6 +3,17 @@
 import {serveGalleryThumbnail} from './gallery-thumbnails.mjs';
 
 const PAGE_SIZE=24;
+// Disabled by default. A global switch alone never authorizes customer inputs.
+// Approval entries are exact customer/job pairs for individually documented,
+// unwithdrawn troubleshooting permissions; remove on withdrawal.
+function referenceReviewEnabled(env,owner,customer,job){
+  if(env.OWNER_REFERENCE_REVIEW_ENABLED!=='true')return false;
+  if(owner===customer)return true;
+  try{
+    const approvals=JSON.parse(env.OWNER_REFERENCE_REVIEW_APPROVALS||'[]');
+    return Array.isArray(approvals)&&approvals.some(v=>v?.customerId===customer&&v?.jobId===job);
+  }catch{return false;}
+}
 const IMAGE_TYPES=['image/jpeg','image/png','image/webp'];
 const VIDEO_TYPES=['video/mp4','video/webm','video/quicktime'];
 const resultKey=(key,owner)=>typeof key==='string'&&
@@ -89,7 +100,11 @@ export async function ownerQualityReviewRoute(request,env,owner){
     await audit(env,owner,customerId,null,'page_opened');
     const items=rows.map(({params,payload,settledCostUsd,estimateMicrousd,outputKey,...row})=>{
       const hasPreview=row.state==='completed'&&resultKey(outputKey,customerId)&&[...IMAGE_TYPES,...VIDEO_TYPES].includes(row.outputMime);
-      return {...row,...details(params,payload),hasPreview,
+      return {...row,...details(params,payload),hasPreview,referenceReviewEnabled:referenceReviewEnabled(env,owner,customerId,row.jobId),
+        ...(referenceReviewEnabled(env,owner,customerId,row.jobId)?{referenceRoles:(Array.isArray(object(params).referenceRoles)?object(params).referenceRoles:[]).slice(0,20).map(v=>{
+          const role=typeof v?.role==='string'?v.role.toLowerCase():'';
+          return ['base','identity','body','pose','general','style','outfit','environment','face','lighting','composition','none'].includes(role)?role:null;
+        })}:{}),
         mediaKind:IMAGE_TYPES.includes(row.outputMime)?'image':VIDEO_TYPES.includes(row.outputMime)?'video':null,
         availability:hasPreview?'retained':row.state==='completed'?'deleted-or-unavailable':'no-completed-result',
         providerCostUsd:settledCostUsd??null,estimatedCostUsd:estimateMicrousd/1000000,
@@ -97,11 +112,27 @@ export async function ownerQualityReviewRoute(request,env,owner){
     });
     return json({items,page,pageSize:PAGE_SIZE,total:Number(count.n),hasMore:page*PAGE_SIZE<Number(count.n),
       filters:Object.fromEntries(Object.keys(FILTERS).map(key=>[key,[...new Set(facets.map(v=>v[key]).filter(Boolean))].sort()])),
-      note:'Internal quality assurance. Access is logged. Only retained generated results are available; uploads and deleted creative content are excluded.'});
+      note:'Internal quality assurance. Access is logged. Retained generated results and individually authorized references only. Deleted creative content is excluded.'});
   }
   if(!['/api/admin/customers/inspect-thumbnail','/api/admin/customers/inspect-media'].includes(url.pathname))fail(404,'Unknown quality review endpoint.');
   const jobId=url.searchParams.get('jobId')||'';
   if(!/^[A-Za-z0-9_-]{8,120}$/.test(jobId))fail(400,'Invalid generation ID.');
+  // The index is resolved from this customer's retained job, never from a caller-supplied asset ID.
+  if(url.searchParams.has('referenceIndex')){
+    if(!referenceReviewEnabled(env,owner,customerId,jobId)||url.pathname!=='/api/admin/customers/inspect-media')fail(404,'Reference review unavailable.');
+    const raw=url.searchParams.get('referenceIndex');
+    if(!/^(0|[1-9][0-9]?)$/.test(raw)||Number(raw)>=20)fail(400,'Invalid reference index.');
+    const job=await one(env,'SELECT params FROM jobs WHERE id=? AND owner_id=?',jobId,customerId);
+    const ids=object(job?.params).referenceSourceIds;
+    const id=Array.isArray(ids)?ids[Number(raw)]:null;
+    if(typeof id!=='string'||!id)fail(404,'Reference unavailable.');
+    const ref=await one(env,'SELECT id,owner_id,object_key,mime FROM assets WHERE id=? AND owner_id=?',id,customerId);
+    if(!ref||!IMAGE_TYPES.includes(ref.mime)||!(ref.object_key===customerId+'/sources/'+ref.id||resultKey(ref.object_key,customerId)))fail(404,'Reference unavailable.');
+    await audit(env,owner,customerId,jobId,'preview_requested');
+    const stored=await env.LAB_MEDIA.get(ref.object_key);
+    if(!stored)fail(404,'Reference deleted or unavailable.');
+    return new Response(stored.body,{headers:{...headers(),'Content-Type':ref.mime,'Content-Length':String(stored.size),'Content-Disposition':'inline'}});
+  }
   const asset=await one(env,`SELECT a.id,a.owner_id,a.object_key,a.kind,a.mime,a.bytes
     FROM jobs j JOIN assets a ON a.id=j.output_id AND a.owner_id=j.owner_id
     WHERE j.id=? AND j.owner_id=? AND j.state='completed'`,jobId,customerId);
