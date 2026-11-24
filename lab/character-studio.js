@@ -43,11 +43,11 @@ function privateProfile(pack,version,id){
  $('cs-editorial').onclick=()=>{if(current(version,id))location.assign('./full-editorial.html?start=1&useCharacter='+encodeURIComponent(pack.id))};
 }
 async function myCharacters(){
- clearPrivate();view='mine';$('cs-profile').hidden=true;$('cs-discover').hidden=false;
+ clearPrivate();const requestedEpoch=epoch;view='mine';$('cs-profile').hidden=true;$('cs-discover').hidden=false;
  $('cs-public-gallery').hidden=true;$('cs-private-gallery').hidden=false;$('cs-discover-tab').removeAttribute('aria-current');$('cs-mine-tab').setAttribute('aria-current','page');
  const status=$('cs-private-status');$('cs-signin').hidden=true;status.textContent='Connecting your account…';
  try{
- clerk=await loadLabAccount();if(!sessionListener){sessionListener=true;clerk.addListener(()=>{const next=clerk?.session?.id||'';if(next!==sessionId){sessionId=next;const wasPrivate=view==='mine'||view==='profile';clearPrivate();if(wasPrivate)void myCharacters();}})}
+ clerk=await loadLabAccount();if(requestedEpoch!==epoch||view!=='mine')return;if(!sessionListener){sessionListener=true;clerk.addListener(()=>{const next=clerk?.session?.id||'';if(next!==sessionId){sessionId=next;const wasPrivate=view==='mine'||view==='profile';clearPrivate();if(wasPrivate)void myCharacters();}})}
  const id=clerk?.session?.id||'';sessionId=id;
  if(!clerk?.isSignedIn||!id){status.textContent='Sign in to view your private characters.';$('cs-signin').hidden=false;return;}
  const version=epoch;controller=new AbortController();
@@ -55,19 +55,23 @@ async function myCharacters(){
  const data=await response.json();if(!current(version,id)||view!=='mine')return;
  const packs=(data.packs||[]).filter(p=>typeof p.id==='string'&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length&&p.refs.every(r=>typeof r.id==='string'));
  status.textContent=packs.length?'':'No saved characters yet.';
- const create=document.createElement('a');create.className='cs-create';create.href='./studio.html?tool=image&createCharacter=1';create.textContent='+ Create character';$('cs-private-track').append(create);
+ const create=document.createElement('a');create.className='cs-create';create.href='./character-studio.html?view=create';create.textContent='+ Create character';$('cs-private-track').append(create);
  for(const pack of packs){const button=document.createElement('button');button.type='button';button.className='cs-card';const image=document.createElement('img');image.alt='';const label=document.createElement('span');label.textContent=pack.name.split('|').slice(2).join('|');button.append(image,label);$('cs-private-track').append(button);button.onclick=()=>privateProfile(pack,version,id);void thumbnail(pack.refs.find(r=>r.characterView==='face-front')||pack.refs[0],image,version,id);}
- }catch(error){if(view==='mine')status.textContent=error.message;}
+ }catch(error){if(requestedEpoch===epoch&&view==='mine')status.textContent=error.message;}
 }
 let sessionListener=false;
 $('cs-signin').onclick=()=>{if(clerk)openLabSignIn(clerk,{forceRedirectUrl:location.href,signInForceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})};
 $('cs-mine-tab').onclick=()=>{history.replaceState(history.state,'','?view=mine');void myCharacters()};
 $('cs-discover-tab').onclick=()=>{clearPrivate();view='discover';$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
 window.addEventListener('pagehide',clearPrivate);
-window.addEventListener('pageshow',event=>{if(event.persisted&&query.get('view')==='mine')void myCharacters()});
-if(publicCard){
+window.addEventListener('pageshow',event=>{if(event.persisted&&new URLSearchParams(location.search).get('view')==='mine')void myCharacters()});
+if(query.get('view')==='create'){
+ $('cs-discover').hidden=true;$('cs-create-view').hidden=false;
+}else if(publicCard){
  const image=publicCard.querySelector('img'),name=image.alt,src=image.src;
  $('cs-discover').hidden=true;$('cs-profile').hidden=false;
  $('cs-name').textContent=name;$('cs-portrait').src=src;$('cs-reference').src=src;$('cs-reference').alt=name+' casting reference';
  $('cs-editorial').onclick=async()=>{const button=$('cs-editorial');button.disabled=true;try{const response=await fetch(src);if(!response.ok)throw Error('Reference unavailable.');const blob=await response.blob();const id=await saveModelPhotos([new File([blob],name+'.'+(blob.type==='image/webp'?'webp':'jpg'),{type:blob.type})]);location.assign('./full-editorial.html?start=1&modelPhoto='+encodeURIComponent(id));}catch(error){$('cs-status').textContent=error.message;button.disabled=false;}};
 }else if(query.get('view')==='mine')void myCharacters();
+
+$('cs-describe').addEventListener('submit',event=>{event.preventDefault();const prompt=$('cs-prompt').value.trim();if(!prompt)return;try{sessionStorage.setItem('pv-character-description-v1',JSON.stringify({prompt,at:Date.now()}));location.assign('./studio.html?tool=image&characterDescription=1');}catch{$('cs-describe-status').textContent='Could not transfer your description. Copy it into Image Studio instead.';}});
