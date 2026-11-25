@@ -65,6 +65,43 @@
   ],
   "records": [
     {
+      "id": "desert-stop-scene-sync-20261125",
+      "title": "Desert Stop matching prompt and Scene Reference",
+      "component": "Image Inspiration",
+      "status": "in_progress",
+      "summary": "Two existing Desert Stop examples now show their distinct shot direction first and attach the exact selected photo as a removable Scene reference. Guest draft restores that exact curated photo.",
+      "nextAction": "Validate selection cycle, guest handoff, approved Image UI contract and production deployment.",
+      "baselineSha": "095392af10515623f2c069b79447f02f425fb188",
+      "reviewedSha": null,
+      "branch": "fix/desert-stop-scene-sync-20261125",
+      "files": [
+        "lab/inspiration-road-scenes.js",
+        "lab/inspiration-catalog-data.js",
+        "lab/inspiration-catalog.js",
+        "lab/inspiration-carousel.js",
+        "lab/studio-guest-image.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-inspiration-catalog.test.mjs",
+        "lab/INSPIRATION-WORK-STATE.md"
+      ],
+      "links": [],
+      "tests": [],
+      "deployment": {
+        "state": "not_started",
+        "environment": "pvlab.studio",
+        "limitations": [
+          "Production not yet verified."
+        ]
+      },
+      "updatedAt": "2026-11-25",
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not alter other Inspiration cards or redesign the deck. Preserve personal references."
+      ]
+    },
+    {
       "id": "image-quiet-backdrop-20261125",
       "title": "Quiet Image Studio backdrop",
       "component": "Image Studio / Inspiration",
