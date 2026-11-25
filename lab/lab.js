@@ -2202,6 +2202,14 @@ window.addEventListener('pv-inspiration-concept',event=>{
   inspirationScenePending=false;
   $('image-composer-generate')?.classList.remove('scene-reference-pending');
   detachCuratedSceneReference();
+  // A fresh catalog choice uses the current default, not an engine selected
+  // automatically by a previous preset. Keep manually chosen engines and personal media.
+  if(imageEngine!=='seedream55'&&manuallySelectedImageEngine!==imageEngine&&!references.length&&!file){
+    manuallySelectedImageEngine=null;
+    $('image-engine').value='seedream55';
+    $('image-engine').dispatchEvent(new Event('change',{bubbles:true}));
+    $('resolution').value='1.5k';
+  }
   // These cinematic concepts are editable prompts, not server Mood IDs.
   // Clear any previously selected Mood, leaving user media and model settings intact.
   if(!scene.sceneReference||scene.id==='desert-stop')moodUI.clear(true);
