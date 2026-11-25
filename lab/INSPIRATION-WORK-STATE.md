@@ -1,3 +1,8 @@
+## 2026-11-25 | Owner correction: real Mood activation and scene references
+- Supersedes the text-only Dreamcore checkpoint below. Owner explicitly requires actual Mood activation and the ordinary reference pipeline. All eight original cards have two existing inspected photo/prompt pairs; other creative recipes retained in source. Chrome Couture stays mapped to Fashion Editorial / Qwen; Fisheye stays a real Mood. Night Flash catalog activates its real Mood.
+- Published scene-only cards use the selected curated photo as one removable Scene attachment. Personal references remain intact. Draft/unpublished assets are not eligible. Guest draft restores exact reference. No layout, price tables or Worker changes. Ordinary reference costs apply through the existing quote.
+- Release verification pending.
+
 ## 2026-11-25 | Dreamcore paired aesthetic Inspiration
 - Owner approved: aesthetic Inspiration previews rotate matching photos and text, without attaching scene photographs. Desert Stop retains its deliberately attached Scene reference.
 - Dreamcore now rotates the two existing approved train/pool images with matching directions; the previous eight unpaired prompt recipes are retained as legacy recognition, not falsely assigned to photos.
