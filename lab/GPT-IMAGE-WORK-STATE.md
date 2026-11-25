@@ -1,0 +1,30 @@
+# GPT Image integration
+
+- Objective: add GPT Image to the existing PV LAB Image deck.
+- Date: 2026-11-25. Baseline main: 095392af10515623f2c069b79447f02f425fb188.
+- Branch: codex/gpt-image-integration.
+- Provider: existing encrypted SpicyAPI connection; isolated customer key remains authoritative.
+- Model: openai/gpt-image-2.6-sunburst/text-to-image and /edit.
+- Contract: https://spicyapi.ai/models/gpt-image-2-6-sunburst and /explore/text-to-image.
+- Controls: existing model menu; 1K/2K/4K, supported explicit ratios, PNG, medium quality.
+- References: up to ten JPEG/PNG/WebP files, 10 MB each; no silent reference drops.
+- Existing reference roles, Moods, private archive, History labels/filter and Reuse are supported.
+- Existing default model, interface geometry, Stripe products and other model prices are preserved.
+- Quote: exact supplier payload through /api/quotes, one output per independent bound quote.
+- Retail: existing Spicy image 460 credits/USD with five-credit increments and seven-credit minimum before rounding.
+- Existing daily/concurrency limits, maximum quote admission, idempotency, wallet ledger and refunds remain.
+- UI capability is disabled until the backend reports gptImageEnabled=true.
+- Health marker: gptImage=20261125-gpt-image26-v1.
+- Release workflow: .github/workflows/release-gpt-image-worker.yml.
+- Production workflow snapshots bindings/deployment, uses --keep-vars without migrations, verifies unchanged bindings and health.
+- Full Worker suite passed 123 tests before the additional isolated-customer test; both GPT integration tests pass.
+- Safeguard selection: 39 tests pass for approved Image, model/upload limits, ledger, pricing, lifecycle and replacement.
+- Compatibility run: 84/89 initially passed. New model allowlist and first-query cache formatting corrected.
+- Existing baseline failures: Mood last-item expectation (Fallen Angel versus Sumi-e); old exact Z-Image source regex.
+- Existing pending-card model-label assertion omitted the current settings field. Updated to require that field and exact label call.
+- Required local browser attempts: prompt-paste fails an existing double-escaped spellcheck regex; first-image/layout cannot launch because Chromium is absent.
+- No browser assertions were disabled. No paid provider job was used in tests.
+- Build: static validation passed for 24 public HTML files.
+- Publication: not yet merged or deployed. Exact Worker/Pages evidence must be recorded after release.
+- Real signed-in customer generation and output quality are not yet verified.
+- Next: review final diff/tests, publish branch/PR, wait relevant CI, merge, verify Worker health and Cloudflare Pages assets.

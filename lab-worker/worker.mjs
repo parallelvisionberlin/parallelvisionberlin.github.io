@@ -34,6 +34,7 @@ import {normalizeImageReplacement,validateImageReplacement,imageReplacementRoute
 import {IMAGE_PRICES,IMAGE_RATIOS,imageModelParameters,buildImageModelInput} from './image-models.mjs';
 import {KREA3_EDIT,KREA3_TEXT,krea3Parameters,krea3EstimateMicros,krea3Input} from './krea3.mjs';
 import {FLASH_TEXT,FLASH_EDIT,seedreamFlashParameters,seedreamFlashInput} from './seedream-flash.mjs';
+import {GPT_IMAGE_TEXT,GPT_IMAGE_EDIT,gptImageParameters,gptImageInput} from './gpt-image.mjs';
 import {QWEN3_TEXT,QWEN3_EDIT,Z_IMAGE_SPICY,experimentalImageParameters,buildExperimentalImageInput} from './experimental-image-models.mjs';
 import {ensureGalleryDimensions} from './gallery-dimensions.mjs';
 import {serveGalleryThumbnail,galleryThumbnailKey} from './gallery-thumbnails.mjs';
@@ -217,7 +218,7 @@ async function config(env,owner) {
   }
   return first(env,'SELECT * FROM settings WHERE owner_id=?',owner);
 }
-function publicConfig(c,falEnabled=false) {return {concurrency:CONCURRENCY,seedream55Enabled:true,imageReplacementEnabled:true,configured:!!c,enabled:!!(c?.enabled&&c?.terms_confirmed),dailyLimitUsd:c?.customer_no_daily_cap?null:(c?.daily_limit_microusd||10000000)/1000000,provider:'SpicyAPI',videoEngines:['wan','wanprime','h3','h3max','h3spicy','seedance','seedance15','seedance4k','kling3',...(falEnabled?['h3maxfal','omni']:[])],model:'Wan 3.0 / Wan Prime / MiniMax H3 / H3 Max / H3 Spicy / H3 Max Reference FAL / Gemini Omni Flash 1.1 / Seedance 2.5 / Kling 3.0 / Seedream 5.0 Pro / Image Upscaler',documentation:DOC,pricingNote:'SpicyAPI videos use a live bound quote. fal.ai video routes use the current published per-second estimate shown before confirmation. Provider billing remains authoritative.'};}
+function publicConfig(c,falEnabled=false) {return {concurrency:CONCURRENCY,gptImageEnabled:true,seedream55Enabled:true,imageReplacementEnabled:true,configured:!!c,enabled:!!(c?.enabled&&c?.terms_confirmed),dailyLimitUsd:c?.customer_no_daily_cap?null:(c?.daily_limit_microusd||10000000)/1000000,provider:'SpicyAPI',videoEngines:['wan','wanprime','h3','h3max','h3spicy','seedance','seedance15','seedance4k','kling3',...(falEnabled?['h3maxfal','omni']:[])],model:'Wan 3.0 / Wan Prime / MiniMax H3 / H3 Max / H3 Spicy / H3 Max Reference FAL / Gemini Omni Flash 1.1 / Seedance 2.5 / Kling 3.0 / Seedream 5.0 Pro / Image Upscaler',documentation:DOC,pricingNote:'SpicyAPI videos use a live bound quote. fal.ai video routes use the current published per-second estimate shown before confirmation. Provider billing remains authoritative.'};}
 async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET') {
   let r;
   try {
@@ -309,10 +310,11 @@ function parseParameters(value) {
   const prompt=typeof value.prompt==='string'?value.prompt.trim():'';
   const referenceMode=value.referenceMode==='references'?'references':'base';
   const referenceRoles=referenceLabels(value.referenceRoles,10);
-  if(value.type==='image'&&['seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(value.engine)&&referenceMode==='references'){
+  if(value.type==='image'&&['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(value.engine)&&referenceMode==='references'){
     for(const r of referenceRoles)if(r.role==='base')r.role='none';
     if(!value.aspectRatio||value.aspectRatio==='auto')value={...value,aspectRatio:'16:9'};
   }
+  if(value.type==='image'&&value.engine==='gptimage')return gptImageParameters({...value,referenceMode},{fail,referenceRoles,moodMetadata:imageMoodMetadata});
   if(value.type==='image'&&value.engine==='flash')return seedreamFlashParameters({...value,referenceMode},{fail,referenceRoles,moodMetadata:imageMoodMetadata});
   if(value.type==='image'&&value.engine==='kling')return imageModelParameters({...value,referenceMode},{fail,referenceRoles});
   if(value.type==='image'&&value.engine==='krea3')return {...krea3Parameters({...value,referenceMode},{fail,referenceRoles}),...imageMoodMetadata(value)};
@@ -605,6 +607,15 @@ async function prepareInput(env,owner,data,p,url) {
     primary=refs[0]||null;p.referenceSourceIds=refs.map(a=>a.id);p.lastSourceId=null;
     p.model=refs.length||builtInMoodReferenceCount(p)?SEEDREAM_LITE_EDIT:SEEDREAM_LITE_TEXT;
     input=seedreamLiteInput(p,{prompt:assembledPrompt(p)});
+    if(refs.length&&url)input.image_urls=await Promise.all(refs.map(a=>signedInput(env,url,a.id)));
+  }else if(p.type==='image'&&p.engine==='gptimage'){
+    const ids=data.referenceSourceIds||[];
+    if(!Array.isArray(ids)||ids.length>10)fail(400,'GPT Image accepts up to 10 reference images in PV LAB.');
+    const refs=ids.length?await sources(env,owner,ids,10):[];
+    if(refs.some(a=>!['image/jpeg','image/png','image/webp'].includes(a.mime)||a.bytes>10000000))fail(400,'GPT Image references must be JPEG, PNG or WebP up to 10 MB each.');
+    primary=refs[0]||null;p.referenceSourceIds=refs.map(a=>a.id);p.lastSourceId=null;
+    p.model=refs.length||builtInMoodReferenceCount(p)?GPT_IMAGE_EDIT:GPT_IMAGE_TEXT;
+    input=gptImageInput(p,refs.length+builtInMoodReferenceCount(p));
     if(refs.length&&url)input.image_urls=await Promise.all(refs.map(a=>signedInput(env,url,a.id)));
   }else if(p.type==='image'&&['qwen3','zspicy'].includes(p.engine)){
     const ids=data.referenceSourceIds||[];
@@ -1519,7 +1530,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -2075,7 +2086,7 @@ async function route(request,env,ctx) {
     const data=await body(request),p=parameters(data.settings);
     const quoteCount=data.count===undefined?1:Number(data.count);
     if(!Number.isInteger(quoteCount)||quoteCount<1||quoteCount>4)fail(400,'Choose 1 to 4 images for one price check.');
-    if(quoteCount>1&&!(p.type==='image'&&['seedream55','seedream','seedreamlite','flash','qwen3','zspicy'].includes(p.engine)&&p.mode==='image'&&p.provider==='spicy'))fail(400,'Multiple prices in one request are supported only for SpicyAPI image generation.');
+    if(quoteCount>1&&!(p.type==='image'&&['gptimage','seedream55','seedream','seedreamlite','flash','qwen3','zspicy'].includes(p.engine)&&p.mode==='image'&&p.provider==='spicy'))fail(400,'Multiple prices in one request are supported only for SpicyAPI image generation.');
     if(!['upscale','reinterpret'].includes(p.mode)&&!p.prompt&&!(p.engine==='seedance'&&p.mode==='transform')&&!(supportsReferenceGuidance(p)&&Array.isArray(data.referenceSourceIds)&&data.referenceSourceIds.length>0))fail(400,'Add a prompt or at least one reference photograph.');
     // SpicyAPI Extend only accepts one source video. Never switch providers
     // or silently omit attached identity photos when quoting a continuation.

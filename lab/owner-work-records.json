@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-25",
+  "updatedAt": "2026-11-25T13:45:00Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5690,13 +5690,15 @@
           "kind": "deployment",
           "summary": "Final production Worker version 099801f5-1d2c-4b52-9178-20c11d3b1a58. Feature and policy flags active. Health, anonymous-access denial, storage bindings and unchanged billing triggers verified.",
           "scope": "Production release checks and settings. No paid generation or customer-media read.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601"
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601",
+          "limitations": []
         },
         {
           "kind": "production_asset",
           "summary": "Cloudflare Pages succeeded for the release commit. The complete published quality-review section at /privacy/ matched the reviewed source before Worker activation.",
           "scope": "Public privacy policy and exact Cloudflare production release.",
-          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1"
+          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1",
+          "limitations": []
         }
       ],
       "blockers": [
@@ -5806,8 +5808,53 @@
         {
           "kind": "source",
           "summary": "Three source changes committed on fix/inspiration-history-hit-target-20261124; no payment or backend code touched.",
-          "scope": "Signed-in Inspiration only."
+          "scope": "Signed-in Inspiration only.",
+          "limitations": []
         }
+      ],
+      "links": []
+    },
+    {
+      "id": "gpt-image-integration",
+      "title": "GPT Image in PV LAB",
+      "component": "Image deck and Worker",
+      "status": "in_progress",
+      "summary": "GPT Image 2.6 Sunburst via existing SpicyAPI bound quotes, private references, Moods, History and wallet safeguards. Default interface and other models preserved.",
+      "nextAction": "Review CI, merge and verify production Worker health and exact Pages assets.",
+      "baselineSha": "095392af10515623f2c069b79447f02f425fb188",
+      "reviewedSha": null,
+      "branch": "codex/gpt-image-integration",
+      "files": [
+        "lab/GPT-IMAGE-WORK-STATE.md",
+        "lab-worker/gpt-image.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        ".github/workflows/release-gpt-image-worker.yml"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Worker and money safeguards",
+          "result": "passed",
+          "scope": "157 Worker, model, approved Image, wallet/pricing/lifecycle tests; mocked providers only. Static build passed."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "pvlab.studio and parallel-vision-lab Worker",
+        "limitations": [
+          "Not yet merged or deployed.",
+          "Required local browser attempts: missing Chromium or existing spellcheck source assertion.",
+          "No real paid generation or signed-in production verification."
+        ]
+      },
+      "updatedAt": "2026-11-25T13:45:00Z",
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "No new API key or database migration is required.",
+        "Do not change default image model or redesign deck."
       ]
     }
   ]

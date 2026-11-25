@@ -1,9 +1,9 @@
-import {imageModelLabel} from './model-labels.js';
+import {imageModelLabel} from './model-labels.js?gptImage=20261125v1';
 
 // Saved job parameters, never image recognition, determine gallery categories.
 // Older reference-only jobs without a Character/LoRA link remain "Without saved character".
 export const IMAGE_HISTORY_MODEL_LABELS=Object.freeze([
-  'Seedream 5.5','Seedream 5 Pro','Seedream 5 Lite','Seedream Flash',
+  'GPT Image 2.6','Seedream 5.5','Seedream 5 Pro','Seedream 5 Lite','Seedream Flash',
   'Higgsfield Soul 2','Ideogram 4.5','FLUX Kontext Max',
   'Qwen Image 3.0','Qwen Image 2.1 Edit','Krea 3','Krea 2 LoRA',
   'Nano Banana Pro','Nano Banana 2.1','Kling V3','PV Soul',
