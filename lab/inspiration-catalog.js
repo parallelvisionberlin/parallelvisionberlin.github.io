@@ -1,6 +1,6 @@
 // Image Studio Inspiration expansion. Deliberately separate from Moods.
 // No automatic generation, credit changes, uploads or model/provider changes.
-import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261117-owner1&sceneRef=20261123';
+import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261117-owner1&sceneRef=20261123&desertScene=20261125v1';
 import {OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
 import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
@@ -56,7 +56,7 @@ const selectedExamples=new Map();
 function select(item){
   const index=item.examples?((selectedExamples.get(item.id)??-1)+1)%item.examples.length:0;
   const example=item.examples?.[index]||item;
-  const accepted={id:item.id,prompt:example.prompt,sceneReference:item.sceneReference||null,applied:false};
+  const accepted={id:item.id,prompt:example.prompt,sceneReference:example.sceneReference||item.sceneReference||null,applied:false};
   window.dispatchEvent(new CustomEvent('pv-inspiration-concept',{detail:accepted}));
   if(!accepted.applied)return false;
   if(item.examples)selectedExamples.set(item.id,index);
