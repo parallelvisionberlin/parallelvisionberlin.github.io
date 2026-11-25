@@ -39,6 +39,39 @@ const CHROME_COUTURE_OLD_EXAMPLES=Object.freeze([
   "Experimental haute couture still life of an empty crystal-beaded metal-mesh coat hanging from a simple rail against black velvet. Physical weight, fine threading, convincing chrome reflections, studio flash sculpting the deep blacks, a few delicate starburst diffraction points and analog photographic realism."
 ]);
 
+// The two existing curated photographs have exact paired prompts. Keep older
+// unpaired directions as legacy examples, not misleading card previews.
+const DREAMCORE_LEGACY_VARIATIONS=Object.freeze([
+  "An empty indoor swimming pool with faded aqua tiles under a peach-colored evening sky seen through enormous windows, quiet reflections, believable architecture and soft opalescent light.",
+  "An older woman in a simple cotton shirt stands beside an almost-empty spa pool, mist drifting past real tile and glass, pale lilac daylight, gentle editorial portrait with natural skin.",
+  "A young Black man floats on his back in a calm hotel pool, face visible above the water and real caustics across his arms, airy pastel light, photographic stillness.",
+  "Two friends sit at the edge of a quiet public bath after closing, feet in the water, ordinary wet hair and relaxed posture, distant pink-blue dawn light through frosted glass.",
+  "A photograph of a mint-green tiled corridor with a lone wooden chair at its end, a shallow puddle catching peach-colored window light, peaceful liminal architecture.",
+  "Close detail of wet fingers resting against pearl-colored pool tiles, real water droplets and tiny imperfections, dreamy reflected light, softly focused 35mm texture.",
+  "An adult woman with a shaved head reads beside a large pool window on a cloudy morning, subdued pastel curtains, imperfect natural posture and gentle diffused highlights.",
+  "A wide view of an old coastal hotel terrace with pale columns and a small empty pool beneath apricot clouds, realistic materials, subtle airborne haze and calm dreamlike color."
+]);
+export const DREAMCORE_INSPIRATION_SHOTS=Object.freeze([
+  Object.freeze({cover:'./mood-previews/dreamcore-train-card-20261122.webp',prompt:'A quiet train interior with rows of seats and windows, soft pastel light, deserted liminal architecture, uncanny stillness, muted colors and believable photographic materials. Dreamlike analog film atmosphere, restrained haze and natural optical softness.'}),
+  Object.freeze({cover:'./mood-previews/dreamcore-pool-card-20261122.webp',prompt:DREAMCORE_LEGACY_VARIATIONS[0]})
+]);
+export function syncDreamcoreInspirationPreview(prompt,root=document){
+  const index=DREAMCORE_INSPIRATION_SHOTS.findIndex(shot=>shot.prompt===prompt);
+  if(index<0)return false;
+  const cover=DREAMCORE_INSPIRATION_SHOTS[index].cover;
+  const next=DREAMCORE_INSPIRATION_SHOTS[(index+1)%DREAMCORE_INSPIRATION_SHOTS.length].cover;
+  for(const button of root.querySelectorAll('[data-guest-mood="dreamcore"],[data-welcome-mood="dreamcore"],[data-dreamcore-preview]')){
+    const img=button.querySelector('img');
+    if(img)img.src=cover;
+    button.dataset.hoverFrame=next;
+    const overlay=button.querySelector('.pv-inspiration-hover-shot');
+    if(overlay&&overlay.getAttribute('src')!==next){
+      overlay.classList.remove('is-ready');overlay.src=next;
+    }
+  }
+  return true;
+}
+
 export const INSPIRATION_VARIATIONS=Object.freeze({
   // Reuse the approved Fisheye recipe. This direction also works on a Base
   // preserving the Base people while letting the requested Y2K world scale with intensity.
@@ -76,16 +109,7 @@ export const INSPIRATION_VARIATIONS=Object.freeze({
     "Experimental high-fashion photograph of two adults crossing a narrow corridor in leather and tailoring, one caught sharply by a direct flash while the other leaves a slight shutter-drag trace, natural movement and film texture."
   ],
   "chrome-couture": CHROME_COUTURE_SHOTS.map((shot,index)=>index===0?CHROME_COUTURE_ORIGINAL_PROMPT:CHROME_COUTURE_MASTER_PROMPT+' '+shot),
-  "dreamcore": [
-    "An empty indoor swimming pool with faded aqua tiles under a peach-colored evening sky seen through enormous windows, quiet reflections, believable architecture and soft opalescent light.",
-    "An older woman in a simple cotton shirt stands beside an almost-empty spa pool, mist drifting past real tile and glass, pale lilac daylight, gentle editorial portrait with natural skin.",
-    "A young Black man floats on his back in a calm hotel pool, face visible above the water and real caustics across his arms, airy pastel light, photographic stillness.",
-    "Two friends sit at the edge of a quiet public bath after closing, feet in the water, ordinary wet hair and relaxed posture, distant pink-blue dawn light through frosted glass.",
-    "A photograph of a mint-green tiled corridor with a lone wooden chair at its end, a shallow puddle catching peach-colored window light, peaceful liminal architecture.",
-    "Close detail of wet fingers resting against pearl-colored pool tiles, real water droplets and tiny imperfections, dreamy reflected light, softly focused 35mm texture.",
-    "An adult woman with a shaved head reads beside a large pool window on a cloudy morning, subdued pastel curtains, imperfect natural posture and gentle diffused highlights.",
-    "A wide view of an old coastal hotel terrace with pale columns and a small empty pool beneath apricot clouds, realistic materials, subtle airborne haze and calm dreamlike color."
-  ],
+  "dreamcore": DREAMCORE_INSPIRATION_SHOTS.map(shot=>shot.prompt),
   "hong-kong-nights": [
     "A rain-darkened street corner outside an old jade-green-lit corner shop at night, hand-painted red shop sign, one distant pedestrian and a parked older dark sedan; humid 35mm night photography, deep shadows.",
     "A woman in her fifties in a plain coat waits beneath a fluorescent green awning outside a late-night shop, red reflections on her cheek, candid half-profile and imperfect 35mm grain.",
@@ -125,7 +149,7 @@ export const LEGACY_INSPIRATION_PROMPTS=Object.freeze({
   "hong-kong-nights": "Rainy East Asian street at night. A jade-green-lit corner shop with a red sign, one distant pedestrian and an older dark sedan; wet asphalt, deep shadows, humid emerald haze and realistic 35mm film grain.",
   "80s-film": "A quiet golden sunset over a wide ocean beach, ripples breaking on wet sand, a distant dark rocky island, deep orange dusk, tactile analog color, soft warm film grain, peaceful natural landscape photography."
 });
-const examples=new Set([...Object.values(INSPIRATION_VARIATIONS).flat(),...Object.values(LEGACY_INSPIRATION_PROMPTS),...CHROME_COUTURE_OLD_EXAMPLES,...SUN_FADE_LEGACY_VARIATIONS].map(text=>text.trim()));
+const examples=new Set([...Object.values(INSPIRATION_VARIATIONS).flat(),...Object.values(LEGACY_INSPIRATION_PROMPTS),...CHROME_COUTURE_OLD_EXAMPLES,...SUN_FADE_LEGACY_VARIATIONS,...DREAMCORE_LEGACY_VARIATIONS].map(text=>text.trim()));
 export function isInspirationExample(text){return examples.has(String(text||'').trim());}
 export function createInspirationRotation(storage=null){
   const positions=Object.create(null);
@@ -133,7 +157,7 @@ export function createInspirationRotation(storage=null){
     const stored=JSON.parse(storage?.getItem(ROTATION_KEY)||'{}');
     if(stored&&typeof stored==='object'&&!Array.isArray(stored))
       for(const [id,variants] of Object.entries(INSPIRATION_VARIATIONS))
-        if(Number.isSafeInteger(stored[id])&&stored[id]>=0&&(id!=='chrome-couture'||stored.chromeCoutureRecipeVersion===2)&&(id!=='80s-film'||stored.sunFadeRecipeVersion===2))positions[id]=stored[id]%variants.length;
+        if(Number.isSafeInteger(stored[id])&&stored[id]>=0&&(id!=='chrome-couture'||stored.chromeCoutureRecipeVersion===2)&&(id!=='80s-film'||stored.sunFadeRecipeVersion===2)&&(id!=='dreamcore'||stored.dreamcoreRecipeVersion===1))positions[id]=stored[id]%variants.length;
   }catch{/* Private browsing or disabled session storage must never block Inspiration. */}
   return Object.freeze({
     select(id,currentPrompt='',{replace=false}={}){
@@ -145,7 +169,7 @@ export function createInspirationRotation(storage=null){
         return {prompt:existing,preserved:true};
       const index=positions[id]||0;
       positions[id]=(index+1)%variants.length;
-      try{storage?.setItem(ROTATION_KEY,JSON.stringify({...positions,chromeCoutureRecipeVersion:2,sunFadeRecipeVersion:2}));}catch{/* Selection works without storage. */}
+      try{storage?.setItem(ROTATION_KEY,JSON.stringify({...positions,chromeCoutureRecipeVersion:2,sunFadeRecipeVersion:2,dreamcoreRecipeVersion:1}));}catch{/* Selection works without storage. */}
       return {prompt:variants[index],preserved:false,index};
     }
   });
