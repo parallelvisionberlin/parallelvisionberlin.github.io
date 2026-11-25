@@ -6,7 +6,7 @@ import {prepareMoodPrompt} from '../lab/moods.js';
 import {INSPIRATION_SCENES} from '../lab/inspiration-catalog-data.js';
 import {
   INSPIRATION_VARIATIONS,LEGACY_INSPIRATION_PROMPTS,CHROME_COUTURE_DEFAULTS,
-  createInspirationRotation,isInspirationExample,DREAMCORE_INSPIRATION_SHOTS,syncDreamcoreInspirationPreview
+  createInspirationRotation,isInspirationExample,DREAMCORE_INSPIRATION_SHOTS,MOOD_INSPIRATION_SHOTS,syncMoodInspirationPreview
 } from '../lab/inspiration-looks.js';
 
 function memoryStorage(){
@@ -104,8 +104,8 @@ test('explicit Inspiration card clicks replace a previous preset or custom promp
     'Non-click callers retain the original custom-text protection');
   const auth=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
-  assert.match(auth,/inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true\}\)/);
-  assert.match(guest,/inspirationRotation\.select\(button\.dataset\.guestMood,prompt\.value,\{replace:true\}\)/);
+  assert.match(auth,/inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true,paired:true\}\)/);
+  assert.match(guest,/inspirationRotation\.select\(button\.dataset\.guestMood,prompt\.value,\{replace:true,paired:true\}\)/);
 });
 
 test('guest and signed-in studio can share rotation through session storage',()=>{
@@ -141,7 +141,7 @@ test('authenticated Inspiration skips other invisible Mood photos but includes D
   const lab=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
   const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
-  assert.match(lab,/const choice=inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true\}\)/);
+  assert.match(lab,/const choice=inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true,paired:true\}\)/);
   assert.match(lab,/const preserveWorkspace=choice\.preserved\|\|references\.length>0\|\|!!file/);
   assert.match(lab,/inspirationMoodId=underlyingMood/);
   assert.match(lab,/disableAutoMoodReferences:shouldOmitAutomaticMoodReferencesForInspiration\(inspirationMoodId,selected\.moodId\)/);
@@ -161,7 +161,7 @@ test('authenticated Inspiration skips other invisible Mood photos but includes D
 test('Dream Blur Inspiration injects the exact four optical references with or without a Base',()=>{
   assert.equal(shouldOmitAutomaticMoodReferencesForInspiration('dream-blur','dream-blur'),false);
   for(const moodId of ['fashion-editorial','dreamcore','hong-kong-nights','90s-cinema','80s-film'])
-    assert.equal(shouldOmitAutomaticMoodReferencesForInspiration(moodId,moodId),true,moodId+' remains text-only');
+    assert.equal(shouldOmitAutomaticMoodReferencesForInspiration(moodId,moodId),false,moodId+' retains the real Mood reference plan');
   assert.equal(shouldOmitAutomaticMoodReferencesForInspiration(null,'dream-blur'),false,'Manual Mood retains references');
   assert.equal(shouldOmitAutomaticMoodReferencesForInspiration('dream-blur','fashion-editorial'),false,'Other Mood selection is independent');
   for(const base of [false,true]){
@@ -241,7 +241,7 @@ test('Guest Inspiration previews the current Seedream 5.5 1.5K default and prese
   assert.match(lab,/if\(imageEngine!=='seedream55'&&manuallySelectedImageEngine!==imageEngine&&!references.length&&!file\)/);
 });
 
-test('Dreamcore pairs train and pool photos with editable text only, including repeat clicks',()=>{
+test('Dreamcore pairs train and pool photos while retaining the real Mood, including repeat clicks',()=>{
   const storage=memoryStorage();
   storage.setItem('pv-lab-inspiration-rotation-v1',JSON.stringify({dreamcore:5}));
   const rotation=createInspirationRotation(storage);
@@ -249,16 +249,31 @@ test('Dreamcore pairs train and pool photos with editable text only, including r
   for(const b of buttons)b.querySelector=selector=>selector==='img'?b.img:null;
   const root={querySelectorAll:()=>buttons};
   for(const expected of [...DREAMCORE_INSPIRATION_SHOTS,...DREAMCORE_INSPIRATION_SHOTS]){
-    const choice=rotation.select('dreamcore','',{replace:true});
+    const choice=rotation.select('dreamcore','',{replace:true,paired:true});
     assert.equal(choice.prompt,expected.prompt);
-    assert.equal(syncDreamcoreInspirationPreview(choice.prompt,root),true);
+    assert.equal(syncMoodInspirationPreview('dreamcore',choice.prompt,root),true);
     assert.ok(buttons.every(b=>b.img.src===expected.cover));
     assert.equal(expected.sceneReference,undefined,'Aesthetic preview never becomes a Scene reference');
   }
   const auth=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
-  assert.match(auth,/if\(id==='dreamcore'\)\{\s*moodUI\.clear\(true\);inspirationMoodId=null;\s*syncDreamcoreInspirationPreview\(selectedPrompt\)/);
-  assert.match(auth,/if\(draftMood==='dreamcore'\)\{[\s\S]*?moodUI\.clear\(true\);inspirationMoodId=null;/);
+  assert.match(auth,/moodUI\.restore\(\{moodId:underlyingMood,[\s\S]*?inspirationMoodId=underlyingMood;\s*syncMoodInspirationPreview\(id,selectedPrompt\)/);
+  assert.match(auth,/moodUI\.restore\(\{moodId:draftMood,[\s\S]*?inspirationMoodId=draftMood;\s*syncMoodInspirationPreview\(draft.mood,prompt\)/);
   assert.match(auth,/detachCuratedSceneReference\(\);\s*const preserveWorkspace=/);
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
-  assert.match(guest,/if\(selected==='dreamcore'\)\{\s*syncDreamcoreInspirationPreview\(choice.prompt\)/);
+  assert.match(guest,/syncMoodInspirationPreview\(selected,choice.prompt\)/);
+});
+
+test('Every original Mood card has two verified matching photo/prompt pairs and keeps existing recipes',()=>{
+  assert.deepEqual(Object.keys(MOOD_INSPIRATION_SHOTS).sort(),Object.keys(INSPIRATION_VARIATIONS).sort());
+  const storage=memoryStorage(),rotation=createInspirationRotation(storage);
+  for(const [id,shots] of Object.entries(MOOD_INSPIRATION_SHOTS)){
+    assert.equal(shots.length,2);
+    assert.notEqual(shots[0].cover,shots[1].cover);
+    assert.notEqual(shots[0].prompt,shots[1].prompt);
+    for(const shot of [...shots,...shots]){
+      assert.equal(rotation.select(id,'',{replace:true,paired:true}).prompt,shot.prompt);
+      assert.equal(shot.sceneReference,undefined);
+      assert.ok(readFileSync(new URL('../lab/'+shot.cover.slice(2),import.meta.url)).length>0);
+    }
+  }
 });
