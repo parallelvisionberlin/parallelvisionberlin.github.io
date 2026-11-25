@@ -18,9 +18,9 @@ function showSelection(){
   const model=composer?.querySelector('.pv-guest-model-label');
   const logo=composer?.querySelector('.pv-guest-model-symbol img');
   const resolution=document.getElementById('pv-guest-resolution');
-  if(model)model.textContent=chrome?'Qwen Image 3.0':'Seedream 5 Pro';
+  if(model)model.textContent=chrome?'Qwen Image 3.0':'Seedream 5.5';
   if(logo)logo.src=chrome?'./branding/qwen.svg':'./branding/bytedance.svg';
-  if(resolution?.firstChild?.nodeType===3)resolution.firstChild.nodeValue=chrome?CHROME_COUTURE_DEFAULTS.resolution.toUpperCase()+' ':'1K ';
+  if(resolution?.firstChild?.nodeType===3)resolution.firstChild.nodeValue=chrome?CHROME_COUTURE_DEFAULTS.resolution.toUpperCase()+' ':'1.5K ';
 }
 function storeDraft(){
   try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,sceneId:guestScene?.id||null,sceneCover:guestScene?.cover||null,at:Date.now()}));}catch{}
