@@ -1,3 +1,4 @@
+import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
 // PV LAB first-image Inspiration concepts. Independent of the Moods backend and credit pricing.
 // Existing 8 cards remain untouched; concepts with identical names to existing cards are not duplicated.
 import {ROAD_INSPIRATION_SCENES} from './inspiration-road-scenes.js?v=20261112-road1&desertScene=20261125v1';
@@ -51,15 +52,19 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["golden-dust","Golden Dust","Atmospheres","visuals/silver-daylight-hero.webp","A monumental folded mirror-metal installation in a bone-dry ochre desert in the last minutes of sunset. Tiny black-clad adult figure, powdery air, believable physical reflections, matte analog color and contemplative cinematic space."]
 ].map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:/^https?:\/\//.test(cover)?cover:'./'+cover,prompt})).map(withOwnerInspirationFrames).concat(ROAD_INSPIRATION_SCENES,RAVER_INSPIRATION_SCENE,MIDNIGHT_HEAT_INSPIRATION_SCENE));
 
-// Resolve only exact, curated catalog URLs from a persisted guest selection.
-// Legacy single-photo drafts (MIDNIGHT HEAT) have no stored cover.
+// Exact existing Mood IDs never get an extra scene attachment.
+export function inspirationCatalogMoodId(id){return id==='night-flash'?'night-flash':null;}
+export function inspirationSceneReference(item,example=item){
+  if(!PUBLISHED_INSPIRATION_SCENE_IDS.includes(item.id)||inspirationCatalogMoodId(item.id))return null;
+  return example.sceneReference||item.sceneReference||example.cover||null;
+}
+// Resolve only published exact curated assets, never arbitrary draft URLs.
 export function resolveInspirationSceneReference(id,cover){
   const scene=INSPIRATION_SCENES.find(item=>item.id===id);
-  if(!scene)return null;
+  if(!scene||!PUBLISHED_INSPIRATION_SCENE_IDS.includes(id)||inspirationCatalogMoodId(id))return null;
   if(typeof cover==='string'&&cover){
-    const example=scene.examples?.find(item=>item.sceneReference===cover);
-    if(example)return {id:scene.id,sceneReference:example.sceneReference};
-    if(scene.sceneReference!==cover)return null;
+    const example=(scene.examples||[scene]).find(item=>inspirationSceneReference(scene,item)===cover);
+    return example?{id:scene.id,sceneReference:cover}:null;
   }
   return scene.sceneReference?{id:scene.id,sceneReference:scene.sceneReference}:null;
 }
