@@ -1,6 +1,6 @@
 // PV LAB first-image Inspiration concepts. Independent of the Moods backend and credit pricing.
 // Existing 8 cards remain untouched; concepts with identical names to existing cards are not duplicated.
-import {ROAD_INSPIRATION_SCENES} from './inspiration-road-scenes.js?v=20261112-road1';
+import {ROAD_INSPIRATION_SCENES} from './inspiration-road-scenes.js?v=20261112-road1&desertScene=20261125v1';
 import {MIDNIGHT_HEAT_INSPIRATION_SCENE} from './inspiration-midnight-heat.js?v=20261123-scene1';
 import {RAVER_INSPIRATION_SCENE,withOwnerInspirationFrames} from './inspiration-owner-scenes.js?v=20261117-owner1';
 export const INSPIRATION_SCENES=Object.freeze([
@@ -50,3 +50,16 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["blue-hour","Blue Hour","Atmospheres","mood-previews/hd/explore-hero-reference-20261011.jpg","An adult woman in a minimal black dress stands on an elevated rooftop balcony over a dense city at deep blue dusk. Tiny traffic lights, pale cold sky, striking architectural perspective and imperfect candid film texture."],
 ["golden-dust","Golden Dust","Atmospheres","visuals/silver-daylight-hero.webp","A monumental folded mirror-metal installation in a bone-dry ochre desert in the last minutes of sunset. Tiny black-clad adult figure, powdery air, believable physical reflections, matte analog color and contemplative cinematic space."]
 ].map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:/^https?:\/\//.test(cover)?cover:'./'+cover,prompt})).map(withOwnerInspirationFrames).concat(ROAD_INSPIRATION_SCENES,RAVER_INSPIRATION_SCENE,MIDNIGHT_HEAT_INSPIRATION_SCENE));
+
+// Resolve only exact, curated catalog URLs from a persisted guest selection.
+// Legacy single-photo drafts (MIDNIGHT HEAT) have no stored cover.
+export function resolveInspirationSceneReference(id,cover){
+  const scene=INSPIRATION_SCENES.find(item=>item.id===id);
+  if(!scene)return null;
+  if(typeof cover==='string'&&cover){
+    const example=scene.examples?.find(item=>item.sceneReference===cover);
+    if(example)return {id:scene.id,sceneReference:example.sceneReference};
+    if(scene.sceneReference!==cover)return null;
+  }
+  return scene.sceneReference?{id:scene.id,sceneReference:scene.sceneReference}:null;
+}
