@@ -1,6 +1,6 @@
 // Image Studio Inspiration expansion. Deliberately separate from Moods.
 // No automatic generation, credit changes, uploads or model/provider changes.
-import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261117-owner1&sceneRef=20261123&desertScene=20261125v1';
+import {INSPIRATION_SCENES,inspirationCatalogMoodId,inspirationSceneReference} from './inspiration-catalog-data.js?v=20261117-owner1&sceneRef=20261123&desertScene=20261125v1&moodPairs=20261125v2';
 import {OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
 import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
@@ -56,7 +56,7 @@ const selectedExamples=new Map();
 function select(item){
   const index=item.examples?((selectedExamples.get(item.id)??-1)+1)%item.examples.length:0;
   const example=item.examples?.[index]||item;
-  const accepted={id:item.id,prompt:example.prompt,sceneReference:example.sceneReference||item.sceneReference||null,applied:false};
+  const accepted={id:item.id,prompt:example.prompt,moodId:inspirationCatalogMoodId(item.id),sceneReference:inspirationSceneReference(item,example),applied:false};
   window.dispatchEvent(new CustomEvent('pv-inspiration-concept',{detail:accepted}));
   if(!accepted.applied)return false;
   if(item.examples)selectedExamples.set(item.id,index);
@@ -131,9 +131,9 @@ function openAll(){
         const button=document.createElement('button');button.type='button';
         button.className='pv-inspiration-catalog-card';button.setAttribute('aria-label','Select '+item.title);
         if(!item.original){button.dataset.inspirationConcept=item.id;button.setAttribute('aria-pressed','false');}
-        if(item.id==='dreamcore'&&item.original){
-          button.dataset.dreamcorePreview='';
-          const active=document.querySelector('#app.image-studio-active:not([hidden]) [data-welcome-mood="dreamcore"]')||document.querySelector('[data-guest-mood="dreamcore"]');
+        if(item.original){
+          button.dataset.inspirationMoodPreview=item.id;
+          const active=document.querySelector('#app.image-studio-active:not([hidden]) [data-welcome-mood="'+item.id+'"]')||document.querySelector('[data-guest-mood="'+item.id+'"]');
           button.append(photo({...item,cover:active?.querySelector('img')?.getAttribute('src')||item.cover}));
         }else button.append(photo(item));
         const name=document.createElement('strong');name.textContent=item.title;
