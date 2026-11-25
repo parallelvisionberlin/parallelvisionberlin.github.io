@@ -1,6 +1,6 @@
-import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1';
+import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1&moodPairs=20261125v2';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS,syncDreamcoreInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1';
+import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS,syncMoodInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1&moodPairs=20261125v2';
 // Public-only Image Studio preview. No authentication, wallet or generation API calls.
 const gate=document.getElementById('gate');
 const composer=document.getElementById('pv-guest-composer');
@@ -29,24 +29,22 @@ try{
   const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null');
   if(saved&&Number.isFinite(saved.at)&&Date.now()-saved.at<30*60*1000&&saved.at<Date.now()+60000){
     prompt.value=typeof saved.prompt==='string'?saved.prompt.slice(0,5000):'';
-    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)?saved.mood:'';
-    if(selected==='dreamcore')syncDreamcoreInspirationPreview(prompt.value);
+    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)||saved.mood==='night-flash'?saved.mood:'';
+    syncMoodInspirationPreview(selected,prompt.value);
     const scene=resolveInspirationSceneReference(saved.sceneId,saved.sceneCover);
     guestScene=scene?{id:scene.id,cover:scene.sceneReference}:null;
   }
 }catch{}
 showSelection();
 cards.forEach(button=>button.addEventListener('click',()=>{
-  const choice=inspirationRotation.select(button.dataset.guestMood,prompt.value,{replace:true});
+  const choice=inspirationRotation.select(button.dataset.guestMood,prompt.value,{replace:true,paired:true});
   if(!choice)return;
   selected=button.dataset.guestMood;
   guestScene=null;drawPhotos();
   prompt.value=choice.prompt;
-  if(selected==='dreamcore'){
-    syncDreamcoreInspirationPreview(choice.prompt);
-    prompt.dispatchEvent(new Event('input',{bubbles:true}));
-    prompt.scrollTop=0;
-  }
+  syncMoodInspirationPreview(selected,choice.prompt);
+  prompt.dispatchEvent(new Event('input',{bubbles:true}));
+  prompt.scrollTop=0;
   showSelection();storeDraft();
   // Selecting a Mood prepares the prompt without invoking the iOS keyboard.
   // On phones bring the full editor and Generate button into view instead.
@@ -68,7 +66,7 @@ cards.forEach(button=>button.addEventListener('click',()=>{
 window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
   if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden)return;
-  selected='';
+  selected=scene.moodId==='night-flash'?'night-flash':'';
   guestScene=typeof scene.sceneReference==='string'&&scene.sceneReference?{id:scene.id,cover:scene.sceneReference}:null;
   drawPhotos();
   prompt.value=scene.prompt.slice(0,5000);
@@ -76,7 +74,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   // Catalog selections are programmatic writes: notify the same deck sizing
   // controller as typing or choosing a built-in Inspiration card.
   prompt.dispatchEvent(new Event('input',{bubbles:true}));
-  if(scene.id==='desert-stop')prompt.scrollTop=0;
+  prompt.scrollTop=0;
   storeDraft();
   scene.applied=true;
   if(window.matchMedia('(max-width:680px)').matches&&document.activeElement===prompt)prompt.blur();
