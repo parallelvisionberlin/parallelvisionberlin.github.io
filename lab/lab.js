@@ -15,7 +15,7 @@ import {normalizeImageReferenceOrder,assignImageBase} from './reference-order.js
 const studioAccount=createAccountMenu(document.getElementById('studio-account-menu'));
 import {createFilmFinishControls,HONG_KONG_FILM_FINISH,FILM_FINISH_OFF,EIGHTIES_100_FILM_FINISH,eightiesBaseFinish,FILM_FINISH_RENDER_REVISION} from './film-finish.js?v=20261013-green-preserving-v3&hkPhoto=20261018v1&hkRestore=20261018v1&hkFilmV8=20261019&hkLight=20261021v10&eightiesFinish=20261024v1&hkCinema=20261025v1&seedream55=1';
 import {preparePhotoInput,prepareUpscaleInput,prepareElementPhoto} from './photo-input.js?v=20261027-character-working1';
-import {createMoodReferenceLoader,moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from './mood-references.js?hkPhotoOriginals=20261018v2&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&nano21=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&dreamBlur=20261015v1&internalReference=20261016v2&refOnlyDreamBlurFix=20261018v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&eightiesStyle=20261024v1&dreamBlurInspirationRefs=20261102v1&dreamBlurExposure=20261102v2&fallenAngel=20261112a&seedream55=1';
+import {createMoodReferenceLoader,moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from './mood-references.js?hkPhotoOriginals=20261018v2&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&nano21=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&dreamBlur=20261015v1&internalReference=20261016v2&refOnlyDreamBlurFix=20261018v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&eightiesStyle=20261024v1&dreamBlurInspirationRefs=20261102v1&dreamBlurExposure=20261102v2&fallenAngel=20261112a&seedream55=1&moodPairs=20261125v2';
 import {visibleImageReferenceIds} from './image-detail-references.js?v=20261016-hidden-preset1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&fallenAngel=20261112a';
 import {createPrivateMediaCache} from './private-media-cache.js?v=20261012-cache1';
 import {loadLabAccount,accountBootstrapMessage} from './native-account.js?v=20261103-browser-bootstrap1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
@@ -40,8 +40,8 @@ import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-
 import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261123-v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1';
-import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1';
-import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS,syncDreamcoreInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1';
+import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1&moodPairs=20261125v2';
+import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS,syncMoodInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1&moodPairs=20261125v2';
 import {MOODS,createMoodSelector,moodById,userFacingImagePrompt,imageHistoryCaption} from './moods.js?ownerNightFlashRelight=20261107v1&v=20261018-girard-originals2&20261011-midnight-reverie1&flashStyle=20261018-inspiration1&seedreamlite=1&deckLabelCenter=1&filmDeck=2&filmOptics=2&hd=20261011&raveBudget=1&editorialHD=2&moodImageHD=1&moodDeckSpace=1&raveNight=4&syntheticBudget=1&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&qwen3-zimage=1&nano21=1&moodLock=20261014-mood-consistency1&dreamBlur=20261024default80&filmCapture=20261016-preserve1&moodDefault2k=20261017v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&kreaMoods=20261020v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&nightFlashSoul=20261106v1&wonKarNight=20261106v1&nightFlashPreset=20261107v1&cinemaNatural=20261107v1&fallenAngel=20261112-syntaxfix1&seedream55=1&moodFilters=20261121-no-badges1';
 import {HONG_KONG_VARIANTS} from './hong-kong-variants.js?v=20261018-user-originals2&hkRestore=20261018v1&hkFidelity=20261018v2&hkRefs=20261023two1&hkCinema=20261025v1';
 import {createMyMoods} from './my-moods.js?v=20261011-midnight-reverie1&hd=20261011&raveBudget=1&editorialHD=2&editorialHD=2&moodImageHD=1&raveNight=4&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&moodLock=20261014-mood-consistency1&fisheye=20261020v1&fisheyeCover=20261021v1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurExposure=20261102v2';
@@ -1976,19 +1976,13 @@ function restoreGuestImageDraft(){
   // Chrome Couture is an Inspiration look based on the existing Fashion Editorial Mood.
   // Keep the 16-Mood backend allowlist unchanged, including on public sign-in handoff.
   const draftMood=draft.mood==='chrome-couture'?'fashion-editorial':draft.mood;
-  if(draftMood==='dreamcore'){
-    // Inspiration is a text recipe; the dedicated Mood would add server-side photos.
-    moodUI.clear(true);inspirationMoodId=null;
-    if(imageEngine!=='seedream55'){$('image-engine').value='seedream55';$('image-engine').dispatchEvent(new Event('change',{bubbles:true}));}
-    $('resolution').value='1.5k';
-    syncDreamcoreInspirationPreview(prompt);
-  }else if(typeof draftMood==='string'&&moodById(draftMood)){
+  if(typeof draftMood==='string'&&moodById(draftMood)){
     const draftEngine=draft.mood==='chrome-couture'?CHROME_COUTURE_DEFAULTS.engine:'seedream55';
     if(imageEngine!==draftEngine){$('image-engine').value=draftEngine;$('image-engine').dispatchEvent(new Event('change',{bubbles:true}));}
     moodUI.restore({moodId:draftMood,moodIntensity:inspirationMoodDefaultIntensity(draftMood)},true);
-    // A draft from the public six-card preview remains a visible-prompt-only Inspiration selection.
+    // A real Mood remains active with its ordinary reference plan after sign-in.
     inspirationMoodId=draftMood;
-    if(draftMood==='fisheye-2000')inspirationMoodId=null;
+    syncMoodInspirationPreview(draft.mood,prompt);
     $('resolution').value=imageEngine==='seedream55'?'1.5k':ownerAccount&&imageEngine==='seedream'?'1k':'2k';
     if(draft.mood==='chrome-couture'&&!stagedFiles.length){$('ratio').value=CHROME_COUTURE_DEFAULTS.aspectRatio;$('image-count').value=String(CHROME_COUTURE_DEFAULTS.count);}
   }
@@ -2068,7 +2062,7 @@ function useWelcomeMood(id){
     ||busy||imageSubmissionPending||$('lab-welcome-start')?.hidden)return;
   // Commit the user-visible choice before running model/mood synchronization.
   // The decorative deck expansion must never be the only result of a click.
-  const choice=inspirationRotation.select(id,$('prompt').value,{replace:true});
+  const choice=inspirationRotation.select(id,$('prompt').value,{replace:true,paired:true});
   if(!choice)return;
   const selectedPrompt=choice.prompt;
   // An aesthetic selection supersedes only the previous automatic Scene attachment.
@@ -2103,15 +2097,9 @@ function useWelcomeMood(id){
   // A seventh look can provide a distinct visible prompt without creating
   // an unsupported seventeenth server Mood or changing credit/provider routing.
   const underlyingMood=id==='chrome-couture'?'fashion-editorial':id;
-  if(id==='dreamcore'){
-    moodUI.clear(true);inspirationMoodId=null;
-    syncDreamcoreInspirationPreview(selectedPrompt);
-  }else{
-    if(moodById(underlyingMood))moodUI.restore({moodId:underlyingMood,moodIntensity:inspirationMoodDefaultIntensity(underlyingMood)},true);
-    inspirationMoodId=underlyingMood;
-  }
-  // Fisheye is the same approved Mood from Explore, including its two Style references.
-  if(underlyingMood==='fisheye-2000')inspirationMoodId=null;
+  if(moodById(underlyingMood))moodUI.restore({moodId:underlyingMood,moodIntensity:inspirationMoodDefaultIntensity(underlyingMood)},true);
+  inspirationMoodId=underlyingMood;
+  syncMoodInspirationPreview(id,selectedPrompt);
   $('prompt').value=selectedPrompt;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   syncImageComposer();
@@ -2119,7 +2107,7 @@ function useWelcomeMood(id){
   if(visiblePrompt){
     visiblePrompt.value=selectedPrompt;
     visiblePrompt.dispatchEvent(new Event('input',{bubbles:true}));
-    if(id==='dreamcore')visiblePrompt.scrollTop=0;
+    visiblePrompt.scrollTop=0;
   }
   update();
   // Curated first-image looks are deliberate selections, not keystrokes.
@@ -2186,7 +2174,7 @@ async function attachCuratedSceneReference(scene,revision){
     issue=modelImageInputIssue(imageEngine,[...references,{file:item.file}]);
     if(issue||references.length>=referenceLimit()){releaseReference(item);throw Error(issue||'Reference limit reached');}
     item.role='none';
-    item.note='Use only the setting, palette, lighting, cinematography and physically credible vehicle design as scene guidance. Do not copy the reference model identity.';
+    item.note='Use the selected scene composition, setting, palette, lighting and cinematography as guidance. Preserve any user-supplied identity; do not copy the example model identity.';
     item.inspirationSceneId=scene.id;
     if(!references.length)imageReferenceMode='references';
     // The exact same reference array is used for visible tiles, price and submission.
@@ -2228,15 +2216,17 @@ window.addEventListener('pv-inspiration-concept',event=>{
   }
   // These cinematic concepts are editable prompts, not server Mood IDs.
   // Clear any previously selected Mood, leaving user media and model settings intact.
-  if(!scene.sceneReference||scene.id==='desert-stop')moodUI.clear(true);
-  inspirationMoodId=null;
+  if(scene.moodId&&moodById(scene.moodId)){
+    moodUI.restore({moodId:scene.moodId,moodIntensity:inspirationMoodDefaultIntensity(scene.moodId)},true);
+    inspirationMoodId=scene.moodId;
+  }else{moodUI.clear(true);inspirationMoodId=null;}
   $('prompt').value=text;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   const visible=$('image-composer-prompt');
   if(visible){
     visible.value=text;
     visible.dispatchEvent(new Event('input',{bubbles:true}));
-    if(scene.id==='desert-stop')visible.scrollTop=0;
+    visible.scrollTop=0;
   }
   document.querySelectorAll('[data-welcome-mood]').forEach(button=>button.setAttribute('aria-pressed','false'));
   syncImageComposer();
