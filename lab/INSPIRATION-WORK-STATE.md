@@ -1,3 +1,7 @@
+## 2026-11-25 | Current Inspiration model default
+- Owner requested older Inspiration cards use Seedream 5.5 rather than 5 Pro. Authenticated ordinary Mood presets already default to seedream55 / 1.5K; guest static and dynamic labels still showed 5 Pro / 1K.
+- Correct both guest representations; preserve Chrome Couture Qwen / 2K and a deliberately picked compatible model in signed-in Inspiration. No provider prices, generation parameters, design or model availability changed. Included with the requested Desert Stop prompt/reference sync. CI and release pending.
+
 ## 2026-11-25 | Desert Stop prompt and Scene Reference pairing
 - Owner screenshot: two photos rotate, but both prompts start with the identical long campaign paragraph, so the visible phone text looks unchanged. Put each distinct shot direction first without changing its creative recipe.
 - Each Desert Stop example now carries its own exact curated photograph as a removable Scene reference. Selection dispatches its prompt and matching reference together; the existing revision guard replaces only the previous automatic Scene tile and leaves personal references intact.
