@@ -1,3 +1,9 @@
+## 2026-11-25 | Dreamcore paired aesthetic Inspiration
+- Owner approved: aesthetic Inspiration previews rotate matching photos and text, without attaching scene photographs. Desert Stop retains its deliberately attached Scene reference.
+- Dreamcore now rotates the two existing approved train/pool images with matching directions; the previous eight unpaired prompt recipes are retained as legacy recognition, not falsely assigned to photos.
+- Dreamcore Inspiration clears the actual Mood selection so the Worker cannot inject its three built-in reference images. Dedicated Dreamcore Mood, its provider references and other specialized presets are unchanged.
+- Guest/signed-in and Explore All display the selected pair. Selecting an original aesthetic supersedes only the prior auto-attached Scene, not personal media. No layout or billing changes. CI and production verification pending.
+
 ## 2026-11-25 | Current Inspiration model default
 - Owner requested older Inspiration cards use Seedream 5.5 rather than 5 Pro. Authenticated ordinary Mood presets already default to seedream55 / 1.5K; guest static and dynamic labels still showed 5 Pro / 1K.
 - Correct both guest representations; preserve Chrome Couture Qwen / 2K and a deliberately picked compatible model in signed-in Inspiration. No provider prices, generation parameters, design or model availability changed. Included with the requested Desert Stop prompt/reference sync. CI and release pending.
