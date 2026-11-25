@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {INSPIRATION_SCENES} from '../lab/inspiration-catalog-data.js';
+import {INSPIRATION_SCENES,resolveInspirationSceneReference} from '../lab/inspiration-catalog-data.js';
 import {INSPIRATION_FILTERS,inspirationCategories} from '../lab/inspiration-filter-groups.js';
 import {PUBLISHED_INSPIRATION_SCENE_IDS,INSPIRATION_REVIEW_NOTES} from '../lab/inspiration-approved-cards.js';
 
@@ -261,7 +261,7 @@ test('MIDNIGHT HEAT is a visible, removable scene attachment and never a Mood',(
   const catalog=read('inspiration-catalog.js');
   const auth=read('lab.js');
   const guest=read('studio-guest-image.js');
-  assert.match(catalog,/sceneReference:item.sceneReference\|\|null/);
+  assert.match(catalog,/sceneReference:example.sceneReference\|\|item.sceneReference\|\|null/);
   assert.match(auth,/async function attachCuratedSceneReference/);
   assert.match(auth,/item.inspirationSceneId=scene.id/);
   assert.match(auth,/imageReferenceMode='references'/);
@@ -272,4 +272,36 @@ test('MIDNIGHT HEAT is a visible, removable scene attachment and never a Mood',(
   assert.match(guest,/guestScene=typeof scene.sceneReference/);
   assert.match(guest,/guestScene=null;drawPhotos\(\);storeDraft\(\)/);
   assert.doesNotMatch(catalog,/submitImage|createGeneration|createCheckout/);
+});
+
+test('Desert Stop taps cycle matching shot-first prompts and exact removable Scene references',()=>{
+  const scene=INSPIRATION_SCENES.find(item=>item.id==='desert-stop');
+  const [a,b]=scene.examples;
+  assert.match(a.prompt,/^Rear three-quarter/);
+  assert.match(b.prompt,/^Side-profile/);
+  for(const shot of [a,b]){
+    assert.equal(shot.sceneReference,shot.cover);
+    assert.deepEqual(resolveInspirationSceneReference(scene.id,shot.cover),{id:scene.id,sceneReference:shot.cover});
+  }
+  assert.equal(resolveInspirationSceneReference(scene.id,'https://example.com/untrusted.jpg'),null);
+  assert.equal(resolveInspirationSceneReference(scene.id,null),null);
+  const midnight=INSPIRATION_SCENES.find(item=>item.id==='midnight-heat');
+  assert.equal(resolveInspirationSceneReference(midnight.id,null).sceneReference,midnight.cover);
+  const catalog=read('inspiration-catalog.js');
+  const selectSource=catalog.slice(catalog.indexOf('const selectedExamples=new Map();'),catalog.indexOf('function carouselCard('));
+  const photo={src:''},button={dataset:{inspirationConcept:scene.id},setAttribute(){},querySelector(selector){return selector==='img'?photo:null;}};
+  const events=[];
+  const win={dispatchEvent(event){events.push({...event.detail});event.detail.applied=true;}};
+  const doc={querySelectorAll(selector){return selector==='[data-inspiration-concept]'?[button]:[];}};
+  const select=new Function('window','document','CustomEvent',selectSource+'\nreturn select;')(win,doc,class{constructor(type,options){this.detail=options.detail;}});
+  for(const shot of [a,b,a,b]){
+    assert.equal(select(scene),true);
+    assert.equal(photo.src,shot.cover);
+    assert.equal(events.at(-1).prompt,shot.prompt);
+    assert.equal(events.at(-1).sceneReference,shot.cover);
+  }
+  assert.match(read('studio-guest-image.js'),/sceneCover:guestScene\?\.cover\|\|null/);
+  assert.match(read('studio-guest-image.js'),/resolveInspirationSceneReference\(saved.sceneId,saved.sceneCover\)/);
+  assert.match(read('lab.js'),/resolveInspirationSceneReference\(draft.sceneId,draft.sceneCover\)/);
+  assert.match(read('lab.js'),/detachCuratedSceneReference\(\);/);
 });
