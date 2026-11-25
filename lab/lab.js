@@ -2055,6 +2055,8 @@ function showWelcomeStart(session){
   $('lab-image-empty-intro').hidden=true;
   syncImageGalleryEmpty();
 }
+// Only a deliberate model-picker choice overrides the ordinary Inspiration default.
+let manuallySelectedImageEngine=null;
 function useWelcomeMood(id){
   if(!Object.prototype.hasOwnProperty.call(welcomePrompts,id)||!owner
     ||busy||imageSubmissionPending||$('lab-welcome-start')?.hidden)return;
@@ -2063,7 +2065,7 @@ function useWelcomeMood(id){
   const choice=inspirationRotation.select(id,$('prompt').value,{replace:true});
   if(!choice)return;
   const selectedPrompt=choice.prompt;
-  const preserveWorkspace=choice.preserved||references.length>0||!!file;
+  const preserveWorkspace=choice.preserved||references.length>0||!!file||manuallySelectedImageEngine===imageEngine;
   const visiblePrompt=$('image-composer-prompt');
   $('prompt').value=selectedPrompt;
   if(visiblePrompt){
@@ -2078,6 +2080,7 @@ function useWelcomeMood(id){
   const preferredEngine=id==='chrome-couture'?CHROME_COUTURE_DEFAULTS.engine:'seedream55';
   const moodCompatible=['seedream55','seedream','seedreamlite','gemini','gemini21','qwen3','zspicy'].includes(imageEngine);
   if(imageEngine!==preferredEngine&&(!preserveWorkspace||!moodCompatible)){
+    manuallySelectedImageEngine=null;
     $('image-engine').value=preferredEngine;
     $('image-engine').dispatchEvent(new Event('change',{bubbles:true}));
   }else if(tool!=='image')setTool('image');
@@ -2673,6 +2676,7 @@ function populateImageModelMenu(query=''){
       if(busy)return;
       $('image-engine').value=option.value;
       $('image-engine').dispatchEvent(new Event('change',{bubbles:true}));
+      manuallySelectedImageEngine=imageEngine;
       closeImageModelMenu();
     };
     items.append(row);
