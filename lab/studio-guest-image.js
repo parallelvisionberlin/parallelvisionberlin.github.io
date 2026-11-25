@@ -1,4 +1,4 @@
-import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261123-scene1';
+import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
 // Public-only Image Studio preview. No authentication, wallet or generation API calls.
@@ -23,14 +23,14 @@ function showSelection(){
   if(resolution?.firstChild?.nodeType===3)resolution.firstChild.nodeValue=chrome?CHROME_COUTURE_DEFAULTS.resolution.toUpperCase()+' ':'1K ';
 }
 function storeDraft(){
-  try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,sceneId:guestScene?.id||null,at:Date.now()}));}catch{}
+  try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,sceneId:guestScene?.id||null,sceneCover:guestScene?.cover||null,at:Date.now()}));}catch{}
 }
 try{
   const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null');
   if(saved&&Number.isFinite(saved.at)&&Date.now()-saved.at<30*60*1000&&saved.at<Date.now()+60000){
     prompt.value=typeof saved.prompt==='string'?saved.prompt.slice(0,5000):'';
     selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)?saved.mood:'';
-    const scene=INSPIRATION_SCENES.find(item=>item.id===saved.sceneId&&item.sceneReference);
+    const scene=resolveInspirationSceneReference(saved.sceneId,saved.sceneCover);
     guestScene=scene?{id:scene.id,cover:scene.sceneReference}:null;
   }
 }catch{}
