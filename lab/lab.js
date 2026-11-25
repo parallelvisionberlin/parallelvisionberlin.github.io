@@ -41,7 +41,7 @@ import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matc
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1';
 import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1';
-import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
+import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS,syncDreamcoreInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1';
 import {MOODS,createMoodSelector,moodById,userFacingImagePrompt,imageHistoryCaption} from './moods.js?ownerNightFlashRelight=20261107v1&v=20261018-girard-originals2&20261011-midnight-reverie1&flashStyle=20261018-inspiration1&seedreamlite=1&deckLabelCenter=1&filmDeck=2&filmOptics=2&hd=20261011&raveBudget=1&editorialHD=2&moodImageHD=1&moodDeckSpace=1&raveNight=4&syntheticBudget=1&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&qwen3-zimage=1&nano21=1&moodLock=20261014-mood-consistency1&dreamBlur=20261024default80&filmCapture=20261016-preserve1&moodDefault2k=20261017v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&kreaMoods=20261020v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&nightFlashSoul=20261106v1&wonKarNight=20261106v1&nightFlashPreset=20261107v1&cinemaNatural=20261107v1&fallenAngel=20261112-syntaxfix1&seedream55=1&moodFilters=20261121-no-badges1';
 import {HONG_KONG_VARIANTS} from './hong-kong-variants.js?v=20261018-user-originals2&hkRestore=20261018v1&hkFidelity=20261018v2&hkRefs=20261023two1&hkCinema=20261025v1';
 import {createMyMoods} from './my-moods.js?v=20261011-midnight-reverie1&hd=20261011&raveBudget=1&editorialHD=2&editorialHD=2&moodImageHD=1&raveNight=4&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&moodLock=20261014-mood-consistency1&fisheye=20261020v1&fisheyeCover=20261021v1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurExposure=20261102v2';
@@ -1976,7 +1976,13 @@ function restoreGuestImageDraft(){
   // Chrome Couture is an Inspiration look based on the existing Fashion Editorial Mood.
   // Keep the 16-Mood backend allowlist unchanged, including on public sign-in handoff.
   const draftMood=draft.mood==='chrome-couture'?'fashion-editorial':draft.mood;
-  if(typeof draftMood==='string'&&moodById(draftMood)){
+  if(draftMood==='dreamcore'){
+    // Inspiration is a text recipe; the dedicated Mood would add server-side photos.
+    moodUI.clear(true);inspirationMoodId=null;
+    if(imageEngine!=='seedream55'){$('image-engine').value='seedream55';$('image-engine').dispatchEvent(new Event('change',{bubbles:true}));}
+    $('resolution').value='1.5k';
+    syncDreamcoreInspirationPreview(prompt);
+  }else if(typeof draftMood==='string'&&moodById(draftMood)){
     const draftEngine=draft.mood==='chrome-couture'?CHROME_COUTURE_DEFAULTS.engine:'seedream55';
     if(imageEngine!==draftEngine){$('image-engine').value=draftEngine;$('image-engine').dispatchEvent(new Event('change',{bubbles:true}));}
     moodUI.restore({moodId:draftMood,moodIntensity:inspirationMoodDefaultIntensity(draftMood)},true);
@@ -2065,6 +2071,10 @@ function useWelcomeMood(id){
   const choice=inspirationRotation.select(id,$('prompt').value,{replace:true});
   if(!choice)return;
   const selectedPrompt=choice.prompt;
+  // An aesthetic selection supersedes only the previous automatic Scene attachment.
+  ++inspirationSceneRevision;inspirationScenePending=false;
+  $('image-composer-generate')?.classList.remove('scene-reference-pending');
+  detachCuratedSceneReference();
   const preserveWorkspace=choice.preserved||references.length>0||!!file||manuallySelectedImageEngine===imageEngine;
   const visiblePrompt=$('image-composer-prompt');
   $('prompt').value=selectedPrompt;
@@ -2093,8 +2103,13 @@ function useWelcomeMood(id){
   // A seventh look can provide a distinct visible prompt without creating
   // an unsupported seventeenth server Mood or changing credit/provider routing.
   const underlyingMood=id==='chrome-couture'?'fashion-editorial':id;
-  if(moodById(underlyingMood))moodUI.restore({moodId:underlyingMood,moodIntensity:inspirationMoodDefaultIntensity(underlyingMood)},true);
-  inspirationMoodId=underlyingMood;
+  if(id==='dreamcore'){
+    moodUI.clear(true);inspirationMoodId=null;
+    syncDreamcoreInspirationPreview(selectedPrompt);
+  }else{
+    if(moodById(underlyingMood))moodUI.restore({moodId:underlyingMood,moodIntensity:inspirationMoodDefaultIntensity(underlyingMood)},true);
+    inspirationMoodId=underlyingMood;
+  }
   // Fisheye is the same approved Mood from Explore, including its two Style references.
   if(underlyingMood==='fisheye-2000')inspirationMoodId=null;
   $('prompt').value=selectedPrompt;
@@ -2104,6 +2119,7 @@ function useWelcomeMood(id){
   if(visiblePrompt){
     visiblePrompt.value=selectedPrompt;
     visiblePrompt.dispatchEvent(new Event('input',{bubbles:true}));
+    if(id==='dreamcore')visiblePrompt.scrollTop=0;
   }
   update();
   // Curated first-image looks are deliberate selections, not keystrokes.
