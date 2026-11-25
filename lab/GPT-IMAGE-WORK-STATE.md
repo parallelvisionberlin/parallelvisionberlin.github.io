@@ -1,30 +1,37 @@
 # GPT Image integration
 
-- Objective: add GPT Image to the existing PV LAB Image deck.
-- Date: 2026-11-25. Baseline main: 095392af10515623f2c069b79447f02f425fb188.
-- Branch: codex/gpt-image-integration.
+- Objective: add GPT Image to the existing PV LAB Image deck. Completed 2026-11-25.
+- Baseline: 095392af10515623f2c069b79447f02f425fb188.
+- Reviewed source: 603cd1c42893b11a029c34893f7995cc4807f2c7.
+- PR: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1234.
+- Merged source: 2a5d79909a810550da6ea0aa5af27e802ba32180.
 - Provider: existing encrypted SpicyAPI connection; isolated customer key remains authoritative.
 - Model: openai/gpt-image-2.6-sunburst/text-to-image and /edit.
 - Contract: https://spicyapi.ai/models/gpt-image-2-6-sunburst and /explore/text-to-image.
 - Controls: existing model menu; 1K/2K/4K, supported explicit ratios, PNG, medium quality.
 - References: up to ten JPEG/PNG/WebP files, 10 MB each; no silent reference drops.
 - Existing reference roles, Moods, private archive, History labels/filter and Reuse are supported.
-- Existing default model, interface geometry, Stripe products and other model prices are preserved.
-- Quote: exact supplier payload through /api/quotes, one output per independent bound quote.
-- Retail: existing Spicy image 460 credits/USD with five-credit increments and seven-credit minimum before rounding.
-- Existing daily/concurrency limits, maximum quote admission, idempotency, wallet ledger and refunds remain.
-- UI capability is disabled until the backend reports gptImageEnabled=true.
+- Existing default engine, deck geometry, Stripe products and other model prices are preserved.
+- Quotes bind the exact supplier payload; one output per independent quote.
+- Retail uses existing Spicy image 460 credits/USD, existing five-credit increments and ledger policy.
+- Daily/concurrency limits, maximum admission, idempotency and refunds remain unchanged.
+- Frontend waits for backend gptImageEnabled capability; no silent substitute engine on submission.
 - Health marker: gptImage=20261125-gpt-image26-v1.
+- Relevant implementation: lab-worker/gpt-image.mjs, worker.mjs, image-gallery-history.mjs, image-replacement.mjs; lab/lab.js, studio.html, model-labels.js, image-history-filters.js, image-model-limits.js, moods.js, mood-references.js, reference-guidance.js, hong-kong-reference-policy.js.
 - Release workflow: .github/workflows/release-gpt-image-worker.yml.
-- Production workflow snapshots bindings/deployment, uses --keep-vars without migrations, verifies unchanged bindings and health.
-- Full Worker suite passed 123 tests before the additional isolated-customer test; both GPT integration tests pass.
-- Safeguard selection: 39 tests pass for approved Image, model/upload limits, ledger, pricing, lifecycle and replacement.
-- Compatibility run: 84/89 initially passed. New model allowlist and first-query cache formatting corrected.
-- Existing baseline failures: Mood last-item expectation (Fallen Angel versus Sumi-e); old exact Z-Image source regex.
-- Existing pending-card model-label assertion omitted the current settings field. Updated to require that field and exact label call.
-- Required local browser attempts: prompt-paste fails an existing double-escaped spellcheck regex; first-image/layout cannot launch because Chromium is absent.
-- No browser assertions were disabled. No paid provider job was used in tests.
-- Build: static validation passed for 24 public HTML files.
-- Publication: not yet merged or deployed. Exact Worker/Pages evidence must be recorded after release.
-- Real signed-in customer generation and output quality are not yet verified.
-- Next: review final diff/tests, publish branch/PR, wait relevant CI, merge, verify Worker health and Cloudflare Pages assets.
+- Tests: all 178 release tests pass locally and in PR/production CI, including isolated customer credentials, exact debit, independent prices, ten references and duplicate submission.
+- Approved Image UI contract and static validation of 24 public HTML files pass.
+- Baseline comparison: all 41 broad unit failures also fail on starting main; zero new failing cases.
+- Shared Image browser failures match baseline PR #1231 exactly: escaped spellcheck regex, guest dock x, 54px versus stale 64px assertion.
+- Existing account/auth and browser installation failures also match baseline logs. No tests or gates disabled.
+- Cloudflare Pages check 139209202508 succeeded for the merged source; deployment b9119a4b-8137-429a-ae3c-8c957bc6e3d5.
+- Read-only repository release verifier returned LIVE_VERIFIED for production lab.js.
+- Production lab.js SHA-256: e32dcbea621be0af9e1efa47530e7554dac5ce75700b64df9a127fc1468a792b.
+- Production model-labels.js and reference-guidance.js also match exact reviewed bytes; HTML contains the model option and gptImage=20261125v1.
+- Signed-out production Studio entrance renders correctly in the cloud browser.
+- Worker release https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824 completed successfully; job 139210922509.
+- Release preserves production bindings and variables with --keep-vars, applies no migrations, and verifies unchanged settings plus exact health.
+- Independent live GET /health returned 200, ok=true, gptImage=20261125-gpt-image26-v1; existing Seedream 5.5 marker remains.
+- No paid generation, payment, grant or real customer-media read was used for testing.
+- Limitation: no authenticated production browser session or paid output quality test was available.
+- Next: owner can refresh Image Studio and choose GPT Image 2.6. No further deployment is required for this integration.

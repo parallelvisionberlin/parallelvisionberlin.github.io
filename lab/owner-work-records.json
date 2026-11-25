@@ -5778,11 +5778,11 @@
       "id": "gpt-image-integration",
       "title": "GPT Image in PV LAB",
       "component": "Image deck and Worker",
-      "status": "in_progress",
+      "status": "deployed",
       "summary": "GPT Image 2.6 Sunburst via existing SpicyAPI bound quotes, private references, Moods, History and wallet safeguards. Default interface and other models preserved.",
-      "nextAction": "Review CI, merge and verify production Worker health and exact Pages assets.",
+      "nextAction": "Refresh Image Studio and choose GPT Image 2.6. Integration is live; no further deployment is required. Any real paid output-quality check remains separate.",
       "baselineSha": "095392af10515623f2c069b79447f02f425fb188",
-      "reviewedSha": null,
+      "reviewedSha": "603cd1c42893b11a029c34893f7995cc4807f2c7",
       "branch": "codex/gpt-image-integration",
       "files": [
         "lab/GPT-IMAGE-WORK-STATE.md",
@@ -5792,25 +5792,61 @@
         "lab/studio.html",
         ".github/workflows/release-gpt-image-worker.yml"
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Merged PR #1234",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1234"
+        },
+        {
+          "label": "Worker release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824"
+        }
+      ],
       "tests": [
         {
-          "label": "Worker and money safeguards",
+          "label": "GPT Image release safeguards",
           "result": "passed",
-          "scope": "157 Worker, model, approved Image, wallet/pricing/lifecycle tests; mocked providers only. Static build passed."
+          "scope": "178 release tests, exact isolated customer debit, independent quotes, duplicate submission, current UI contract; mocked provider boundaries."
+        },
+        {
+          "label": "Baseline comparison",
+          "result": "passed",
+          "scope": "All41 broad unit CI failures reproduce on baseline095392a. Shared Image browser failures match baselinePR1231 exactly. No assertions disabled."
         }
       ],
       "deployment": {
-        "state": "not_started",
+        "state": "verified",
         "environment": "pvlab.studio and parallel-vision-lab Worker",
+        "sourceSha": "2a5d79909a810550da6ea0aa5af27e802ba32180",
+        "observedAt": "2026-11-25T12:42:41.256Z",
+        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/b9119a4b-8137-429a-ae3c-8c957bc6e3d5",
         "limitations": [
-          "Not yet merged or deployed.",
-          "Required local browser attempts: missing Chromium or existing spellcheck source assertion.",
-          "No real paid generation or signed-in production verification."
+          "No authenticated production browser session or paid output quality test."
         ]
       },
-      "updatedAt": "2026-11-25T13:45:00Z",
-      "evidence": [],
+      "updatedAt": "2026-11-25T12:42:41.256Z",
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Repository verifier returned LIVE_VERIFIED for actual production lab.js. SHA256 e32dcbea621be0af9e1efa47530e7554dac5ce75700b64df9a127fc1468a792b. Additional model-labels and reference-guidance files match exact source.",
+          "scope": "Exact live Cloudflare frontend bytes and signed-out Studio entrance.",
+          "source": "lab/GPT-IMAGE-WORK-STATE.md",
+          "observedAt": "2026-11-25T12:41:01.667Z",
+          "limitations": [
+            "Not a signed-in generation or output quality test."
+          ]
+        },
+        {
+          "kind": "production_health",
+          "summary": "Independent health GET returned200 and exact gptImage marker20261125-gpt-image26-v1. Production Worker release45615221824 completed successfully and verified unchanged settings.",
+          "scope": "Worker deployment and public capability health; no paid provider call.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824",
+          "observedAt": "2026-11-25T12:42:41.256Z",
+          "limitations": [
+            "Not a real signed-in generation or visual-quality test."
+          ]
+        }
+      ],
       "blockers": [],
       "doNotRepeat": [
         "No new API key or database migration is required.",
