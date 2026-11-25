@@ -227,3 +227,15 @@ test('Chrome Couture rotates twenty sensual Qwen editorial shots and keeps manua
   assert.match(lab,/draft\.mood==='chrome-couture'\?CHROME_COUTURE_DEFAULTS\.engine:'seedream55'/);
   assert.match(guest,/Qwen Image 3\.0/);
 });
+
+test('Guest Inspiration previews the current Seedream 5.5 1.5K default and preserves Chrome Qwen',()=>{
+  const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
+  const lab=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
+  assert.match(html,/class="pv-guest-model-label">Seedream 5\.5<\/span>/);
+  assert.match(html,/title="Sign in to choose resolution">1\.5K /);
+  assert.match(guest,/chrome\?'Qwen Image 3\.0':'Seedream 5\.5'/);
+  assert.match(guest,/CHROME_COUTURE_DEFAULTS\.resolution\.toUpperCase\(\)\+' ':'1\.5K '/);
+  assert.match(lab,/manuallySelectedImageEngine===imageEngine/);
+  assert.match(lab,/manuallySelectedImageEngine=imageEngine;/);
+});
