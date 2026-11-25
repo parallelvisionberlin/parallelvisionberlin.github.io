@@ -131,7 +131,11 @@ function openAll(){
         const button=document.createElement('button');button.type='button';
         button.className='pv-inspiration-catalog-card';button.setAttribute('aria-label','Select '+item.title);
         if(!item.original){button.dataset.inspirationConcept=item.id;button.setAttribute('aria-pressed','false');}
-        button.append(photo(item));
+        if(item.id==='dreamcore'&&item.original){
+          button.dataset.dreamcorePreview='';
+          const active=document.querySelector('#app.image-studio-active:not([hidden]) [data-welcome-mood="dreamcore"]')||document.querySelector('[data-guest-mood="dreamcore"]');
+          button.append(photo({...item,cover:active?.querySelector('img')?.getAttribute('src')||item.cover}));
+        }else button.append(photo(item));
         const name=document.createElement('strong');name.textContent=item.title;
         const sub=document.createElement('small');sub.textContent=inspirationCategories(item)[0];
         button.append(name,sub);
@@ -200,7 +204,7 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   for(const button of track.querySelectorAll(':scope > button')){
     const item=sorted.find(scene=>scene.id===button.dataset.inspirationConcept);
     const cover=item?.examples?.length>1?item.examples[1].cover:
-      originalHoverFrames[button.dataset.guestMood||button.dataset.welcomeMood];
+      button.dataset.hoverFrame||originalHoverFrames[button.dataset.guestMood||button.dataset.welcomeMood];
     installHoverPreview(button,cover);
   }
   // Family filters belong in the full Explore all gallery, not as a floating
