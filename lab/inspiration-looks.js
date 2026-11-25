@@ -52,26 +52,95 @@ const DREAMCORE_LEGACY_VARIATIONS=Object.freeze([
   "A wide view of an old coastal hotel terrace with pale columns and a small empty pool beneath apricot clouds, realistic materials, subtle airborne haze and calm dreamlike color."
 ]);
 export const DREAMCORE_INSPIRATION_SHOTS=Object.freeze([
-  Object.freeze({cover:'./mood-previews/dreamcore-train-card-20261122.webp',prompt:'A quiet train interior with rows of seats and windows, soft pastel light, deserted liminal architecture, uncanny stillness, muted colors and believable photographic materials. Dreamlike analog film atmosphere, restrained haze and natural optical softness.'}),
-  Object.freeze({cover:'./mood-previews/dreamcore-pool-card-20261122.webp',prompt:DREAMCORE_LEGACY_VARIATIONS[0]})
+  Object.freeze({cover:'./mood-previews/dreamcore-train-card-20261122.webp',prompt:'A pale blue commuter train stands beside an empty glossy station platform at twilight. Rounded white architecture, luminous carriage windows, blue sky crossed by a pink cloud, iridescent rainbow reflections in the wet platform. Dreamcore liminal stillness, pastel film colors and soft optical haze.'}),
+  Object.freeze({cover:'./mood-previews/dreamcore-pool-card-20261122.webp',prompt:'An empty misty indoor pool with aqua water and a tall arched opening pouring a shimmering iridescent waterfall. Pink, lilac and green light refract across rippling water, soft haze, uncanny quiet, believable tiled architecture and dreamlike photographic softness.'})
 ]);
-export function syncDreamcoreInspirationPreview(prompt,root=document){
-  const index=DREAMCORE_INSPIRATION_SHOTS.findIndex(shot=>shot.prompt===prompt);
-  if(index<0)return false;
-  const cover=DREAMCORE_INSPIRATION_SHOTS[index].cover;
-  const next=DREAMCORE_INSPIRATION_SHOTS[(index+1)%DREAMCORE_INSPIRATION_SHOTS.length].cover;
-  for(const button of root.querySelectorAll('[data-guest-mood="dreamcore"],[data-welcome-mood="dreamcore"],[data-dreamcore-preview]')){
-    const img=button.querySelector('img');
-    if(img)img.src=cover;
+
+const PAIRED_MOOD_FRAMES=Object.freeze({
+  "dream-blur": [
+    [
+      "./mood-previews/dream-blur-cover-20261024.webp",
+      "A close cinematic portrait of an adult woman with her head tilted, her face softly blurred by blue, white and warm red streaks of light. Real optical motion blur, deep cobalt shadows, natural skin texture and tactile analog grain."
+    ],
+    [
+      "./visuals/inspiration-sets/dream-blur/cards/01-blue-afterimage.webp",
+      "An extreme close-up of an adult woman's eye and cheek through wet glass, blue and red light trails crossing the face, tactile water droplets, deep shadows and real long-exposure optics."
+    ]
+  ],
+  "90s-cinema": [
+    [
+      "./mood-previews/hd/90s-cinema-clean-final-20261011.jpg",
+      "Two adult friends browse vinyl in a dim independent record shop, warm late-afternoon sunlight catching their hair, shelves of records and posters, candid close composition, nostalgic 1990s film color."
+    ],
+    [
+      "./mood-previews/90s-cinema-record-shop-20261010.webp",
+      "A wider analog film still of two adults looking through vinyl bins in a cluttered record shop, golden backlighting through the window, faded signs and warm shadows, imperfect cinematic framing."
+    ]
+  ],
+  "fashion-editorial": [
+    [
+      "./visuals/leather-editorial/hero-desktop.webp",
+      "Direct-flash close fashion portrait of an adult woman with slicked-back damp hair and an oversized black leather jacket over an opaque black top, dark plaster backdrop, natural skin, sculptural folds and confident gaze."
+    ],
+    [
+      "./visuals/inspiration-sets/flash-leather/cards/02-velvet-leather.webp",
+      "An adult fashion model in a black leather jacket layered over a silver high-neck top, straight dark bob and red lipstick, green velvet backdrop, direct camera flash, tactile leather and restrained analog editorial color."
+    ]
+  ],
+  "fisheye-2000": [
+    [
+      "./mood-references/fisheye-2000/01-analog-daylight.webp",
+      "A circa-2000 Japanese street-fashion selfie of two adults in a narrow shopping street, a grey sweatshirt, chunky chain and black clothing, overhead wires and shop signs, wide fisheye perspective and direct flash."
+    ],
+    [
+      "./mood-references/fisheye-2000/02-fisheye-flash.webp",
+      "A full-length wide fisheye street-fashion selfie with two adults among Japanese storefronts, a grey hoodie and chain, pronounced circular lens edges and direct camera flash, authentic Y2K magazine texture."
+    ]
+  ],
+  "chrome-couture": [
+    [
+      "./mood-previews/chrome-couture-metal-editorial-20261031.jpg",
+      "A futuristic fashion editorial of an adult woman with a shaved head standing centered in a dark concrete corridor, architectural silver chrome armor with sculptural shoulders and curved reflective surfaces, precise overhead light, believable metal and restrained optical starburst glints."
+    ],
+    [
+      "./visuals/inspiration-sets/chrome-couture/cards/04-silver-sculpture.webp",
+      "A three-quarter fashion portrait of an adult woman with dark curly hair wearing sculptural reflective silver couture over opaque coverage, standing in an industrial concrete room, sharp chrome highlights, tactile materials, subtle starburst diffraction and cinematic direct flash."
+    ]
+  ],
+  "hong-kong-nights": [
+    [
+      "./mood-references/hong-kong-nights/supervalu.jpg",
+      "A misty rain-soaked street at night, green overhead lights, red illuminated storefront sign, distant silhouettes beside a phone booth and a parked car, wet asphalt reflecting muted amber and emerald, atmospheric 35mm film."
+    ],
+    [
+      "./visuals/inspiration-sets/hong-kong-nights/cards/12-rain-window-profile.webp",
+      "An adult woman in side profile beside a rain-covered window, soft yellow reflection across her cheek, green fluorescent ambience and dark intimate interior, restrained 35mm texture, quiet cinematic gaze."
+    ]
+  ],
+  "80s-film": [
+    [
+      "./welcome-cards/sun-fade-inspiration-20261104.webp",
+      "A young adult woman in a pale swimsuit stands in candid side profile at the shoreline holding a weathered long surfboard, softly out of focus against a glowing sunset, faded peach and amber highlights, muted ocean blue and natural analog lens bloom."
+    ],
+    [
+      "./welcome-cards/sun-fade.webp",
+      "A quiet golden sunset over a wide ocean beach, ripples breaking on wet sand, a distant dark rocky island, deep orange dusk, tactile analog color, soft warm film grain and peaceful cinematic nostalgia."
+    ]
+  ]
+});
+export const MOOD_INSPIRATION_SHOTS=Object.freeze(Object.fromEntries([...Object.entries(PAIRED_MOOD_FRAMES).map(([id,frames])=>[id,Object.freeze(frames.map(([cover,prompt])=>Object.freeze({cover,prompt}))) ]),['dreamcore',DREAMCORE_INSPIRATION_SHOTS]]));
+export function syncMoodInspirationPreview(id,prompt,root=document){
+  const shots=MOOD_INSPIRATION_SHOTS[id];if(!shots)return false;
+  const index=shots.findIndex(shot=>shot.prompt===prompt);if(index<0)return false;
+  const cover=shots[index].cover,next=shots[(index+1)%shots.length].cover;
+  for(const button of root.querySelectorAll('[data-guest-mood="'+id+'"],[data-welcome-mood="'+id+'"],[data-inspiration-mood-preview="'+id+'"]')){
+    const img=button.querySelector('img');if(img)img.src=cover;
     button.dataset.hoverFrame=next;
     const overlay=button.querySelector('.pv-inspiration-hover-shot');
-    if(overlay&&overlay.getAttribute('src')!==next){
-      overlay.classList.remove('is-ready');overlay.src=next;
-    }
+    if(overlay&&overlay.getAttribute('src')!==next){overlay.classList.remove('is-ready');overlay.src=next;}
   }
   return true;
 }
-
 export const INSPIRATION_VARIATIONS=Object.freeze({
   // Reuse the approved Fisheye recipe. This direction also works on a Base
   // preserving the Base people while letting the requested Y2K world scale with intensity.
@@ -149,27 +218,30 @@ export const LEGACY_INSPIRATION_PROMPTS=Object.freeze({
   "hong-kong-nights": "Rainy East Asian street at night. A jade-green-lit corner shop with a red sign, one distant pedestrian and an older dark sedan; wet asphalt, deep shadows, humid emerald haze and realistic 35mm film grain.",
   "80s-film": "A quiet golden sunset over a wide ocean beach, ripples breaking on wet sand, a distant dark rocky island, deep orange dusk, tactile analog color, soft warm film grain, peaceful natural landscape photography."
 });
-const examples=new Set([...Object.values(INSPIRATION_VARIATIONS).flat(),...Object.values(LEGACY_INSPIRATION_PROMPTS),...CHROME_COUTURE_OLD_EXAMPLES,...SUN_FADE_LEGACY_VARIATIONS,...DREAMCORE_LEGACY_VARIATIONS].map(text=>text.trim()));
+const examples=new Set([...Object.values(INSPIRATION_VARIATIONS).flat(),...Object.values(LEGACY_INSPIRATION_PROMPTS),...CHROME_COUTURE_OLD_EXAMPLES,...SUN_FADE_LEGACY_VARIATIONS,...DREAMCORE_LEGACY_VARIATIONS,...Object.values(MOOD_INSPIRATION_SHOTS).flat().map(shot=>shot.prompt)].map(text=>text.trim()));
 export function isInspirationExample(text){return examples.has(String(text||'').trim());}
 export function createInspirationRotation(storage=null){
-  const positions=Object.create(null);
+  const positions=Object.create(null),pairedPositions=Object.create(null);
   try{
     const stored=JSON.parse(storage?.getItem(ROTATION_KEY)||'{}');
     if(stored&&typeof stored==='object'&&!Array.isArray(stored))
       for(const [id,variants] of Object.entries(INSPIRATION_VARIATIONS))
         if(Number.isSafeInteger(stored[id])&&stored[id]>=0&&(id!=='chrome-couture'||stored.chromeCoutureRecipeVersion===2)&&(id!=='80s-film'||stored.sunFadeRecipeVersion===2)&&(id!=='dreamcore'||stored.dreamcoreRecipeVersion===1))positions[id]=stored[id]%variants.length;
+    if(stored?.pairedMoodRecipeVersion===1&&stored.pairedMoodPositions&&typeof stored.pairedMoodPositions==='object')for(const [id,shots] of Object.entries(MOOD_INSPIRATION_SHOTS)){const index=stored.pairedMoodPositions[id];if(Number.isSafeInteger(index)&&index>=0)pairedPositions[id]=index%shots.length;}
   }catch{/* Private browsing or disabled session storage must never block Inspiration. */}
   return Object.freeze({
-    select(id,currentPrompt='',{replace=false}={}){
-      const variants=INSPIRATION_VARIATIONS[id];
+    select(id,currentPrompt='',{replace=false,paired=false}={}){
+      const shots=paired?MOOD_INSPIRATION_SHOTS[id]:null;
+      const variants=shots?shots.map(shot=>shot.prompt):INSPIRATION_VARIATIONS[id];
       if(!variants)return null;
       const existing=String(currentPrompt||'').trim();
       // Preserve drafts for non-click callers; an explicit card click overrides the old prompt.
       if(existing&&!replace&&!isInspirationExample(existing))
         return {prompt:existing,preserved:true};
-      const index=positions[id]||0;
-      positions[id]=(index+1)%variants.length;
-      try{storage?.setItem(ROTATION_KEY,JSON.stringify({...positions,chromeCoutureRecipeVersion:2,sunFadeRecipeVersion:2,dreamcoreRecipeVersion:1}));}catch{/* Selection works without storage. */}
+      const cursor=shots?pairedPositions:positions;
+      const index=cursor[id]||0;
+      cursor[id]=(index+1)%variants.length;
+      try{storage?.setItem(ROTATION_KEY,JSON.stringify({...positions,chromeCoutureRecipeVersion:2,sunFadeRecipeVersion:2,dreamcoreRecipeVersion:1,pairedMoodRecipeVersion:1,pairedMoodPositions:pairedPositions}));}catch{/* Selection works without storage. */}
       return {prompt:variants[index],preserved:false,index};
     }
   });
