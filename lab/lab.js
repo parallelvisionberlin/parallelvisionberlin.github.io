@@ -2201,7 +2201,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   detachCuratedSceneReference();
   // These cinematic concepts are editable prompts, not server Mood IDs.
   // Clear any previously selected Mood, leaving user media and model settings intact.
-  if(!scene.sceneReference)moodUI.clear(true);
+  if(!scene.sceneReference||scene.id==='desert-stop')moodUI.clear(true);
   inspirationMoodId=null;
   $('prompt').value=text;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
@@ -2209,6 +2209,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   if(visible){
     visible.value=text;
     visible.dispatchEvent(new Event('input',{bubbles:true}));
+    if(scene.id==='desert-stop')visible.scrollTop=0;
   }
   document.querySelectorAll('[data-welcome-mood]').forEach(button=>button.setAttribute('aria-pressed','false'));
   syncImageComposer();
