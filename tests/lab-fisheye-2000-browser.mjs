@@ -63,9 +63,9 @@ try{
     const look=await page.evaluate(()=>window.__fisheyeTest.imageGuidance());
     const chosen=await page.evaluate(()=>window.__fisheyeTest.selection());
     assert.equal(chosen.moodId,'fisheye-2000');assert.equal(chosen.moodIntensity,75);
-    assert.equal(chosen.inspirationMoodId,null);
-    assert.match(look.prompt,/Keep my face and my own street/);assert.match(look.prompt,/USER PHOTO FIRST/);
-    assert.equal(await page.locator('#prompt').inputValue(),'Keep my face and my own street.');
+    assert.equal(chosen.inspirationMoodId,'fisheye-2000');
+    assert.match(look.prompt,/15mm fisheye/);assert.match(look.prompt,/USER PHOTO FIRST/);
+    assert.match(await page.locator('#prompt').inputValue(),/Japanese street-fashion selfie/);
     assert.deepEqual(await page.evaluate(()=>window.__fisheyeTest.refs()),['my-base.png']);
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);
     await page.screenshot({path:'/tmp/fisheye-inspiration-'+width+'.png'});
@@ -77,7 +77,7 @@ try{
     });
     const handoff=await page.evaluate(()=>window.__fisheyeTest.selection());
     assert.equal(handoff.moodId,'fisheye-2000');assert.equal(handoff.moodIntensity,75);
-    assert.equal(handoff.inspirationMoodId,null);
+    assert.equal(handoff.inspirationMoodId,'fisheye-2000');
 
     await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?guest=1');
     await page.waitForFunction(()=>!!window.__fisheyeTest);

@@ -137,7 +137,7 @@ test('session storage failures never prevent choosing an Inspiration card',()=>{
   assert.equal(rotation.select('fashion-editorial','').index,1);
 });
 
-test('authenticated Inspiration skips other invisible Mood photos but includes Dream Blur optics',()=>{
+test('authenticated Inspiration uses ordinary Mood reference plans',()=>{
   const lab=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
   const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
@@ -257,7 +257,7 @@ test('Dreamcore pairs train and pool photos while retaining the real Mood, inclu
   }
   const auth=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   assert.match(auth,/moodUI\.restore\(\{moodId:underlyingMood,[\s\S]*?inspirationMoodId=underlyingMood;\s*syncMoodInspirationPreview\(id,selectedPrompt\)/);
-  assert.match(auth,/moodUI\.restore\(\{moodId:draftMood,[\s\S]*?inspirationMoodId=draftMood;\s*syncMoodInspirationPreview\(draft.mood,prompt\)/);
+  assert.match(auth,/moodUI\.restore\(\{moodId:draftMood,[\s\S]*?inspirationMoodId=manualGuestMood\?null:draftMood;\s*if\(!manualGuestMood\)syncMoodInspirationPreview\(draft.mood,prompt\)/);
   assert.match(auth,/detachCuratedSceneReference\(\);\s*const preserveWorkspace=/);
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
   assert.match(guest,/syncMoodInspirationPreview\(selected,choice.prompt\)/);

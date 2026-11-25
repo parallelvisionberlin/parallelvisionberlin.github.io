@@ -90,11 +90,11 @@ const PAIRED_MOOD_FRAMES=Object.freeze({
   "fisheye-2000": [
     [
       "./mood-references/fisheye-2000/01-analog-daylight.webp",
-      "A circa-2000 Japanese street-fashion selfie of two adults in a narrow shopping street, a grey sweatshirt, chunky chain and black clothing, overhead wires and shop signs, wide fisheye perspective and direct flash."
+      "A circa-2000 Japanese street-fashion selfie of two adults in a narrow shopping street, a grey sweatshirt, chunky chain and black clothing, overhead wires and shop signs, wide 15mm fisheye perspective and direct flash. Preserve the identity, anatomy and clothes of any user-supplied Base people."
     ],
     [
       "./mood-references/fisheye-2000/02-fisheye-flash.webp",
-      "A full-length wide fisheye street-fashion selfie with two adults among Japanese storefronts, a grey hoodie and chain, pronounced circular lens edges and direct camera flash, authentic Y2K magazine texture."
+      "A full-length wide fisheye street-fashion selfie with two adults among Japanese storefronts, a grey hoodie and chain, pronounced circular 15mm fisheye lens edges and direct camera flash, authentic Y2K magazine texture. Preserve the identity, anatomy and clothes of any user-supplied Base people."
     ]
   ],
   "chrome-couture": [

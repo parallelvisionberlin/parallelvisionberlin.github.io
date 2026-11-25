@@ -25,7 +25,7 @@ test('Dream Blur is a curated Mood with actual user reference photography and a 
 test('both Studio Inspiration entry points inherit Dream Blur 80% without changing other presets',()=>{
   const studio=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   assert.match(studio,/function inspirationMoodDefaultIntensity\(id\)\{return id==='dream-blur'\?moodById\(id\)\.defaultIntensity:id==='fisheye-2000'\?75:60;\}/);
-  assert.match(studio,/moodIntensity:inspirationMoodDefaultIntensity\(draftMood\)/);
+  assert.match(studio,/moodIntensity:manualGuestMood\?\(moodById\(draftMood\)\.defaultIntensity\|\|60\):inspirationMoodDefaultIntensity\(draftMood\)/);
   assert.match(studio,/moodIntensity:inspirationMoodDefaultIntensity\(underlyingMood\)/);
   assert.equal(moodById('dream-blur').defaultIntensity,80);
 });
