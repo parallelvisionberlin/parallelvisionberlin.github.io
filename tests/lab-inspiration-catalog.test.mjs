@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
-import {INSPIRATION_SCENES,resolveInspirationSceneReference} from '../lab/inspiration-catalog-data.js';
+import {INSPIRATION_SCENES,resolveInspirationSceneReference,inspirationCatalogMoodId,inspirationSceneReference} from '../lab/inspiration-catalog-data.js';
 import {INSPIRATION_FILTERS,inspirationCategories} from '../lab/inspiration-filter-groups.js';
 import {PUBLISHED_INSPIRATION_SCENE_IDS,INSPIRATION_REVIEW_NOTES} from '../lab/inspiration-approved-cards.js';
 
@@ -261,7 +261,7 @@ test('MIDNIGHT HEAT is a visible, removable scene attachment and never a Mood',(
   const catalog=read('inspiration-catalog.js');
   const auth=read('lab.js');
   const guest=read('studio-guest-image.js');
-  assert.match(catalog,/sceneReference:example.sceneReference\|\|item.sceneReference\|\|null/);
+  assert.match(catalog,/sceneReference:inspirationSceneReference\(item,example\)/);
   assert.match(auth,/async function attachCuratedSceneReference/);
   assert.match(auth,/item.inspirationSceneId=scene.id/);
   assert.match(auth,/imageReferenceMode='references'/);
@@ -293,7 +293,7 @@ test('Desert Stop taps cycle matching shot-first prompts and exact removable Sce
   const events=[];
   const win={dispatchEvent(event){events.push({...event.detail});event.detail.applied=true;}};
   const doc={querySelectorAll(selector){return selector==='[data-inspiration-concept]'?[button]:[];}};
-  const select=new Function('window','document','CustomEvent',selectSource+'\nreturn select;')(win,doc,class{constructor(type,options){this.detail=options.detail;}});
+  const select=new Function('window','document','CustomEvent','inspirationCatalogMoodId','inspirationSceneReference',selectSource+'\nreturn select;')(win,doc,class{constructor(type,options){this.detail=options.detail;}},inspirationCatalogMoodId,inspirationSceneReference);
   for(const shot of [a,b,a,b]){
     assert.equal(select(scene),true);
     assert.equal(photo.src,shot.cover);
@@ -304,4 +304,18 @@ test('Desert Stop taps cycle matching shot-first prompts and exact removable Sce
   assert.match(read('studio-guest-image.js'),/resolveInspirationSceneReference\(saved.sceneId,saved.sceneCover\)/);
   assert.match(read('lab.js'),/resolveInspirationSceneReference\(draft.sceneId,draft.sceneCover\)/);
   assert.match(read('lab.js'),/detachCuratedSceneReference\(\);/);
+});
+
+test('Published catalog concepts attach the exact chosen scene and Night Flash activates its actual Mood',()=>{
+  for(const id of PUBLISHED_INSPIRATION_SCENE_IDS){
+    const scene=INSPIRATION_SCENES.find(item=>item.id===id);
+    assert.ok(scene);
+    for(const shot of scene.examples||[scene]){
+      const ref=inspirationSceneReference(scene,shot);
+      if(id==='night-flash'){assert.equal(inspirationCatalogMoodId(id),'night-flash');assert.equal(ref,null);}
+      else{assert.equal(ref,shot.cover);assert.equal(resolveInspirationSceneReference(id,ref).sceneReference,ref);}
+    }
+  }
+  const draft=INSPIRATION_SCENES.find(item=>!PUBLISHED_INSPIRATION_SCENE_IDS.includes(item.id));
+  assert.equal(inspirationSceneReference(draft),null);
 });
