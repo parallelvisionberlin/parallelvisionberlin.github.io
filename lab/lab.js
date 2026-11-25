@@ -1972,17 +1972,18 @@ function restoreGuestImageDraft(){
   const restoredPhotos=stagedFiles.length?addReferences(stagedFiles).catch(error=>
     notify('Your photographs could not be attached. Please add them again. '+error.message,true)):Promise.resolve();
   const prompt=typeof draft.prompt==='string'?draft.prompt.slice(0,5000):'';
-  if(!prompt.trim()||$('prompt').value.trim())return;
+  const manualGuestMood=draft.manualMood===true&&MOODS.some(mood=>mood.id===draft.mood&&!mood.ownerOnly);
+  if($('prompt').value.trim()||(!prompt.trim()&&!manualGuestMood))return;
   // Chrome Couture is an Inspiration look based on the existing Fashion Editorial Mood.
   // Keep the 16-Mood backend allowlist unchanged, including on public sign-in handoff.
   const draftMood=draft.mood==='chrome-couture'?'fashion-editorial':draft.mood;
-  if(typeof draftMood==='string'&&moodById(draftMood)){
+  if(typeof draftMood==='string'&&moodById(draftMood)&&(!draft.manualMood||manualGuestMood)){
     const draftEngine=draft.mood==='chrome-couture'?CHROME_COUTURE_DEFAULTS.engine:'seedream55';
     if(imageEngine!==draftEngine){$('image-engine').value=draftEngine;$('image-engine').dispatchEvent(new Event('change',{bubbles:true}));}
-    moodUI.restore({moodId:draftMood,moodIntensity:inspirationMoodDefaultIntensity(draftMood)},true);
+    moodUI.restore({moodId:draftMood,moodIntensity:manualGuestMood?(moodById(draftMood).defaultIntensity||60):inspirationMoodDefaultIntensity(draftMood)},true);
     // A real Mood remains active with its ordinary reference plan after sign-in.
-    inspirationMoodId=draftMood;
-    syncMoodInspirationPreview(draft.mood,prompt);
+    inspirationMoodId=manualGuestMood?null:draftMood;
+    if(!manualGuestMood)syncMoodInspirationPreview(draft.mood,prompt);
     $('resolution').value=imageEngine==='seedream55'?'1.5k':ownerAccount&&imageEngine==='seedream'?'1k':'2k';
     if(draft.mood==='chrome-couture'&&!stagedFiles.length){$('ratio').value=CHROME_COUTURE_DEFAULTS.aspectRatio;$('image-count').value=String(CHROME_COUTURE_DEFAULTS.count);}
   }

@@ -112,8 +112,8 @@ test('guest focus stays borderless and the desktop Sign in pill matches the head
     'Clearing the guest prompt must return it to compact size');
   assert.match(guestStyle,/\.pv-guest-composer\.pv-deck-expanded\s*\{\s*display:grid;/,
     'Long guest directions use a genuine two-row instrument');
-  assert.match(studio,/id="pv-guest-moods"[^>]*aria-controls="pv-guest-cards"/,
-    'Guest Moods stays tied to the public Inspiration carousel');
+  assert.match(studio,/id="pv-guest-moods"[^>]*aria-controls="pv-guest-mood-picker"[^>]*aria-haspopup="dialog"/,
+    'Owner-approved guest Moods opens a local Mood selector');
   assert.doesNotMatch(studio,/pv-guest-moods-link" href="\.\/moods"/,
     'Guest toolbar must never send visitors to a different Mood page');
   assert.match(studio,/id="pv-guest-add"[^>]*title="Add photographs locally"/,

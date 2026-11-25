@@ -1,3 +1,8 @@
+## 2026-11-25 | Public Moods button
+- Owner screenshot: signed-out mobile Moods appeared unresponsive because it only focused an existing carousel card. Replace that focus-only handler with a local native dialog using the canonical public Mood catalog and existing gallery styling.
+- Selecting a real Mood preserves typed prompt, Scene and personal attachments, page position and guest session. The active Mood is shown in the button and restored as the real Mood on sign-in, including an empty prompt. No owner-only Moods, sign-in or paid actions on selection. Explicit No Mood clears only the Mood.
+- Existing Inspiration branch #1232 also contains the previously approved photo/prompt/Scene fixes. No application redesign. Tests and deployment pending.
+
 ## 2026-11-25 | Owner correction: real Mood activation and scene references
 - Supersedes the text-only Dreamcore checkpoint below. Owner explicitly requires actual Mood activation and the ordinary reference pipeline. All eight original cards have two existing inspected photo/prompt pairs; other creative recipes retained in source. Chrome Couture stays mapped to Fashion Editorial / Qwen; Fisheye stays a real Mood. Night Flash catalog activates its real Mood.
 - Published scene-only cards use the selected curated photo as one removable Scene attachment. Personal references remain intact. Draft/unpublished assets are not eligible. Guest draft restores exact reference. No layout, price tables or Worker changes. Ordinary reference costs apply through the existing quote.

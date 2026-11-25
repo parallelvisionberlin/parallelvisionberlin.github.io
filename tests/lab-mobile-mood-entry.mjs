@@ -504,8 +504,13 @@ try{
     const beforeMoodUrl=page.url();
     await page.locator('#pv-guest-moods').click();
     assert.equal(page.url(),beforeMoodUrl,'Moods must stay on the guest page, not navigate away');
-    assert.equal(await page.evaluate(()=>document.activeElement?.dataset.guestMood),'dream-blur',
-      'The Moods control should point to the existing Inspiration cards');
+    const moodPicker=page.locator('#pv-guest-mood-picker');
+    await moodPicker.waitFor({state:'visible'});
+    assert.equal(await page.locator('#pv-guest-moods').getAttribute('aria-expanded'),'true');
+    await moodPicker.getByRole('button',{name:'Select Dreamcore',exact:true}).click();
+    assert.equal(await moodPicker.isVisible(),false);
+    assert.equal(await field.inputValue(),'','Choosing a real Mood does not invent or replace the prompt');
+    assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')).mood),'dreamcore');
     await page.locator('[data-guest-mood="dream-blur"]').click();
     assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'pv-guest-prompt',
       'Picking a guest Mood must not force text focus or the virtual keyboard');
@@ -561,6 +566,16 @@ try{
       'Guest image preview is visible above the composer tools');
     assert.equal(await guest.evaluate(el=>el.classList.contains('pv-deck-expanded')),true,
       'A chosen photograph opens the expanded composer without hiding its toolbar');
+    const unchangedPrompt=await field.inputValue();
+    await page.locator('#pv-guest-moods').click();
+    await moodPicker.getByRole('button',{name:'Select Dreamcore',exact:true}).click();
+    assert.equal(await field.inputValue(),unchangedPrompt);
+    assert.equal(await page.locator('#pv-guest-attachments .pv-guest-photo').count(),1);
+    assert.equal(await page.evaluate(()=>window.__guestSignInClicks),0);
+    assert.equal(await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')).manualMood),true);
+    await page.locator('#pv-guest-moods').click();
+    await moodPicker.getByRole('button',{name:'No Mood',exact:true}).click();
+    assert.equal(await field.inputValue(),unchangedPrompt);
     for(const id of ['pv-guest-library','pv-guest-model','pv-guest-retouch','pv-guest-ratio','pv-guest-resolution','pv-guest-count','pv-guest-exact']){
       const before=await page.evaluate(()=>window.__guestSignInClicks);
       await page.locator('#'+id).click();

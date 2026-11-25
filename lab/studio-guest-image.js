@@ -1,3 +1,4 @@
+import {MOODS,moodPreviewURL} from './moods.js?ownerNightFlashRelight=20261107v1&v=20261018-girard-originals2&20261011-midnight-reverie1&flashStyle=20261018-inspiration1&seedreamlite=1&deckLabelCenter=1&filmDeck=2&filmOptics=2&hd=20261011&raveBudget=1&editorialHD=2&moodImageHD=1&moodDeckSpace=1&raveNight=4&syntheticBudget=1&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&qwen3-zimage=1&nano21=1&moodLock=20261014-mood-consistency1&dreamBlur=20261024default80&filmCapture=20261016-preserve1&moodDefault2k=20261017v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&kreaMoods=20261020v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&nightFlashSoul=20261106v1&wonKarNight=20261106v1&nightFlashPreset=20261107v1&cinemaNatural=20261107v1&fallenAngel=20261112-syntaxfix1&seedream55=1&moodFilters=20261121-no-badges1';
 import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1&moodPairs=20261125v2';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS,syncMoodInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1&moodPairs=20261125v2';
@@ -10,9 +11,17 @@ const moodButton=document.getElementById('pv-guest-moods');
 const draftKey='pv-lab-guest-image-draft-v1';
 const inspirationRotation=createInspirationRotation(sessionStorage);
 
-let selected='',guestScene=null;
+const publicMoods=MOODS.filter(mood=>!mood.ownerOnly);
+let selected='',guestScene=null,manualMood=false,moodDialog=null;
+const selectedPublicMood=()=>publicMoods.find(mood=>mood.id===(selected==='chrome-couture'?'fashion-editorial':selected));
 function showSelection(){
-  for(const button of cards)button.setAttribute('aria-pressed',String(button.dataset.guestMood===selected));
+  for(const button of cards)button.setAttribute('aria-pressed',String(!manualMood&&button.dataset.guestMood===selected));
+  const mood=selectedPublicMood();
+  const label=moodButton?.querySelector('[data-guest-mood-label]');
+  if(label)label.textContent=mood?.name||'Moods';
+  if(moodButton){moodButton.classList.toggle('is-mood-selected',!!mood);moodButton.title=mood?'Change '+mood.name+' Mood':'Choose a Mood';}
+  for(const choice of moodDialog?.querySelectorAll('[data-guest-mood-choice]')||[])
+    choice.setAttribute('aria-pressed',String(choice.dataset.guestMoodChoice===(mood?.id||'')));
   // Guest UI only previews the authenticated model and does not submit a job.
   const chrome=selected==='chrome-couture';
   const model=composer?.querySelector('.pv-guest-model-label');
@@ -23,14 +32,15 @@ function showSelection(){
   if(resolution?.firstChild?.nodeType===3)resolution.firstChild.nodeValue=chrome?CHROME_COUTURE_DEFAULTS.resolution.toUpperCase()+' ':'1.5K ';
 }
 function storeDraft(){
-  try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,sceneId:guestScene?.id||null,sceneCover:guestScene?.cover||null,at:Date.now()}));}catch{}
+  try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,manualMood,moodIntensity:manualMood?(selectedPublicMood()?.defaultIntensity||60):null,sceneId:guestScene?.id||null,sceneCover:guestScene?.cover||null,at:Date.now()}));}catch{}
 }
 try{
   const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null');
   if(saved&&Number.isFinite(saved.at)&&Date.now()-saved.at<30*60*1000&&saved.at<Date.now()+60000){
     prompt.value=typeof saved.prompt==='string'?saved.prompt.slice(0,5000):'';
-    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)||saved.mood==='night-flash'?saved.mood:'';
-    syncMoodInspirationPreview(selected,prompt.value);
+    manualMood=saved.manualMood===true&&publicMoods.some(mood=>mood.id===saved.mood);
+    selected=manualMood||Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)||saved.mood==='night-flash'?saved.mood:'';
+    if(!manualMood)syncMoodInspirationPreview(selected,prompt.value);
     const scene=resolveInspirationSceneReference(saved.sceneId,saved.sceneCover);
     guestScene=scene?{id:scene.id,cover:scene.sceneReference}:null;
   }
@@ -40,6 +50,7 @@ cards.forEach(button=>button.addEventListener('click',()=>{
   const choice=inspirationRotation.select(button.dataset.guestMood,prompt.value,{replace:true,paired:true});
   if(!choice)return;
   selected=button.dataset.guestMood;
+  manualMood=false;
   guestScene=null;drawPhotos();
   prompt.value=choice.prompt;
   syncMoodInspirationPreview(selected,choice.prompt);
@@ -67,6 +78,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
   if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden)return;
   selected=scene.moodId==='night-flash'?'night-flash':'';
+  manualMood=false;
   guestScene=typeof scene.sceneReference==='string'&&scene.sceneReference?{id:scene.id,cover:scene.sceneReference}:null;
   drawPhotos();
   prompt.value=scene.prompt.slice(0,5000);
@@ -151,21 +163,52 @@ window.addEventListener('pagehide',()=>{
   for(const url of previewUrls)URL.revokeObjectURL(url);
   previewUrls=[];
 });
-// A public Mood button belongs to the seven looks already on this page.
-// No redirect to an unrelated Moods route and no surprise sign-in.
-moodButton?.addEventListener('click',()=>{
-  const first=cards[0],carousel=document.getElementById('pv-guest-cards');
-  if(!first||!carousel)return;
-  // Cards are already visible in the fixed phone entrance. Do not move the
-  // whole page while the user reaches for the Moods carousel.
-  if(getComputedStyle(composer).position!=='fixed'){
-    carousel.scrollIntoView({
-      behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth',
-      block:'center'
-    });
+// Public Mood selection is local-only. Use the canonical Mood list and
+// the existing editorial gallery dialog styles, not the Inspiration scenes.
+function chooseGuestMood(id){
+  if(id!==''&&!publicMoods.some(mood=>mood.id===id))return false;
+  selected=id;manualMood=!!id;
+  // Keep the written direction, Scene reference and personal photos intact.
+  showSelection();storeDraft();
+  moodDialog?.close();
+  return true;
+}
+function openGuestMoodPicker(){
+  if(!gate||gate.hidden||gate.dataset.guestTool!=='image')return;
+  if(!moodDialog){
+    moodDialog=document.createElement('dialog');
+    moodDialog.id='pv-guest-mood-picker';
+    moodDialog.className='pv-inspiration-catalog';
+    moodDialog.setAttribute('aria-labelledby','pv-guest-mood-picker-title');
+    const header=document.createElement('div');header.className='pv-inspiration-catalog-header';
+    const copy=document.createElement('div');
+    const title=document.createElement('h2');title.id='pv-guest-mood-picker-title';title.textContent='Moods';
+    copy.append(title);
+    const close=document.createElement('button');close.type='button';close.className='pv-inspiration-catalog-close';close.textContent='Close';
+    close.onclick=()=>moodDialog.close();header.append(copy,close);
+    const filters=document.createElement('div');filters.className='pv-inspiration-catalog-filters';
+    const none=document.createElement('button');none.type='button';none.textContent='No Mood';none.dataset.guestMoodChoice='';
+    none.onclick=()=>chooseGuestMood('');filters.append(none);
+    const scroll=document.createElement('div');scroll.className='pv-inspiration-catalog-scroll';
+    const grid=document.createElement('div');grid.className='pv-inspiration-catalog-grid';
+    for(const mood of publicMoods){
+      const card=document.createElement('button');card.type='button';card.className='pv-inspiration-catalog-card';
+      card.dataset.guestMoodChoice=mood.id;card.setAttribute('aria-label','Select '+mood.name);
+      const image=document.createElement('img');image.src=moodPreviewURL(mood);image.alt='';image.loading='lazy';image.decoding='async';
+      const name=document.createElement('strong');name.textContent=mood.name;
+      const description=document.createElement('small');description.textContent=mood.description;
+      card.append(image,name,description);card.onclick=()=>chooseGuestMood(mood.id);grid.append(card);
+    }
+    scroll.append(grid);moodDialog.append(header,filters,scroll);
+    moodDialog.addEventListener('click',event=>{if(event.target===moodDialog)moodDialog.close();});
+    moodDialog.addEventListener('close',()=>{moodButton.setAttribute('aria-expanded','false');moodButton.focus({preventScroll:true});});
+    document.body.append(moodDialog);
   }
-  first.focus({preventScroll:true});
-});
+  if(document.activeElement===prompt)prompt.blur();
+  showSelection();
+  if(!moodDialog.open){moodDialog.showModal();moodButton.setAttribute('aria-expanded','true');}
+}
+moodButton?.addEventListener('click',openGuestMoodPicker);
 async function requestSignIn(){
   storeDraft();
   const notice=document.getElementById('auth-status');
