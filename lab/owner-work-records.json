@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T22:43:00.000Z",
+  "updatedAt": "2026-11-25",
   "handoffs": [
     {
       "id": "owner",
@@ -64,6 +64,44 @@
     }
   ],
   "records": [
+    {
+      "id": "image-quiet-backdrop-20261125",
+      "title": "Quiet Image Studio backdrop",
+      "component": "Image Studio / Inspiration",
+      "status": "in_progress",
+      "summary": "Owner-approved second refined mockup: dark near-black CSS backdrop with subtle petroleum-blue edge glow; no photography or texture. Background only.",
+      "nextAction": "Validate relevant CI, merge, and verify exact Cloudflare production asset; separately verify mobile and signed-in visual behavior.",
+      "baselineSha": "db821123e50c183055f3cdba024830d70b1244b1",
+      "reviewedSha": null,
+      "branch": "fix/image-quiet-background-20261125",
+      "files": [
+        "lab/image-chrome-hero-20261031.css",
+        "lab/studio.html",
+        "tests/lab-first-image-instant-browser.mjs",
+        "tests/lab-public-studio-ui.mjs",
+        "lab/IMAGE-PROMPT-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-PROMPT-WORK-STATE.md"
+        }
+      ],
+      "tests": [],
+      "deployment": {
+        "state": "not_started",
+        "environment": "pvlab.studio",
+        "limitations": [
+          "No production verification yet."
+        ]
+      },
+      "updatedAt": "2026-11-25",
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not redesign cards, header, composer, layout or change generation. Preserve Discreet Mode and History."
+      ]
+    },
     {
       "id": "soul2-maximum-identity-20261123",
       "title": "Soul 2 maximum-identity default",
