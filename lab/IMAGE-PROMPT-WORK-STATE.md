@@ -1,3 +1,11 @@
+## 2026-11-25 | Public iPhone Image attachment scroll lock
+
+- Owner provided four screenshots of Inspiration in an embedded iPhone browser showing a large blank lower area after scrolling with a loaded prompt/reference.
+- Root cause: `mobile-image-compact-welcome.css` excludes visible `#pv-guest-attachments` from the guest Image viewport lock, and excludes focus on all composer controls rather than just the text input. The fixed dock remains in place while body scrolls behind it.
+- Scoped fix: lock guest Image body/viewport with attached photos, even when an upload button has focus; only prompt text focus, expanded settings, closed-account recovery and deliberately short viewports unlock. No changes to text, photos, navigation, models, quotes, credits, sign-in, or signed-in Image/History.
+- Add mobile browser regression loading/removing a local photo with an upload button focused, testing document scroll and fixed Generate for 320x740, 390x844, 430x932, 390x600. Existing Options, keyboard and logged-in UI tests unchanged.
+- Branch: `fix/guest-image-attached-photo-scroll-20261125`. PR CI, Cloudflare production and physical iPhone behavior remain unverified at this checkpoint.
+
 ## 2026-11-25 | Quiet Image Studio backdrop (approved option 2)
 
 - Owner approved the second refined mobile mockup: near-black center with very restrained petroleum-blue edge illumination, no photography or texture. Explicitly background-only; no redesign.
