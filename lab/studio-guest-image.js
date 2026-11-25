@@ -1,6 +1,6 @@
 import {resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&desertScene=20261125v1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
+import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS,syncDreamcoreInspirationPreview} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&dreamcorePairs=20261125v1';
 // Public-only Image Studio preview. No authentication, wallet or generation API calls.
 const gate=document.getElementById('gate');
 const composer=document.getElementById('pv-guest-composer');
@@ -30,6 +30,7 @@ try{
   if(saved&&Number.isFinite(saved.at)&&Date.now()-saved.at<30*60*1000&&saved.at<Date.now()+60000){
     prompt.value=typeof saved.prompt==='string'?saved.prompt.slice(0,5000):'';
     selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)?saved.mood:'';
+    if(selected==='dreamcore')syncDreamcoreInspirationPreview(prompt.value);
     const scene=resolveInspirationSceneReference(saved.sceneId,saved.sceneCover);
     guestScene=scene?{id:scene.id,cover:scene.sceneReference}:null;
   }
@@ -41,6 +42,11 @@ cards.forEach(button=>button.addEventListener('click',()=>{
   selected=button.dataset.guestMood;
   guestScene=null;drawPhotos();
   prompt.value=choice.prompt;
+  if(selected==='dreamcore'){
+    syncDreamcoreInspirationPreview(choice.prompt);
+    prompt.dispatchEvent(new Event('input',{bubbles:true}));
+    prompt.scrollTop=0;
+  }
   showSelection();storeDraft();
   // Selecting a Mood prepares the prompt without invoking the iOS keyboard.
   // On phones bring the full editor and Generate button into view instead.
