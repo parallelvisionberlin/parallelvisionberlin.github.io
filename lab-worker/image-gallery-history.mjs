@@ -25,6 +25,7 @@ export const HISTORY_IMAGE_MODEL_SQL=[
     WHEN ${engine}='soulpro' THEN 'PV Soul Pro' ELSE 'Higgsfield' END`,
   `WHEN ${engine}='fashion' OR ${provider}='fashn' OR INSTR(${model},'/fashn/')>0 THEN
     CASE WHEN INSTR(${model},'tryon-max')>0 OR ${model}='tryon-max' THEN 'FASHN Try-On Max' ELSE 'FASHN Try-On' END`,
+  `WHEN ${model} LIKE 'openai/gpt-image-2.6-sunburst/%' THEN 'GPT Image 2.6'`,
   `WHEN ${model} LIKE 'bytedance/seedream-5.0-lite/%' THEN 'Seedream 5 Lite'`,
   `WHEN ${model} LIKE 'bytedance/seedream-5.5/%' THEN 'Seedream 5.5'`,
   `WHEN ${model} LIKE 'bytedance/seedream-5.0-pro/%' THEN 'Seedream 5 Pro'`,
@@ -41,6 +42,7 @@ export const HISTORY_IMAGE_MODEL_SQL=[
   `WHEN ${engine}='fal' OR ${mode} IN ('controlled-pose','controlled-repair') THEN
     CASE WHEN ${mode}='controlled-repair' OR INSTR(${model},'inpainting')>0 THEN 'FLUX Precision Edit' ELSE 'FLUX Controlled Pose' END`,
   `WHEN ${model}='' THEN CASE ${engine}
+    WHEN 'gptimage' THEN 'GPT Image 2.6'
     WHEN 'seedream55' THEN 'Seedream 5.5'
     WHEN 'seedream' THEN 'Seedream 5 Pro'
     WHEN 'seedreamlite' THEN 'Seedream 5 Lite'
@@ -65,7 +67,7 @@ const hasSavedCharacter=`(
 )`;
 
 export const HISTORY_IMAGE_MODEL_LABELS=new Set([
-  'Seedream 5.5','Seedream 5 Pro','Seedream 5 Lite','Seedream Flash',
+  'GPT Image 2.6','Seedream 5.5','Seedream 5 Pro','Seedream 5 Lite','Seedream Flash',
   'Higgsfield Soul 2','Ideogram 4.5','FLUX Kontext Max','PV Soul Pro','Higgsfield',
   'Qwen Image 3.0','Qwen Image 2.1 Edit','Krea 3','Krea 2 LoRA',
   'Nano Banana Pro','Nano Banana 2.1','Kling V3','PV Soul',

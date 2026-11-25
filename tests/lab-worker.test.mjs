@@ -2789,3 +2789,60 @@ test('account closure aborts unfinished multipart media before removing its uplo
   assert.deepEqual(objectMetadata.get('owner-internal/sources/'+id),{ownerQualityReview:'20261124-restricted-qa-v1'});
   assert.deepEqual(objectMetadata.get(oldKey),{});
 });
+
+test('GPT Image binds text, ten-reference edits, independent quotes and one idempotent paid task',async()=>{
+ const {env}=fixture();await setup(env);const oldPrice=maxPrice;
+ createMode='ok';createCount=0;providerState='queued';
+ const settings={type:'image',engine:'gptimage',mode:'image',prompt:'Natural editorial portrait',resolution:'1k',aspectRatio:'3:4',referenceRoles:[]};
+ try{
+  const ids=[];for(let i=0;i<10;i++)ids.push(await seedreamTestReference(env,'gpt-reference-'+i+'.png',i+60));
+  for(const count of [0,1,10]){
+   maxPrice=String(.04+.005*count);
+   const r=await req(env,'/api/quotes',{method:'POST',data:{settings,referenceSourceIds:ids.slice(0,count)}});
+   assert.equal(r.status,200,await r.clone().text());const q=await r.json();
+   assert.equal(q.settings.engine,'gptimage');assert.equal(q.settings.provider,'spicy');
+   assert.equal(quotedRequest.model,'openai/gpt-image-2.6-sunburst/'+(count?'edit':'text-to-image'));
+   assert.equal(quotedRequest.input.image_urls?.length||0,count);
+   assert.equal(quotedRequest.input.quality,'medium');assert.equal(quotedRequest.input.num_outputs,1);
+   assert.equal(q.creditCost,Math.ceil(Math.max(7,Math.ceil(Number(maxPrice)*460))/5)*5);
+   assert.equal(createCount,0,'A price check never starts paid generation');
+   if(count===10){
+    const submit=()=>req(env,'/api/jobs',{method:'POST',data:{quoteId:q.id,confirm:true}});
+    const first=await submit();assert.equal(first.status,202,await first.clone().text());
+    const repeated=await submit();assert.equal(repeated.status,200,await repeated.clone().text());
+    assert.equal(createCount,1,'Reusing the confirmed quote does not submit twice');
+    assert.equal((await repeated.json()).job.settings.model,'openai/gpt-image-2.6-sunburst/edit');
+   }
+  }
+  maxPrice='0.04';
+  const batch=await req(env,'/api/quotes',{method:'POST',data:{settings,count:4,referenceSourceIds:[]}});
+  assert.equal(batch.status,200,await batch.clone().text());const prices=(await batch.json()).quotes;
+  assert.equal(prices.length,4);assert.equal(new Set(prices.map(q=>q.id)).size,4);assert.equal(createCount,1);
+  const before=calls.length;
+  for(const bad of [{resolution:'1.5k'},{aspectRatio:'auto'},{prompt:'x'.repeat(5001)}]){
+   const r=await req(env,'/api/quotes',{method:'POST',data:{settings:{...settings,...bad},referenceSourceIds:[]}});assert.equal(r.status,400);
+  }
+  assert.equal(calls.length,before,'Invalid controls never reach provider');
+  assert.equal((await(await req(env,'/api/session')).json()).config.gptImageEnabled,true);
+ }finally{maxPrice=oldPrice;}
+});
+
+test('GPT customer uses isolated provider key and debits the bound retail quote only once',async()=>{
+ const {env,owner,authToken}=await archiveAccount(true),db=env.LAB_DB.db;
+ db.exec(readFileSync(new URL('../lab-worker/migrations/0021-spicy-image-credit-steps.sql',import.meta.url),'utf8'));
+ env.LAB_CUSTOMER_SPICY_API_KEY=CUSTOMER_KEY;
+ const oldPrice=maxPrice;maxPrice='0.041';createMode='ok';createCount=0;providerState='queued';
+ const settings={type:'image',engine:'gptimage',mode:'image',prompt:'A ceramic vase on a wooden table',resolution:'1k',aspectRatio:'1:1'};
+ const balance=()=>db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(owner).balance_credits;
+ try{
+  const before=balance(),callStart=calls.length;
+  const price=await req(env,'/api/quotes',{method:'POST',authToken,data:{settings,referenceSourceIds:[]}});
+  assert.equal(price.status,200,await price.clone().text());const q=await price.json();
+  assert.equal(q.creditCost,20);assert.equal(balance(),before);assert.equal(createCount,0);
+  const submit=()=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}});
+  assert.equal((await submit()).status,202);assert.equal(balance(),before-20);
+  assert.equal((await submit()).status,200);assert.equal(balance(),before-20);assert.equal(createCount,1);
+  const billable=calls.slice(callStart).filter(c=>/\/jobs\/(quote|createTask)$/.test(new URL(c.url).pathname));
+  assert.equal(billable.length,2);assert.ok(billable.every(c=>c.options.headers.Authorization==='Bearer '+CUSTOMER_KEY));
+ }finally{maxPrice=oldPrice;}
+});

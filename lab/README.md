@@ -538,3 +538,7 @@ The **Model** field opens a real dropdown: **ByteDance Premium (SeedVR2)**, **To
 ## SpicyAPI Upscaler second-model restoration (2026-11-22)
 
 The shared image/video Upscaler adds SpicyAPI as the second selectable model after ByteDance, preserving the same card sizing, Image and Video mode switch, source preservation, existing Topaz models, History and original pricing. Image reuses the previously integrated image-upscaler-v1 backend; Video uses a new bounded `spicyapi/video-upscaler-v1/upscale` route for MP4 3–60 seconds, up to 90 MB, output 720p/1080p/2K/4K. No added platform checker is advertised, but the model can still reject a request. The supplier may reserve 60 seconds temporarily; customer credits follow server-verified source length rounded up, with existing account quote confirmation and 0068 D1 parity. See [UPSCALE-WORK-STATE.md](UPSCALE-WORK-STATE.md). Work is not production-verified until exact Pages and Worker checks pass.
+
+## GPT Image
+
+GPT Image 2.6 Sunburst uses the existing SpicyAPI quote/job and private archive flow in the shared Image deck. See [GPT Image work state](GPT-IMAGE-WORK-STATE.md) for exact contracts, validation and release evidence.
