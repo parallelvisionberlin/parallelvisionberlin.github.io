@@ -1,3 +1,8 @@
+## 2026-11-25 | Desert Stop prompt and Scene Reference pairing
+- Owner screenshot: two photos rotate, but both prompts start with the identical long campaign paragraph, so the visible phone text looks unchanged. Put each distinct shot direction first without changing its creative recipe.
+- Each Desert Stop example now carries its own exact curated photograph as a removable Scene reference. Selection dispatches its prompt and matching reference together; the existing revision guard replaces only the previous automatic Scene tile and leaves personal references intact.
+- Guest draft stores the selected cover and resolves it against the curated catalog on reload/sign-in; legacy Midnight Heat handoff remains valid. No arbitrary draft URL is trusted. No changes to other cards, pricing, models or layout. Tests and publication pending.
+
 ## Mobile native swipe inertia, 2026-11-18
 - User-approved phone Image Studio Inspiration swipes: retain the existing two-up card imagery/sizes and fixed Generate deck, but stop forced card snapping so finger swipes carry native iOS momentum.
 - Same PR #1040: `inspiration-carousel.css` now scopes free kinetic scrolling to <=680px for both signed-out and signed-in Inspiration; `studio.html` refreshes only that stylesheet cache version.
