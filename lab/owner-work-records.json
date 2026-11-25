@@ -69,7 +69,7 @@
       "title": "Desert Stop matching prompt and Scene Reference",
       "component": "Image Inspiration",
       "status": "in_progress",
-      "summary": "Two existing Desert Stop examples now show their distinct shot direction first and attach the exact selected photo as a removable Scene reference. Guest draft restores that exact curated photo.",
+      "summary": "Two existing Desert Stop examples now show their distinct shot direction first and attach the exact selected photo as a removable Scene reference. Guest draft restores that exact curated photo. Guest Inspiration now previews Seedream 5.5 / 1.5K, matching signed-in defaults; Chrome Qwen and compatible manual model selections are retained.",
       "nextAction": "Validate selection cycle, guest handoff, approved Image UI contract and production deployment.",
       "baselineSha": "095392af10515623f2c069b79447f02f425fb188",
       "reviewedSha": null,
@@ -83,7 +83,8 @@
         "lab/lab.js",
         "lab/studio.html",
         "tests/lab-inspiration-catalog.test.mjs",
-        "lab/INSPIRATION-WORK-STATE.md"
+        "lab/INSPIRATION-WORK-STATE.md",
+        "tests/lab-inspiration-rotation.test.mjs"
       ],
       "links": [],
       "tests": [],
