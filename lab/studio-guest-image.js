@@ -70,6 +70,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   // Catalog selections are programmatic writes: notify the same deck sizing
   // controller as typing or choosing a built-in Inspiration card.
   prompt.dispatchEvent(new Event('input',{bubbles:true}));
+  if(scene.id==='desert-stop')prompt.scrollTop=0;
   storeDraft();
   scene.applied=true;
   if(window.matchMedia('(max-width:680px)').matches&&document.activeElement===prompt)prompt.blur();
