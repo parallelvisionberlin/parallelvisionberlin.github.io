@@ -6,7 +6,7 @@ import {prepareMoodPrompt} from '../lab/moods.js';
 import {INSPIRATION_SCENES} from '../lab/inspiration-catalog-data.js';
 import {
   INSPIRATION_VARIATIONS,LEGACY_INSPIRATION_PROMPTS,CHROME_COUTURE_DEFAULTS,
-  createInspirationRotation,isInspirationExample
+  createInspirationRotation,isInspirationExample,DREAMCORE_INSPIRATION_SHOTS,syncDreamcoreInspirationPreview
 } from '../lab/inspiration-looks.js';
 
 function memoryStorage(){
@@ -18,12 +18,12 @@ function memoryStorage(){
   };
 }
 
-test('existing looks keep eight examples; Chrome Couture has twenty and Fisheye keeps its recipe',()=>{
+test('existing looks retain their recipes; Dreamcore uses two matched photographs',()=>{
   const names=['fisheye-2000','dream-blur','90s-cinema','fashion-editorial','chrome-couture','dreamcore','hong-kong-nights','80s-film'];
   assert.deepEqual(Object.keys(INSPIRATION_VARIATIONS).sort(),names.sort());
   const all=[];
   for(const [id,scenes] of Object.entries(INSPIRATION_VARIATIONS)){
-    assert.equal(scenes.length,id==='fisheye-2000'?1:id==='chrome-couture'?20:8,id+' has the expected example count');
+    assert.equal(scenes.length,id==='fisheye-2000'?1:id==='chrome-couture'?20:id==='dreamcore'?2:8,id+' has the expected example count');
     assert.equal(new Set(scenes).size,scenes.length,id+' includes duplicate scenarios');
     for(const scene of scenes){
       assert.ok(scene.length>85&&scene.length<1100,id+' scene is implausibly short/long');
@@ -31,7 +31,7 @@ test('existing looks keep eight examples; Chrome Couture has twenty and Fisheye 
       all.push(scene);
     }
   }
-  assert.equal(new Set(all).size,69,'No repeated scenes across different Moods');
+  assert.equal(new Set(all).size,63,'No repeated scenes across different Moods');
   assert.ok(INSPIRATION_VARIATIONS['fashion-editorial'].some(scene=>/older woman/i.test(scene)));
   assert.ok(INSPIRATION_VARIATIONS['fashion-editorial'].some(scene=>/male fashion model/i.test(scene)));
   assert.ok(INSPIRATION_VARIATIONS['fashion-editorial'].some(scene=>/two adult models/i.test(scene)));
@@ -239,4 +239,26 @@ test('Guest Inspiration previews the current Seedream 5.5 1.5K default and prese
   assert.match(lab,/manuallySelectedImageEngine===imageEngine/);
   assert.match(lab,/manuallySelectedImageEngine=imageEngine;/);
   assert.match(lab,/if\(imageEngine!=='seedream55'&&manuallySelectedImageEngine!==imageEngine&&!references.length&&!file\)/);
+});
+
+test('Dreamcore pairs train and pool photos with editable text only, including repeat clicks',()=>{
+  const storage=memoryStorage();
+  storage.setItem('pv-lab-inspiration-rotation-v1',JSON.stringify({dreamcore:5}));
+  const rotation=createInspirationRotation(storage);
+  const buttons=[{dataset:{},img:{}},{dataset:{},img:{}}];
+  for(const b of buttons)b.querySelector=selector=>selector==='img'?b.img:null;
+  const root={querySelectorAll:()=>buttons};
+  for(const expected of [...DREAMCORE_INSPIRATION_SHOTS,...DREAMCORE_INSPIRATION_SHOTS]){
+    const choice=rotation.select('dreamcore','',{replace:true});
+    assert.equal(choice.prompt,expected.prompt);
+    assert.equal(syncDreamcoreInspirationPreview(choice.prompt,root),true);
+    assert.ok(buttons.every(b=>b.img.src===expected.cover));
+    assert.equal(expected.sceneReference,undefined,'Aesthetic preview never becomes a Scene reference');
+  }
+  const auth=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
+  assert.match(auth,/if\(id==='dreamcore'\)\{\s*moodUI\.clear\(true\);inspirationMoodId=null;\s*syncDreamcoreInspirationPreview\(selectedPrompt\)/);
+  assert.match(auth,/if\(draftMood==='dreamcore'\)\{[\s\S]*?moodUI\.clear\(true\);inspirationMoodId=null;/);
+  assert.match(auth,/detachCuratedSceneReference\(\);\s*const preserveWorkspace=/);
+  const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
+  assert.match(guest,/if\(selected==='dreamcore'\)\{\s*syncDreamcoreInspirationPreview\(choice.prompt\)/);
 });
