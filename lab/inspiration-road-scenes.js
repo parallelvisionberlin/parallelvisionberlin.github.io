@@ -1,10 +1,15 @@
 // Approved owner photographs, grouped by their photographic treatment.
-// These are visible examples with editable prompts, never automatic provider references.
+// Desert Stop attaches its deliberately selected photograph as a Scene Reference; Lost Highway remains unchanged.
 const root='./visuals/inspiration-road/';
 const identity='If a Base person is supplied, preserve their facial identity, age, body proportions and anatomy; do not substitute the example model. Depict adults only. Natural skin, physically credible hands and clothing, no beauty smoothing, CGI finish, text or logos.';
 const night='Cinematic roadside fashion photograph with the unsettling narrative atmosphere of David Lynch and the severe flash lighting and assured female presence of Helmut Newton. An adult woman in an oversized charcoal blazer worn against bare skin, its upper fastening and lapels covering her chest, minimal black briefs and tall worn cowboy boots. A deserted highway closed to traffic at deep blue dusk, violet and faded peach horizon, utility poles receding into darkness. Hard on-camera flash against underexposed ambient light, visible 35mm color-negative grain, cool shadows and believable skin. ';
 const day='Minimal cinematic black-underwear campaign with Helmut Newton photographic severity and an unresolved road-movie narrative. An adult woman in a simple opaque black bra and briefs with worn cowboy boots, beside the open trunk of a parked late-1970s black convertible on a deserted desert highway closed to traffic. Dry ochre scrub, faded centerline, huge pale sky, harsh afternoon sunlight and hard shadows. Authentic slightly faded 35mm color-negative texture, tactile chrome and sun-warmed skin, quiet confident attitude. ';
-function example(file,direction,recipe){return Object.freeze({cover:root+file+'-20261112.webp',prompt:recipe+direction+' '+identity});}
+function example(file,direction,recipe){
+  const cover=root+file+'-20261112.webp';
+  // Put the changing shot first so it is visible in the compact mobile prompt.
+  if(file.startsWith('desert-stop-'))return Object.freeze({cover,sceneReference:cover,prompt:direction+' '+recipe+identity});
+  return Object.freeze({cover,prompt:recipe+direction+' '+identity});
+}
 const highway=Object.freeze([
   example('lost-highway-window','Photograph from the passenger seat through the lowered side window: the curved black window frame encloses the composition, the woman stands several meters outside, holding the lower blazer edges in the wind while the upper blazer stays closed. She looks away down the road. Wide environmental composition; show the boots, asphalt and distant horizon.',night),
   example('lost-highway-witness','Frame through the open passenger window with an out-of-focus adult driver seen from behind in the left foreground and a scratched side mirror at the right edge. The woman stands on the road line, one hand holding her blazer closed, looking toward the occupant. Keep the observer secondary and the encounter ambiguous. Wide film-still framing.',night),
