@@ -1,3 +1,10 @@
+## 2026-11-25 | Quiet Image Studio backdrop (approved option 2)
+
+- Owner approved the second refined mobile mockup: near-black center with very restrained petroleum-blue edge illumination, no photography or texture. Explicitly background-only; no redesign.
+- Source baseline db821123e50c183055f3cdba024830d70b1244b1; branch fix/image-quiet-background-20261125.
+- Scoped CSS-only paint override in image-chrome-hero-20261031.css, with cache refresh in studio.html. Same treatment on public, signed-in welcome and reopened Inspiration, including phone. Native, Discreet Mode, populated History, other tools, layout and generation untouched.
+- Existing browser assertions now target the newly approved gradient rather than the superseded photograph; retain role pixel parity, layout, mobile overflow and Discreet checks. No paid generation. Required CI and production verification pending.
+
 ## 2026-11-23 | PV Still compact resolution suffix correction
 
 - Owner screenshot: default Soul 2 resolution pill looks like `108Q` because the terminal lowercase `p` of `1080p` is cramped against the narrow chip's dropdown decoration.
