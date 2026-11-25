@@ -238,4 +238,5 @@ test('Guest Inspiration previews the current Seedream 5.5 1.5K default and prese
   assert.match(guest,/CHROME_COUTURE_DEFAULTS\.resolution\.toUpperCase\(\)\+' ':'1\.5K '/);
   assert.match(lab,/manuallySelectedImageEngine===imageEngine/);
   assert.match(lab,/manuallySelectedImageEngine=imageEngine;/);
+  assert.match(lab,/if\(imageEngine!=='seedream55'&&manuallySelectedImageEngine!==imageEngine&&!references.length&&!file\)/);
 });
