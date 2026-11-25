@@ -45,6 +45,8 @@ async function openViewport(width,height){
     if(pathname.endsWith('/auth-google.js'))
       return route.fulfill({status:200,contentType:'text/javascript',
         body:'export function openLabSignIn() {}'});
+    // The public Mood dialog consumes the actual shared curated Mood definitions.
+    if(['moods.js','won-kar-night.js','mood-discovery-taxonomy.js','night-flash-soul.js','80s-film-recipe.js','dream-blur-base.js','film-finish.js','hong-kong-variants.js'].includes(pathname.split('/').at(-1)))return route.continue();
     // Keep the complete Inspiration import graph real. Mocking even one
     // named scene export prevents the carousel and its click handlers loading.
     if(pathname.endsWith('/studio-guest-image.js')||
