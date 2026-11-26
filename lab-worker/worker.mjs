@@ -2596,7 +2596,7 @@ export async function mcpBridge(subject,operation,args,env,ctx) {
   if(operation==='submit')return submitImages(env,identity,args.requestId,call);
   if(operation==='upload'){
     generationEnabled(env);
-    if(!args||!['image/png','image/jpeg','image/webp'].includes(args.mimeType)||typeof args.base64!=='string'||args.base64.length>5592408||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(args.base64))fail(400,'Use a PNG, JPEG or WebP up to 4 MiB.');
+    if(!args||!['image/png','image/jpeg','image/webp'].includes(args.mimeType)||typeof args.base64!=='string'||args.base64.length>5592408||args.base64.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(args.base64))fail(400,'Use a PNG, JPEG or WebP up to 4 MiB.');
     const bytes=Uint8Array.from(atob(args.base64),c=>c.charCodeAt(0));
     if(!bytes.length||bytes.length>4*1024*1024)fail(413,'Reference image exceeds 4 MiB.');
     const result=await call('/api/uploads','POST',null,{bytes,mime:args.mimeType});

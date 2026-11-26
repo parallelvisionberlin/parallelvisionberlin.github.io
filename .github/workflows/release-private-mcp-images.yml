@@ -1,4 +1,5 @@
 name: Release private PV LAB image connection
+# Includes the bounded 4 MiB reference-upload regression test.
 on:
   pull_request:
     paths: ['pvlab-admin-mcp/**', 'lab-worker/mcp-*.mjs', 'lab-worker/migrations/0069-private-mcp-generation.sql', 'tests/lab-mcp-generation.test.mjs', '.github/workflows/release-private-mcp-images.yml']
