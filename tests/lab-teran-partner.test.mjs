@@ -36,7 +36,7 @@ test('Short link is resolved against a verified personal code, never a borrowed 
  assert.doesNotMatch(h,/\?ref=[A-HJ-NP-Z2-9]{8}/);
  assert.match(resolver,/api\/partners\/['"]?\+alias\+['"]?\/link/);
  assert.match(worker,/teran-studio/);
- assert.match(worker,/teranStudio:'20261123-partner-deck-v1'/);
+ assert.match(worker,/teranStudio:'20261126-partner-deck-v1'/);
 });
 test('Teran release refuses full Worker deploy until production wallet migration is verified',()=>{
  const workflow=get('.github/workflows/release-teran-partner-worker.yml');
