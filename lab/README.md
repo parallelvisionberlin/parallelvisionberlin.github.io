@@ -1,4 +1,5 @@
 > Estero Estudio / private artist partner workspace: [Estero work state](ESTERO-ESTUDIO-WORK-STATE.md).
+> Reusable partner decks and Teran Studio: [Teran activation state](TERAN-STUDIO-WORK-STATE.md); future partners: `scripts/scaffold-pvlab-partner.mjs`.
 > Amatista Studio / Opal Evolution private workspace: [Amatista work state](AMATISTA-PLAYGROUND-WORK-STATE.md).
 > Fashion Wardrobe editorial archive: [Wardrobe work state](FASHION-WARDROBE-WORK-STATE.md).
 <!-- Wordmark visual identity handoff: see BRANDING-WORK-STATE.md for the 2026-11-01 cinematic logo revision. -->

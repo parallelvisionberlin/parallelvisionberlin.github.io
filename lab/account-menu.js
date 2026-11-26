@@ -117,7 +117,8 @@ export function createAccountMenu(root) {
       'bellini-studio':{name:'Bellini Studios',href:'./bellini-studio.html'},
       'robin-studio':{name:'Robin / König Media',href:'./robin-studio.html'},
       'amatista-playground':{name:'Amatista Studio',href:'./amatista-studio.html'},
-      'estero-estudio':{name:'Estero Estudio',href:'./estero-estudio.html'}
+      'estero-estudio':{name:'Estero Estudio',href:'./estero-estudio.html'},
+      'teran-studio':{name:'Teran Studio',href:'./teran-studio.html'}
     }[profile?.partnerDashboard?.slug];
     partnerLink.hidden=!(signed&&profile?.customer&&!profile.accountClosed&&partner);
     partnerLink.href=partner?.href||'#';

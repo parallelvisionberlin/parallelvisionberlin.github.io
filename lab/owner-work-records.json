@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-25T13:45:00Z",
+  "updatedAt": "2026-11-26",
   "handoffs": [
     {
       "id": "owner",
@@ -5852,6 +5852,66 @@
         "No new API key or database migration is required.",
         "Do not change default image model or redesign deck."
       ]
+    },
+    {
+      "id": "teran-studio",
+      "title": "Teran Studio / reusable partner onboarding",
+      "component": "PV LAB private partner workspace",
+      "status": "in_progress",
+      "summary": "Small private partner desk and reusable deck. Server verifies collaborator email against signed-in, open, current Clerk account. Owner links on desktop/mobile. No unapproved commission, voucher or payout rules.",
+      "nextAction": "Verify PR #1235 partner/role and smoke tests, merge without bypassing checks, verify separate Pages and Worker deployments, then real Tony login/referral attribution; only then send welcome email.",
+      "branch": "feat/teran-studio-activate-20261126",
+      "files": [
+        "lab/teran-studio.html",
+        "lab/partner-deck.js",
+        "lab/partner-deck.css",
+        "lab/partner-link.js",
+        "lab/teran.html",
+        "lab/_redirects",
+        "lab-worker/partner-dashboard.mjs",
+        "lab-worker/worker.mjs",
+        "lab/account-menu.js",
+        "lab/owner.html",
+        "lab/owner.js",
+        "tests/lab-teran-partner.test.mjs",
+        ".github/workflows/release-teran-partner-worker.yml",
+        "lab/TERAN-STUDIO-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Activation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1235"
+        },
+        {
+          "label": "Scoped handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/teran-studio-activate-20261126/lab/TERAN-STUDIO-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Partner access, referral, Owner navigation and no-migration release",
+          "result": "not_run",
+          "scope": "Awaiting exact PR checks"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "pvlab.studio Cloudflare Pages and PV LAB Worker",
+        "limitations": [
+          "No real collaborator account or referral code verified."
+        ]
+      },
+      "blockers": [
+        "Production Worker migration guard 0068 must pass before Worker deploy.",
+        "Real verified collaborator sign-in is needed to activate personal attribution."
+      ],
+      "doNotRepeat": [
+        "Do not copy other partner commercial terms.",
+        "Do not claim that a successful merge proves production.",
+        "Do not send an invitation using a guessed referral code."
+      ],
+      "updatedAt": "2026-11-26"
     }
   ]
 }
