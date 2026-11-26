@@ -1,5 +1,5 @@
 # Teran Studio / reusable PV LAB partner deck
-Date: 2026-11-23. Branch: feat/teran-studio-20261123.
+Date: 2026-11-26. Branch: feat/teran-studio-activate-20261126 (rebased implementation on current main; preserves Estero and other partner changes).
 
 ## Approved boundaries
 - A private, compact partner desk for the verified email specified by the owner.
@@ -21,5 +21,5 @@ Date: 2026-11-23. Branch: feat/teran-studio-20261123.
 ## Status
 - Source added in a feature branch. Production and real Clerk session are not yet verified.
 - Tests and release checks must pass before merge. The Worker release is guarded by a read-only production check for migration 0068; it never applies migrations. Cloudflare Pages is separate.
-- Regression baseline `448b82c2c880689c9b6520d5ba9ac5e7c2be6d89`: the new release-gate test failed because partner CI sparse checkout omitted `.github/workflows`, not because the gate was absent. The correction adds that directory and makes changes to the release workflow trigger the partner suite. Exact corrected-candidate CI is pending.
+- Scoped partner CI now includes workflow files in sparse checkout so the finance release gate is tested. CI, Cloudflare production and Tony sign-in require separate verification.
 - Pending first verified account sign-in before activating its personal referral. If it does not exist, the branded link must show a pending message and no customer attribution.
