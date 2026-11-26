@@ -457,6 +457,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('23 credits'));
   assert.equal(s.quotes.at(-1).settings.aspectRatio,'2:3');
   assert.deepEqual(await page.locator('#beauty-model option').allTextContents(),['Seedream 5 Pro','Seedream 5.5','Seedream Flash']);
+  assert.equal(await page.locator('#beauty-model').inputValue(),'seedream55');
+  assert.equal(await page.locator('#beauty-resolution').inputValue(),'1.5k');
+  assert.equal(s.quotes.at(-1).settings.engine,'seedream55');
+  assert.equal(s.quotes.at(-1).settings.resolution,'1.5k');
   const illustrative=page.getByText('Illustrative directions. Actual results may vary.',{exact:true});
   await illustrative.scrollIntoViewIfNeeded();assert.equal(await illustrative.isVisible(),true);
   await page.locator('#beauty-generate').click();await page.locator('#beauty-result').waitFor({state:'visible'});
@@ -526,6 +530,8 @@ try{
   assert.deepEqual(q.settings.referenceRoles.map(r=>r.role),['base','custom']);
   assert.match(q.settings.referenceRoles[1].note,/makeup colour, placement, shape/);
   assert.equal(s.uploads,2);assert.equal(s.submits,0,'Preparing the reference never generates');
+  await page.locator('#beauty-model').selectOption('seedream');
+  assert.equal(await page.locator('#beauty-resolution').inputValue(),'1k');
   await page.locator('#beauty-model').selectOption('seedream55');
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   assert.equal(s.quotes.at(-1).settings.engine,'seedream55');
