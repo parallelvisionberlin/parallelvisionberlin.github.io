@@ -143,7 +143,9 @@ async function readPartnerDashboard(request,env,subject,access,{ownerView=false}
 }
 export async function publicPartnerLink(request,env){
   if(request.method!=='GET')fail(405,'Method not allowed.');
-  const alias=new URL(request.url).pathname.match(/^\/api\/partners\/([^/]+)\/link$/)?.[1];
+  const route=new URL(request.url).pathname.match(/^\/api\/partners\/([^/]+)\/(link|go)$/);
+  const alias=route?.[1],go=route?.[2]==='go';
+  const respond=url=>go?Response.redirect(url,302):json({url});
   const config=partners.find(partner=>partner.alias===alias);
   if(!config)fail(404,'Unknown partner link.');
   if(['amatista','teran'].includes(alias)){
@@ -158,8 +160,9 @@ export async function publicPartnerLink(request,env){
       ORDER BY c.created_at DESC,c.id`).bind(Date.now()-86400000,Date.now()).all();
     for(const row of candidates.results||[]){
       if((await approvedWorkspace(row.email))?.slug===config.workspace.slug)
-        return json({url:'https://pvlab.studio/?ref='+encodeURIComponent(row.code)});
+        return respond('https://pvlab.studio/?ref='+encodeURIComponent(row.code));
     }
+    if(go&&alias==='teran')return Response.redirect('https://pvlab.studio/teran.html',302);
     fail(503,'El colaborador debe activar el enlace entrando a su estudio.');
   }
   let link=await one(env,`SELECT r.code FROM lab_partner_links l JOIN lab_referral_codes r ON r.customer_id=l.customer_id
@@ -181,6 +184,7 @@ export async function publicPartnerLink(request,env){
       break;
     }
   }
-  if(!link)fail(503,'La invitación todavía no está disponible.');
-  return json({url:'https://pvlab.studio/?ref='+encodeURIComponent(link.code)});
+  if(!link){if(go&&alias==='teran')return Response.redirect('https://pvlab.studio/teran.html',302);
+    fail(503,'La invitación todavía no está disponible.');}
+  return respond('https://pvlab.studio/?ref='+encodeURIComponent(link.code));
 }
