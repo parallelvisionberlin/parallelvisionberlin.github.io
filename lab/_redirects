@@ -30,3 +30,7 @@
 # the attributed signup URL without depending on cross-origin API requests or scripts.
 /amatista /?ref=56E7D7LG 302
 /amatista/ /?ref=56E7D7LG 302
+
+# Verified, personal Tony referral resolver: no static borrowed code.
+/teran /teran.html 200
+/teran/ /teran.html 200
