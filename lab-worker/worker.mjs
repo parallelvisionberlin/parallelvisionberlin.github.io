@@ -1530,7 +1530,7 @@ async function route(request,env,ctx) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',teranStudio:'20261126-partner-deck-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -1544,7 +1544,7 @@ async function route(request,env,ctx) {
   if(url.pathname.startsWith('/api/webhooks/spicy/wakeup/'))return receiveSpicyMoodWakeup(request,env,ctx);
   if(url.pathname==='/api/webhooks/spicy'&&request.method==='POST')return receiveSpicyMoodCallback(request,env,ctx);
   if(!url.pathname.startsWith('/api/'))fail(404,'Not found.');
-  if(/^\/api\/partners\/(vitolas|bellini|robin|amatista)\/link$/.test(url.pathname))return publicPartnerLink(request,env);
+  if(/^\/api\/partners\/(vitolas|bellini|robin|amatista|teran)\/link$/.test(url.pathname))return publicPartnerLink(request,env);
   const identity=await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
   const {id:owner,issuer:authIssuer}=identity,path=url.pathname,method=request.method;
   if(path.startsWith('/api/migration/')){
@@ -1564,7 +1564,7 @@ async function route(request,env,ctx) {
   if(path.startsWith('/api/music/admin/'))return musicAdminRoute(request,env,owner);
   if(path==='/api/admin/partner-payouts'||/^\/api\/admin\/partners\/(bellini-studio|robin-studio)\/payouts/.test(path))return partnerPayoutRoute(request,env,owner,{ownerView:true});
   if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio)\//.test(path))return partnerVoucherRoute(request,env,owner,{ownerView:true});
-  if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio|amatista-playground|estero-estudio)$/.test(path))return ownerPartnerDashboardRoute(request,env,owner);
+  if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio|amatista-playground|estero-estudio|teran-studio)$/.test(path))return ownerPartnerDashboardRoute(request,env,owner);
   if(path.startsWith('/api/admin/agency/'))return agencyAdminRoute(request,env,owner);
   if(path==='/api/admin/operations')return ownerOperationsRoute(request,env,owner);
   if(path.startsWith('/api/admin/'))return labAdminRoute(request,env,owner,{decryptKey});
