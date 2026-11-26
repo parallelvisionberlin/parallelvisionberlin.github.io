@@ -5911,7 +5911,8 @@
         "Do not claim that a successful merge proves production.",
         "Do not send an invitation using a guessed referral code."
       ],
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-26",
+      "evidence": []
     },
     {
       "id": "private-chatgpt-image-connection",
@@ -5920,7 +5921,7 @@
       "status": "needs_verification",
       "updatedAt": "2026-11-26",
       "baselineSha": "7e116c68c6407f7164b80946f8c607a1a6742a3e",
-      "reviewedSha": null,
+      "reviewedSha": "74d5a0f8129c82ce081b242e597394b399516b4e",
       "branch": "codex/pvlab-private-generation",
       "summary": "Implemented owner-only image MCP tools through the existing generation routes with immutable per-task consent and single-use batch claims. Chat-only consent is not attested by ordinary MCP; a separate owner browser authorization alternative is implemented. Activation remains gated.",
       "nextAction": "Publish the disabled integration, then complete the existing production Clerk OAuth client and private ChatGPT connection. Do not enable generation without trusted per-request authorization.",
@@ -5935,11 +5936,16 @@
         "lab/mcp-approve.html",
         ".github/workflows/release-private-mcp-images.yml"
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Implementation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1245"
+        }
+      ],
       "tests": [
         {
           "label": "Backend security and existing functionality",
-          "scope": "172 tests including real generation routes, signed mocked owner session, concurrency and spend records with simulated providers.",
+          "scope": "184 tests including real generation routes, signed mocked owner session, concurrency and spend records with simulated providers.",
           "result": "passed",
           "source": "tests/lab-mcp-generation.test.mjs"
         },

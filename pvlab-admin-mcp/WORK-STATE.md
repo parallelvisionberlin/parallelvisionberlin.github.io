@@ -37,7 +37,7 @@
 
 ## Verified so far
 
-- 172 backend/security/existing-function tests passed, including the complete existing
+- 184 backend/security/existing-function tests passed, including the complete existing
   quote/submission/spend path with a mocked provider and a signed owner session.
 - 17 admin/MCP SDK tests passed; syntax and both Wrangler dry-run bundles passed.
 - Production dependency audit: zero reported vulnerabilities.
@@ -45,14 +45,19 @@
 - Live Clerk discovery: issuer https://clerk.pvlab.studio, S256, pvlab:read;
   pvlab:generate is currently absent. These are actual HTTP observations.
 - Cloudflare and Clerk dashboard browser sessions are signed out in this environment.
-- Own shared work record validates; whole-index validation is blocked by the pre-existing
-  teran-studio entry exceeding the 40-evidence limit. That unrelated entry was preserved.
+- Shared-index validation initially found a pre-existing missing evidence array on
+  teran-studio. Added its empty required field without changing that task’s facts.
 
 ## Release and next action
 
 - Consolidated release workflow reuses the existing GitHub Cloudflare secret.
 - It preserves live variables/bindings, checks prerequisite credit migration 0068,
   applies only additive migration 0069, deploys both Workers with generation disabled.
+- Reviewed source: `74d5a0f8129c82ce081b242e597394b399516b4e`, PR #1245.
+- Dedicated private-images, admin verification and approved Image UI CI checks passed.
+- Broader CI exposed one health regression (fixed: health never reads private bindings).
+- Existing unrelated UI tests and Playwright Ubuntu support failures are being compared
+  with baseline; do not claim whole-repository CI is green.
 - Merge/deployment evidence still pending at this checkpoint; do not claim connected.
 - Complete production Clerk OAuth client scope/callback/audience and owner authorization.
 - Register/refresh the private ChatGPT MCP connection; verify real owner tool discovery.

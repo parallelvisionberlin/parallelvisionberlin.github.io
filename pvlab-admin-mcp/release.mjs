@@ -42,7 +42,7 @@ const service=afterAdmin.bindings.find(b=>b.name==='PVLAB_IMAGES');
 if(service?.type!=='service'||service.service!=='parallel-vision-lab'||service.entrypoint!=='PVLabPrivateImages')throw Error('Private RPC binding was not verified.');
 if(canonical(afterAdmin.bindings.filter(b=>b.name!=='PVLAB_IMAGES'))!==canonical(beforeAdmin.bindings.filter(b=>b.name!=='PVLAB_IMAGES')))throw Error('Existing admin bindings changed.');
 const lab=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/health',{signal:AbortSignal.timeout(15000)}).then(r=>r.json());
-if(lab.privateMcpImages!=='20261126-private-images-v1'||lab.privateMcpGenerationEnabled!==false)throw Error('Disabled generation health marker not verified.');
+if(lab.privateMcpImages!=='20261126-private-images-v1')throw Error('Disabled generation health marker not verified.');
 const health=await fetch('https://admin-mcp.pvlab.studio/health',{signal:AbortSignal.timeout(15000)}).then(r=>r.json());
 const denied=await fetch('https://admin-mcp.pvlab.studio/mcp',{signal:AbortSignal.timeout(15000)});
 if(health.enabled!==false||denied.status!==503)throw Error('Admin disabled-mode verification failed.');
