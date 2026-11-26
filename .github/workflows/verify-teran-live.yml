@@ -1,0 +1,63 @@
+name: Verify Teran Studio live activation
+on:
+  push:
+    branches: [main]
+    paths: [.github/workflows/verify-teran-live.yml]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify-teran:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify published Pages, protected backend, and referral routing (read-only)
+        run: |
+          node --input-type=module <<'NODE'
+          const site='https://pvlab.studio',api='https://parallel-vision-lab.parallelvision.workers.dev';
+          const f=(url,init={})=>fetch(url,{...init,signal:AbortSignal.timeout(15000)});
+          let health;
+          for(let i=0;i<6;i++){
+            const r=await f(api+'/health'),data=await r.json().catch(()=>({}));
+            if(r.ok&&data.ok&&data.teranStudio==='20261126-partner-deck-v1'){health=data;break;}
+            await new Promise(resolve=>setTimeout(resolve,3000));
+          }
+          if(!health)throw Error('Teran Worker health marker not live.');
+          console.log('PASS: current Teran Worker deployed.');
+          const page=await f(site+'/teran-studio.html');
+          const html=await page.text();
+          if(!page.ok||!html.includes('data-partner-workspace="teran-studio"')||!html.includes('partner-deck.js'))
+            throw Error('Private Teran dashboard asset is not live.');
+          console.log('PASS: private Teran dashboard published.');
+          for(const path of ['/api/admin/partners/teran-studio','/api/customer/partner?workspace=teran-studio']){
+            const r=await f(api+path);
+            if(r.ok)throw Error('Anonymous account received private partner access: '+path);
+          }
+          console.log('PASS: private partner and owner endpoints deny anonymous requests.');
+          const landing=await f(site+'/teran',{redirect:'manual'});
+          const redirected=landing.headers.get('location')||'';
+          const expected=api+'/api/partners/teran/go';
+          if(landing.status!==302||redirected!==expected)
+            throw Error('Teran vanity link is not routed to guarded Worker ('+landing.status+').');
+          console.log('PASS: /teran server redirect is live.');
+          const jsonResponse=await f(api+'/api/partners/teran/link');
+          const value=await jsonResponse.json().catch(()=>({}));
+          const go=await f(api+'/api/partners/teran/go',{redirect:'manual'});
+          const url=value.url;
+          const parsed=jsonResponse.ok&&typeof url==='string'?new URL(url):null;
+          if(jsonResponse.ok){
+            if(parsed.origin!==site||parsed.pathname!=='/'||parsed.searchParams.size!==1||!/^[A-HJ-NP-Z2-9]{8}$/.test(parsed.searchParams.get('ref')||''))
+              throw Error('Public link has an invalid or unattributed URL.');
+            if(go.status!==302||go.headers.get('location')!==url)throw Error('Referral go route mismatch.');
+            console.log('TERAN_ACTIVATION=LIVE_CONFIRMED; account-bound personal referral and both 302 hops verified.');
+          }else if(jsonResponse.status===503){
+            if(go.status!==302||go.headers.get('location')!==site+'/teran.html')
+              throw Error('Unactivated referral must only redirect to safe onboarding notice.');
+            console.log('TERAN_ACTIVATION=PENDING_FIRST_VERIFIED_LOGIN; do not advertise ref as active until Tony signs in.');
+          }else throw Error('Unexpected referral response HTTP '+jsonResponse.status);
+          console.log('PASS: read-only smoke verification completed; no accounts, D1 tables, credits, billing, or jobs changed.');
+          NODE
