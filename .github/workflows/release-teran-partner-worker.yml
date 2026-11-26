@@ -74,7 +74,7 @@ jobs:
           let ready=false;
           for(let i=0;i<6;i++){
             const r=await fetch(site+'/health',{signal:AbortSignal.timeout(20000)}),v=await r.json();
-            if(r.ok&&v.ok&&v.teranStudio==='20261123-partner-deck-v1'){ready=true;break;}
+            if(r.ok&&v.ok&&v.teranStudio==='20261126-partner-deck-v1'){ready=true;break;}
             await new Promise(done=>setTimeout(done,5000));
           }
           if(!ready)throw Error('New partner Worker version not live.');
