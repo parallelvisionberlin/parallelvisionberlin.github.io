@@ -151,16 +151,27 @@ export async function publicPartnerLink(request,env){
   if(['amatista','teran'].includes(alias)){
     // Branded referral resolves from one currently verified, open account with its
     // immutable personal code. No Clerk call, SQL alias migration, or commission side effect.
+    // Amatista retains her existing fresh-snapshot rule. Tony's verified, open
+    // referral alias must not expire after 24h without opening the dashboard.
+    // Do not invent a code: resolve only immutable, already-issued personal codes.
+    const recent=alias==='amatista'?'AND p.synced_at>=? AND p.synced_at<=?':'';
+    const args=alias==='amatista'?[Date.now()-86400000,Date.now()]:[];
     const candidates=await env.LAB_DB.prepare(`SELECT p.email,r.code FROM lab_customer_contacts p
       JOIN lab_customers c ON c.id=p.customer_id
       JOIN lab_referral_codes r ON r.customer_id=c.id
       WHERE p.email IS NOT NULL AND p.verified_at IS NOT NULL
-        AND p.synced_at>=? AND p.synced_at<=?
+        ${recent}
         AND NOT EXISTS(SELECT 1 FROM lab_account_closures x WHERE x.customer_id=c.id)
-      ORDER BY c.created_at DESC,c.id`).bind(Date.now()-86400000,Date.now()).all();
+      ORDER BY c.created_at DESC,c.id`).bind(...args).all();
+    const eligible=[];
     for(const row of candidates.results||[]){
-      if((await approvedWorkspace(row.email))?.slug===config.workspace.slug)
-        return respond('https://pvlab.studio/?ref='+encodeURIComponent(row.code));
+      if((await approvedWorkspace(row.email))?.slug===config.workspace.slug)eligible.push(row);
+    }
+    // Multiple matching live accounts are ambiguous; never assign visitors arbitrarily.
+    if(alias==='teran'&&eligible.length>1)fail(409,'Multiple verified Teran accounts require Owner review.');
+    if(eligible.length){
+      if(!/^[A-HJ-NP-Z2-9]{8}$/.test(eligible[0].code))fail(503,'Invalid partner referral code.');
+      return respond('https://pvlab.studio/?ref='+encodeURIComponent(eligible[0].code));
     }
     if(go&&alias==='teran')return Response.redirect('https://pvlab.studio/teran.html',302);
     fail(503,'El colaborador debe activar el enlace entrando a su estudio.');
