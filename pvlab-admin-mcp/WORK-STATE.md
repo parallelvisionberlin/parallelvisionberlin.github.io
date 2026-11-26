@@ -1,64 +1,61 @@
 # PV LAB private MCP connection, 2026-11-26
 
-- Objective: extend existing owner-only admin MCP with explicitly authorized images.
-- Baseline inspected: `7e116c68c6407f7164b80946f8c607a1a6742a3e`; historical admin PR #839.
-- Source branch: `codex/pvlab-private-generation`; release SHA recorded after consolidation.
-- Scope: pvlab-admin-mcp, private Lab RPC boundary, additive D1 tables, approval page.
-- Existing admin SELECT tools and generation/accounting routes are preserved.
-- No provider credentials leave the Lab Worker; no purchase, balance or training tool.
-- No paid generation or payment was performed during implementation or verification.
+- Objective: extend the existing private admin MCP with explicitly authorized images.
+- Baseline inspected: `7e116c68c6407f7164b80946f8c607a1a6742a3e`.
+- Published source: `1a279a69133ea34f158c9d9d8daadfa4dfa0259d`.
+- Implementation PR #1245; 4 MiB reference regression correction PR #1246; both merged.
+- No real generation, purchase, balance adjustment or provider-paid test was performed.
 
 ## Implemented
 
-- Five image tools: catalog, reference upload, immutable preparation, submission, status.
-- Exact OAuth issuer/audience/signature/expiry/owner checks retained.
-- Separate `pvlab:generate` required; existing read-only grants cannot call image tools.
-- Named `PVLabPrivateImages` RPC entrypoint, not an impersonatable HTTP endpoint.
-- Owner mapping rechecks the existing Clerk link and canonical OWNER_DB owner role.
-- Customer-wallet identities are rejected before any private image operation.
-- Prompts, models, sizes, count, Moods and owned reference/character assets are bound.
-- Four-image batch maximum; two for PV Still/Soul 2 to match its existing slots.
-- Stable preparation key, one atomic batch claim, per-slot job/quote evidence and audit.
-- Interrupted/failed attempts consume permission; no retries, fallback or extra variants.
-- Status returns previews and signed original links; never submits replacement jobs.
-- ChatGPT Image default and fresh-per-task PV LAB opt-in policy are in server instructions.
+- Five tools: image catalog, reference upload, immutable preparation, submission, status.
+- Existing admin SELECT tools and Lab generation/accounting routes remain in use.
+- Exact OAuth signature, issuer, audience, expiry, owner and scopes remain enforced.
+- Image tools require separate pvlab:generate; read-only grants cannot invoke them.
+- Named PVLabPrivateImages RPC entrypoint; no public HTTP impersonation route.
+- Canonical owner link and active OWNER_DB role rechecked; customer wallets rejected.
+- Explicit model, resolution, ratio, prompt, count, Moods and owned character references.
+- Four-image batch maximum; two for PV Still/Soul 2; 4 MiB reference input maximum.
+- Atomic single-use batch claim, fixed per-slot evidence and private audit records.
+- Lost/failed attempts stop the batch; no paid retry, fallback, or additional variants.
+- MCP returns 480px previews and 30-minute original links; no keys or raw provider data.
+- ChatGPT Image remains the default; every PV LAB task requires fresh explicit opt-in.
 
-## Consent limitation
+## Consent limitation: not a completed chat-only connection
 
-- Standard MCP calls do not provide an independently attested user chat authorization.
-- No model-supplied consent boolean, quote of the user, or self-issued token is accepted.
-- The requested fully automatic chat-only authorization is NOT verified or enabled.
-- Executable alternative: approve the exact stored request through a separate PV LAB
-  owner browser session. No price review; one-use permission for this batch only.
-- Approval requires a verified Clerk session, PV LAB origin, same owner and request hash.
-- OAuth clients have no approval RPC capability. The assistant must not approve itself.
-- Keep generation disabled unless this alternative is selected or a trusted host
-  attestation mechanism is separately implemented and reviewed.
+- Ordinary MCP arguments do not independently attest the user's original chat consent.
+- No assistant-provided boolean, user-text quote, or self-issued authorization is accepted.
+- Fully automatic chat-only consent is NOT established or enabled by this work.
+- Implemented alternative: authorize the immutable batch from a separate PV LAB owner
+  browser session, without a price review. No generation occurs on page load.
+- Approval requires a verified Clerk session, same owner, PV LAB origin and request hash.
+- OAuth clients have no approval RPC. The assistant must not approve through the browser.
+- Generation stays disabled pending the owner's choice of this alternative or a separately
+  reviewed trusted host attestation mechanism, plus completion of OAuth/account setup.
 
-## Verified so far
+## Verification
 
-- 184 backend/security/existing-function tests passed, including the complete existing
-  quote/submission/spend path with a mocked provider and a signed owner session.
-- 17 admin/MCP SDK tests passed; syntax and both Wrangler dry-run bundles passed.
+- 185 backend/security/accounting/Owner checks and 17 admin/MCP SDK checks passed.
+- Complete quote/submission/spend path exercised with signed owner-session fixtures.
+- Concurrent requests, absent/expired/replayed authorization, foreign assets and full-size
+  reference uploads tested with mocked providers/storage. Both Worker bundles passed.
 - Production dependency audit: zero reported vulnerabilities.
-- Live public checks: admin /health enabled=false; /mcp HTTP 503.
-- Live Clerk discovery: issuer https://clerk.pvlab.studio, S256, pvlab:read;
-  pvlab:generate is currently absent. These are actual HTTP observations.
-- Cloudflare and Clerk dashboard browser sessions are signed out in this environment.
-- Shared-index validation initially found a pre-existing missing evidence array on
-  teran-studio. Added its empty required field without changing that task’s facts.
+- Broad comparison: baseline 1457 tests/42 failures; candidate 1468 tests/same 42 failures.
+  No new failure names. A later isolated 4 MiB regression test also passes.
+- Whole shared work index now validates; existing Teran record only lacked evidence:[].
 
-## Release and next action
+## Actual publication and access
 
-- Consolidated release workflow reuses the existing GitHub Cloudflare secret.
-- It preserves live variables/bindings, checks prerequisite credit migration 0068,
-  applies only additive migration 0069, deploys both Workers with generation disabled.
-- Reviewed source: `74d5a0f8129c82ce081b242e597394b399516b4e`, PR #1245.
-- Dedicated private-images, admin verification and approved Image UI CI checks passed.
-- Broader CI exposed one health regression (fixed: health never reads private bindings).
-- Existing unrelated UI tests and Playwright Ubuntu support failures are being compared
-  with baseline; do not claim whole-repository CI is green.
-- Merge/deployment evidence still pending at this checkpoint; do not claim connected.
-- Complete production Clerk OAuth client scope/callback/audience and owner authorization.
-- Register/refresh the private ChatGPT MCP connection; verify real owner tool discovery.
-- Detailed operator steps and exact activation/rollback gates: README.md.
+- Successful release: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422
+- Final release job 140226014889 verified both existing Workers and private service binding.
+- Existing live resources, variables and secret names preserved. Only additive D1 0069
+  applied, after checking prerequisite credit migration 0068. Generation remains disabled.
+- /health reports privateMcpImages=20261126-private-images-v1.
+- Admin /health enabled=false; /mcp HTTP 503; anonymous owner-approval route HTTP 401.
+- Approval HTML/JS/CSS are live at pvlab.studio; exact reviewed bytes verified.
+- Live Clerk discovery has S256 and pvlab:read; pvlab:generate remains absent.
+- No real owner OAuth token or authenticated ChatGPT tool call has been verified.
+- Clerk dashboard is signed out in this environment. Complete its existing PV LAB Admin
+  client scope, exact ChatGPT callback and audience; then verify the real owner identity.
+- Keep generation disabled until the authorization boundary above is explicitly resolved.
+- Detailed activation and rollback steps: README.md. Preserve existing account identities.

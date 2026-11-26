@@ -5921,10 +5921,10 @@
       "status": "needs_verification",
       "updatedAt": "2026-11-26",
       "baselineSha": "7e116c68c6407f7164b80946f8c607a1a6742a3e",
-      "reviewedSha": "74d5a0f8129c82ce081b242e597394b399516b4e",
-      "branch": "codex/pvlab-private-generation",
-      "summary": "Implemented owner-only image MCP tools through the existing generation routes with immutable per-task consent and single-use batch claims. Chat-only consent is not attested by ordinary MCP; a separate owner browser authorization alternative is implemented. Activation remains gated.",
-      "nextAction": "Publish the disabled integration, then complete the existing production Clerk OAuth client and private ChatGPT connection. Do not enable generation without trusted per-request authorization.",
+      "reviewedSha": "1a279a69133ea34f158c9d9d8daadfa4dfa0259d",
+      "branch": "main",
+      "summary": "Implemented and published the private image MCP with one-use owner-session authorization through existing generation/accounting routes. Generation remains disabled: real owner OAuth/ChatGPT access and the choice of a trusted per-request consent mechanism are pending.",
+      "nextAction": "Sign in to the existing production Clerk administrator account; complete the PV LAB Admin OAuth scope/callback/audience and verify real owner tool discovery. Resolve the documented chat-only consent limitation before enabling generation.",
       "files": [
         "pvlab-admin-mcp/worker.mjs",
         "pvlab-admin-mcp/images.mjs",
@@ -5940,12 +5940,20 @@
         {
           "label": "Implementation PR",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1245"
+        },
+        {
+          "label": "4 MiB reference correction",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1246"
+        },
+        {
+          "label": "Verified disabled release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422"
         }
       ],
       "tests": [
         {
           "label": "Backend security and existing functionality",
-          "scope": "184 tests including real generation routes, signed mocked owner session, concurrency and spend records with simulated providers.",
+          "scope": "185 tests including real generation routes, signed mocked owner session, concurrency and spend records with simulated providers.",
           "result": "passed",
           "source": "tests/lab-mcp-generation.test.mjs"
         },
@@ -5957,13 +5965,15 @@
         }
       ],
       "deployment": {
-        "state": "pending",
-        "environment": "Existing Cloudflare Lab and admin Workers plus pvlab.studio",
-        "sourceSha": null,
+        "state": "verified",
+        "environment": "Existing Cloudflare Lab/admin Workers and pvlab.studio, generation disabled",
+        "sourceSha": "1a279a69133ea34f158c9d9d8daadfa4dfa0259d",
+        "observedAt": "2026-11-26",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422",
         "limitations": [
-          "Real owner OAuth authorization and ChatGPT connection are not yet verified.",
-          "The requested fully automatic chat-only consent mechanism is not established.",
-          "No real images or paid requests were made."
+          "Deployment is verified with generation disabled; real owner OAuth and ChatGPT tool access are not verified.",
+          "Fully automatic chat-only consent is not attested by ordinary MCP.",
+          "No real generation or paid request was made."
         ]
       },
       "evidence": [
@@ -5976,10 +5986,21 @@
           "limitations": [
             "Disabled production state; no owner OAuth token."
           ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Final consolidated release succeeded; both Workers and private RPC binding published with existing resources/variables preserved and generation disabled. Approval page assets match reviewed bytes.",
+          "scope": "Deployment and public asset/health evidence; no signed-in user journey.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422",
+          "observedAt": "2026-11-26",
+          "limitations": [
+            "Real owner OAuth and authenticated ChatGPT tools remain unverified."
+          ]
         }
       ],
       "blockers": [
-        "Clerk and Cloudflare dashboards are signed out; production OAuth scope/callback/audience and ChatGPT connection need account access.",
+        "Production Clerk discovery lacks pvlab:generate; Clerk administrator browser session is signed out.",
+        "Real owner OAuth claims and private ChatGPT connection remain unverified.",
         "Ordinary MCP arguments do not independently attest the user message authorizing a paid batch."
       ],
       "doNotRepeat": [
