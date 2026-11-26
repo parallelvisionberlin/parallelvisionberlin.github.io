@@ -10,7 +10,7 @@ const customerCache=new Map();
 const cacheTTL=30000;
 const customerKey=()=>JSON.stringify([filter,$('opal-search').value.trim().toLowerCase()]);
 function saveCustomers(key){customerCache.set(key,{clients:[...clients],offset:customerOffset,at:Date.now()});}
-function restoreCustomers(key){let cached=customerCache.get(key);if(!cached||Date.now()-cached.at>cacheTTL){const all=customerCache.get(JSON.stringify(['all','']));if(!all||all.offset!==null||Date.now()-all.at>cacheTTL)return false;const [kind,q]=JSON.parse(key);cached={at:all.at,offset:null,clients:all.clients.filter(p=>(kind==='all'||(kind==='registered'&&!p.paid)||(kind==='paying'&&p.paid)||(kind==='subscribed'&&p.subscribed))&&(!q||(!p.closed&&typeof p.email==='string'&&p.email.toLowerCase().includes(q))))};}clients=[...cached.clients];customerOffset=cached.offset;customerLoaded=true;customerError=false;return true;}
+function restoreCustomers(key){let cached=customerCache.get(key);if(!cached||Date.now()-cached.at>cacheTTL){const all=customerCache.get(JSON.stringify(['all','']));if(!all||all.offset!==null||Date.now()-all.at>cacheTTL)return false;const [kind,q]=JSON.parse(key);if(q)return false;cached={at:all.at,offset:null,clients:all.clients.filter(p=>(kind==='all'||(kind==='registered'&&!p.paid)||(kind==='paying'&&p.paid)||(kind==='subscribed'&&p.subscribed))&&(!q||(!p.closed&&typeof p.email==='string'&&p.email.toLowerCase().includes(q))))};}clients=[...cached.clients];customerOffset=cached.offset;customerLoaded=true;customerError=false;return true;}
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
 
 async function api(path){
@@ -52,7 +52,7 @@ function showView(name,write=true){
   for(const tab of tabs){const selected=tab.dataset.opalView===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;}
   for(const section of document.querySelectorAll('.opal-view'))section.hidden=section.id!=='opal-'+name;
   if(write){const url=new URL(location.href);url.hash=name==='inicio'?'':name;history.replaceState(null,'',url);}
-  if(name==='clientes'&&!ownerWaiting&&basePath&&!customerLoading){if(!customerLoaded||!restoreCustomers(customerKey()))void loadCustomers();else renderClients();}
+  if(name==='clientes'&&!ownerWaiting&&basePath&&!customerLoading){if(!customerLoaded||!restoreCustomers(customerKey()))void loadCustomers();else {$('opal-client-status').textContent='';renderClients();}}
 }
 for(const tab of tabs){
   tab.onclick=()=>showView(tab.dataset.opalView);
@@ -114,7 +114,7 @@ async function loadCustomers(more=false){
     customerOffset=data.nextOffset;customerLoaded=true;customerLoading=false;saveCustomers(key);renderClients();
     $('opal-client-status').textContent='';
   }catch(error){
-    if(token===customerRequest&&rev===revision){customerLoading=false;customerError=true;$('opal-client-status').textContent=error.message;renderClients();}
+    if(token===customerRequest&&rev===revision){customerLoading=false;customerError=true;customerCache.clear();clients=[];customerOffset=null;customerLoaded=false;$('opal-client-status').textContent=error.message;renderClients();}
   }
 }
 for(const button of document.querySelectorAll('[data-opal-filter]'))button.onclick=()=>{
