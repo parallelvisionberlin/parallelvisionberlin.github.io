@@ -190,3 +190,4 @@ BEGIN SELECT RAISE(ABORT,'Invalid SpicyAPI video upscale fixed retail quote; not
 
 INSERT OR IGNORE INTO lab_migrations(id,applied_at)
  VALUES('0068-spicy-upscale-source-seconds',CAST(strftime('%s','now') AS INTEGER)*1000);
+-- One-time release trigger Teran Studio: SQL debit/guard statements unchanged; guarded production release performs audited migration before Worker deploy.
