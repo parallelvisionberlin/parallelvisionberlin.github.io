@@ -23,3 +23,7 @@ Date: 2026-11-26. Branch: feat/teran-studio-activate-20261126 (rebased implement
 - Tests and release checks must pass before merge. The Worker release is guarded by a read-only production check for migration 0068; it never applies migrations. Cloudflare Pages is separate.
 - Scoped partner CI now includes workflow files in sparse checkout so the finance release gate is tested. CI, Cloudflare production and Tony sign-in require separate verification.
 - Pending first verified account sign-in before activating its personal referral. If it does not exist, the branded link must show a pending message and no customer attribution.
+
+## Server-side short-link correction, November 26
+- `/teran` and `/teran/` use an HTTP 302 to the public Worker `teran/go` endpoint, which validates the approved identity and returns a 302 to the exact signed-in customer's verified immutable `/?ref=CODE`. Cross-origin client-side JavaScript is not required. If the customer account is not yet provisioned, it redirects to the static, script-free onboarding notice `/teran.html` rather than attributing someone else's clients.
+- Existing `/api/partners/teran/link` remains the JSON endpoint for programmatic checks. Other partners' routes and URLs stay unchanged.
