@@ -11,7 +11,9 @@ const partners=Object.freeze([
   // Access is tied to a currently verified Clerk account; no commissions or gift-credit budget are provisioned.
   {workspace:Object.freeze({slug:'amatista-playground',name:'Amatista Studio'}),alias:'amatista',emailHash:'704e983feba0b035ad5efa009f25169f9a02aa00bee834595fdc61af0ca89986'},
   // Estero gets a private dashboard only after fresh verified account sign-in. No vanity URL, payouts or commissions.
-  {workspace:Object.freeze({slug:'estero-estudio',name:'Estero Estudio'}),alias:null,emailHash:'d77e07ce4e8499d2f77319e7e1ee70e2e4b5da35a059530ff383d553d653a33c'}
+  {workspace:Object.freeze({slug:'estero-estudio',name:'Estero Estudio'}),alias:null,emailHash:'d77e07ce4e8499d2f77319e7e1ee70e2e4b5da35a059530ff383d553d653a33c'},
+  // Access for Tony Teran is restricted to his verified Clerk account. No payout terms are assigned.
+  {workspace:Object.freeze({slug:'teran-studio',name:'Teran Studio'}),alias:'teran',emailHash:'f42c1f58b15570a8320b6f919faa279cd5c947de064a6e24037bff60e868d11c'}
 ]);
 export const partnerConfiguration=slug=>partners.find(partner=>partner.workspace.slug===slug)||null;
 const one=(env,sql,...args)=>env.LAB_DB.prepare(sql).bind(...args).first();
@@ -123,10 +125,10 @@ async function readPartnerDashboard(request,env,subject,access,{ownerView=false}
   const config=partnerConfiguration(access.slug);
   let shareUrl=referral.url,commissions=null;
   const customerSummaries=new Map();
-  if(config.alias==='amatista'){
+  if(['amatista','teran'].includes(config.alias)){
     // A branded URL points to the verified user's own existing referral code.
-    // Never insert the alias into the 3-partner database allowlist or create a commission entitlement.
-    shareUrl='https://pvlab.studio/amatista';
+    // Never insert non-financial aliases into the legacy commission table or create a commission entitlement.
+    shareUrl='https://pvlab.studio/'+config.alias;
   }else if(config.alias){
     await env.LAB_DB.prepare('INSERT OR IGNORE INTO lab_partner_links(slug,customer_id,created_at) VALUES(?,?,?)').bind(config.alias,subject,Date.now()).run();
     const alias=await one(env,'SELECT customer_id FROM lab_partner_links WHERE slug=?',config.alias);
@@ -144,7 +146,7 @@ export async function publicPartnerLink(request,env){
   const alias=new URL(request.url).pathname.match(/^\/api\/partners\/([^/]+)\/link$/)?.[1];
   const config=partners.find(partner=>partner.alias===alias);
   if(!config)fail(404,'Unknown partner link.');
-  if(alias==='amatista'){
+  if(['amatista','teran'].includes(alias)){
     // Branded referral resolves from one currently verified, open account with its
     // immutable personal code. No Clerk call, SQL alias migration, or commission side effect.
     const candidates=await env.LAB_DB.prepare(`SELECT p.email,r.code FROM lab_customer_contacts p
@@ -158,7 +160,7 @@ export async function publicPartnerLink(request,env){
       if((await approvedWorkspace(row.email))?.slug===config.workspace.slug)
         return json({url:'https://pvlab.studio/?ref='+encodeURIComponent(row.code)});
     }
-    fail(503,'Amatista debe activar su enlace entrando a su estudio.');
+    fail(503,'El colaborador debe activar el enlace entrando a su estudio.');
   }
   let link=await one(env,`SELECT r.code FROM lab_partner_links l JOIN lab_referral_codes r ON r.customer_id=l.customer_id
     JOIN lab_customers c ON c.id=l.customer_id WHERE l.slug=? AND NOT EXISTS
