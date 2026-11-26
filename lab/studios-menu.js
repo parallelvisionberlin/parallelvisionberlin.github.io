@@ -3,11 +3,20 @@
 (()=>{
  const script=document.currentScript,base=new URL('./',script?.src||location.href);
  const url=path=>new URL(path,base).href;
- // Selected high-fashion editorial menu. Use full-resolution local photographs for portraits.
+ // Preserve approved artwork; warm the menu images without competing with the landing hero.
  const beautyHero=url('visuals/beauty/beauty-veil-editorial.webp');
  const fashionHero='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/7cb87d27-a1f0-41a8-8e27-42f6432362e7.png';
  const retouchHero='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/1904c918-0012-4c9c-9784-f2f14adc2b5a.png';
  const editorialHero='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/0e71ba24-0b09-4eaf-b9d7-dec03b803e7a.png';
+ const warmed=[];
+ function warmArtwork(){
+  if(warmed.length)return;
+  for(const src of [beautyHero,fashionHero,editorialHero,retouchHero]){
+   const img=new Image();img.fetchPriority='low';img.decoding='async';img.src=src;warmed.push(img);
+   if(img.decode)img.decode().catch(()=>{});
+  }
+ }
+ if(document.readyState==='complete')warmArtwork();else window.addEventListener('load',warmArtwork,{once:true});
  const foot=caption=>'<div class="pv-studios-foot"><span class="pv-studios-foot-label">'+caption+'</span></div>';
  const headers=document.querySelectorAll('.landing-header,.studio-header,.beauty-header');
  for(const header of headers){
@@ -19,10 +28,10 @@
   const panel=document.createElement('div');panel.id='pv-studios-panel';panel.className='pv-studios-panel';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-label','Studios');
   panel.innerHTML='<div class="pv-studios-panel-head"><span class="pv-studios-kicker">STUDIOS</span><div class="pv-studios-secondary"><a class="pv-studios-character-link" href="'+url('studio.html?tool=image&createCharacter=1')+'">Character Studio</a></div></div>'+
    '<div class="pv-studios-grid">'+
-     '<section class="pv-studios-tile pv-studios-beauty"><div class="pv-studios-photo"><img class="pv-studios-beauty-artwork" alt="" loading="eager" decoding="async" src="'+beautyHero+'"></div><div class="pv-studios-meta"><strong><span>ALTER</span></strong>'+foot('Portrait &amp; Transformation')+'</div><a aria-label="Alter" href="'+url('beauty.html')+'"></a></section>'+
-     '<section class="pv-studios-tile pv-studios-fashion"><div class="pv-studios-photo"><img class="pv-studios-fashion-artwork" alt="" loading="eager" decoding="async" src="'+fashionHero+'"></div><div class="pv-studios-meta"><strong><span>Fashion</span><span>Studio</span></strong>'+foot('Style &amp; Campaign')+'</div></section>'+
-     '<section class="pv-studios-tile pv-studios-editorial"><div class="pv-studios-photo"><img class="pv-studios-editorial-artwork" alt="" loading="eager" decoding="async" src="'+editorialHero+'"></div><div class="pv-studios-editorial-copy"><strong><span>Full</span><span>Editorial</span></strong>'+foot('Complete Fashion Story')+'</div><a aria-label="Full Editorial" href="'+url('full-editorial.html')+'"></a></section>'+
-     '<section class="pv-studios-tile pv-studios-retouch"><div class="pv-studios-photo"><img class="pv-studios-retouch-artwork" alt="" loading="eager" decoding="async" src="'+retouchHero+'"></div><div class="pv-studios-meta"><strong><span>Retouch</span><span>Studio</span></strong>'+foot('Precision Edits')+'</div><a class="pv-studios-retouch-link" aria-label="Retouch Studio" href="'+url('studio.html?tool=retouch')+'"></a></section>'+
+     '<section class="pv-studios-tile pv-studios-beauty"><div class="pv-studios-photo"><img class="pv-studios-beauty-artwork" alt="" loading="eager" fetchpriority="low" decoding="async" src="'+beautyHero+'"></div><div class="pv-studios-meta"><strong><span>ALTER</span></strong>'+foot('Portrait &amp; Transformation')+'</div><a aria-label="Alter" href="'+url('beauty.html')+'"></a></section>'+
+     '<section class="pv-studios-tile pv-studios-fashion"><div class="pv-studios-photo"><img class="pv-studios-fashion-artwork" alt="" loading="eager" fetchpriority="low" decoding="async" src="'+fashionHero+'"></div><div class="pv-studios-meta"><strong><span>Fashion</span><span>Studio</span></strong>'+foot('Style &amp; Campaign')+'</div></section>'+
+     '<section class="pv-studios-tile pv-studios-editorial"><div class="pv-studios-photo"><img class="pv-studios-editorial-artwork" alt="" loading="eager" fetchpriority="low" decoding="async" src="'+editorialHero+'"></div><div class="pv-studios-editorial-copy"><strong><span>Full</span><span>Editorial</span></strong>'+foot('Complete Fashion Story')+'</div><a aria-label="Full Editorial" href="'+url('full-editorial.html')+'"></a></section>'+
+     '<section class="pv-studios-tile pv-studios-retouch"><div class="pv-studios-photo"><img class="pv-studios-retouch-artwork" alt="" loading="eager" fetchpriority="low" decoding="async" src="'+retouchHero+'"></div><div class="pv-studios-meta"><strong><span>Retouch</span><span>Studio</span></strong>'+foot('Precision Edits')+'</div><a class="pv-studios-retouch-link" aria-label="Retouch Studio" href="'+url('studio.html?tool=retouch')+'"></a></section>'+
    '</div>';
   // Keep the trigger in the header, but portal the floating gallery to body.
   // Mobile Safari clips fixed descendants inside horizontal scrolling nav bars.
@@ -56,7 +65,9 @@
   }
   function open(focusFirst=false,fromHover=false){
    cancelHoverClose();
+   warmArtwork();
    if(panel.hidden){
+    for(const img of panel.querySelectorAll('img'))img.fetchPriority='high';
     for(const other of document.querySelectorAll('.pv-studios-trigger[aria-expanded="true"]'))
      if(other!==trigger)other.dispatchEvent(new Event('pv-studios-close'));
     panel.hidden=false;openedByHover=fromHover;trigger.setAttribute('aria-expanded','true');position();
