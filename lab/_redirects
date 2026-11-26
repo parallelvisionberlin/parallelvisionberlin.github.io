@@ -32,5 +32,5 @@
 /amatista/ /?ref=56E7D7LG 302
 
 # Verified, personal Tony referral resolver: no static borrowed code.
-/teran /teran.html 200
-/teran/ /teran.html 200
+/teran https://parallel-vision-lab.parallelvision.workers.dev/api/partners/teran/go 302
+/teran/ https://parallel-vision-lab.parallelvision.workers.dev/api/partners/teran/go 302
