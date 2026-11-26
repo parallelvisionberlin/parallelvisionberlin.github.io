@@ -1,13 +1,13 @@
 // Shared capture policy. These are preferences, never device requirements.
 export const NINA_AUDIO_INPUT_REVISION = 'noise-control02';
-export function speechConstraints(deviceId = '', supported = {}) {
+export function speechConstraints(deviceId = '', supported = {}, mobile = /Android|iPhone|iPad|iPod|Mobile/i.test(globalThis.navigator?.userAgent || '') || (globalThis.navigator?.platform === 'MacIntel' && globalThis.navigator?.maxTouchPoints > 1)) {
   const audio = {};
   if (deviceId) audio.deviceId = { exact: deviceId };
   for (const key of ['echoCancellation', 'noiseSuppression', 'voiceIsolation']) {
-    if (supported[key]) audio[key] = { ideal: true };
+    if (supported[key] && !(mobile && key === 'voiceIsolation')) audio[key] = { ideal: true };
   }
-  // Avoid raising the ambient noise floor during pauses. No software gain boost.
-  if (supported.autoGainControl) audio.autoGainControl = { ideal: false };
+  // On mobile, prefer browser gain control for quiet speech; preserve desktop noise policy.
+  if (supported.autoGainControl) audio.autoGainControl = { ideal: mobile };
   if (supported.channelCount) audio.channelCount = { ideal: 1 };
   // Keep the route's sample rate, including Bluetooth headsets.
   return { audio: Object.keys(audio).length ? audio : true, video: false };
