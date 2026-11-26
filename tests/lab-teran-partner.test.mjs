@@ -40,6 +40,8 @@ test('Short link is resolved against a verified personal code, never a borrowed 
  const backend=get('lab-worker/partner-dashboard.mjs');
  assert.match(backend,/Response\.redirect\(url,302\)/);
  assert.match(backend,/if\(go&&alias==='teran'\)/);
+ assert.match(backend,/const recent=alias==='amatista'\?/);
+ assert.match(backend,/eligible\.length>1/);
  assert.match(worker,/teranStudio:'20261126-partner-deck-v1'/);
 });
 test('Teran release refuses full Worker deploy until production wallet migration is verified',()=>{
