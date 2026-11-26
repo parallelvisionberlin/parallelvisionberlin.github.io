@@ -30,12 +30,16 @@ test('Teran private deck reuses shared UI, keeps financial promises out and has 
 });
 test('Short link is resolved against a verified personal code, never a borrowed static token',()=>{
  const h=get('lab/teran.html'),alias=get('lab/_redirects'),resolver=get('lab/partner-link.js'),worker=get('lab-worker/worker.mjs');
- assert.match(alias,/\/teran \/teran\.html 200/);
+ assert.match(alias,/\/teran https:\/\/parallel-vision-lab\.parallelvision\.workers\.dev\/api\/partners\/teran\/go 302/);
  assert.doesNotMatch(alias,/\/teran \S*\?ref=/);
- assert.match(h,/resolvePartnerLink\('teran'\)/);
+ assert.match(h,/Enlace en activación/);
  assert.doesNotMatch(h,/\?ref=[A-HJ-NP-Z2-9]{8}/);
  assert.match(resolver,/api\/partners\/['"]?\+alias\+['"]?\/link/);
  assert.match(worker,/teran-studio/);
+ assert.match(worker,/api\/partners\/teran\/go/);
+ const backend=get('lab-worker/partner-dashboard.mjs');
+ assert.match(backend,/Response\.redirect\(url,302\)/);
+ assert.match(backend,/if\(go&&alias==='teran'\)/);
  assert.match(worker,/teranStudio:'20261126-partner-deck-v1'/);
 });
 test('Teran release refuses full Worker deploy until production wallet migration is verified',()=>{
