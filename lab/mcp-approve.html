@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<title>Private image authorization · PV LAB</title>
+<link rel="stylesheet" href="./mcp-approve.css">
+</head>
+<body><main>
+<a href="./">PV LAB</a>
+<h1>Authorize this image request.</h1>
+<p>ChatGPT Image remains your default. This page authorizes only the specific PV LAB batch below. It does not create a standing permission.</p>
+<button id="sign-in" hidden>Sign in with your owner account</button>
+<section id="request" hidden aria-label="Requested generation">
+<dl><dt>Model</dt><dd id="model"></dd><dt>Images</dt><dd id="count"></dd><dt>Size and proportions</dt><dd id="size"></dd><dt>References and character</dt><dd id="references"></dd><dt>Mood</dt><dd id="mood"></dd><dt>Prompt</dt><dd id="prompt"></dd></dl>
+<p>Approve only if you asked ChatGPT to use PV LAB for this exact batch. The authorization expires after ten minutes, permits one submission per image and never allows a paid retry or model fallback.</p>
+<button id="approve" disabled>Authorize this batch</button>
+</section>
+<p id="status" role="status" aria-live="polite">Loading secure request…</p>
+</main><script type="module" src="./mcp-approve.js"></script></body></html>
