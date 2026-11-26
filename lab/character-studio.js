@@ -65,7 +65,7 @@ async function myCharacters(){
 let sessionListener=false;
 $('cs-signin').onclick=()=>{if(clerk)openLabSignIn(clerk,{forceRedirectUrl:location.href,signInForceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})};
 $('cs-mine-tab').onclick=()=>{history.replaceState(history.state,'','?view=mine');void myCharacters()};
-$('cs-discover-tab').onclick=()=>{clearPrivate();view='discover';$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
+$('cs-discover-tab').onclick=()=>{clearPrivate();view='discover';$('cs-profile').hidden=true;$('cs-discover').hidden=false;$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
 window.addEventListener('pagehide',clearPrivate);
 window.addEventListener('pageshow',event=>{if(event.persisted&&new URLSearchParams(location.search).get('view')==='mine')void myCharacters()});
 if(query.get('view')==='create'){

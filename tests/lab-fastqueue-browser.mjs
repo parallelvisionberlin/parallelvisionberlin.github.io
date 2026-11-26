@@ -10,7 +10,7 @@ import {pathToFileURL} from 'node:url';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
 const boot=source.indexOf("try{clerk=await loadLabAccount();");const bootEnd=source.indexOf("\n// Soul composer:",boot);assert.ok(boot>0&&bootEnd>boot);
-const testSource=source.slice(0,boot)+source.slice(bootEnd)+`clerk={isSignedIn:true,user:{id:'test'},session:{id:'synthetic-session',getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;ownerAccount=true;userId='test';config={enabled:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:true,dailyLimitUsd:10,concurrency:{image:4,video:1}};hf.configure(true);$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();await loadSoulProIdentity();await restoreStudioEntry();finishLabBoot();update();window.__labTest={lock,poll,setBusy:value=>{busy=!!value;update();},setCustomerMode:value=>{customerMode=!!value;update();},setImageLimit:value=>{config.concurrency.image=value;update();}};`;
+const testSource=source.slice(0,boot)+source.slice(bootEnd)+`clerk={isSignedIn:true,user:{id:'test'},session:{id:'synthetic-session',getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;ownerAccount=true;userId='test';config={enabled:true,seedream55Enabled:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:true,dailyLimitUsd:10,concurrency:{image:4,video:1}};hf.configure(true);$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();await loadSoulProIdentity();await restoreStudioEntry();finishLabBoot();update();window.__labTest={lock,poll,setBusy:value=>{busy=!!value;update();},setCustomerMode:value=>{customerMode=!!value;update();},setImageLimit:value=>{config.concurrency.image=value;update();}};`;
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;const path=resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));if(!path.startsWith(root+'/')||!existsSync(path)){res.writeHead(404).end();return;}res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'text/plain');res.end(pathname==='/lab/lab.js'?testSource:readFileSync(path));});
 await new Promise(r=>server.listen(4179,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});
@@ -210,6 +210,8 @@ try{
   console.log('PV_STILL_MODEL_HANDOFF_BROWSER_CHECKS_PASSED=1');
 
   const x=await workspace({quoteDelay:6000});
+  await x.page.click('#image-composer-model');
+  await x.page.click('.composer-model-option[data-value="seedream55"]');
   await x.page.fill('#image-composer-prompt','A portrait, warm evening tones.');
   await x.page.locator('#reference-images').setInputFiles({name:'base.png',mimeType:'image/png',buffer:png});
   await waitRefs(x.page,1);
@@ -218,15 +220,16 @@ try{
   await x.page.locator('#image-composer-generate').click();
   await x.page.waitForFunction(()=>document.querySelectorAll('[data-local-submission]').length===1);
   assert.equal(x.accepted(),0,'A local preparation card must not imply the provider has queued a job');
-  assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),true,'Accidental double-click is guarded during the two-second cooldown');
+  assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),true,'Accidental double-click is guarded during the one-second cooldown');
   assert.equal((await x.page.locator('#image-composer-generate').textContent()).trim(),'Generate','Generating status must remain outside the paid button while quoting');
   assert.match(await x.page.locator('[data-local-submission]').first().innerText(),/preparing|uploading|checking/i);
   const firstQuote=x.requests.find(req=>req.path==='/api/quotes');
   assert.ok(firstQuote,'Provider quote request must have started without a paid submission');
+  assert.equal(firstQuote.data.settings.engine,'seedream55');
   await x.page.evaluate(()=>document.getElementById('image-composer-generate').dispatchEvent(new MouseEvent('click')));
   assert.equal(count(x,'/api/quotes'),1,'A double-click does not start another quote');
-  await x.page.waitForFunction(()=>!document.getElementById('image-composer-generate').disabled,undefined,{timeout:2700});
-  assert.ok(Date.now()-clickedAt>=1900&&Date.now()-clickedAt<3000,'Same prompt unlocks after two seconds without waiting for the quote');
+  await x.page.waitForFunction(()=>!document.getElementById('image-composer-generate').disabled,undefined,{timeout:2200});
+  assert.ok(Date.now()-clickedAt >=900&&Date.now()-clickedAt<2500,'Same prompt unlocks after one second without waiting for the quote');
   assert.equal(x.accepted(),0);
   await x.page.locator('#image-composer-generate').click();
   await x.page.waitForFunction(()=>document.querySelectorAll('[data-local-submission]').length===2);
@@ -265,8 +268,8 @@ try{
   assert.equal(await generate.getAttribute('title'),null,'Cooldown does not show a browser tooltip');
   assert.equal(await generate.evaluate(el=>getComputedStyle(el).cursor),'default');
   await generate.dispatchEvent('click');
-  await y.page.waitForFunction(()=>!document.getElementById('image-composer-generate').disabled,undefined,{timeout:2700});
-  assert.ok(Date.now()-stillClickedAt>=1900&&Date.now()-stillClickedAt<3000,'PV Still unlocks in two seconds while its quote is pending');
+  await y.page.waitForFunction(()=>!document.getElementById('image-composer-generate').disabled,undefined,{timeout:2200});
+  assert.ok(Date.now()-stillClickedAt >=900&&Date.now()-stillClickedAt<2500,'PV Still unlocks in one second while its quote is pending');
   assert.equal(await generate.getAttribute('title'),null,'The tooltip stays gone after PV Still unlocks');
   assert.equal(count(y,'/api/higgsfield/quote'),1,'An accidental PV Still repeat does not quote again');
   assert.equal(count(y,'/api/higgsfield/generate'),0);

@@ -62,7 +62,7 @@ test('Pending result cards, History, Assets, viewer and price summary share exac
  assert.match(source,/import \{imageModelLabel\} from '\.\/model-labels\.js\?v=/);
  assert.match(source,/function detailModelName\(job\)[\s\S]*?imageModelLabel\(settings\)/);
  assert.match(source,/function galleryImageModelName\(job\)[\s\S]*?return detailModelName\(job\)/);
- assert.match(source,/pendingImageCards\.set\(id,\{id,ratio,title:'Preparing',detail:detailModelName\(\{settings:selected\}\)/);
+ assert.match(source,/pendingImageCards\.set\(id,\{id,ratio,settings:selected,title:'Preparing',detail:detailModelName\(\{settings:selected\}\)/);
  assert.match(source,/\$\('image-detail-model'\)\.textContent=detailModelName\(job\)/);
  assert.match(source,/modelLabel=image\?galleryImageModelName\(j\)\.toUpperCase\(\)/);
  assert.match(source,/imageName=p\.mode==='upscale'\?'Upscale':imageModelLabel\(p\)/);

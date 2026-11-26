@@ -74,7 +74,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.pv-studios-heading').innerText(),'CREATIVE STUDIOS');
   assert.equal(await page.locator('.pv-studios-editorial-go').count(),0,'No old circular navigation controls');
   assert.equal(await page.locator('.pv-studios-arrow').count(),4,'Restrained directional marks within the editorial cards');
-  assert.deepEqual(await page.locator('.pv-studios-meta strong, .pv-studios-editorial-copy strong').allTextContents(),['BeautyStudio','FashionStudio','FullEditorial','CharacterStudio']);
+  assert.deepEqual(await page.locator('.pv-studios-meta strong, .pv-studios-editorial-copy strong').allTextContents(),['ALTER','FashionStudio','FullEditorial','CharacterStudio']);
   const photoBounds=await page.locator('.pv-studios-photo').first().boundingBox();
   assert.ok(photoBounds&&photoBounds.height>=(width<=370?190:width<=760?205:width<=1060?260:275),'Portrait-led cards retain sufficient visual height at '+width);
   const gridColumns=await page.locator('.pv-studios-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);

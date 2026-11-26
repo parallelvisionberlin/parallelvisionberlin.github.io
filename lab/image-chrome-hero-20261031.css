@@ -70,3 +70,36 @@ html:not(.pv-image-previews-hidden) #app.image-studio-active
       linear-gradient(180deg,rgba(2,4,6,.15) 0%,rgba(2,4,6,.03) 42%,rgba(2,4,6,.11) 75%,rgba(2,3,5,.27) 100%)!important;
   }
 }
+
+/* 2026-11-25 | Owner-approved option 2: quiet petroleum-blue edge light.
+   Web Image welcome / Inspiration only. Paint the existing background layers;
+   leave their geometry, cards, composer, navigation and all other tools intact. */
+html:not(.pv-native-lab) #gate.pv-guest-image[data-guest-tool="image"]:not([hidden])::before,
+html:not(.pv-native-lab):not(.pv-image-previews-hidden)
+  #app.image-studio-active:not([hidden]):is(.pv-moods-discovery-open,:not(.pv-moods-discovery-open))
+  .image-gallery-shell:has(> #image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))::before{
+  background:
+    radial-gradient(ellipse 70% 34% at 100% 12%,#10232d 0%,transparent 78%),
+    radial-gradient(ellipse 65% 30% at 0% 76%,#0c2029 0%,transparent 76%),
+    radial-gradient(ellipse 55% 26% at 100% 92%,#0a171e 0%,transparent 82%),
+    #050607!important;
+  background-size:cover!important;
+  background-position:center top!important;
+  background-repeat:no-repeat!important;
+  background-attachment:scroll!important;
+  opacity:1!important;filter:none!important;transform:none!important;
+}
+html:not(.pv-native-lab) #gate.pv-guest-image[data-guest-tool="image"]:not([hidden])::after,
+html:not(.pv-native-lab):not(.pv-image-previews-hidden)
+  #app.image-studio-active:not([hidden]):is(.pv-moods-discovery-open,:not(.pv-moods-discovery-open))
+  .image-gallery-shell:has(> #image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))::after{
+  background:none!important;
+}
+@media(min-width:681px){
+  html:not(.pv-native-lab) #gate.pv-guest-image[data-guest-tool="image"]:not([hidden])::before,
+  html:not(.pv-native-lab):not(.pv-image-previews-hidden)
+    #app.image-studio-active:not([hidden]):is(.pv-moods-discovery-open,:not(.pv-moods-discovery-open))
+    .image-gallery-shell:has(> #image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))::before{
+    background-attachment:fixed!important;
+  }
+}

@@ -32,7 +32,6 @@ jobs:
           node --check lab-worker/video-upscale.mjs
           node --check lab/video-upscale.js
           node --check lab/lab.js
-          node --check lab/video-extend-owner-quote.js
           node --test tests/lab-spicy-upscale-duo.test.mjs tests/lab-video-upscale.test.mjs tests/lab-seedance.test.mjs tests/lab-seedance-extend-retail.test.mjs tests/lab-seedance-reference-retail.test.mjs tests/lab-transform-fixed-retail.test.mjs tests/lab-video-transform-settlement.test.mjs
       - name: Verify production prerequisites and capture existing Worker bindings
         env:

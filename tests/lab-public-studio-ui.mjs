@@ -206,8 +206,8 @@ try{
         assert.equal(await page.locator('#pv-guest-characters').isVisible(),true,
           'The approved Characters shortcut is directly accessible');
         const photo=await page.locator('#gate').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
-        assert.match(photo,/image-hero-chrome-editorial-20261031\.jpg/,
-          'The approved chrome portrait is the Image background');
+        assert.match(photo,/radial-gradient\(/,'The approved atmospheric gradient is the Image background');
+        assert.doesNotMatch(photo,/url\(/,'The Image background must not load photographic wallpaper');
         const chrome=page.locator('#pv-guest-cards [data-guest-mood="chrome-couture"] img');
         assert.match(await chrome.getAttribute('src'),/chrome-couture-metal-editorial-20261031\.jpg/,
           'Chrome Couture displays the approved new image');

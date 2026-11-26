@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T21:33:00.000Z",
+  "updatedAt": "2026-11-26",
   "handoffs": [
     {
       "id": "owner",
@@ -64,6 +64,44 @@
     }
   ],
   "records": [
+    {
+      "id": "image-quiet-backdrop-20261125",
+      "title": "Quiet Image Studio backdrop",
+      "component": "Image Studio / Inspiration",
+      "status": "in_progress",
+      "summary": "Owner-approved second refined mockup: dark near-black CSS backdrop with subtle petroleum-blue edge glow; no photography or texture. Background only.",
+      "nextAction": "Validate relevant CI, merge, and verify exact Cloudflare production asset; separately verify mobile and signed-in visual behavior.",
+      "baselineSha": "db821123e50c183055f3cdba024830d70b1244b1",
+      "reviewedSha": null,
+      "branch": "fix/image-quiet-background-20261125",
+      "files": [
+        "lab/image-chrome-hero-20261031.css",
+        "lab/studio.html",
+        "tests/lab-first-image-instant-browser.mjs",
+        "tests/lab-public-studio-ui.mjs",
+        "lab/IMAGE-PROMPT-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-PROMPT-WORK-STATE.md"
+        }
+      ],
+      "tests": [],
+      "deployment": {
+        "state": "not_started",
+        "environment": "pvlab.studio",
+        "limitations": [
+          "No production verification yet."
+        ]
+      },
+      "updatedAt": "2026-11-25",
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not redesign cards, header, composer, layout or change generation. Preserve Discreet Mode and History."
+      ]
+    },
     {
       "id": "soul2-maximum-identity-20261123",
       "title": "Soul 2 maximum-identity default",
@@ -5612,13 +5650,15 @@
           "kind": "deployment",
           "summary": "Final production Worker version 099801f5-1d2c-4b52-9178-20c11d3b1a58. Feature and policy flags active. Health, anonymous-access denial, storage bindings and unchanged billing triggers verified.",
           "scope": "Production release checks and settings. No paid generation or customer-media read.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601"
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601",
+          "limitations": []
         },
         {
           "kind": "production_asset",
           "summary": "Cloudflare Pages succeeded for the release commit. The complete published quality-review section at /privacy/ matched the reviewed source before Worker activation.",
           "scope": "Public privacy policy and exact Cloudflare production release.",
-          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1"
+          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1",
+          "limitations": []
         }
       ],
       "blockers": [
@@ -5629,6 +5669,249 @@
         "Use the existing production deployment credential. No migrations or paid generations."
       ],
       "updatedAt": "2026-11-24"
+    },
+    {
+      "id": "home-engine-index-marquee",
+      "title": "PV LAB editorial engine index",
+      "component": "PV LAB homepage",
+      "status": "needs_verification",
+      "summary": "Insert a monochrome continuously scrolling index below the existing static hero. Model labels mirror the non-hidden Image and Video selectors and available Upscale choices at implementation time. Availability caveat, pause control and reduced-motion wrapping; no external assets or provider changes.",
+      "nextAction": "Verify required CI and landing layout at phone and desktop widths, merge and verify exact Cloudflare Pages release and live behavior.",
+      "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
+      "branch": "feat/pvlab-engine-marquee-20261124",
+      "files": [
+        "lab/index.html",
+        "lab/owner-work-records.json"
+      ],
+      "tests": [
+        {
+          "label": "Insertion-only source round trip",
+          "result": "passed",
+          "scope": "Removing only added HTML and CSS restores original homepage bytes; current selector labels inspected."
+        },
+        {
+          "label": "Approved Image contract and landing browser checks",
+          "result": "not_run",
+          "scope": "Await hosted CI; no local browser execution in connector session."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Branch source only; no live verification."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve approved hero, navigation, cards and generation flows.",
+        "Use editorial model names rather than unverified third-party logos. Update static catalogue when public model options change."
+      ],
+      "updatedAt": "2026-11-24T21:57:00.000Z",
+      "links": [
+        {
+          "label": "Implementation source",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/2640b34857bacf72844ef1a4c8033bcaf24c899e"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Homepage model strip inserted immediately after hero; existing HTML preserved byte for byte outside additions.",
+          "scope": "Public landing presentation only.",
+          "limitations": [
+            "Static catalogue snapshot, not a live provider availability check."
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mobile-inspiration-history-hit-target-20261124",
+      "title": "Signed-in mobile Inspiration History hit target",
+      "component": "PV LAB Image Inspiration",
+      "status": "needs_verification",
+      "summary": "Owner iPhone Chrome reports History overlaps the heading and cannot be tapped. The retained archive host has z-index 1 while the welcome surface has z-index 6, trapping the History button's local z-index 80. Elevate the host only during visible Inspiration and make its non-control area transparent to taps. Reserve a phone-only History row, bound expanded-prompt lift below History, and restore the approved photographic backdrop. Guest and normal History untouched.",
+      "nextAction": "Review focused Image UI and browser checks, merge, then verify production and real iPhone Chrome/Safari. Existing PR #1225 separately addresses pending History refresh state; do not duplicate its changes.",
+      "branch": "fix/inspiration-history-hit-target-20261124",
+      "files": [
+        "lab/mobile-image-compact-welcome.css",
+        "lab/image-editorial-deck.js",
+        "lab/studio.html",
+        "lab/owner-work-records.json"
+      ],
+      "tests": [
+        {
+          "label": "Source diagnosis",
+          "result": "passed",
+          "scope": "open-atmosphere.css sets archive host z-index 1, image-editorial-deck.css sets visible welcome z-index 6. New layer and pointer-event rules explicitly scoped to visible signed-in Inspiration."
+        },
+        {
+          "label": "Isolated Chromium touch fixture",
+          "result": "passed",
+          "scope": "320x568, 390x740, 430x820, 1440x900; History and scene both receive taps; phone title clears button. Synthetic fixture only, not full Studio."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Physical iOS Chrome and signed-in production not verified."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve approved guest flow and normal History, native, fixed composer, generation, credits and pricing.",
+        "Do not stack a high-z-index button inside a lower stacking context."
+      ],
+      "updatedAt": "2026-11-24T22:43:00.000Z",
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Three source changes committed on fix/inspiration-history-hit-target-20261124; no payment or backend code touched.",
+          "scope": "Signed-in Inspiration only.",
+          "limitations": []
+        }
+      ],
+      "links": []
+    },
+    {
+      "id": "gpt-image-integration",
+      "title": "GPT Image in PV LAB",
+      "component": "Image deck and Worker",
+      "status": "deployed",
+      "summary": "GPT Image 2.6 Sunburst via existing SpicyAPI bound quotes, private references, Moods, History and wallet safeguards. Default interface and other models preserved.",
+      "nextAction": "Refresh Image Studio and choose GPT Image 2.6. Integration is live; no further deployment is required. Any real paid output-quality check remains separate.",
+      "baselineSha": "095392af10515623f2c069b79447f02f425fb188",
+      "reviewedSha": "603cd1c42893b11a029c34893f7995cc4807f2c7",
+      "branch": "codex/gpt-image-integration",
+      "files": [
+        "lab/GPT-IMAGE-WORK-STATE.md",
+        "lab-worker/gpt-image.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        ".github/workflows/release-gpt-image-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Merged PR #1234",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1234"
+        },
+        {
+          "label": "Worker release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824"
+        }
+      ],
+      "tests": [
+        {
+          "label": "GPT Image release safeguards",
+          "result": "passed",
+          "scope": "178 release tests, exact isolated customer debit, independent quotes, duplicate submission, current UI contract; mocked provider boundaries."
+        },
+        {
+          "label": "Baseline comparison",
+          "result": "passed",
+          "scope": "All41 broad unit CI failures reproduce on baseline095392a. Shared Image browser failures match baselinePR1231 exactly. No assertions disabled."
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "pvlab.studio and parallel-vision-lab Worker",
+        "sourceSha": "2a5d79909a810550da6ea0aa5af27e802ba32180",
+        "observedAt": "2026-11-25T12:42:41.256Z",
+        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/b9119a4b-8137-429a-ae3c-8c957bc6e3d5",
+        "limitations": [
+          "No authenticated production browser session or paid output quality test."
+        ]
+      },
+      "updatedAt": "2026-11-25T12:42:41.256Z",
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Repository verifier returned LIVE_VERIFIED for actual production lab.js. SHA256 e32dcbea621be0af9e1efa47530e7554dac5ce75700b64df9a127fc1468a792b. Additional model-labels and reference-guidance files match exact source.",
+          "scope": "Exact live Cloudflare frontend bytes and signed-out Studio entrance.",
+          "source": "lab/GPT-IMAGE-WORK-STATE.md",
+          "observedAt": "2026-11-25T12:41:01.667Z",
+          "limitations": [
+            "Not a signed-in generation or output quality test."
+          ]
+        },
+        {
+          "kind": "production_health",
+          "summary": "Independent health GET returned200 and exact gptImage marker20261125-gpt-image26-v1. Production Worker release45615221824 completed successfully and verified unchanged settings.",
+          "scope": "Worker deployment and public capability health; no paid provider call.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824",
+          "observedAt": "2026-11-25T12:42:41.256Z",
+          "limitations": [
+            "Not a real signed-in generation or visual-quality test."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "No new API key or database migration is required.",
+        "Do not change default image model or redesign deck."
+      ]
+    },
+    {
+      "id": "teran-studio",
+      "title": "Teran Studio / reusable partner onboarding",
+      "component": "PV LAB private partner workspace",
+      "status": "in_progress",
+      "summary": "Small private partner desk and reusable deck. Server verifies collaborator email against signed-in, open, current Clerk account. Owner links on desktop/mobile. No unapproved commission, voucher or payout rules.",
+      "nextAction": "Verify PR #1235 partner/role and smoke tests, merge without bypassing checks, verify separate Pages and Worker deployments, then real Tony login/referral attribution; only then send welcome email.",
+      "branch": "feat/teran-studio-activate-20261126",
+      "files": [
+        "lab/teran-studio.html",
+        "lab/partner-deck.js",
+        "lab/partner-deck.css",
+        "lab/partner-link.js",
+        "lab/teran.html",
+        "lab/_redirects",
+        "lab-worker/partner-dashboard.mjs",
+        "lab-worker/worker.mjs",
+        "lab/account-menu.js",
+        "lab/owner.html",
+        "lab/owner.js",
+        "tests/lab-teran-partner.test.mjs",
+        ".github/workflows/release-teran-partner-worker.yml",
+        "lab/TERAN-STUDIO-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Activation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1235"
+        },
+        {
+          "label": "Scoped handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/teran-studio-activate-20261126/lab/TERAN-STUDIO-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Partner access, referral, Owner navigation and no-migration release",
+          "result": "not_run",
+          "scope": "Awaiting exact PR checks"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "pvlab.studio Cloudflare Pages and PV LAB Worker",
+        "limitations": [
+          "No real collaborator account or referral code verified."
+        ]
+      },
+      "blockers": [
+        "Production Worker migration guard 0068 must pass before Worker deploy.",
+        "Real verified collaborator sign-in is needed to activate personal attribution."
+      ],
+      "doNotRepeat": [
+        "Do not copy other partner commercial terms.",
+        "Do not claim that a successful merge proves production.",
+        "Do not send an invitation using a guessed referral code."
+      ],
+      "updatedAt": "2026-11-26"
     }
   ]
 }
