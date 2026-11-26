@@ -263,3 +263,17 @@
  .pv-partner-deck .opal-tabs button{white-space:nowrap}
 }
 @media(prefers-reduced-motion:reduce){.pv-partner-deck .opal-tabs{scroll-behavior:auto}}
+
+/* Teran Studio approved New Wave hero: lighter sky, no rope, right-side portrait.
+   Scoped to Tony's page. Shared partner-deck visuals remain unchanged elsewhere. */
+.pv-partner-deck[data-partner-workspace="teran-studio"] .partner-hero-image{
+  object-position:65% 7%;filter:saturate(.72) contrast(1.03);opacity:.84;
+}
+.pv-partner-deck[data-partner-workspace="teran-studio"] .partner-hero::after{
+  background:linear-gradient(90deg,#0b0b0b 28%,#0b0b0be9 51%,#0b0b0b20 85%,#0b0b0b30);
+}
+@media(max-width:760px){
+  .pv-partner-deck[data-partner-workspace="teran-studio"] .partner-hero-image{
+    object-position:68% 14%;opacity:.76;
+  }
+}
