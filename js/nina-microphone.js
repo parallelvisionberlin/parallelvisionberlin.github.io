@@ -1,4 +1,4 @@
-import { speechConstraints, appliedSpeechSettings } from './nina-audio-input.js?v=20260913-noise';
+import { speechConstraints, appliedSpeechSettings } from './nina-audio-input.js?v=20261126-mobile-gain';
 export { speechConstraints };
 // App-only microphone ownership and local input metering. No recording, gain boost or network calls.
 
