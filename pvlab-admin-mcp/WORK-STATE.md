@@ -1,55 +1,59 @@
-# PV LAB Admin MCP, 2026-11-05
+# PV LAB private MCP connection, 2026-11-26
 
-- Objective: private owner-only, read-only PV LAB queries from ChatGPT.
-- Source: PR #839, merged commit `23cf6f313082b8267b830510085bea98c2a03784`.
-- Scope: `pvlab-admin-mcp/` and `.github/workflows/pvlab-admin-mcp.yml`.
-- Tools: find_customer, customer_activity, business_activity; fixed SELECTs only.
-- Existing Lab, Stripe, generation flows, balances and customer state were not modified.
-- Exact issuer/audience, signature, expiry, owner subject and pvlab:read remain enforced.
-- D1 binding technically permits writes; the service exposes fixed read-only queries.
-- No R2, OWNER_DB, Stripe or provider-key binding.
+- Objective: extend existing owner-only admin MCP with explicitly authorized images.
+- Baseline inspected: `7e116c68c6407f7164b80946f8c607a1a6742a3e`; historical admin PR #839.
+- Source branch: `codex/pvlab-private-generation`; release SHA recorded after consolidation.
+- Scope: pvlab-admin-mcp, private Lab RPC boundary, additive D1 tables, approval page.
+- Existing admin SELECT tools and generation/accounting routes are preserved.
+- No provider credentials leave the Lab Worker; no purchase, balance or training tool.
+- No paid generation or payment was performed during implementation or verification.
 
-## Verified publication
+## Implemented
 
-- Published separately through the existing Cloudflare connector, not GitHub Actions.
-- Service: `pvlab-admin-mcp`; resource: https://admin-mcp.pvlab.studio/mcp.
-- Deployment: `05845cb4bd114b80a4c4324beb61fbc9`.
-- Worker ETag: `64f21863a2830f1f073b74feebc5cedcbce6081ebd45cef55faa600a06a471c8`.
-- Built from the merged source and pinned package-lock; ES module bundle minified with esbuild.
-- Compatibility date: 2026-11-04; only LAB_DB plus the five expected configuration variables.
-- Owner supplied their Clerk user ID; allowlist configured in Worker variables, not this public file.
-- MCP_ENABLED=false. Public /health returned HTTP 200 with enabled=false.
-- Public /mcp returned HTTP 503, Service disabled.
-- Dedicated custom domain and TLS certificate attached; workers.dev and preview URLs disabled.
-- No customer requests were made through this disabled MCP endpoint.
-- Revalidation: 12/12 tests passed, including actual repository schema and billing/contact migrations.
-- Syntax checks, Wrangler dry-run, minified-bundle disabled-mode smoke test passed.
+- Five image tools: catalog, reference upload, immutable preparation, submission, status.
+- Exact OAuth issuer/audience/signature/expiry/owner checks retained.
+- Separate `pvlab:generate` required; existing read-only grants cannot call image tools.
+- Named `PVLabPrivateImages` RPC entrypoint, not an impersonatable HTTP endpoint.
+- Owner mapping rechecks the existing Clerk link and canonical OWNER_DB owner role.
+- Customer-wallet identities are rejected before any private image operation.
+- Prompts, models, sizes, count, Moods and owned reference/character assets are bound.
+- Four-image batch maximum; two for PV Still/Soul 2 to match its existing slots.
+- Stable preparation key, one atomic batch claim, per-slot job/quote evidence and audit.
+- Interrupted/failed attempts consume permission; no retries, fallback or extra variants.
+- Status returns previews and signed original links; never submits replacement jobs.
+- ChatGPT Image default and fresh-per-task PV LAB opt-in policy are in server instructions.
+
+## Consent limitation
+
+- Standard MCP calls do not provide an independently attested user chat authorization.
+- No model-supplied consent boolean, quote of the user, or self-issued token is accepted.
+- The requested fully automatic chat-only authorization is NOT verified or enabled.
+- Executable alternative: approve the exact stored request through a separate PV LAB
+  owner browser session. No price review; one-use permission for this batch only.
+- Approval requires a verified Clerk session, PV LAB origin, same owner and request hash.
+- OAuth clients have no approval RPC capability. The assistant must not approve itself.
+- Keep generation disabled unless this alternative is selected or a trusted host
+  attestation mechanism is separately implemented and reviewed.
+
+## Verified so far
+
+- 172 backend/security/existing-function tests passed, including the complete existing
+  quote/submission/spend path with a mocked provider and a signed owner session.
+- 17 admin/MCP SDK tests passed; syntax and both Wrangler dry-run bundles passed.
 - Production dependency audit: zero reported vulnerabilities.
-- Local signed-token tests are fixture evidence, not production OAuth authorization evidence.
+- Live public checks: admin /health enabled=false; /mcp HTTP 503.
+- Live Clerk discovery: issuer https://clerk.pvlab.studio, S256, pvlab:read;
+  pvlab:generate is currently absent. These are actual HTTP observations.
+- Cloudflare and Clerk dashboard browser sessions are signed out in this environment.
+- Own shared work record validates; whole-index validation is blocked by the pre-existing
+  teran-studio entry exceeding the 40-evidence limit. That unrelated entry was preserved.
 
-## OAuth and existing access
+## Release and next action
 
-- Clerk issuer: https://clerk.pvlab.studio; JWKS: same origin /.well-known/jwks.json.
-- Live discovery now advertises S256, offline_access and pvlab:read.
-- Public JWKS fetched successfully; one RS256 key.
-- Screenshots show dedicated PV LAB Admin client, consent on, public/device grant off.
-- Settings screenshot showed JWT tokens and Require PKCE; owner was instructed to enable audience.
-- Owner reported completing the configuration; no real OAuth access token was obtained.
-- Exact resource audience and owner sub in a real access token remain unverified.
-- Redirect URI and private ChatGPT connection remain pending. Do not weaken token checks.
-- Cloud Clerk sign-in remained at Google; secure credential request was aborted.
-- Do not retry authentication without renewed user intent.
-- Existing Cloudflare connector DOES permit live, parameterized SELECTs against LAB_DB.
-- Read-only live customer investigation succeeded through that existing connector.
-- Customer details, prompts, owner identifier and credentials are deliberately omitted here.
-- No OAuth client secret was deployed, copied into source, or added to workflow inputs.
-- GitHub deployment-secret permissions remain untested; direct connector publication succeeded.
-
-## Next action
-
-- For current-chat backend questions, use existing Cloudflare connection; more Clerk setup is unnecessary.
-- To finish the separate MCP connection later: set the exact callback shown by ChatGPT,
-  configure client credentials in its secure UI, verify real owner OAuth claims, then activate.
-- After activation, test anonymous/non-owner denial and a real owner tool call before claiming connected.
-- Rollback: keep MCP_ENABLED=false or remove only this service's dedicated domain.
-- Detailed operator instructions: README.md.
+- Consolidated release workflow reuses the existing GitHub Cloudflare secret.
+- It preserves live variables/bindings, checks prerequisite credit migration 0068,
+  applies only additive migration 0069, deploys both Workers with generation disabled.
+- Merge/deployment evidence still pending at this checkpoint; do not claim connected.
+- Complete production Clerk OAuth client scope/callback/audience and owner authorization.
+- Register/refresh the private ChatGPT MCP connection; verify real owner tool discovery.
+- Detailed operator steps and exact activation/rollback gates: README.md.

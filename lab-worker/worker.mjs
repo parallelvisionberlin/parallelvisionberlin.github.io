@@ -14,6 +14,7 @@ import {processSignupWelcomeEmails} from './signup-welcome-email.mjs';
 import {allowedLabParty} from './native-auth.mjs';
 import {BROWSER_ORIGINS,LEGACY_ISSUER,STUDIO_ISSUER,originsForClerkSession} from './clerk-issuer-policy.mjs';
 import {linkedStudioIdentity,migrationRoute} from './clerk-migration.mjs';
+import {mcpOwner,imageCatalog,prepareImages,submitImages,statusImages,ownerIntentRoute,generationEnabled} from './mcp-generation.mjs';
 import {prepareCharacterTransform,characterTransformPrompt,TRANSFORM_MAX_ESTIMATE_MICROS} from './higgsfield-video-transform.mjs';
 import {klingSpicyParameters,prepareKlingSpicyInput} from './kling-spicy.mjs';
 import {ensureCustomer,isLabCustomer,customerSession,customerRoute,stripeWebhook,creditsForUsd,verifyClosureBilling} from './customer-billing.mjs';
@@ -1525,12 +1526,12 @@ async function receiveSpicyMoodCallback(request,env,ctx){
   return new Response(null,{status:204});
 }
 
-async function route(request,env,ctx) {
+async function route(request,env,ctx,mcpIdentity=null) {
   const url=new URL(request.url),origin=request.headers.get('origin')||'';
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',teranStudio:'20261126-partner-deck-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,privateMcpImages:'20261126-private-images-v1',privateMcpGenerationEnabled:env.LAB_MCP_GENERATION_ENABLED==='true',version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',teranStudio:'20261126-partner-deck-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261123-d1-metadata-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -1545,7 +1546,7 @@ async function route(request,env,ctx) {
   if(url.pathname==='/api/webhooks/spicy'&&request.method==='POST')return receiveSpicyMoodCallback(request,env,ctx);
   if(!url.pathname.startsWith('/api/'))fail(404,'Not found.');
   if(/^\/api\/partners\/(vitolas|bellini|robin|amatista|teran)\/link$/.test(url.pathname)||url.pathname==='/api/partners/teran/go')return publicPartnerLink(request,env);
-  const identity=await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
+  const identity=mcpIdentity||await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
   const {id:owner,issuer:authIssuer}=identity,path=url.pathname,method=request.method;
   if(path.startsWith('/api/migration/')){
     const answer=await migrationRoute(request,env,identity);
@@ -1561,6 +1562,7 @@ async function route(request,env,ctx) {
       status:409,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-PV-Lab-Onboarding':'required'}
     });
   }
+  if(path.startsWith('/api/mcp/intents/'))return ownerIntentRoute(request,env,identity);
   if(path.startsWith('/api/music/admin/'))return musicAdminRoute(request,env,owner);
   if(path==='/api/admin/partner-payouts'||/^\/api\/admin\/partners\/(bellini-studio|robin-studio)\/payouts/.test(path))return partnerPayoutRoute(request,env,owner,{ownerView:true});
   if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio)\//.test(path))return partnerVoucherRoute(request,env,owner,{ownerView:true});
@@ -2570,6 +2572,44 @@ async function maintenance(env) {
 async function accountMaintenance(env){
   try{await processAccountClosures(env,verifyClosureBilling);}
   finally{await processStudioIdentityDeletions(env);}
+}
+// Only the named Cloudflare RPC entrypoint exports this capability. Public HTTP
+// cannot inject an identity, method, URL, owner ID or arbitrary provider input.
+export async function mcpBridge(subject,operation,args,env,ctx) {
+  const identity=await mcpOwner(env,subject);
+  const allowed=new Set(['catalog','prepare','submit','status','upload']);
+  if(!allowed.has(operation))fail(403,'Unsupported private operation.');
+  async function call(path,method='GET',data=null,binary=null){
+    const permitted=method==='GET'?/^\/api\/(jobs\/[a-f0-9-]{36}|assets\/[a-f0-9-]{36}(?:\/thumbnail)?)$/.test(path):
+      new Set(['/api/quotes','/api/jobs','/api/higgsfield/quote','/api/higgsfield/generate','/api/fal/krea-3','/api/image-models/generate','/api/gemini/jobs','/api/uploads']).has(path);
+    if(!permitted)fail(403,'Private route not permitted.');
+    const request=new Request('https://parallel-vision-lab.parallelvision.workers.dev'+path,{
+      method,headers:method==='POST'?{'Content-Type':binary?.mime||'application/json',...(binary?{'X-Filename':'chatgpt-reference'}:{})}:{},
+      body:method==='POST'?(binary?.bytes||JSON.stringify(data)):undefined
+    });
+    const result=await route(request,env,ctx,identity);
+    if(!result.ok)fail(result.status,'PV LAB operation unavailable. No automatic retry.');
+    return result.headers.get('content-type')?.startsWith('application/json')?result.json():result;
+  }
+  if(operation==='catalog')return imageCatalog(env,identity);
+  if(operation==='prepare')return prepareImages(env,identity,args,parameters);
+  if(operation==='submit')return submitImages(env,identity,args.requestId,call);
+  if(operation==='upload'){
+    generationEnabled(env);
+    if(!args||!['image/png','image/jpeg','image/webp'].includes(args.mimeType)||typeof args.base64!=='string'||args.base64.length>5592408||!/^([A-Za-z0-9+/]{4})*([A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(args.base64))fail(400,'Use a PNG, JPEG or WebP up to 4 MiB.');
+    const bytes=Uint8Array.from(atob(args.base64),c=>c.charCodeAt(0));
+    if(!bytes.length||bytes.length>4*1024*1024)fail(413,'Reference image exceeds 4 MiB.');
+    const result=await call('/api/uploads','POST',null,{bytes,mime:args.mimeType});
+    return {assetId:result.asset?.id||result.id};
+  }
+  return statusImages(env,identity,args.requestId,call,true,async assetId=>{
+    const response=await call('/api/assets/'+uid(assetId)+'/thumbnail');
+    const bytes=await limitedBody(response,2*1024*1024);
+    const mimeType=response.headers.get('Content-Type')?.split(';')[0];
+    if(!['image/png','image/jpeg','image/webp'].includes(mimeType))fail(415,'Image preview unavailable.');
+    let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return {base64:btoa(binary),mimeType,downloadUrl:await signedInput(env,new URL('https://parallel-vision-lab.parallelvision.workers.dev'),assetId,1800)};
+  });
 }
 export default {
   async fetch(request,env,ctx) {

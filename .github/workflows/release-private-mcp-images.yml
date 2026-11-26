@@ -1,0 +1,42 @@
+name: Release private PV LAB image connection
+on:
+  pull_request:
+    paths: ['pvlab-admin-mcp/**', 'lab-worker/mcp-*.mjs', 'lab-worker/migrations/0069-private-mcp-generation.sql', 'tests/lab-mcp-generation.test.mjs', '.github/workflows/release-private-mcp-images.yml']
+  push:
+    branches: [main]
+    paths: ['.github/workflows/release-private-mcp-images.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: parallel-vision-lab-production
+  cancel-in-progress: false
+jobs:
+  private-images:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: pvlab-admin-mcp/package-lock.json
+      - run: npm --prefix pvlab-admin-mcp ci --ignore-scripts --no-audit --no-fund
+      - name: Test private authorization and existing account and money safeguards using mocks
+        run: |
+          npm --prefix pvlab-admin-mcp test
+          npm --prefix pvlab-admin-mcp run check
+          node --test tests/lab-mcp-generation.test.mjs tests/lab-worker.test.mjs tests/lab-auth.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-generation-finance.test.mjs tests/lab-customer-lifecycle.test.mjs tests/lab-approved-image-ui-contract.test.mjs
+      - name: Bundle both Workers without contacting image providers
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          npm --prefix pvlab-admin-mcp run build
+          node pvlab-admin-mcp/node_modules/wrangler/bin/wrangler.js deploy --config lab-worker/wrangler.toml --dry-run --outdir /tmp/private-lab-bundle
+      - run: npm --prefix pvlab-admin-mcp audit --omit=dev --audit-level=high
+      - name: Publish disabled integration and verify existing configuration
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node pvlab-admin-mcp/release.mjs

@@ -1,11 +1,11 @@
 # PV LAB Admin connection
 
-Private, owner-only MCP service for inspecting PV LAB records from ChatGPT.
-This is a separate Cloudflare Worker. It does not modify the existing Lab Worker,
-Studio, billing, balances, customer data or Nina database. Stripe continues through
-the existing Stripe connector; the customer lookup returns the Stripe customer ID.
+Private, owner-only MCP service for PV LAB records and explicitly authorized image requests from ChatGPT. The existing administrative tools remain SELECT-only. Image tools use a named private RPC binding to the existing Lab Worker; credentials remain there. Existing generation routes, job records and spend/credit accounting remain authoritative. No purchase, balance adjustment, training or customer-generation operation is exposed.
 
 ## Current state
+
+The image extension is implemented and tested with mocked providers. Activation and a real ChatGPT OAuth connection remain pending. See the private image setup below; do not interpret a disabled-first deployment as an enabled connection.
+
 
 Published at https://admin-mcp.pvlab.studio/mcp with configuration disabled;
 not connected to ChatGPT. The public health endpoint reports enabled=false and
@@ -126,3 +126,96 @@ to the existing Lab application are needed.
 - https://developers.openai.com/plugins/build/auth
 - https://clerk.com/docs/guides/configure/auth-strategies/oauth/how-clerk-implements-oauth
 - https://clerk.com/docs/guides/configure/auth-strategies/oauth/verify-oauth-tokens
+
+## Private image connection (2026-11-26)
+
+Five additional tools are registered when the `PVLAB_IMAGES` service binding is present:
+`pvlab_image_catalog`, `pvlab_upload_reference`, `pvlab_prepare_images`,
+`pvlab_generate_images`, and `pvlab_generation_status`. They require a separate
+`pvlab:generate` OAuth grant, in addition to the normal `pvlab:read` grant.
+A legacy read-only token cannot invoke them. There is no authorization-issuing MCP tool.
+
+### Consent boundary and the requested chat-only behavior
+
+ChatGPT Image remains the default. PV LAB must never be used as an automatic
+fallback or through a previous task's permission. Tool descriptions and server
+instructions state that policy. The server cannot independently verify the user's
+natural-language message: an ordinary MCP `tools/call` contains assistant-selected
+arguments, not an attested copy of the user's authorization. OAuth establishes
+identity and scopes, not permission for a particular paid batch.
+
+**The fully automatic chat-only consent requirement is not established by this
+implementation.** Do not enable a route that accepts `authorized=true`, user text,
+or a model-generated JWT as proof. An authenticated host attestation could support
+that flow in future, but no such issuer is configured or claimed here.
+
+An executable alternative is included: prepare an immutable request, then open its
+PV LAB approval link in the owner's independently authenticated browser session.
+One action authorizes the exact batch without a separate price review. It never
+generates on page load. The OAuth client cannot approve its own request: the approval
+route is absent from RPC, requires a signed Clerk **session** with `sid`, rejects
+OAuth scopes, requires the PV LAB browser origin, verifies the same linked owner,
+and binds approval to the stored request hash. The ten-minute authorization is
+single use. This is an alternative to the requested chat-only flow, not a claim
+that conversational consent is already technically attested.
+
+### Behavior and limits
+
+- Select an explicit catalog model, resolution, ratio, prompt and exact count.
+  Default batch limit: four; PV Still/Soul 2: two, matching its existing provider slots.
+- Reference upload accepts PNG/JPEG/WebP bytes up to 4 MiB; no arbitrary URL fetching.
+- Existing owner photo/character packs expand into owned reference assets. Unsupported
+  reference counts and character/model combinations fail before paid submission.
+- Trained Soul IDs and curated Moods use the existing routes and authored Mood recipes.
+- A stable `requestKey` deduplicates preparation. Every new key still needs independent
+  owner authorization; a new key cannot authorize a retry.
+- An atomic SQL claim consumes the entire batch before its first paid request. A lost
+  acknowledgement, crash or failed job never reopens the batch or remaining slots.
+  Delivery can therefore be fewer than requested on failure, but attempts never exceed
+  the authorized count. Inspect status; additional paid attempts need a new task.
+- Existing provider quotes, per-job idempotency, spending caps, job history and accounting
+  remain in use. Existing concurrency limits can reject an otherwise valid request.
+- Status polls existing jobs only. MCP returns private 480px image previews and
+  30-minute signed links to the original. Provider payloads, keys, raw errors and
+  private storage keys are excluded.
+- Dedicated additive D1 intent/slot/audit tables preserve authorization evidence;
+  existing jobs and spend/credit records remain the consumption source of truth.
+
+### Consolidated disabled-first publication
+
+`.github/workflows/release-private-mcp-images.yml` runs the mocked security and
+accounting tests, bundles both Workers, checks production credit migration 0068,
+applies only additive migration 0069, and deploys the existing Workers with
+`--keep-vars`. It refuses active MCP generation, verifies exact existing resource
+bindings and configuration preservation, and checks public disabled-mode health.
+It uses the existing GitHub Cloudflare secret; no new provider key is needed.
+This release does **not** turn on generation or broaden an existing OAuth grant.
+
+### Account setup and activation
+
+1. Open https://dashboard.clerk.com and select the existing **PV LAB production**
+   application, then its existing **PV LAB Admin** OAuth client. Add the custom
+   `pvlab:generate` scope. Retain `pvlab:read`, `offline_access`, authorization-code
+   flow, S256 PKCE, JWT access tokens, explicit consent and exact resource audience
+   `https://admin-mcp.pvlab.studio/mcp`. Never use ordinary session tokens as MCP tokens.
+2. In ChatGPT **Plugins**, use **+ → Add custom MCP server** for
+   `https://admin-mcp.pvlab.studio/mcp`. Use OAuth and the existing dedicated client.
+   Copy the exact redirect URI shown by that connection into Clerk's client;
+   do not guess the callback URI. Enter client credentials only in the secure UI.
+3. Reauthorize the owner and verify a real access token's signature, exact issuer,
+   resource audience, owner `sub`, expiry and both custom scopes. Check that the
+   same production Clerk subject has an existing `kind=owner` identity link to an
+   active canonical owner in OWNER_DB. Do not infer the owner from an email.
+4. After those checks, configure the existing admin service `MCP_ENABLED=true`.
+   Set `LAB_MCP_OWNER_SUBJECT` on `parallel-vision-lab` to that verified subject.
+   Keep `LAB_MCP_GENERATION_ENABLED` absent/false for read-only discovery and setup.
+5. Enable `LAB_MCP_GENERATION_ENABLED=true` only for the per-request browser
+   authorization alternative, or after a separately reviewed trusted host consent
+   mechanism exists. The requested chat-only flow must stay disabled without one.
+6. Refresh the private ChatGPT plugin, check initialize/tools/catalog, anonymous and
+   non-owner denial, and missing-authorization rejection. Do not run a paid image
+   during setup. A future explicit user image request can separately verify delivery.
+
+The manual admin deploy preflight now checks `pvlab:generate` before activation.
+Rollback: disable `LAB_MCP_GENERATION_ENABLED` immediately and/or `MCP_ENABLED`;
+revoke the dedicated OAuth grant in Clerk/ChatGPT. Preserve audit and job records.

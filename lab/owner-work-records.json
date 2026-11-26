@@ -5912,6 +5912,75 @@
         "Do not send an invitation using a guessed referral code."
       ],
       "updatedAt": "2026-11-26"
+    },
+    {
+      "id": "private-chatgpt-image-connection",
+      "title": "Private ChatGPT connection for PV LAB images",
+      "component": "Private MCP and generation authorization",
+      "status": "needs_verification",
+      "updatedAt": "2026-11-26",
+      "baselineSha": "7e116c68c6407f7164b80946f8c607a1a6742a3e",
+      "reviewedSha": null,
+      "branch": "codex/pvlab-private-generation",
+      "summary": "Implemented owner-only image MCP tools through the existing generation routes with immutable per-task consent and single-use batch claims. Chat-only consent is not attested by ordinary MCP; a separate owner browser authorization alternative is implemented. Activation remains gated.",
+      "nextAction": "Publish the disabled integration, then complete the existing production Clerk OAuth client and private ChatGPT connection. Do not enable generation without trusted per-request authorization.",
+      "files": [
+        "pvlab-admin-mcp/worker.mjs",
+        "pvlab-admin-mcp/images.mjs",
+        "pvlab-admin-mcp/WORK-STATE.md",
+        "lab-worker/mcp-generation.mjs",
+        "lab-worker/mcp-entry.mjs",
+        "lab-worker/worker.mjs",
+        "lab-worker/migrations/0069-private-mcp-generation.sql",
+        "lab/mcp-approve.html",
+        ".github/workflows/release-private-mcp-images.yml"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Backend security and existing functionality",
+          "scope": "172 tests including real generation routes, signed mocked owner session, concurrency and spend records with simulated providers.",
+          "result": "passed",
+          "source": "tests/lab-mcp-generation.test.mjs"
+        },
+        {
+          "label": "MCP SDK and admin security",
+          "scope": "17 tests including image blocks, restricted schemas and unchanged read-only administrative tools.",
+          "result": "passed",
+          "source": "pvlab-admin-mcp/test/images.test.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Existing Cloudflare Lab and admin Workers plus pvlab.studio",
+        "sourceSha": null,
+        "limitations": [
+          "Real owner OAuth authorization and ChatGPT connection are not yet verified.",
+          "The requested fully automatic chat-only consent mechanism is not established.",
+          "No real images or paid requests were made."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_health",
+          "summary": "Admin health returned enabled=false; MCP returned HTTP 503. Clerk discovery has pvlab:read and S256, without pvlab:generate.",
+          "scope": "Public HTTP only; no authenticated tool call.",
+          "source": "https://admin-mcp.pvlab.studio/health",
+          "observedAt": "2026-11-26",
+          "limitations": [
+            "Disabled production state; no owner OAuth token."
+          ]
+        }
+      ],
+      "blockers": [
+        "Clerk and Cloudflare dashboards are signed out; production OAuth scope/callback/audience and ChatGPT connection need account access.",
+        "Ordinary MCP arguments do not independently attest the user message authorizing a paid batch."
+      ],
+      "doNotRepeat": [
+        "Do not run paid image generations for implementation or setup.",
+        "Do not accept assistant-provided consent or enable automatic provider fallback.",
+        "Reuse the existing Workers, Clerk application, generation routes and accounting."
+      ]
     }
   ]
 }

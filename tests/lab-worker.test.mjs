@@ -4,7 +4,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
-import worker from '../lab-worker/worker.mjs';
+import worker,{mcpBridge} from '../lab-worker/worker.mjs';
 import {grantVerifiedWelcome} from '../lab-worker/welcome-guard.mjs';
 import {compileImagePrompt} from '../lab/reference-guidance.js';
 import {storedImageDimensions} from '../lab-worker/fal-upscale.mjs';
@@ -2845,4 +2845,29 @@ test('GPT customer uses isolated provider key and debits the bound retail quote 
   const billable=calls.slice(callStart).filter(c=>/\/jobs\/(quote|createTask)$/.test(new URL(c.url).pathname));
   assert.equal(billable.length,2);assert.ok(billable.every(c=>c.options.headers.Authorization==='Bearer '+CUSTOMER_KEY));
  }finally{maxPrice=oldPrice;}
+});
+
+// The complete existing quote -> reserve -> provider -> spend flow, with only
+// synthetic credentials and the mocked global provider above.
+test('private MCP uses existing authenticated image routes, exact quote, spend accounting and no duplicate paid task',async()=>{
+  const {env}=fixture();await setup(env);
+  env.LAB_DB.db.exec(readFileSync(new URL('../lab-worker/migrations/0069-private-mcp-generation.sql',import.meta.url),'utf8'));
+  env.LAB_DB.db.exec("CREATE TABLE IF NOT EXISTS lab_customers(id TEXT PRIMARY KEY); INSERT INTO lab_clerk_identity_links(new_subject,canonical_id,kind,created_at) VALUES('user_McpOwner','owner-internal','owner',1)");
+  env.LAB_MCP_OWNER_SUBJECT='user_McpOwner';env.LAB_MCP_GENERATION_ENABLED='true';
+  const v={requestKey:crypto.randomUUID(),model:'seedream55',prompt:'A quiet editorial room',count:3,resolution:'1k',aspectRatio:'9:16'};
+  const prepared=await mcpBridge('user_McpOwner','prepare',v,env,{});
+  await assert.rejects(mcpBridge('user_McpOwner','submit',{requestId:prepared.requestId},env,{}));
+  env.LAB_STUDIO_AUTH_ENABLED='true';
+  const signed=await token('user_McpOwner',{iss:'https://clerk.pvlab.studio',azp:'https://pvlab.studio',sid:'sess_McpBrowser'});
+  const approved=await worker.fetch(new Request(BASE+'/api/mcp/intents/'+prepared.requestId+'/approve',{
+    method:'POST',headers:{Origin:'https://pvlab.studio',Authorization:'Bearer '+signed,'Content-Type':'application/json'},
+    body:JSON.stringify({requestHash:prepared.requestHash})
+  }),env,{});
+  assert.equal(approved.status,200,await approved.text());
+  const before=createCount;
+  const result=await mcpBridge('user_McpOwner','submit',{requestId:prepared.requestId},env,{});
+  assert.equal(result.state,'finished');assert.equal(result.jobs.length,3);assert.equal(createCount-before,3);
+  assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) n FROM spend').get().n,3);
+  await mcpBridge('user_McpOwner','submit',{requestId:prepared.requestId},env,{});
+  assert.equal(createCount-before,3);
 });
