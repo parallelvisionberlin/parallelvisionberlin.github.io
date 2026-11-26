@@ -92,5 +92,11 @@ jobs:
           if(link.ok&&/^https:\/\/pvlab\.studio\/\?ref=[A-HJ-NP-Z2-9]{8}$/.test(val.url||''))console.log('TERAN_REFERRAL=ACTIVE; verify signed-in account identity before email');
           else if(link.status===503)console.log('TERAN_REFERRAL=PENDING_VERIFIED_ACCOUNT_SIGNIN; do not send welcome yet');
           else throw Error('Unexpected public referral response: '+link.status);
+          // Server redirect must not depend on client-side JavaScript/CORS.
+          const go=await fetch(site+'/api/partners/teran/go',{redirect:'manual',signal:AbortSignal.timeout(20000)});
+          const expected=link.ok?val.url:'https://pvlab.studio/teran.html';
+          if(go.status!==302||go.headers.get('location')!==expected)
+            throw Error('Teran server-side short link does not redirect to the verified destination.');
+          console.log('TERAN_SERVER_LINK=verified redirect to '+(link.ok?'personal referral':'pending onboarding page'));
           console.log('Worker authorization and resource bindings preserved; no DB migrations, credits or paid jobs.');
           NODE
