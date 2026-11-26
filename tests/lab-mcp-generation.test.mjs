@@ -105,3 +105,13 @@ test('public HTTP cannot impersonate the RPC identity or submit through an inven
   assert.equal(response.status,401);
   await assert.rejects(mcpBridge(identity.subject,'purchase',{credits:999999},f.env,{}));
 });
+
+test('private reference upload accepts the full 4 MiB limit without regexp stack exhaustion and rejects oversized or malformed inputs',async()=>{
+  const f=fixture(),objects=new Map();
+  f.env.LAB_MEDIA={async put(key,bytes){objects.set(key,bytes);},async delete(key){objects.delete(key);}};
+  const bytes=new Uint8Array(4*1024*1024);bytes.set([137,80,78,71,13,10,26,10]);
+  const result=await mcpBridge(identity.subject,'upload',{mimeType:'image/png',base64:Buffer.from(bytes).toString('base64')},f.env,{});
+  assert.match(result.assetId,/^[a-f0-9-]{36}$/);assert.equal(objects.size,1);
+  for(const base64 of ['ABC===','<script>','A'.repeat(5592412)])await assert.rejects(mcpBridge(identity.subject,'upload',{mimeType:'image/png',base64},f.env,{}));
+  assert.equal(objects.size,1);assert.equal(f.db.sql.prepare('SELECT COUNT(*) n FROM jobs').get().n,0);
+});
