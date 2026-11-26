@@ -225,6 +225,13 @@ try{
   const s=await scenario({role:'guest',width,height:900}),{page}=s;
   const unchanged=()=>page.evaluate(()=>({values:['makeup','hair','skin','light','color','strength','direction'].map(k=>document.getElementById('beauty-'+k).value),selected:[...document.querySelectorAll('[data-look]')].map(n=>n.getAttribute('aria-pressed'))}));
   const initial=await unchanged();
+  // Hidden-tab assets must be requested before any category is activated.
+  await page.waitForFunction(()=>{
+   const urls=[...document.querySelectorAll('.beauty-preset-group[hidden] .beauty-choice-photo:not([data-beauty-original])')].map(el=>new URL(el.style.backgroundImage.slice(5,-2),document.baseURI).href);
+   const loaded=new Set(performance.getEntriesByType('resource').map(e=>e.name));
+   return urls.length===32&&urls.every(url=>loaded.has(url));
+  },null,{timeout:15000});
+
   for(const tab of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+tab).click();
    const geometry=await page.locator('#beauty-panel-'+tab+' .beauty-choice-list').evaluate(el=>{
