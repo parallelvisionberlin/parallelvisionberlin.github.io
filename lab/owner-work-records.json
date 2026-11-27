@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-27T07:19:32.000Z",
+  "updatedAt": "2026-11-27T19:50:10.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -64,6 +64,82 @@
     }
   ],
   "records": [
+    {
+      "id": "soul-id-api-auth-20261127",
+      "title": "Higgsfield Soul ID API authentication",
+      "component": "PV LAB Image Deck / Higgsfield Soul ID",
+      "status": "deployed",
+      "summary": "Soul ID training no longer reuses ordinary Soul 2 Authorization headers. The Worker now sends Higgsfield custom-reference requests with the documented hf-api-key and hf-secret headers derived server-side from the existing HF_CREDENTIALS binding, while standard Soul 2 generation keeps Authorization: Key. No UI, model pricing, customer credit policy or ordinary Soul 2 generation behavior changed.",
+      "nextAction": "No code or deployment blocker remains. A new real Soul ID training request is intentionally not submitted as verification because it is billable and uses real customer identity photos; the next explicitly authorized customer retry is the first live provider-training verification.",
+      "baselineSha": "1ca98f26462918c6413bb1a7f872e7c63c622b82",
+      "reviewedSha": "2644b6f114ac1ffd540a9986f7b8d72bfab25432",
+      "branch": "fix/higgsfield-soul-id-auth-20261127",
+      "files": [
+        "lab-worker/higgsfield.mjs",
+        "tests/lab-higgsfield.test.mjs",
+        ".github/workflows/release-soul-id-auth-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Fix PR #1250",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1250"
+        },
+        {
+          "label": "Guarded release PR #1251",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1251"
+        },
+        {
+          "label": "Production release run",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Soul ID custom-reference authentication headers",
+          "result": "passed",
+          "scope": "Focused Higgsfield unit test verifies hf-api-key/hf-secret only on /v1/custom-references."
+        },
+        {
+          "label": "Ordinary Soul 2 authentication and paid-generation contract",
+          "result": "passed",
+          "scope": "Existing Authorization: Key route, quote and explicit-confirmation behavior preserved."
+        },
+        {
+          "label": "Guarded production release",
+          "result": "passed",
+          "scope": "Worker syntax/tests, pre-deploy bindings snapshot, wrangler deploy --keep-vars, health and post-deploy binding equality."
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "sourceSha": "fdb85ff18574e2dcc6e2c61676ddc4c0bf62427d",
+        "environment": "Cloudflare Worker parallel-vision-lab",
+        "observedAt": "2026-11-27T19:50:10Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139",
+        "limitations": [
+          "No paid Soul ID training was submitted during verification.",
+          "Provider-level success of a fresh real identity training remains to be observed on the next explicitly authorized request."
+        ]
+      },
+      "updatedAt": "2026-11-27T19:50:10Z",
+      "evidence": [
+        {
+          "kind": "deployment",
+          "summary": "Guarded release completed successfully without D1 migrations; production Worker health passed and live bindings matched the pre-deploy snapshot.",
+          "scope": "Higgsfield Soul ID authentication only.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139",
+          "observedAt": "2026-11-27",
+          "limitations": [
+            "No paid generation or training used for deployment verification."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not change ordinary Soul 2 Authorization: Key authentication when repairing Soul ID custom-reference access.",
+        "Do not run paid Soul ID training with customer photos solely as a deployment smoke test without explicit authorization."
+      ]
+    },
     {
       "id": "image-quiet-backdrop-20261125",
       "title": "Quiet Image Studio backdrop",
