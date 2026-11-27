@@ -577,7 +577,7 @@ try{
  {
   const s=await scenario({role:'guest'});await s.page.goto(base+'/lab/index.html');await s.page.locator('.pv-studios-trigger').click();
   assert.match(await s.page.getByRole('link',{name:'Fashion Studio',exact:true}).getAttribute('href'),/tool=fashion/);
-  assert.match(await s.page.locator('.pv-studios-character-link').getAttribute('href'),/createCharacter=1/);
+  assert.match(await s.page.locator('.pv-studios-character-link').getAttribute('href'),/character-studio\.html$/);
   assert.match(await s.page.locator('#hero-title').textContent(),/PV LAB/);await s.context.close();
  }
  {

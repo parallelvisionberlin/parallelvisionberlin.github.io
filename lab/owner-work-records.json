@@ -6008,6 +6008,71 @@
         "Do not accept assistant-provided consent or enable automatic provider fallback.",
         "Reuse the existing Workers, Clerk application, generation routes and accounting."
       ]
+    },
+    {
+      "id": "character-studio-catalog-20261124",
+      "title": "Character Studio / approved Studios menu entry",
+      "component": "PV LAB Character Studio",
+      "status": "in_progress",
+      "summary": "Integrated the existing Character Studio draft against latest main, retaining GPT Image cache parameters and other production changes. Public casting catalog, existing identity upload flow, description handoff and authenticated saved packs use the existing studio paths. Character Studio replaces Retouch in the Studios menu only; existing Retouch engine remains. Corrected menu expectation and private-to-discover view reset.",
+      "nextAction": "Validate clean release branch, then merge and verify exact Cloudflare Pages production deployment. Verify signed-in handoffs separately; canonical multi-angle assets are not yet included.",
+      "baselineSha": "7d1bd5cb84d6e6227057a35f8616d599d9650dc0",
+      "reviewedSha": "ff8f45b844431c6056045eebfc4c45fa561acae8",
+      "branch": "release/character-studio-20261126",
+      "files": [
+        "lab/character-studio.html",
+        "lab/character-studio.js",
+        "lab/character-studio-catalog.css",
+        "lab/studios-menu.js",
+        "lab/lab.js",
+        "lab/full-editorial.js",
+        "tests/lab-studios-menu-ui.mjs"
+      ],
+      "links": [
+        {
+          "label": "Character Studio PR #1224",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1224"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Prior approved Image contract and static site",
+          "result": "passed",
+          "scope": "PR 1224 previous head; current clean branch checks required."
+        },
+        {
+          "label": "Clean release branch checks",
+          "result": "not_run",
+          "scope": "No paid generation or authenticated production verification."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Old preview only; new production release not verified.",
+          "Private reference sets and signed-in handoffs need verification."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Integrated branch commit; GitHub comparison showed zero commits behind main.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/ff8f45b844431c6056045eebfc4c45fa561acae8",
+          "scope": "Prior Character Studio integration against Nov 26 main"
+        }
+      ],
+      "blockers": [
+        "Current revision needs release checks; old draft had multiple failures.",
+        "Approved canonical asset integration and authenticated journey are unverified."
+      ],
+      "doNotRepeat": [
+        "Do not publish private identity assets in public repository.",
+        "Do not bypass required checks or change billing.",
+        "Keep existing Retouch tool operational."
+      ],
+      "updatedAt": "2026-11-26"
     }
   ]
 }

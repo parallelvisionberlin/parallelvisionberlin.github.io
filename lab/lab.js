@@ -6306,6 +6306,7 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
   const data=await api('/api/session');
   // Preserve the user's requested destination before any config reconciliation.
   const requestedRoute=studioRoute();
+  const characterHandoff=new URLSearchParams(location.search).get('useCharacter');
   $('app').removeAttribute('data-guest-preview');window.__pvLabBootStage?.('Preparing your workspace');owner=true;ownerAccount=data.owner===true&&data.customer!==true;customerMode=!!data.customer;customerVideoProfile=customerMode?data:{};customerGenerationReady=!!data.generationReady;customerTrialGenerationPaused=!!data.trialGenerationPaused;customerBillingReady=!!data.billingReady;userId=clerk.user.id;syncImagePreviewAccount();void deviceMediaCache.select(userId);wallet.connect(data);studioAccount.update({signed:true,user:clerk.user,profile:data});hf.setCustomerPricing(customerMode?{trainingCredits:data.soulIdTrainingCredits,imageCredits:data.soul2ImageCredits}:null);if(customerMode)void claimReferral(code=>api('/api/customer/referrals/claim',{method:'POST',body:{code}}));applyConfig(data.config);refreshEffectsView();$('identity').textContent=customerMode?'My workspace':'Owner workspace';if(window.__PV_LAB_NATIVE__===1&&!window.__pvNativeRouteResolved)document.documentElement.classList.add('pv-native-route-pending');$('gate').hidden=true;$('app').hidden=false;$('signin').hidden=true;$('signin').disabled=true;showFirstCreditToast(data);$('connection').hidden=customerMode;$('logout').hidden=false;
     if(data.accountClosed){
       // The old Clerk identity can remain signed in while deletion is queued.
@@ -6371,6 +6372,33 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
       sceneLibrary.open('characters');
       const createCharacterButton=$('scene-new');
       if(createCharacterButton&&!createCharacterButton.disabled)createCharacterButton.click();
+    }
+    // One-use text-only entry; let the existing Image composer and quote flow handle generation.
+    if(requestedRoute==='image'&&tool==='image'&&new URLSearchParams(location.search).get('characterDescription')==='1'){
+      try{
+        const raw=sessionStorage.getItem('pv-character-description-v1');
+        sessionStorage.removeItem('pv-character-description-v1');
+        const data=JSON.parse(raw||'null');
+        if(!data||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
+        const prompt=data.prompt.trim()+'\nPhotorealistic studio casting portrait, head and shoulders, neutral expression, natural skin texture, neutral background.';
+        $('prompt').value=prompt;update();
+      }catch(error){notify(error.message,true);}
+      finally{const clean=new URL(location.href);clean.searchParams.delete('characterDescription');history.replaceState(history.state,'',clean);}
+    }
+    // Character Studio only attaches an existing authenticated reference pack. No job is submitted.
+    if(characterHandoff&&owner&&['image','video'].includes(requestedRoute)&&tool===requestedRoute){
+      try{
+        const handoffEpoch=epoch;await loadPacks();
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        const item=sceneLibrary.items().find(p=>p.id===characterHandoff&&p.category==='characters');
+        if(!item)throw Error('Character not available in your account.');
+        if(tool==='video'&&mode!=='reference'&&VIDEO_MODELS[engine].modes.includes('reference'))setMode('reference');
+        sceneLibrary.open('characters');
+        await sceneLibrary.useById(item.id);
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        if(!references.some(ref=>ref.elementId===item.id))throw Error('Choose a compatible model with enough reference slots, then select your character.');
+        const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);
+      }catch(error){notify(error.message,true);}
     }
     void pricingOverlay.resumeAfterSignIn().catch(()=>{});
     if(!fashionActive&&fashionController)void fashionController.sync();if(customerMode&&new URLSearchParams(location.search).get('billing')==='success'){void wallet.refresh();}}catch(e){
