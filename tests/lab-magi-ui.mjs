@@ -86,6 +86,7 @@ try{
   assert.equal(quote.data.sourceId,null,'Text mode never submits a hidden start frame');
   await x.page.evaluate(()=>document.getElementById('quote-dialog').close());
   await x.page.click('#mode-reference');
+  await x.page.click('#video-motion-toggle');
   assert.equal(await x.page.locator('#reference-media').isVisible(),true);
   assert.equal(await x.page.locator('#audio-ref-count').textContent(),'0 / 5 · 0.0 / 30s');
   assert.equal(await x.page.locator('#video-ref-count').textContent(),'0 / 5 · 0.0 / 30s');

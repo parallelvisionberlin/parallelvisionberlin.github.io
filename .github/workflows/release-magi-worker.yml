@@ -10,6 +10,7 @@ on:
 
 permissions:
   contents: read
+  checks: read
 
 concurrency:
   group: parallel-vision-lab-production
@@ -29,7 +30,7 @@ jobs:
       - name: Test model routing, existing Image contract and money safeguards
         run: |
           node --check lab-worker/worker.mjs
-          node --test tests/lab-magi.test.mjs tests/lab-seedance.test.mjs tests/lab-kling-spicy.test.mjs tests/lab-approved-image-ui-contract.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-generation-finance.test.mjs tests/lab-customer-lifecycle.test.mjs tests/lab-spicy-image-credit-steps.test.mjs
+          node --test tests/lab-video-motion-sound-compact.test.mjs tests/lab-magi.test.mjs tests/lab-seedance.test.mjs tests/lab-kling-spicy.test.mjs tests/lab-approved-image-ui-contract.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-generation-finance.test.mjs tests/lab-customer-lifecycle.test.mjs tests/lab-spicy-image-credit-steps.test.mjs
       - name: Install pinned browser runtime
         run: |
           npm install --prefix /tmp/pv-magi-ui --no-save --no-audit --no-fund playwright@1.57.0
@@ -100,4 +101,30 @@ jobs:
           if(canonical(b.result.bindings)!==readFileSync(process.env.RUNNER_TEMP+'/magi-bindings.json','utf8'))throw Error('Production bindings or settings changed.');
           console.log('PASS: all production bindings, variables and secret names preserved.');
           console.log('No migrations, paid generations, payments or credit grants were run.');
+          NODE
+      - name: Verify exact Cloudflare Pages release and live Studio bytes
+        if: github.event_name != 'pull_request'
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {verifyRelease} from './.github/scripts/verify-pvlab-release.mjs';
+          import {readFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          const sha=process.env.GITHUB_SHA;
+          let verified=false;
+          for(let attempt=0;attempt<8;attempt++){
+            const evidence=await verifyRelease({sha,asset:'lab/lab.js',version:'20261127-magi2-v1',sourceBytes:readFileSync('lab/lab.js')});
+            console.log(JSON.stringify(evidence));
+            if(evidence.state==='LIVE_VERIFIED'){verified=true;break;}
+            if(evidence.state==='CLOUDFLARE_FAILED')throw Error('Cloudflare Pages release failed.');
+            if(attempt<7)await new Promise(resolve=>setTimeout(resolve,45000));
+          }
+          if(!verified)throw Error('Exact Studio publication is not yet verified.');
+          const digest=bytes=>createHash('sha256').update(bytes).digest('hex');
+          for(const asset of ['video-models.js','video-model-picker.js','media-references.js']){
+            const r=await fetch('https://pvlab.studio/'+asset+'?v=20261127-magi2-v1',{cache:'no-store',signal:AbortSignal.timeout(20000)});
+            if(!r.ok||digest(Buffer.from(await r.arrayBuffer()))!==digest(readFileSync('lab/'+asset)))throw Error('Production asset mismatch: '+asset);
+            console.log('LIVE_BYTES_VERIFIED '+asset);
+          }
           NODE
