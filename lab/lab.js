@@ -1880,7 +1880,7 @@ $('composer-exact-prompt').addEventListener('change',()=>{if(!busy){updateRefere
 $('composer-library-create').onclick=()=>{if(busy)return;if(isSoul2()){closeComposerLibrary();void hf.open({create:true});return;}if(imageEngine==='soul')$('soul-manage').click();else if(imageEngine==='soulpro')$('soul-pro-identity-manage').click();else $('pack-save').click();};
 $('composer-library-manage').onclick=()=>{if(busy)return;if(isSoul2()){closeComposerLibrary();void hf.open();return;}(imageEngine==='soulpro'?$('soul-pro-identity-manage'):$('soul-manage')).click();};
 function setModelIcon(element,engine){
-  const paths={seedream55:'bytedance.svg',seedream:'bytedance.svg',seedreamlite:'bytedance.svg',flash:'bytedance.svg',qwen3:'qwen.svg',zspicy:'z-image.svg',gemini:'google.svg',gemini21:'google.svg',soulpro:'pv-mark.png',soul:'pv-mark.png'};
+  const paths={gptimage:'openai.svg',gptimage25:'openai.svg',kling:'kling.svg',krea3:'krea.svg',fal:'flux.svg',seedream55:'bytedance.svg',seedream:'bytedance.svg',seedreamlite:'bytedance.svg',flash:'bytedance.svg',qwen3:'qwen.svg',zspicy:'z-image.svg',gemini:'google.svg',gemini21:'google.svg',soulpro:'pv-mark.png',soul:'pv-mark.png'};
   const path=paths[engine];element.replaceChildren();
   if(path){const img=document.createElement('img');img.src='./branding/'+path+(engine==='qwen3'?'?v=20261013-mono1':'');img.alt='';img.width=20;img.height=20;element.append(img);}
   else element.textContent='◈';
