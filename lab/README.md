@@ -1,3 +1,4 @@
+> MAGI-2 video integration via SpicyAPI: [MAGI-2 work state](MAGI-WORK-STATE.md).
 > Estero Estudio / private artist partner workspace: [Estero work state](ESTERO-ESTUDIO-WORK-STATE.md).
 > Reusable partner decks and Teran Studio: [Teran activation state](TERAN-STUDIO-WORK-STATE.md); future partners: `scripts/scaffold-pvlab-partner.mjs`.
 > Amatista Studio / Opal Evolution private workspace: [Amatista work state](AMATISTA-PLAYGROUND-WORK-STATE.md).

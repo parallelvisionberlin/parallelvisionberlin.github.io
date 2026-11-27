@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-26",
+  "updatedAt": "2026-11-27",
   "handoffs": [
     {
       "id": "owner",
@@ -6007,6 +6007,63 @@
         "Do not run paid image generations for implementation or setup.",
         "Do not accept assistant-provided consent or enable automatic provider fallback.",
         "Reuse the existing Workers, Clerk application, generation routes and accounting."
+      ]
+    },
+    {
+      "id": "magi2-video-spicy",
+      "title": "MAGI-2 video via SpicyAPI",
+      "component": "PV LAB Video Studio and Worker",
+      "status": "needs_verification",
+      "updatedAt": "2026-11-27",
+      "baselineSha": "7d1bd5cb84d6e6227057a35f8616d599d9650dc0",
+      "branch": "feat/pvlab-magi2-spicy-20261127",
+      "summary": "Sand.ai MAGI-2 through existing SpicyAPI live bound quotes: Text, first/last frame and image/video/audio references. Strict SFW policy, 1080p, 4–30s; existing wallet, idempotency and refunds preserved. No new keys or migrations.",
+      "nextAction": "Pass hosted browser and required checks, merge once, verify exact Cloudflare Pages assets and Worker health; do not run a paid video without explicit generation authorization.",
+      "files": [
+        "lab/MAGI-WORK-STATE.md",
+        "lab-worker/magi.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/video-models.js",
+        "lab/video-model-picker.js",
+        "lab/media-references.js",
+        "tests/lab-magi.test.mjs",
+        "tests/lab-magi-ui.mjs",
+        "tests/lab-seedance.test.mjs",
+        ".github/workflows/release-magi-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Provider catalogue",
+          "url": "https://spicyapi.ai/models/magi-2"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Scoped backend and safeguards",
+          "scope": "48 tests: real Worker routes with synthetic owner/customer, bound quotes, concurrent debit, expiry, failed-output refund, pricing, lifecycle, finance and unchanged approved Image contract.",
+          "result": "passed"
+        },
+        {
+          "label": "Browser controls",
+          "scope": "Owner/customer phone and desktop, synthetic authentication and APIs. Local Chromium binary unavailable and download denied; hosted CI required.",
+          "result": "not_run"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Existing Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "limitations": [
+          "No paid provider generation or real signed-in customer flow verified."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use current sand-ai/magi-2 routes rather than old magi/2 aliases.",
+        "MAGI-2 is filtered, never mark uncensored.",
+        "No migration, new key or automatic paid test."
       ]
     }
   ]
