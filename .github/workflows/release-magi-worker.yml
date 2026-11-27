@@ -17,7 +17,7 @@ concurrency:
 
 jobs:
   release:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
