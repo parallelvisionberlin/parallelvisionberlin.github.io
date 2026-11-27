@@ -84,3 +84,5 @@ jobs:
           console.log('PASS: Soul ID auth Worker published with preserved bindings.');
           console.log('No migrations, purchases, paid generations or credit grants were performed.');
           NODE
+
+# Trigger guarded one-time release after workflow registration, 2026-11-27.
