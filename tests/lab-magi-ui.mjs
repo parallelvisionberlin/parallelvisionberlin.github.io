@@ -97,6 +97,15 @@ try{
   mkdirSync('test-results',{recursive:true});
   await x.page.screenshot({path:'test-results/magi2-'+width+'-'+(customer?'customer':'owner')+'.png'});
   ok('MAGI-2 modes, bound price review, policy and limits '+width+' '+(customer?'customer':'owner'));
+  // Park the Reference-set image when choosing Text, without sending hidden metadata.
+  await x.page.locator('#reference-images').setInputFiles({name:'reference.png',mimeType:'image/png',buffer:png});
+  await x.page.waitForFunction(()=>document.querySelectorAll('#reference-list .reference-item').length===1);
+  await x.page.click('#mode-text');
+  await x.page.click('#generate');
+  await x.page.waitForFunction(()=>document.getElementById('quote-dialog').open);
+  const textAgain=x.requests.filter(r=>r.path==='/api/quotes').at(-1).data;
+  assert.deepEqual(textAgain.referenceSourceIds,[]);assert.deepEqual(textAgain.settings.referenceRoles,[]);
+  assert.equal(textAgain.sourceId,null);assert.equal(x.accepted(),0);
   await x.context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}
