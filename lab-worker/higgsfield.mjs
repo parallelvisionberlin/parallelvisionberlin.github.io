@@ -52,7 +52,22 @@ export function higgsfieldApiUrl(path){
 }
 export async function hfRequest(env,path,{input,idempotencyKey}={}){
   if(!env.HF_CREDENTIALS){const e=new Error('Connect the Higgsfield API in the Worker secret HF_CREDENTIALS first.');e.definite=true;throw e;}
-  const headers={'Authorization':'Key '+env.HF_CREDENTIALS,'Content-Type':'application/json'};
+  const soulIdPath=String(path).startsWith('/v1/custom-references');
+  let headers;
+  if(soulIdPath){
+    const separator=env.HF_CREDENTIALS.indexOf(':');
+    if(separator<=0||separator===env.HF_CREDENTIALS.length-1){
+      const e=new Error('Higgsfield Soul ID credentials are not in the required key-id:key-secret format.');
+      e.definite=true;throw e;
+    }
+    headers={
+      'hf-api-key':env.HF_CREDENTIALS.slice(0,separator),
+      'hf-secret':env.HF_CREDENTIALS.slice(separator+1),
+      'Content-Type':'application/json'
+    };
+  }else{
+    headers={'Authorization':'Key '+env.HF_CREDENTIALS,'Content-Type':'application/json'};
+  }
   if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
   const r=await fetch(higgsfieldApiUrl(path),{method:input?'POST':'GET',headers,body:input?JSON.stringify(input):undefined,redirect:'manual',signal:AbortSignal.timeout(25000)});
   if(r.status>=300&&r.status<400){const e=new Error('Higgsfield returned an unexpected redirect.');e.definite=true;throw e;}
