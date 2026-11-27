@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-27",
+  "updatedAt": "2026-11-27T07:19:32.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6013,12 +6013,12 @@
       "id": "magi2-video-spicy",
       "title": "MAGI-2 video via SpicyAPI",
       "component": "PV LAB Video Studio and Worker",
-      "status": "needs_verification",
-      "updatedAt": "2026-11-27",
+      "status": "deployed",
+      "updatedAt": "2026-11-27T07:19:32.000Z",
       "baselineSha": "7d1bd5cb84d6e6227057a35f8616d599d9650dc0",
-      "branch": "feat/pvlab-magi2-spicy-20261127",
-      "summary": "Sand.ai MAGI-2 through existing SpicyAPI live bound quotes: Text, first/last frame and image/video/audio references. Strict SFW policy, 1080p, 4–30s; existing wallet, idempotency and refunds preserved. No new keys or migrations.",
-      "nextAction": "Pass hosted browser and required checks, merge once, verify exact Cloudflare Pages assets and Worker health; do not run a paid video without explicit generation authorization.",
+      "branch": "main",
+      "summary": "MAGI-2 is published through the existing SpicyAPI connection: Text, first/last frame and image/video/audio references, strict SFW filtering, 1080p and 4–30s. Exact live Pages bytes, Worker capability and preserved settings verified; no paid generation was performed.",
+      "nextAction": "Complete. Refresh Video Studio and choose MAGI-2. Real signed-in generation and output quality remain separate from publication verification; do not generate paid samples without an explicit request.",
       "files": [
         "lab/MAGI-WORK-STATE.md",
         "lab-worker/magi.mjs",
@@ -6031,40 +6031,84 @@
         "tests/lab-magi.test.mjs",
         "tests/lab-magi-ui.mjs",
         "tests/lab-seedance.test.mjs",
-        ".github/workflows/release-magi-worker.yml"
+        ".github/workflows/release-magi-worker.yml",
+        "tests/lab-video-motion-sound-compact.test.mjs"
       ],
       "links": [
         {
           "label": "Provider catalogue",
           "url": "https://spicyapi.ai/models/magi-2"
+        },
+        {
+          "label": "Merged implementation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1247"
+        },
+        {
+          "label": "Verified production release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314"
         }
       ],
       "tests": [
         {
-          "label": "Scoped backend and safeguards",
-          "scope": "48 tests: real Worker routes with synthetic owner/customer, bound quotes, concurrent debit, expiry, failed-output refund, pricing, lifecycle, finance and unchanged approved Image contract.",
+          "label": "Scoped backend and money safeguards",
+          "scope": "51 passing checks in local and hosted CI, including real Worker routes with synthetic owner/customer, quotes, drafts, concurrency, expiry, refunds, media limits, finance, lifecycle and approved Image UI contract.",
           "result": "passed"
         },
         {
-          "label": "Browser controls",
-          "scope": "Owner/customer phone and desktop, synthetic authentication and APIs. Local Chromium binary unavailable and download denied; hosted CI required.",
-          "result": "not_run"
+          "label": "Owner/customer desktop and phone browser",
+          "scope": "Four passing Chromium cases at 1440px and 390px using actual modules, synthetic authentication and mocked APIs. Covers price review, three modes, limits, policy, optional start prompt and parked references on Text switch.",
+          "result": "passed"
+        },
+        {
+          "label": "Full baseline comparison",
+          "scope": "Candidate 1475 tests: 1433 pass and 42 fail; baseline 7d1bd5c has the same 42 named failures. No new failures or disabled assertions.",
+          "result": "documented"
         }
       ],
       "deployment": {
-        "state": "not_started",
-        "environment": "Existing Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "state": "verified",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "sourceSha": "a439e02c5e5e40f5522acca9d7a200f3da3cc55f",
+        "observedAt": "2026-11-27T07:19:32.000Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314",
         "limitations": [
-          "No paid provider generation or real signed-in customer flow verified."
+          "No paid provider output or actual signed-in production customer journey was performed."
         ]
       },
-      "evidence": [],
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Repository verifier returned LIVE_VERIFIED for live lab.js, SHA256 3db9c8bbacc05ea3d4cc0289211bc96995879bf7addfb902b36234301b017ad5. video-models.js, video-model-picker.js and media-references.js also matched exact source. Cloudflare check 140366125054 succeeded.",
+          "scope": "Exact production commit and public Studio JS bytes, not paid generation.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "Worker version ea3f4ab3-b57e-44ad-ac92-c005eb8990fd published; magi2=20261127-magi2-spicy-v1 verified by release and independent public browser. All bindings, variables and secret names unchanged.",
+          "scope": "Production deployment, public health and configuration preservation.",
+          "source": "https://parallel-vision-lab.parallelvision.workers.dev/health",
+          "limitations": [
+            "Not a real authenticated quote or paid provider generation."
+          ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Independent signed-out browser at /studio?tool=video loaded the new lab.js cache marker and MAGI-2 option. Guest selection correctly opens Sign in.",
+          "scope": "Public production DOM and existing sign-in boundary.",
+          "source": "https://pvlab.studio/studio?tool=video",
+          "limitations": [
+            "No production sign-in attempted."
+          ]
+        }
+      ],
       "blockers": [],
       "doNotRepeat": [
         "Use current sand-ai/magi-2 routes rather than old magi/2 aliases.",
         "MAGI-2 is filtered, never mark uncensored.",
         "No migration, new key or automatic paid test."
-      ]
+      ],
+      "reviewedSha": "c14cf0833e4bb63a0ac0afa817a451e1a8f58dfb"
     }
   ]
 }

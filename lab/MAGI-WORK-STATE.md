@@ -23,12 +23,16 @@
 - Backend health marker: `magi2=20261127-magi2-spicy-v1`.
 - Tests: `tests/lab-magi.test.mjs` plus MAGI-2 real-route cases in `tests/lab-seedance.test.mjs`.
 - Browser: `tests/lab-magi-ui.mjs`, synthetic owner/customer at desktop and phone sizes.
-- Local scoped integration, credit, lifecycle, finance and Image contract tests: 48/48 passed.
+- Local and hosted scoped integration, media, credit, lifecycle, finance and Image contract tests: 51/51 passed.
 - Local JS syntax and diff whitespace pass.
 - Local browser unavailable: Chromium wrapper has no binary; Playwright download denied HTTP403.
-- Browser suite must pass in hosted CI before publication.
+- Hosted browser passed owner/customer at 1440px and 390px, including parked references on Text switch.
 - Scoped no-migration release: `.github/workflows/release-magi-worker.yml`.
 - Release captures and compares production bindings/variables and checks the exact MAGI-2 marker.
-- Publication: not yet merged or deployed. Verify exact Pages and Worker release independently.
+- PR #1247 merged as a439e02c5e5e40f5522acca9d7a200f3da3cc55f; reviewed code c14cf0833e4bb63a0ac0afa817a451e1a8f58dfb.
+- Production release 45957048314 passed. Worker ea3f4ab3-b57e-44ad-ac92-c005eb8990fd; exact health marker verified.
+- Pages check 140366125054 succeeded. LIVE_VERIFIED lab.js SHA256 3db9c8bbacc05ea3d4cc0289211bc96995879bf7addfb902b36234301b017ad5.
+- video-models.js, video-model-picker.js and media-references.js matched production bytes; settings/bindings preserved.
+- Full candidate 1475 tests: 1433 pass, 42 fail; baseline has the identical 42 named failures. No new failures.
 - No real provider generation, paid quality test or real signed-in customer journey performed.
-- Next: pass hosted browser/required checks, merge once, verify Cloudflare Pages bytes and Worker health.
+- Complete: refresh Video Studio and choose MAGI-2. No additional deployment or setup required.
