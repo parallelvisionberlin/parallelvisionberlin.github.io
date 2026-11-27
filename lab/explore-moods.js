@@ -1,3 +1,4 @@
+import {recoverMoodRead} from './mood-job-recovery.js?v=20261127-recovery1';
 import {localizePrices} from './local-currency.js?v=20261102-1';
 import {moodById} from './moods.js?v=20261018-girard-originals2&old=20261011-midnight-reverie1&hd=20261011&raveBudget=1&editorialHD=2&hongKongStreet=1&moodImageHD=1&raveNight=4&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&moodLock=20261014-mood-consistency1&berlinCard=20261015&dreamBlur=20261015v1&filmCapture=20261016v2&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&cinemaNatural=20261107v1&softPastelV2=20261111a&fallenAngel=20261112a';
 import {saveMoodHandoff,validateMoodHandoff} from './mood-handoff.js?v=20261012-generate1';
@@ -103,7 +104,8 @@ function initialize(){
     let job=null,previewLoading=false,previewAvailable=false;
     for(let attempts=0;attempts<150;attempts++){
       if(serial!==runSerial)return;
-      const response=await client.jobStatus(id);job=response?.job;
+      const read=operation=>recoverMoodRead(operation,{check(){if(serial!==runSerial)throw Error('Mood view changed.');},onRetry(){$('mc-look-result-progress').textContent='Reconnecting to your saved generation…';}});
+      const response=await read(()=>client.jobStatus(id));job=response?.job;
       if(!job||job.id!==id)throw Error('Could not verify the saved generation. Open Image History to check it.');
       if(job.status==='completed'){
         if(!job.outputId)throw Error('The job finished without an image. Check Image History.');
@@ -113,7 +115,7 @@ function initialize(){
         $('mc-look-result-progress').textContent='Opening your photograph…';
         // Never delay a ready private asset for an artificial animation timer.
         clearTimeout(waitNoteTimer);waitNoteTimer=null;
-        const blob=await client.outputBlob(job.outputId);
+        const blob=await read(()=>client.outputBlob(job.outputId));
         if(serial!==runSerial)return;
         if(!blob.size||!['image/png','image/jpeg','image/webp'].includes(blob.type.split(';')[0]))
           throw Error('The completed image could not be previewed here. Open Image History.');
@@ -127,9 +129,11 @@ function initialize(){
         // A finished image does not automatically request another quote.
         // The next paid attempt requires Make another -> Generate.
         generate.disabled=true;
+        void client.finishPending?.(mood.id,id);
         void refreshResultBalance();
         return;
       }
+      if(['failed','resolved','cancelled'].includes(job.status))await client.finishPending?.(mood.id,id);
       if(['failed','uncertain','resolved','cancelled'].includes(job.status))
         throw Error(job.status==='uncertain'?'Generation status is uncertain. Check Image History before trying again.':
           job.error||'No completed image is available. Check Image History.');
@@ -194,7 +198,7 @@ function initialize(){
   }
   function generationService(){
     if(service)return Promise.resolve(service);
-    return serviceLoading||(serviceLoading=import('./app-mood-generation.js?moodNetwork=1&hkRealPhotos=20261018v2&accessNotice=20261018v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&quoteUX=20261016v1&firstRatio=20261016v2&modalInline=20261016v1&photobooth1k=20261018v1&dreamBlurNotes=20261018v1&refOnlyDreamBlurFix=20261018v1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&hkCinema=20261025v1&trialBalance=20261102&conversionFlow=20261102-1&offerFunnel=20261103-1&paidOnboarding=20261103-1&dreamBlurExposure=20261102v2&softPastelV2=20261111a&fallenAngel=20261112a').then(({createAppMoodGeneration})=>{
+    return serviceLoading||(serviceLoading=import('./app-mood-generation.js?jobRecovery=20261127-1&moodNetwork=1&hkRealPhotos=20261018v2&accessNotice=20261018v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&quoteUX=20261016v1&firstRatio=20261016v2&modalInline=20261016v1&photobooth1k=20261018v1&dreamBlurNotes=20261018v1&refOnlyDreamBlurFix=20261018v1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&hkCinema=20261025v1&trialBalance=20261102&conversionFlow=20261102-1&offerFunnel=20261103-1&paidOnboarding=20261103-1&dreamBlurExposure=20261102v2&softPastelV2=20261111a&fallenAngel=20261112a').then(({createAppMoodGeneration})=>{
       service=createAppMoodGeneration();
       let accountId;
       void service.onAccountChange(account=>{
@@ -381,13 +385,37 @@ function initialize(){
     $('mc-look-campaign-offer').hidden=!campaignEntry;
     if(!dialog.open)dialog.showModal();
     // The responsive photobooth defines a stable editor size in CSS.
-    if(photo)attachPhoto(photo);
+    void restorePendingMood(selected,photo);
     // Dialog receives native modal focus; its container should not have a focus ring.
     dialog.focus({preventScroll:true});
     dialog.scrollTop=0;
     void loadFullPreview(selected,'high').then(src=>{
       if(src&&dialog.open&&mood===selected)preview.src=src;
     });
+  }
+  async function restorePendingMood(selected,photo){
+    const serial=runSerial;
+    setBusy(true);
+    try{
+      const client=await generationService(),record=await client.pendingMood(selected.id);
+      if(serial!==runSerial||!dialog.open)return;
+      if(!record){setBusy(false);generate.disabled=!hasGenerationInput();if(photo)attachPhoto(photo);return;}
+      revealResult();resultCreditCost=record.creditCost;
+      $('mc-look-result-history').hidden=false;
+      $('mc-look-result-progress').textContent='Recovering your saved generation…';
+      const response=await client.recoverPending(record);
+      if(serial!==runSerial||!dialog.open)return;
+      activeJobId=response.job.id;$('mc-look-close').disabled=false;
+      await watchJob(client,activeJobId,serial);
+    }catch(error){
+      if(serial!==runSerial||!dialog.open)return;
+      setBusy(false);$('mc-look-close').disabled=false;
+      if(result.hidden){status.textContent=error.message;if(photo)attachPhoto(photo);return;}
+      resultImg.hidden=true;resultLoading.classList.add('is-stopped');
+      $('mc-look-result-heading').textContent='GENERATION STATUS';
+      $('mc-look-result-progress').textContent=error.message;
+      generate.disabled=true;
+    }
   }
   function close(){if(dialog.open&&(!busy||activeJobId))dialog.close();}
   dialog.addEventListener('cancel',event=>{if(busy&&!activeJobId)event.preventDefault();});

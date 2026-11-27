@@ -1,3 +1,4 @@
+import {recoverMoodRead,moodJobStore} from './mood-job-recovery.js?v=20261127-recovery1';
 import {isMoodNetworkError,readMoodResource} from './mood-network.js';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261012-unified-header1&studioAuth=20261015-1';
@@ -12,6 +13,8 @@ import {pricedBoundQuotes,imageAutoRatio} from './image-credit-preview.js?v=2026
 // Browsing is public. Neither preparing a price nor selecting a photo submits a job.
 export function createAppMoodGeneration(){
   let account=null,loading=null,revision=0,sourceSession=null,sourceUploads=new WeakMap();
+  let storage;try{storage=globalThis.sessionStorage;}catch{}
+  const pending=moodJobStore(storage);
   const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>account?.session});
   async function identity(){
     if(account)return account;
@@ -22,8 +25,24 @@ export function createAppMoodGeneration(){
     const headers={...options.headers};
     if(body!==undefined&&!(body instanceof Blob)){headers['Content-Type']='application/json';body=JSON.stringify(body);}
     const response=await request(path,{...options,headers,body,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(timeoutMs??(path==='/api/jobs'?150000:65000))},assertCurrent);
-    if(!response.ok){const data=await response.json().catch(()=>({}));throw Error(data.error||'Request failed. Please try again.');}
+    if(!response.ok){const data=await response.json().catch(()=>({}));const error=Error(data.error||'Request failed. Please try again.');error.status=response.status;throw error;}
     return blob?response.blob():response.json();
+  }
+  async function findSubmitted(quoteId,check=()=>{}){
+    // An accepted POST can outlive its lost response. Search the exact saved
+    // quote using authenticated reads, including when it has since expired.
+    for(let attempt=0;attempt<6;attempt++){
+      const response=await recoverMoodRead(()=>api('/api/jobs?quoteId='+encodeURIComponent(quoteId)),{check});
+      if(response?.job?.id)return response;
+      if(attempt<5)await new Promise(resolve=>setTimeout(resolve,2000));
+      check();
+    }
+    throw Error('Submission could not be confirmed. Check Image History before trying again. No second generation was sent.');
+  }
+  async function resolveSaved(record,userId,check=()=>{}){
+    const response=record.jobId?await recoverMoodRead(()=>api('/api/jobs/'+encodeURIComponent(record.jobId)),{check}):await findSubmitted(record.quoteId,check);
+    pending.set(userId,record.moodId,{...record,jobId:response.job.id});
+    return response;
   }
   async function upload(file){
     // Allow larger mobile uploads enough time at roughly 64 KiB/s, up to six minutes.
@@ -64,6 +83,14 @@ export function createAppMoodGeneration(){
       if(!user.isSignedIn)return null;
       return api('/api/customer/mood-offer-event',{method:'POST',body:{event}});
     },
+    async pendingMood(moodId){const user=await identity();return user.isSignedIn?pending.get(user.user.id,moodId):null;},
+    async recoverPending(record){
+      const user=await identity();
+      if(!user.isSignedIn||pending.get(user.user.id,record.moodId)?.quoteId!==record.quoteId)throw Error('Session changed. Open Image History.');
+      const check=()=>{if(!account?.isSignedIn||account.user.id!==user.user.id)throw Error('Session changed. Open Image History.');};
+      return resolveSaved(record,user.user.id,check);
+    },
+    async finishPending(moodId,jobId){const user=await identity();if(!user.isSignedIn)return;const record=pending.get(user.user.id,moodId);if(record?.jobId===jobId)pending.clear(user.user.id,moodId,record.quoteId);},
     jobStatus(id){return api('/api/jobs/'+encodeURIComponent(id));},
     outputBlob(id){return api('/api/assets/'+encodeURIComponent(id),{blob:true});},
     previewBlob(id){return api('/api/jobs/'+encodeURIComponent(id)+'/preview',{blob:true});},
@@ -146,7 +173,22 @@ export function createAppMoodGeneration(){
         if(Date.now()>=quote.expiresAt)throw Error('Price expired. Check the price again.');
         submitted=true;
         const submittedAt=performance.now();
-        const response=await api('/api/jobs',{method:'POST',body:{quoteId:quote.id,confirm:true}});
+        const prior=pending.get(user.user.id,mood.id);
+        if(prior)return resolveSaved(prior,user.user.id,check);
+        const record={quoteId:quote.id,moodId:mood.id,creditCost:imageCredits};
+        pending.set(user.user.id,mood.id,record);
+        let response;
+        try{response=await api('/api/jobs',{method:'POST',body:{quoteId:quote.id,confirm:true}});}
+        catch(error){
+          if(!isMoodNetworkError(error)&&!(error instanceof SyntaxError)&&!(error.status>=500)&&![408,429].includes(error.status)){
+            // Only a definitive client rejection proves no accepted job.
+            if(error.status>=400&&error.status<500)pending.clear(user.user.id,mood.id,quote.id);
+            throw error;
+          }
+          response=await findSubmitted(quote.id,check);
+        }
+        if(!response?.job?.id)response=await findSubmitted(quote.id,check);
+        pending.set(user.user.id,mood.id,{...record,jobId:response.job.id});
         const jobId=response?.job?.id;
         // Metrics are non-billable and best effort; timing never delays the result.
         if(jobId)void api('/api/jobs/'+encodeURIComponent(jobId)+'/performance',{method:'POST',

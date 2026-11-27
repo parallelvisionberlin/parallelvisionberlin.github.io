@@ -493,3 +493,14 @@ Updated: 2026-10-23
 - `lab/moods.html` busts the modal stylesheet URL. `tests/lab-explore-generation.mjs` asserts the phone/small dimensions, hint size, entered text size and existing fit/no-overlap requirements. No desktop, artwork, copy, Mood logic, prices, authentication, payments, models or Worker changes.
 - Verify the Explore Generation browser check, PR checks and Cloudflare Pages commit/check + actual `pvlab.studio/moods` stylesheet before calling the result live.
 
+
+
+## 2026-11-27 consolidated generation recovery, PR #1249
+- Canonical branch: fix/mood-preparation-network-recovery. Recovered e6d1992 unchanged and merged main 935d12df without conflicts or overwriting the Soul ID auth release.
+- Confirmed 150s job creation / 65s other API / 30s reference deadlines. A single rejected status or result read ended watchJob; quote/job identity was lost on reload or lost POST response.
+- Added exact-quote authenticated GET recovery, persisted identifiers per account/Mood and bounded read-only retries. No POST replay, provider fallback, prompt/model/pricing/financial mutation changes.
+- Reopening a Mood recovers its pending job/result. Completed output requires completed job plus nonempty image asset; source photo cannot enter the generated result path.
+- 33 focused tests pass, including all registered Moods through actual prepare/submit logic; 17 focused Worker tests pass, covering financial safety and lookup isolation/expired quotes. Customer lookup preserves exact debit and ledger count.
+- Added desktop/mobile browser cases for Dream Blur/Fallen Angel: lost submission, polling failure, asset interruption, slow job/reload and upload failure. Local Chromium absent and network download denied; GitHub runs the browser suite independently of older layout tests.
+- Production and real paid generations remain pending. No credits/provider costs incurred in these checks. Browser session at pvlab.studio/moods is signed out.
+- One guarded Worker workflow reuses existing Cloudflare deploy credentials, resource checks, --keep-vars and post-deploy settings equality; no migrations.

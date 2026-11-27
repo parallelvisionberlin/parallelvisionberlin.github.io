@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION = 'pv-lab-2026-11-03-paid-onboarding';
+export const VERSION = 'pv-lab-2026-11-27-mood-recovery';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -2448,6 +2448,13 @@ async function route(request,env,ctx,mcpIdentity=null) {
       try{await run(env,'UPDATE lab_mood_performance SET job_id=?,submitted_at=COALESCE(submitted_at,?) WHERE quote_id=? AND owner_id=?',
         id,now(),quoteId,owner);}catch{}
     return json({job:jobView(await first(env,'SELECT * FROM jobs WHERE id=?',id))},202);
+  }
+  // Read-only recovery of an acknowledged generation whose POST response was
+  // lost. Exact quote and authenticated owner scope prevent history guessing.
+  if(path==='/api/jobs'&&method==='GET'&&url.searchParams.has('quoteId')){
+    const quoteId=uid(url.searchParams.get('quoteId'));
+    const job=await first(env,'SELECT * FROM jobs WHERE quote_id=? AND owner_id=?',quoteId,owner);
+    return json({job:job?jobView(job):null});
   }
   if(path==='/api/jobs'&&method==='GET'&&url.searchParams.get('library')==='1'){
     const data=await libraryJobs(env,owner,url,{rows,uid,fail,jobView});

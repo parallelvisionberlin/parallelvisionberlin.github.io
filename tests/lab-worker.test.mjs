@@ -2842,6 +2842,13 @@ test('GPT customer uses isolated provider key and debits the bound retail quote 
   const submit=()=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}});
   assert.equal((await submit()).status,202);assert.equal(balance(),before-20);
   assert.equal((await submit()).status,200);assert.equal(balance(),before-20);assert.equal(createCount,1);
+  const ledgerBefore=db.prepare('SELECT COUNT(*) AS n FROM lab_credit_entries WHERE customer_id=?').get(owner).n;
+  for(let i=0;i<3;i++){
+    const saved=await req(env,'/api/jobs?quoteId='+q.id,{authToken});
+    assert.equal(saved.status,200);assert.ok((await saved.json()).job.id);
+  }
+  assert.equal(balance(),before-20);assert.equal(createCount,1);
+  assert.equal(db.prepare('SELECT COUNT(*) AS n FROM lab_credit_entries WHERE customer_id=?').get(owner).n,ledgerBefore,'Read recovery cannot debit or refund');
   const billable=calls.slice(callStart).filter(c=>/\/jobs\/(quote|createTask)$/.test(new URL(c.url).pathname));
   assert.equal(billable.length,2);assert.ok(billable.every(c=>c.options.headers.Authorization==='Bearer '+CUSTOMER_KEY));
  }finally{maxPrice=oldPrice;}
@@ -2870,4 +2877,28 @@ test('private MCP uses existing authenticated image routes, exact quote, spend a
   assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) n FROM spend').get().n,3);
   await mcpBridge('user_McpOwner','submit',{requestId:prepared.requestId},env,{});
   assert.equal(createCount-before,3);
+});
+
+
+test('Mood quote recovery is authenticated owner-scoped read-only and works after quote expiry',async()=>{
+  const {env}=fixture();const sourceId=await setup(env);
+  createCount=0;createMode='ok';
+  const q=await quote(env,sourceId);
+  const savedQuote=q.id;
+  assert.ok(savedQuote);
+  assert.deepEqual(await (await req(env,'/api/jobs?quoteId='+savedQuote)).json(),{job:null});
+  const submitted=await (await req(env,'/api/jobs',{method:'POST',data:{quoteId:savedQuote,confirm:true}})).json();
+  assert.ok(submitted.job.id);assert.equal(createCount,1);
+  env.LAB_DB.db.prepare('UPDATE quotes SET expires_at=0 WHERE id=?').run(savedQuote);
+  const count=env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend').get().n;
+  for(let i=0;i<3;i++){
+    const response=await req(env,'/api/jobs?quoteId='+savedQuote);
+    assert.equal(response.status,200);assert.equal((await response.json()).job.id,submitted.job.id);
+  }
+  assert.equal(createCount,1);assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend').get().n,count);
+  assert.equal((await req(env,'/api/jobs?quoteId='+savedQuote,{authToken:null})).status,401);
+  // A quote belonging to a different account must never be exposed.
+  env.LAB_DB.db.prepare('UPDATE jobs SET owner_id=? WHERE id=?').run('another-owner',submitted.job.id);
+  assert.deepEqual(await (await req(env,'/api/jobs?quoteId='+savedQuote)).json(),{job:null});
+  assert.equal((await req(env,'/api/jobs?quoteId=invalid')).status,400);
 });
