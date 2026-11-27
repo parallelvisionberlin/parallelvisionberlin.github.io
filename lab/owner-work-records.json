@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-26",
+  "updatedAt": "2026-11-27T19:50:10.000Z",
   "handoffs": [
     {
       "id": "owner",
@@ -64,6 +64,82 @@
     }
   ],
   "records": [
+    {
+      "id": "soul-id-api-auth-20261127",
+      "title": "Higgsfield Soul ID API authentication",
+      "component": "PV LAB Image Deck / Higgsfield Soul ID",
+      "status": "deployed",
+      "summary": "Soul ID training no longer reuses ordinary Soul 2 Authorization headers. The Worker now sends Higgsfield custom-reference requests with the documented hf-api-key and hf-secret headers derived server-side from the existing HF_CREDENTIALS binding, while standard Soul 2 generation keeps Authorization: Key. No UI, model pricing, customer credit policy or ordinary Soul 2 generation behavior changed.",
+      "nextAction": "No code or deployment blocker remains. A new real Soul ID training request is intentionally not submitted as verification because it is billable and uses real customer identity photos; the next explicitly authorized customer retry is the first live provider-training verification.",
+      "baselineSha": "1ca98f26462918c6413bb1a7f872e7c63c622b82",
+      "reviewedSha": "2644b6f114ac1ffd540a9986f7b8d72bfab25432",
+      "branch": "fix/higgsfield-soul-id-auth-20261127",
+      "files": [
+        "lab-worker/higgsfield.mjs",
+        "tests/lab-higgsfield.test.mjs",
+        ".github/workflows/release-soul-id-auth-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Fix PR #1250",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1250"
+        },
+        {
+          "label": "Guarded release PR #1251",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1251"
+        },
+        {
+          "label": "Production release run",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Soul ID custom-reference authentication headers",
+          "result": "passed",
+          "scope": "Focused Higgsfield unit test verifies hf-api-key/hf-secret only on /v1/custom-references."
+        },
+        {
+          "label": "Ordinary Soul 2 authentication and paid-generation contract",
+          "result": "passed",
+          "scope": "Existing Authorization: Key route, quote and explicit-confirmation behavior preserved."
+        },
+        {
+          "label": "Guarded production release",
+          "result": "passed",
+          "scope": "Worker syntax/tests, pre-deploy bindings snapshot, wrangler deploy --keep-vars, health and post-deploy binding equality."
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "sourceSha": "fdb85ff18574e2dcc6e2c61676ddc4c0bf62427d",
+        "environment": "Cloudflare Worker parallel-vision-lab",
+        "observedAt": "2026-11-27T19:50:10Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139",
+        "limitations": [
+          "No paid Soul ID training was submitted during verification.",
+          "Provider-level success of a fresh real identity training remains to be observed on the next explicitly authorized request."
+        ]
+      },
+      "updatedAt": "2026-11-27T19:50:10Z",
+      "evidence": [
+        {
+          "kind": "deployment",
+          "summary": "Guarded release completed successfully without D1 migrations; production Worker health passed and live bindings matched the pre-deploy snapshot.",
+          "scope": "Higgsfield Soul ID authentication only.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139",
+          "observedAt": "2026-11-27",
+          "limitations": [
+            "No paid generation or training used for deployment verification."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not change ordinary Soul 2 Authorization: Key authentication when repairing Soul ID custom-reference access.",
+        "Do not run paid Soul ID training with customer photos solely as a deployment smoke test without explicit authorization."
+      ]
+    },
     {
       "id": "image-quiet-backdrop-20261125",
       "title": "Quiet Image Studio backdrop",
@@ -6010,14 +6086,115 @@
       ]
     },
     {
+      "id": "magi2-video-spicy",
+      "title": "MAGI-2 video via SpicyAPI",
+      "component": "PV LAB Video Studio and Worker",
+      "status": "deployed",
+      "updatedAt": "2026-11-27T07:19:32.000Z",
+      "baselineSha": "7d1bd5cb84d6e6227057a35f8616d599d9650dc0",
+      "branch": "main",
+      "summary": "MAGI-2 is published through the existing SpicyAPI connection: Text, first/last frame and image/video/audio references, strict SFW filtering, 1080p and 4–30s. Exact live Pages bytes, Worker capability and preserved settings verified; no paid generation was performed.",
+      "nextAction": "Complete. Refresh Video Studio and choose MAGI-2. Real signed-in generation and output quality remain separate from publication verification; do not generate paid samples without an explicit request.",
+      "files": [
+        "lab/MAGI-WORK-STATE.md",
+        "lab-worker/magi.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/video-models.js",
+        "lab/video-model-picker.js",
+        "lab/media-references.js",
+        "tests/lab-magi.test.mjs",
+        "tests/lab-magi-ui.mjs",
+        "tests/lab-seedance.test.mjs",
+        ".github/workflows/release-magi-worker.yml",
+        "tests/lab-video-motion-sound-compact.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Provider catalogue",
+          "url": "https://spicyapi.ai/models/magi-2"
+        },
+        {
+          "label": "Merged implementation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1247"
+        },
+        {
+          "label": "Verified production release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Scoped backend and money safeguards",
+          "scope": "51 passing checks in local and hosted CI, including real Worker routes with synthetic owner/customer, quotes, drafts, concurrency, expiry, refunds, media limits, finance, lifecycle and approved Image UI contract.",
+          "result": "passed"
+        },
+        {
+          "label": "Owner/customer desktop and phone browser",
+          "scope": "Four passing Chromium cases at 1440px and 390px using actual modules, synthetic authentication and mocked APIs. Covers price review, three modes, limits, policy, optional start prompt and parked references on Text switch.",
+          "result": "passed"
+        },
+        {
+          "label": "Full baseline comparison",
+          "scope": "Candidate 1475 tests: 1433 pass and 42 fail; baseline 7d1bd5c has the same 42 named failures. No new failures or disabled assertions.",
+          "result": "documented"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "sourceSha": "a439e02c5e5e40f5522acca9d7a200f3da3cc55f",
+        "observedAt": "2026-11-27T07:19:32.000Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314",
+        "limitations": [
+          "No paid provider output or actual signed-in production customer journey was performed."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Repository verifier returned LIVE_VERIFIED for live lab.js, SHA256 3db9c8bbacc05ea3d4cc0289211bc96995879bf7addfb902b36234301b017ad5. video-models.js, video-model-picker.js and media-references.js also matched exact source. Cloudflare check 140366125054 succeeded.",
+          "scope": "Exact production commit and public Studio JS bytes, not paid generation.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "Worker version ea3f4ab3-b57e-44ad-ac92-c005eb8990fd published; magi2=20261127-magi2-spicy-v1 verified by release and independent public browser. All bindings, variables and secret names unchanged.",
+          "scope": "Production deployment, public health and configuration preservation.",
+          "source": "https://parallel-vision-lab.parallelvision.workers.dev/health",
+          "limitations": [
+            "Not a real authenticated quote or paid provider generation."
+          ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Independent signed-out browser at /studio?tool=video loaded the new lab.js cache marker and MAGI-2 option. Guest selection correctly opens Sign in.",
+          "scope": "Public production DOM and existing sign-in boundary.",
+          "source": "https://pvlab.studio/studio?tool=video",
+          "limitations": [
+            "No production sign-in attempted."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use current sand-ai/magi-2 routes rather than old magi/2 aliases.",
+        "MAGI-2 is filtered, never mark uncensored.",
+        "No migration, new key or automatic paid test."
+      ],
+      "reviewedSha": "c14cf0833e4bb63a0ac0afa817a451e1a8f58dfb"
+    },
+    {
       "id": "character-studio-catalog-20261124",
       "title": "Character Studio / approved Studios menu entry",
       "component": "PV LAB Character Studio",
       "status": "in_progress",
-      "summary": "Integrated the existing Character Studio draft against latest main, retaining GPT Image cache parameters and other production changes. Public casting catalog, existing identity upload flow, description handoff and authenticated saved packs use the existing studio paths. Character Studio replaces Retouch in the Studios menu only; existing Retouch engine remains. Corrected menu expectation and private-to-discover view reset.",
-      "nextAction": "Validate clean release branch, then merge and verify exact Cloudflare Pages production deployment. Verify signed-in handoffs separately; canonical multi-angle assets are not yet included.",
-      "baselineSha": "7d1bd5cb84d6e6227057a35f8616d599d9650dc0",
-      "reviewedSha": "ff8f45b844431c6056045eebfc4c45fa561acae8",
+      "summary": "Integrated current main into existing release PR #1248 without rewriting history. Dedicated Discover/My Characters, description/photo creation through existing Image/Elements, private profile deep links, actual saved identity view labels, account-change clearing, Image/Video/Full Editorial handoffs and owner-gated LoRA dataset preparation. Retouch internal tool preserved. No provider, pricing, Worker or billing changes.",
+      "nextAction": "Run candidate browser/CI checks, merge #1248, verify exact Cloudflare pvlab-studio commit and production UI. Close superseded #1224 after incorporation.",
+      "baselineSha": "935d12dfc233e03313a9c172cfd9ed5d7cc79166",
+      "reviewedSha": "d03eb57edda31c4a852a6e4953ec75621beebca7",
       "branch": "release/character-studio-20261126",
       "files": [
         "lab/character-studio.html",
@@ -6032,18 +6209,32 @@
         {
           "label": "Character Studio PR #1224",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1224"
+        },
+        {
+          "label": "Canonical release PR #1248",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1248"
         }
       ],
       "tests": [
         {
-          "label": "Prior approved Image contract and static site",
+          "label": "Focused UI, Full Editorial, identity handoff and owner record",
           "result": "passed",
-          "scope": "PR 1224 previous head; current clean branch checks required."
+          "scope": "51 local tests; approved Image contract remains unchanged."
         },
         {
-          "label": "Clean release branch checks",
+          "label": "Private packs, Worker, auth, Soul pricing/validation and dataset preparation",
+          "result": "passed",
+          "scope": "142 local tests with mocked providers; no paid generation or training."
+        },
+        {
+          "label": "Static site build and syntax",
+          "result": "passed",
+          "scope": "npm run build, JS syntax and git diff whitespace checks."
+        },
+        {
+          "label": "Candidate browser regression",
           "result": "not_run",
-          "scope": "No paid generation or authenticated production verification."
+          "scope": "Existing Full Editorial workflow extended with desktop/mobile Character Studio account isolation, logout and deep-link tests. Executor has no working Chromium binary; browser runs in CI on supported Ubuntu 24.04."
         }
       ],
       "deployment": {
@@ -6060,19 +6251,30 @@
           "kind": "source",
           "summary": "Integrated branch commit; GitHub comparison showed zero commits behind main.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/ff8f45b844431c6056045eebfc4c45fa561acae8",
-          "scope": "Prior Character Studio integration against Nov 26 main"
+          "scope": "Prior Character Studio integration against Nov 26 main",
+          "limitations": []
+        },
+        {
+          "kind": "automated_test",
+          "summary": "193 relevant local tests and static site validation passed. Fixed owner evidence limitations schema, stale approved navigation/version assertions and Node 24 crypto/mock DOM fixtures without altering authentication behavior.",
+          "scope": "Local mocked development verification on integrated candidate",
+          "limitations": [
+            "No live paid generation or training.",
+            "Candidate browser checks pending."
+          ]
         }
       ],
       "blockers": [
-        "Current revision needs release checks; old draft had multiple failures.",
-        "Approved canonical asset integration and authenticated journey are unverified."
+        "Candidate CI/browser verification and production publication pending.",
+        "Public casting has only existing approved portraits; no additional angles fabricated.",
+        "Real signed-in production flows not yet observed; browser session is signed out."
       ],
       "doNotRepeat": [
         "Do not publish private identity assets in public repository.",
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-11-26"
+      "updatedAt": "2026-11-27T23:39:00Z"
     }
   ]
 }

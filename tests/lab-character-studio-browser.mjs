@@ -1,0 +1,69 @@
+// Non-billable integration: actual Character Studio, synthetic account/media responses.
+import assert from 'node:assert/strict';
+import http from 'node:http';
+import {readFileSync,existsSync,mkdirSync} from 'node:fs';
+import {resolve,extname} from 'node:path';
+import {pathToFileURL} from 'node:url';
+const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
+const root=resolve('.'),image=readFileSync('lab/visuals/character-casting/copper-inertia.webp');
+let writes=0;
+const account=`const clerk={isSignedIn:true,session:{id:'account-a'},addListener(fn){this.listener=fn;}};window.changeTestAccount=id=>{clerk.isSignedIn=!!id;clerk.session=id?{id}:null;clerk.listener?.();};export async function loadLabAccount(){return clerk;}`;
+const server=http.createServer((req,res)=>{
+ const url=new URL(req.url,'http://localhost');
+ const send=(body,type='text/javascript')=>{res.setHeader('Content-Type',type);res.end(body)};
+ if(req.method!=='GET')writes++;
+ if(url.pathname==='/lab/native-account.js')return send(account);
+ if(url.pathname==='/lab/session-request.js')return send(`export function createSessionRequest({getSession}){return (path,init={})=>fetch(path,{...init,headers:{'X-Test-Account':getSession()?.id||''}});}`);
+ if(url.pathname==='/api/session')return send(JSON.stringify({owner:true,customer:false,config:{soulTrainingEnabled:true}}),'application/json');
+ if(url.pathname==='/api/packs'){
+ const a=req.headers['x-test-account']==='account-a';
+ return send(JSON.stringify({packs:a?[{id:'pack-a',name:'PVSCENE1|characters|Private Test Actor',refs:[{id:'front',characterView:'face-front'},{id:'profile',characterView:'face-side'},{id:'body',characterView:'body-front'},{id:'rear',characterView:'body-back'}]}]:[]}), 'application/json');
+ }
+ if(url.pathname.startsWith('/api/assets/'))return send(image,'image/webp');
+ if(url.pathname==='/lab/studio.html')return send('<h1>Existing Image Studio</h1>','text/html');
+ const path=resolve(root,'.'+url.pathname);
+ if(!path.startsWith(root+'/')||!existsSync(path)){res.statusCode=404;return res.end()}
+ send(readFileSync(path),({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream');
+});
+await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
+const base='http://127.0.0.1:'+server.address().port;
+const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
+mkdirSync('test-results/character-studio',{recursive:true});
+try{
+ for(const width of [390,1440]){
+  const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.route('https://**/*',route=>route.abort());
+  await page.goto(base+'/lab/character-studio.html');
+  assert.equal(await page.locator('#cs-public-gallery .cs-card').count(),10);
+  await page.locator('#cs-mine-tab').click();
+  await page.getByRole('button',{name:'Private Test Actor'}).click();
+  assert.equal(await page.locator('#cs-name').textContent(),'Private Test Actor');
+  assert.deepEqual(await page.locator('#cs-identity span').allTextContents(),['Front','Profile','Full body','Rear']);
+  for(const [id,pattern] of [['cs-image',/tool=image&useCharacter=pack-a$/],['cs-video',/tool=video&useCharacter=pack-a$/],['cs-train',/tool=image&trainCharacter=pack-a$/]])assert.match(await page.locator('#'+id).getAttribute('href'),pattern);
+  assert.match(page.url(),/view=mine&character=pack-a$/);
+  const geometry=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
+  assert.ok(geometry.scroll<=geometry.client+1,'Private identity stays within mobile width');
+  await page.screenshot({path:'test-results/character-studio/profile-'+width+'.png'});
+  await page.reload();await page.locator('#cs-profile:not([hidden])').waitFor();
+  assert.equal(await page.locator('#cs-name').textContent(),'Private Test Actor','Profile deep link restores only the authenticated pack');
+  await page.evaluate(()=>window.changeTestAccount('account-b'));
+  await page.getByText('Character not available in your account.',{exact:true}).waitFor();
+  assert.equal(await page.locator('#cs-profile').isVisible(),false);
+  assert.equal(await page.locator('#cs-portrait').getAttribute('src'),null);
+  assert.equal(await page.locator('#cs-identity img').count(),0);
+  await page.evaluate(()=>window.changeTestAccount(''));
+  await page.locator('#cs-signin').waitFor();
+  assert.equal(await page.locator('#cs-private-track .cs-card').count(),0);
+  await page.goto(base+'/lab/character-studio.html?view=create');
+  assert.match(await page.getByRole('link',{name:'Upload photos',exact:true}).getAttribute('href'),/tool=image&createCharacter=1$/);
+  await page.locator('#cs-prompt').fill('An adult character with copper hair and freckles');
+  await page.getByRole('button',{name:'Continue in Image'}).click();
+  assert.match(page.url(),/tool=image&characterDescription=1$/);
+  const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-character-description-v1')));
+  assert.equal(draft.prompt,'An adult character with copper hair and freckles');assert.ok(Number.isFinite(draft.at));
+  assert.deepEqual(errors,[]);await page.close();
+  console.log('PASS Character Studio '+width+': profiles, identity views, account isolation/logout, description and existing photo/training handoffs');
+ }
+ assert.equal(writes,0,'Browsing and preparing handoffs never submits jobs, uploads or training');
+}finally{await browser.close();server.close()}

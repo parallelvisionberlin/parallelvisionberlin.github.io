@@ -82,7 +82,8 @@ test('Atelier references remain real and the creative steps feed real generation
  assert.match(js,/function createModelGroup/,'Additional photos are grouped per model');
  assert.match(js,/function addSavedCharacter/,'Saved Character packs can join the cast');
  assert.match(js,/groupId===group.id/,'Shot references stay assigned to their person');
- assert.match(html,/Generate starts the set at the credit cost shown below/);
+ assert.match(html,/aria-describedby="editorial-cost editorial-batch-note"/);
+ assert.match(js,/Next 4 of/,'Sets beyond the concurrency limit retain explicit batch guidance');
  assert.match(html,/full-editorial-atelier\.css/);
  assert.match(html,/id="editorial-mobile-menu"/);
 });
@@ -123,7 +124,7 @@ test('Identity casting uses the approved photographic layout rather than standal
  const identityCss=read('lab/full-editorial-identity-refresh.css');
  assert.match(identityCss,/scroll-snap-type:x mandatory/,'Casting supports a horizontal snap carousel');
  assert.match(identityCss,/position:sticky!important/,'Selection dock follows the active viewport');
- assert.match(html,/full-editorial-identity-refresh\.css\?v=20261118-comp-face1/);
+ assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
 
  const atelierCss=read('lab/full-editorial-atelier.css');
  assert.match(atelierCss,/PVLAB_IDENTITY_REFERENCE_MATCH_20261101/);
@@ -132,7 +133,7 @@ test('Identity casting uses the approved photographic layout rather than standal
 });
 
 test('Identity starts empty and casting is always a deliberate selection',()=>{
- assert.ok(html.includes('full-editorial.js?v=20261118-comp-face1'),'Full Editorial loads the current casting gallery');
+ assert.ok(html.includes('full-editorial.js?v=20261123-identity-canon-parity1'),'Full Editorial loads the current casting gallery');
  assert.doesNotMatch(js,/seedApprovedExampleCast|initialExampleSeeded|initialExampleVersion/);
  assert.match(js,/renderDirections\(\);renderFiles\(\);updateOptions\(\);refreshSliderLabels\(\);updateSeriesSummary\(\);setIdentitySource\('casting'\);go\(directStart\?1:0\)/);
  assert.match(js,/region\.hidden=step!==1/,'Composition remains visible throughout Identity');
@@ -484,7 +485,7 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
  assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
  assert.match(html,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
- assert.match(html,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
+ assert.match(html,/full-editorial\.js\?v=20261123-identity-canon-parity1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
  assert.match(approvedCanon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);

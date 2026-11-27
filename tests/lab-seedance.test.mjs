@@ -313,3 +313,48 @@ test('Old Higgsfield mixed Extend quotes are rejected before submission even whe
  assert.equal(rejected.status,409,await rejected.clone().text());
  assert.equal(createCount,before,'No old mixed Extend quote can cause paid generation');
 });
+
+// MAGI-2 shares the real Worker routes and wallet, with a fully mocked provider.
+const magi=(mode='start',extra={})=>({type:'video',engine:'magi2',mode,prompt:'A ceramic sculpture turns slowly.',duration:5,resolution:'1080p',aspectRatio:mode==='start'?'auto':'9:16',audio:false,referenceRoles:[],referenceVideos:[],referenceAudio:[],...extra});
+test('MAGI-2 routes all modes and private references through exact bound SpicyAPI quotes',async()=>{
+ const {env}=fixture(),image=await setup(env),video=await reference(env),audio=await reference(env,'audio');createCount=0;
+ for(const mode of ['start','text','reference']){
+  const settings=magi(mode,mode==='reference'?{referenceRoles:[{role:'object',note:'Keep shape'}],referenceVideos:[{seconds:3,note:'Slow camera'}],referenceAudio:[{seconds:3,note:'Quiet ambience'}]}:{});
+  const data={settings,...(mode==='start'?{sourceId:image,lastSourceId:image}:mode==='reference'?{sourceId:image,referenceSourceIds:[image],referenceVideoIds:[video],referenceAudioIds:[audio]}:{})};
+  const draft=await req(env,'/api/drafts',{method:'POST',data});assert.equal(draft.status,201,await draft.clone().text());assert.equal((await draft.json()).job.settings.engine,'magi2');
+  const response=await req(env,'/api/quotes',{method:'POST',data});assert.equal(response.status,200,await response.clone().text());
+  const q=await response.json();assert.equal(q.settings.engine,'magi2');assert.equal(q.settings.provider,'spicy');
+  assert.equal(quotedRequest.model,'sand-ai/magi-2/'+({start:'image-to-video',text:'text-to-video',reference:'reference-to-video'})[mode]);
+  assert.equal(quotedRequest.input.duration_seconds,5);assert.equal(quotedRequest.input.generate_audio,false);assert.equal(quotedRequest.input.resolution,undefined);
+  if(mode==='reference'){assert.match(quotedRequest.input.prompt,/@image_1/);assert.match(quotedRequest.input.prompt,/@video_1/);assert.match(quotedRequest.input.prompt,/@audio_1/);}
+ }
+ const audioOnly=await req(env,'/api/quotes',{method:'POST',data:{referenceAudioIds:[audio],settings:magi('reference',{referenceAudio:[{seconds:3}]})}});assert.equal(audioOnly.status,200,await audioOnly.clone().text());
+ assert.equal(createCount,0,'Quotes never generate');
+ const empty=await req(env,'/api/quotes',{method:'POST',data:{sourceId:image,settings:magi('start',{prompt:''})}});assert.equal(empty.status,200,await empty.clone().text());
+ const before=calls.filter(c=>c.url.endsWith('/jobs/quote')).length;
+ for(const data of [{settings:magi('text',{resolution:'720p'})},{settings:magi('text',{model:'unapproved/model'})},{settings:magi('reference',{referenceVideos:[{seconds:3}]})},{settings:magi('text'),sourceId:image}])assert.equal((await req(env,'/api/quotes',{method:'POST',data})).status,400);
+ assert.equal(calls.filter(c=>c.url.endsWith('/jobs/quote')).length,before);
+});
+test('MAGI-2 customer quote debits once, blocks unpaid/expired submissions and refunds failed output once',async()=>{
+ const {env}=fixture(),db=env.LAB_DB.db,customer='user_MagiWalletQA';
+ for(const migration of ['0006-customers-billing','0007-lab-referrals','0008-soul-id-launch-credits','0011-customer-lifecycle','0015-lab-promotional-credits','0023-welcome-guard','0025-promo-generation-holds','0029-pause-welcome-promotion','0033-owner-voucher-generation'])db.exec(readFileSync(new URL('../lab-worker/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+ Object.assign(env,{LAB_CUSTOMER_SIGNUPS_ENABLED:'true',LAB_WELCOME_CREDITS_ENABLED:'false',LAB_CHECKOUT_ENABLED:'true',LAB_PUBLIC_GENERATION_ENABLED:'true',LAB_CUSTOMER_SPICY_API_KEY:KEY,LAB_STRIPE_SECRET_KEY:'sk_test_synthetic',LAB_STRIPE_WEBHOOK_SECRET:'whsec_synthetic'});
+ const authToken=await token(customer),session=await req(env,'/api/session',{authToken});assert.equal(session.status,200);assert.ok((await session.json()).config.videoPreparationEngines.includes('magi2'));
+ const balance=()=>db.prepare('SELECT balance_credits AS n FROM lab_customers WHERE id=?').get(customer).n;
+ const savedPrice=maxPrice;
+ try{
+  maxPrice='0.480000';createCount=0;createMode='ok';providerState='queued';
+  const unfunded=await req(env,'/api/quotes',{method:'POST',authToken,data:{settings:magi('text')}});assert.equal(unfunded.status,403,await unfunded.clone().text());assert.equal(createCount,0);
+  db.prepare('INSERT INTO lab_credit_entries(id,customer_id,delta_credits,kind,reference,created_at) VALUES(?,?,?,?,?,?)').run('funding:'+customer,customer,1000,'purchase','test-funding:'+customer,Date.now());
+  const quoteRes=await req(env,'/api/quotes',{method:'POST',authToken,data:{settings:magi('text')}});assert.equal(quoteRes.status,200,await quoteRes.clone().text());const q=await quoteRes.json();assert.equal(q.creditCost,221);assert.equal(balance(),1000);
+  db.prepare('UPDATE quotes SET expires_at=? WHERE id=?').run(Date.now()-1,q.id);
+  assert.equal((await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}})).status,409);assert.equal(balance(),1000);assert.equal(createCount,0);
+  db.prepare('UPDATE quotes SET expires_at=? WHERE id=?').run(Date.now()+180000,q.id);
+  const submissions=await Promise.all([1,2].map(()=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}})));
+  assert.equal(createCount,1);assert.equal(balance(),779);
+  const job=(await submissions[0].json()).job;assert.equal(job.settings.model,'sand-ai/magi-2/text-to-video');
+  providerState='failed';db.prepare('UPDATE jobs SET updated_at=? WHERE id=?').run(Date.now()-60000,job.id);
+  const failed=await req(env,'/api/jobs/'+job.id,{authToken});assert.equal((await failed.json()).job.status,'failed');assert.equal(balance(),1000);
+  await req(env,'/api/jobs/'+job.id,{authToken});assert.equal(balance(),1000);assert.equal(createCount,1);
+ }finally{maxPrice=savedPrice;providerState='queued';createMode='ok';}
+});

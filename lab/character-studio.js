@@ -10,7 +10,7 @@ function closeMobile(){document.querySelector('.editorial-header').classList.rem
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobile()});
 document.addEventListener('click',event=>{if(!event.target.closest('.editorial-header,.pv-studios-panel'))closeMobile()});
 mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(next));document.querySelector('.editorial-header').classList.toggle('menu-open',next);mobile.setAttribute('aria-label',next?'Close site navigation':'Open site navigation');});
-let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null;
+let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null,canTrainLora=false;
 const urls=new Set();
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
 function clearPrivate(){
@@ -19,6 +19,7 @@ function clearPrivate(){
  $('cs-private-track').replaceChildren();$('cs-identity').replaceChildren();
  if(activePack){$('cs-portrait').removeAttribute('src');$('cs-image').href='./studio.html?tool=image';$('cs-video').href='./studio.html?tool=video';$('cs-editorial').onclick=null;$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
  activePack=null;$('cs-private-actions').hidden=true;
+ canTrainLora=false;$('cs-train').hidden=true;
 }
 function current(version,id){return version===epoch&&!!id&&clerk?.session?.id===id}
 async function thumbnail(ref,img,version,id){
@@ -31,6 +32,7 @@ async function thumbnail(ref,img,version,id){
 function privateProfile(pack,version,id){
  if(!current(version,id))return;
  activePack=pack;view='profile';$('cs-discover').hidden=true;$('cs-profile').hidden=false;
+ history.replaceState(history.state,'','?view=mine&character='+encodeURIComponent(pack.id));
  const name=pack.name.split('|').slice(2).join('|');
  $('cs-name').textContent=name;$('cs-profile-label').textContent='PV LAB / MY CHARACTERS';
  $('cs-public-reference').hidden=true;$('cs-private-actions').hidden=false;$('cs-identity').hidden=false;$('cs-identity').replaceChildren();
@@ -39,10 +41,11 @@ function privateProfile(pack,version,id){
  void thumbnail(front,$('cs-portrait'),version,id);
  for(const ref of pack.refs){
  const card=document.createElement('div');card.className='cs-card';const image=document.createElement('img');image.alt='Identity reference';
- const label=document.createElement('span');label.textContent=({'face-front':'Front','face-profile':'Profile','body-front':'Full body','body-back':'Back'})[ref.characterView]||'Reference';
+ const label=document.createElement('span');label.textContent=({'face-front':'Front','face-side':'Profile','face-profile':'Profile','face-three-quarter':'Three-quarter','body-front':'Full body','body-back':'Rear'})[ref.characterView]||'Reference';
  card.append(image,label);$('cs-identity').append(card);void thumbnail(ref,image,version,id);
  }
  for(const [button,tool] of [['cs-image','image'],['cs-video','video']])$(button).href='./studio.html?tool='+tool+'&useCharacter='+encodeURIComponent(pack.id);
+ $('cs-train').hidden=!canTrainLora;$('cs-train').href='./studio.html?tool=image&trainCharacter='+encodeURIComponent(pack.id);
  $('cs-editorial').onclick=()=>{if(current(version,id))location.assign('./full-editorial.html?start=1&useCharacter='+encodeURIComponent(pack.id))};
 }
 async function myCharacters(){
@@ -56,10 +59,13 @@ async function myCharacters(){
  const version=epoch;controller=new AbortController();
  const response=await request('/api/packs',{signal:controller.signal});if(!response.ok)throw Error('Could not load your characters.');
  const data=await response.json();if(!current(version,id)||view!=='mine')return;
+ try{const response=await request('/api/session',{signal:controller.signal});if(response.ok){const profile=await response.json();if(!current(version,id)||view!=='mine')return;canTrainLora=profile.owner===true&&profile.customer!==true&&profile.config?.soulTrainingEnabled===true;}}catch{ /* Browsing remains available when training capability is unavailable. */ }
+ if(!current(version,id)||view!=='mine')return;
  const packs=(data.packs||[]).filter(p=>typeof p.id==='string'&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length&&p.refs.every(r=>typeof r.id==='string'));
  status.textContent=packs.length?'':'No saved characters yet.';
  const create=document.createElement('a');create.className='cs-create';create.href='./character-studio.html?view=create';create.textContent='+ Create character';$('cs-private-track').append(create);
  for(const pack of packs){const button=document.createElement('button');button.type='button';button.className='cs-card';const image=document.createElement('img');image.alt='';const label=document.createElement('span');label.textContent=pack.name.split('|').slice(2).join('|');button.append(image,label);$('cs-private-track').append(button);button.onclick=()=>privateProfile(pack,version,id);void thumbnail(pack.refs.find(r=>r.characterView==='face-front')||pack.refs[0],image,version,id);}
+ const selected=new URLSearchParams(location.search).get('character');if(selected){const pack=packs.find(pack=>pack.id===selected);if(pack)privateProfile(pack,version,id);else status.textContent='Character not available in your account.';}
  }catch(error){if(requestedEpoch===epoch&&view==='mine')status.textContent=error.message;}
 }
 let sessionListener=false;
