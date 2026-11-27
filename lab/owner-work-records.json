@@ -1682,11 +1682,11 @@
       "title": "Stable Mood Atlas window",
       "component": "Mood Atlas photobooth",
       "status": "needs_verification",
-      "summary": "Implemented and merged: fixed Mood window size across upload/generation/result/repeat/removal, reserved wait feedback and price line, and a visible Remove photo label. Tests pass; Cloudflare publication remains in progress.",
-      "nextAction": "Check Cloudflare app check 128173023297 for merge 9401a46, then refresh Mood Atlas once and verify CSS v=20261106-stable-flow1 / JS stableFlow=20261106-1. Do not rebuild or repeat passing provider/browser tests.",
-      "baselineSha": "519d9fad57af01fcf836203d24f54e150a3d9455",
-      "reviewedSha": "246e3caf87bf4b69924d8cee274322131a056563",
-      "branch": "fix/mood-atlas-stable-flow-20261106",
+      "summary": "Mood preparation now recovers interrupted account and reference reads, gives larger photo uploads more time, and identifies upload and quote failures. The editor retains the source photo on a preparation failure.",
+      "nextAction": "Verify Cloudflare Pages and the released Mood module versions. Real phone/provider output remains unverified.",
+      "baselineSha": "1ca98f26462918c6413bb1a7f872e7c63c622b82",
+      "reviewedSha": null,
+      "branch": "fix/mood-preparation-network-recovery",
       "files": [
         ".github/workflows/pv-lab-explore-generate.yml",
         "lab/explore-moods-nav.css",
@@ -1696,7 +1696,12 @@
         "tests/lab-explore-generation.mjs",
         "tests/lab-moods-inline-return.test.mjs",
         "lab/MOODS-FLOW-WORK-STATE.md",
-        "lab/owner-work-records.json"
+        "lab/owner-work-records.json",
+        "lab/app-mood-generation.js",
+        "lab/mood-network.js",
+        "lab/mood-references.js",
+        "tests/lab-mood-references.test.mjs",
+        "tests/lab-mood-preflight-speed.test.mjs"
       ],
       "links": [
         {
@@ -1725,17 +1730,18 @@
           "result": "passed",
           "scope": "All five contract checks and Studio syntax pass at 6e6d406; subsequent task integration preserves unrelated Video code and passes all 16 local contracts.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42298450871"
+        },
+        {
+          "label": "Preparation recovery and Image UI",
+          "result": "passed",
+          "scope": "23 local checks. The 390px synthetic browser recovered interrupted reads, preserved the original on upload failure, and avoided replay of an ambiguous submission."
         }
       ],
       "deployment": {
         "state": "pending",
-        "sourceSha": "9401a465bc1061f94ea4e7fa59893dedb892f4bd",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-06T21:57:56Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/07bab2ba-ab7b-492e-b464-d45d0218306e",
+        "environment": "Cloudflare Pages pvlab-studio",
         "limitations": [
-          "Exact Cloudflare app check 128173023297 is still in_progress; one public DOM read still served the older assets.",
-          "No raw production byte comparison or real signed-in generation journey is claimed."
+          "Verification of the new recovery flow in production pending."
         ]
       },
       "evidence": [
@@ -1784,14 +1790,12 @@
           ]
         }
       ],
-      "blockers": [
-        "Cloudflare publication is still processing. No further application implementation is pending."
-      ],
+      "blockers": [],
       "doNotRepeat": [
         "No paid generation is required for this layout fix.",
         "Preserve existing pricing, providers, photo assets, quote/submit and approved credit offers."
       ],
-      "updatedAt": "2026-11-06T21:57:56Z"
+      "updatedAt": "2026-11-27"
     },
     {
       "id": "alter-tabbed-editor",
