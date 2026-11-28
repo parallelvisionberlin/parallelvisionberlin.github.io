@@ -44,7 +44,9 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
     const entry=quotes.get(data.quoteId);assert.ok(entry);
     const job={id:id(sequence++),sourceId:entry.q.sourceId,settings:entry.q.settings,
       status:'queued',createdAt:Date.now(),estimatedUsd:.006,providerTaskId:'still-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/soul-pro/identity'&&method==='GET')return send({configured:true,count:2,refs:[{id:id(950),name:'nina-front.png'},{id:id(951),name:'nina-three-quarter.png'}]});
   if(path==='/api/soul-pro/identity'&&method==='POST')return send({configured:true,count:(data.referenceSourceIds||[]).length||1,refs:[]},201);
@@ -55,15 +57,21 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
   if(path==='/api/fal/pose-preview'&&method==='POST')return send({assetId:id(sequence++),billingNote:'synthetic preview'},201);
   if(path==='/api/fal/soul-pro'&&method==='POST'){
     const ideogramCosts={very_low:.008,low:.03,medium:.06,high:.22};const job={id:id(sequence++),sourceId:data.sourceId,settings:{...data.settings,referenceSourceIds:data.referenceSourceIds||[]},status:'queued',createdAt:Date.now(),estimatedUsd:data.settings.soulProModel==='kontextmax'?0.08:(ideogramCosts[data.settings.soulProQuality]??.06),providerTaskId:'fal-soulpro-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/fal/controlled-pose'&&method==='POST'){
     const job={id:id(sequence++),sourceId:data.referenceSourceIds?.[0]||null,settings:{...data.settings,referenceSourceIds:data.referenceSourceIds||[],poseMapSourceId:data.poseMapSourceId||null},status:'queued',createdAt:Date.now(),estimatedUsd:0.075,providerTaskId:'fal-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/fal/repair'&&method==='POST'){
     const job={id:id(sequence++),sourceId:data.sourceId,settings:{...data.settings,referenceSourceIds:data.referenceSourceIds||[]},status:'queued',createdAt:Date.now(),estimatedUsd:0.075,providerTaskId:'fal-repair-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/quotes'){
    if(quoteDelay)await new Promise(r=>setTimeout(r,quoteDelay));
@@ -85,7 +93,9 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
    if(failure==='server')return send({error:'Temporary server failure. Check History.'},502);
    assert.equal(data.confirm,true);const entry=quotes.get(data.quoteId);assert.ok(entry);
    const job={id:id(sequence++),sourceId:entry.data.sourceId,settings:entry.q.settings,status:'queued',createdAt:Date.now(),estimatedUsd:0.036,providerTaskId:'synthetic-job'};
-   accepted++;jobs.unshift(job);return send({job},202);
+   accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path.startsWith('/api/jobs/')&&method==='GET'){const job=jobs.find(j=>path.endsWith('/'+j.id));return job?send({job}):send({error:'Not found.'},404);}
   return send({error:'Unmocked request '+path},404);
@@ -177,6 +187,16 @@ async function imageForm(x){
 try{
   // One original Seedream draft must survive switching to PV Still and back.
   // PV Still is a one-photo provider: Base or first, never hidden extra photos.
+  const lost=await workspace({failure:'lost-ack'});
+  await lost.page.click('#image-composer-model');
+  await lost.page.click('.composer-model-option[data-value="seedream55"]');
+  await lost.page.fill('#image-composer-prompt','Recover this single portrait from History.');
+  await lost.page.click('#image-composer-generate');
+  await lost.page.waitForFunction(()=>document.getElementById('queue-count').textContent==='1 active');
+  assert.equal(count(lost,'/api/jobs'),1,'A lost acknowledgement must never replay a paid POST');
+  assert.equal(lost.accepted(),1,'History recovers the already accepted job');
+  await lost.context.close();
+  console.log('LOST_ACK_HISTORY_RECOVERED');
   const switchCase=await workspace({width:1440,height:900});
   await switchCase.page.locator('#reference-images').setInputFiles([
     {name:'base-pose.png',mimeType:'image/png',buffer:png},
