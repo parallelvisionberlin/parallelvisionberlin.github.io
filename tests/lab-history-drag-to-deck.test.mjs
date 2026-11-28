@@ -144,3 +144,21 @@ test('History drag and download share the original cache; secondary download use
   assert.match(source,/button\(image\?'Download image':'Download video',\(\)=>downloadJob\(j\),viewMedia\)/);
   assert.match(html,/originalReadRecovery=20261127-v1/);
 });
+
+test('Video Deck downloads completed originals while a generation holds the mutation lock',async()=>{
+  const start=source.indexOf("$('video-detail-download').onclick=");
+  const end=source.indexOf("$('video-detail-delete').onclick=",start);
+  assert.ok(start>=0&&end>start);
+  const action=source.match(/^async function action\(fn\).*$/m)?.[0];
+  const media=source.match(/^async function viewMedia\(fn\).*$/m)?.[0];
+  assert.ok(action&&media);
+  const calls=[];
+  const bind=new Function('busy','selectedVideoJob','hasResult','downloadJob','notify',
+    "let owner=true,epoch=0;const btn={};const $=()=>btn;const update=()=>{};"+action+"\n"+media+"\n"+source.slice(start,end)+"\nreturn btn;");
+  const download=async job=>{calls.push(job.id);};
+  bind(true,{id:'completed'},()=>true,download,()=>{}).onclick();
+  bind(true,{id:'pending'},()=>false,download,()=>{}).onclick();
+  bind(true,null,()=>true,download,()=>{}).onclick();
+  await Promise.resolve();
+  assert.deepEqual(calls,['completed']);
+});
