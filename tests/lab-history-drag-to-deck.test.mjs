@@ -11,7 +11,7 @@ assert.ok(start>0&&end>start,'History drag and composer drop handlers must exist
 const handlersSource=source.slice(start,end);
 const assetId='43f0e1ea-cbb4-4ad5-a460-c2454794adca';
 
-function fixture({model='seedream',available=true}={}){
+function fixture({model='seedream',available=true,busy=false,ticket=false}={}){
   const listeners={},calls={references:[],sources:[],assets:[],notifications:[],updates:0};
   const original={name:'original.png',type:'image/png',width:1536,height:512,size:123456};
   const preview={name:'preview.webp',type:'image/webp',width:480,height:160,size:3456};
@@ -29,8 +29,8 @@ function fixture({model='seedream',available=true}={}){
   const addReferences=async(files,ids)=>{calls.references.push([files,ids]);};
   const syncImageComposer=()=>{calls.updates++;};
   const bind=new Function('imageComposer','$','window','owner','busy','tool','imageEngine',
-    'epoch','notify','action','assetFile','setImage','addReferences','syncImageComposer',handlersSource);
-  bind(deck,$,{__PV_LAB_NATIVE__:0},true,false,'image',model,0,
+    'epoch','notify','action','assetFile','setImage','addReferences','syncImageComposer',handlersSource+(ticket?`\nhistoryDragTicket={id:'${assetId}',epoch:0};`:''));
+  bind(deck,$,{__PV_LAB_NATIVE__:0},true,busy,'image',model,0,
     notify,action,assetFile,setImage,addReferences,syncImageComposer);
   const transfer=({internal=false}={})=>({
     types:internal?['Files','application/x-pvlab-history-asset']:['Files'],
@@ -87,4 +87,60 @@ test('Gallery has dragstart with saved ID and the Studio HTML loads the revised 
   assert.match(source,/figure\.addEventListener\('dragstart',event=>\{/);
   assert.match(source,/event\.dataTransfer\.setData\(HISTORY_IMAGE_DRAG_TYPE,j\.outputId\)/);
   assert.match(html,/historyOriginalDrag=20261014-1/);
+});
+
+test('Busy composer explains why a drop is blocked rather than silently ignoring it',async()=>{
+  const f=fixture({busy:true});
+  f.fire('drop',f.transfer({internal:true}));
+  await f.settle();
+  assert.deepEqual(f.calls.assets,[]);
+  assert.match(f.calls.notifications[0],/current action/);
+});
+
+test('An active drag survives replacement of the rendered gallery card',async()=>{
+  const f=fixture({available:false,ticket:true});
+  f.fire('drop',f.transfer({internal:true}));
+  await f.settle();
+  assert.deepEqual(f.calls.references,[[[f.original],[assetId]]]);
+});
+
+const readStart=source.indexOf('async function readOriginalAsset(');
+const readEnd=source.indexOf('async function assetBlob(',readStart);
+assert.ok(readStart>0&&readEnd>readStart);
+function readFixture(api){
+  const create=new Function('api',`let owner=true,epoch=0; ${source.slice(readStart,readEnd)}; return {read:()=>readOriginalAsset('original-id',0),switchAccount:()=>{epoch++;}};`);
+  return create(api);
+}
+test('Original GET retries one interrupted read, preserving the same private asset',async()=>{
+  const calls=[],original={size:1024,type:'image/png'};
+  const f=readFixture(async(path,opts)=>{
+    calls.push([path,opts]);
+    if(calls.length===1)throw Object.assign(Error('interrupted'),{name:'AbortError'});
+    return original;
+  });
+  assert.equal(await f.read(),original);
+  assert.deepEqual(calls,[['/api/assets/original-id',{blob:true}],['/api/assets/original-id',{blob:true}]]);
+});
+test('Original GET does not retry a permission or missing-file failure',async()=>{
+  let calls=0;
+  const f=readFixture(async()=>{calls++;throw Error('Request failed (403).');});
+  await assert.rejects(f.read(),/403/);
+  assert.equal(calls,1);
+});
+test('Original GET never retries across an account change',async()=>{
+  let calls=0;
+  const f=readFixture(async()=>{calls++;f.switchAccount();throw Object.assign(Error('interrupted'),{name:'AbortError'});});
+  await assert.rejects(f.read(),/Session changed/);
+  assert.equal(calls,1);
+});
+test('Original GET recovery is bounded',async()=>{
+  let calls=0;
+  const f=readFixture(async()=>{calls++;throw new TypeError('Failed to fetch');});
+  await assert.rejects(f.read(),/Could not retrieve the original file/);
+  assert.equal(calls,2);
+});
+test('History drag and download share the original cache; secondary download uses the media path',()=>{
+  assert.match(source,/async function assetFile\(id,name='source'\)\{const generation=epoch,blob=await assetBlob\(id\)/);
+  assert.match(source,/button\(image\?'Download image':'Download video',\(\)=>downloadJob\(j\),viewMedia\)/);
+  assert.match(html,/originalReadRecovery=20261127-v1/);
 });

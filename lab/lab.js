@@ -754,6 +754,23 @@ function clearAssetCache(){
   imageDetailPrefetchQueue.length=0;releaseImageDetailPreview();
   thumbnailBlobs.clear();thumbnailReads.clear();thumbnailBytes=0;
 }
+// Retry only an interrupted private GET, never a generation, upload or payment.
+async function readOriginalAsset(id,generation){
+  const assertCurrent=()=>{if(!owner||generation!==epoch)throw Error('Session changed.');};
+  for(let attempt=0;attempt<2;attempt++){
+    assertCurrent();
+    try{
+      const blob=await api('/api/assets/'+encodeURIComponent(id),{blob:true});
+      assertCurrent();
+      if(!blob?.size)throw Error('Original file is empty.');
+      return blob;
+    }catch(error){
+      assertCurrent();
+      if(error?.name!=='AbortError'&&error?.name!=='TypeError')throw error;
+      if(attempt===1)throw Error('Could not retrieve the original file. Please try again.');
+    }
+  }
+}
 async function assetBlob(id){
   if(!owner)throw new Error('Sign in first.');
   const cached=assetBlobs.get(id);
@@ -764,7 +781,7 @@ async function assetBlob(id){
     const local=await deviceMediaCache.get('original:'+id);
     if(!owner||generation!==epoch)throw Error('Session changed.');
     if(local)return local;
-    const blob=await api('/api/assets/'+encodeURIComponent(id),{blob:true});
+    const blob=await readOriginalAsset(id,generation);
     if(owner&&generation===epoch)void deviceMediaCache.put('original:'+id,blob);
     return blob;
   })().then(blob=>{
@@ -2905,6 +2922,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#composer-moods,#image-composer-moods'))moodUI.close();
 });
 const HISTORY_IMAGE_DRAG_TYPE='application/x-pvlab-history-asset';
+let historyDragTicket=null;
 imageComposer.addEventListener('dragover',e=>{
   const types=Array.from(e.dataTransfer?.types||[]);
   if(types.includes('Files')||types.includes(HISTORY_IMAGE_DRAG_TYPE)){
@@ -2918,24 +2936,27 @@ imageComposer.addEventListener('dragleave',e=>{
 });
 imageComposer.addEventListener('drop',e=>{
   e.preventDefault();imageComposer.classList.remove('is-dragging');
-  if(!owner||busy||tool!=='image')return;
+  if(!owner||tool!=='image')return;
+  if(busy){notify('Please wait for the current action to finish before adding a reference.',true);return;}
   if(imageEngine==='zspicy'){notify('Z-Image creates from text only. Your photos are saved for when you switch back to an image model.',true);return;}
   // History uses small 480px gallery WebPs. Native image dragging may include
   // that thumbnail as a File, even when the saved original is much larger.
   // Prefer the authenticated saved output ID over the browser's preview file.
   if(Array.from(e.dataTransfer?.types||[]).includes(HISTORY_IMAGE_DRAG_TYPE)){
     const assetId=e.dataTransfer.getData(HISTORY_IMAGE_DRAG_TYPE);
+    const ticket=historyDragTicket;historyDragTicket=null;
     const available=/^[a-z0-9_-]{8,128}$/i.test(assetId)&&
+      ((ticket?.id===assetId&&ticket.epoch===epoch)||
       [...$('history').querySelectorAll('.history-media.is-result img[data-asset]')]
-        .some(img=>img.dataset.asset===assetId&&img.dataset.result==='true');
+        .some(img=>img.dataset.asset===assetId&&img.dataset.result==='true'));
     if(!available){
       notify('Could not locate that original in History. Refresh the gallery and try again.',true);
       return;
     }
-    const session=epoch;
+    const session=epoch,selectedModel=imageEngine;
     void action(async()=>{
       const original=await assetFile(assetId,'history-image');
-      if(!owner||session!==epoch||tool!=='image')return;
+      if(!owner||session!==epoch||tool!=='image'||imageEngine!==selectedModel)return;
       if(imageEngine==='soulpro')await setImage(original,assetId);
       else await addReferences([original],[assetId]);
       syncImageComposer();
@@ -4700,7 +4721,7 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('active')?.open)$('active').open=false;
 });
 function button(text,fn,run=action){const b=document.createElement('button');b.className='quiet';b.textContent=text;b.onclick=()=>run(fn);return b;}
-async function assetFile(id,name='source'){const blob=await api('/api/assets/'+id,{blob:true}),ext=({'image/jpeg':'jpg','video/quicktime':'mov','audio/mpeg':'mp3','audio/x-wav':'wav'})[blob.type]||blob.type.split('/')[1];return new File([blob],name+'.'+ext,{type:blob.type});}
+async function assetFile(id,name='source'){const generation=epoch,blob=await assetBlob(id);if(!owner||generation!==epoch)throw Error('Session changed.');const ext=({'image/jpeg':'jpg','video/quicktime':'mov','audio/mpeg':'mp3','audio/x-wav':'wav'})[blob.type]||blob.type.split('/')[1];return new File([blob],name+'.'+ext,{type:blob.type});}
 async function restore(job){
   if(job?.settings?.engine==='video-upscale'){
     if(tool!=='upscale')setTool('upscale');
@@ -5515,7 +5536,7 @@ async function downloadRawReplacement(job){
 async function downloadSavedOutput(job){
   if(!hasResult(job))throw new Error('No output file exists for this job. The reference is not a generated result.');
   if(resultUrl&&resultId===job.outputId){downloadResult();return;}
-  const blob=await assetBlob(job.outputId);if(!owner)return;
+  const generation=epoch,blob=await assetBlob(job.outputId);if(!owner||generation!==epoch)return;
   const [,ext]=resultFormat(blob),url=URL.createObjectURL(blob);downloadUrls.add(url);
   saveDownload(url,job.outputId,ext);
   setTimeout(()=>{release(url);downloadUrls.delete(url);},30000);
@@ -5961,13 +5982,15 @@ function renderCards(jobs,{upsert=false}={}){
       img.title='Drag to the Image deck to reuse the full-resolution original';
       figure.draggable=true;img.draggable=true;
       figure.addEventListener('dragstart',event=>{
-        if(!owner||historySelectMode||busy||!event.dataTransfer||!j.outputId){
+        historyDragTicket=null;
+        if(!owner||historySelectMode||!event.dataTransfer||!j.outputId){
           event.preventDefault();return;
         }
         event.dataTransfer.effectAllowed='copy';
         event.dataTransfer.setData(HISTORY_IMAGE_DRAG_TYPE,j.outputId);
+        historyDragTicket={id:j.outputId,epoch};
       });
-      figure.addEventListener('dragend',()=>imageComposer.classList.remove('is-dragging'));
+      figure.addEventListener('dragend',()=>{historyDragTicket=null;imageComposer.classList.remove('is-dragging');});
       img.onclick=e=>{e.stopPropagation();openCard();};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click();}};
      }else if(ready&&j.settings.engine==='video-upscale'){
       // Use the existing private, range-streamed video URL. Never download a
@@ -6058,7 +6081,7 @@ function renderCards(jobs,{upsert=false}={}){
       actions.append(button('Finish replacement',async()=>{const finished=await imageReplacement.finalize(j);surfaceHistoryJob(finished);await openImageRecord(finished);},viewMedia));
       actions.append(button('Download raw image',()=>downloadRawReplacement(j),viewMedia));
     }else if(ready){
-      const download=button(image?'Download image':'Download video',()=>downloadJob(j));download.classList.add('result-download');actions.append(download);
+      const download=button(image?'Download image':'Download video',()=>downloadJob(j),viewMedia);download.classList.add('result-download');actions.append(download);
       actions.append(button(image?'View image':'View video',()=>image?openImageRecord(j):tool==='upscale'&&j.settings.engine==='video-upscale'?videoUpscaler.openJob(j):openVideo(j),viewMedia));
     }else{
       const download=button(image?'Download image':'Download video',async()=>{});download.disabled=true;download.title='Available only when a completed output file exists.';actions.append(download);
