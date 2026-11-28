@@ -3566,7 +3566,7 @@ $('video-detail-reuse').onclick=()=>{
 };
 $('video-detail-download').onclick=()=>{
   if(selectedVideoJob&&hasResult(selectedVideoJob))
-    void action(()=>downloadJob(selectedVideoJob));
+    void viewMedia(()=>downloadJob(selectedVideoJob));
 };
 $('video-detail-delete').onclick=()=>{
   const job=selectedVideoJob;
