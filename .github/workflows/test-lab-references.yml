@@ -21,6 +21,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lab-reference-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
     runs-on: ubuntu-latest
@@ -49,11 +53,16 @@ jobs:
           npm install --no-save --no-package-lock playwright
           npx playwright install chromium --with-deps
       - name: Benchmark preview responsiveness against current main
+        if: github.event_name == 'pull_request'
         env:
           PV_PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
         run: |
           git fetch --depth=1 origin main
-          node tests/lab-image-preview-benchmark.mjs
+          if git diff --quiet origin/main -- lab/image-tools.js lab/image-worker.js; then
+            echo 'No preview implementation changes; comparative benchmark not applicable.'
+          else
+            node tests/lab-image-preview-benchmark.mjs
+          fi
       - name: Test reference deck with mocked API
         env:
           PV_PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
