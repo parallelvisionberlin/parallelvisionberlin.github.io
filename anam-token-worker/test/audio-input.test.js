@@ -100,3 +100,10 @@ test('diagnostics observe the stream actually attached by Anam and never claim r
   } finally { tracker.stop(); await tracker.flush(); }
   assert.equal(listeners.size, 0);
 });
+
+ test('mobile capture prefers gain and avoids extra isolation while desktop stays unchanged', () => {
+  const supported = { echoCancellation: true, noiseSuppression: true, voiceIsolation: true, autoGainControl: true };
+  assert.deepEqual(speechConstraints('', supported, true), { audio: { echoCancellation: { ideal: true }, noiseSuppression: { ideal: true }, autoGainControl: { ideal: true } }, video: false });
+  assert.equal(speechConstraints('', supported, false).audio.autoGainControl.ideal, false);
+  assert.equal(speechConstraints('', supported, false).audio.voiceIsolation.ideal, true);
+});

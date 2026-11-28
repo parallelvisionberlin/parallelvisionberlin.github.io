@@ -1,4 +1,4 @@
-import {speechConstraints,appliedSpeechSettings,NINA_AUDIO_INPUT_REVISION} from './nina-audio-input.js?v=20260913-noise';
+import {speechConstraints,appliedSpeechSettings,NINA_AUDIO_INPUT_REVISION} from './nina-audio-input.js?v=20261126-mobile-gain';
 const start=document.getElementById('start'),stop=document.getElementById('stop'),download=document.getElementById('download');
 const status=document.getElementById('status'),output=document.getElementById('report'),meter=document.getElementById('level');
 let stream,context,timer,frame,report,running=false,cancelled=false,generation=0;
