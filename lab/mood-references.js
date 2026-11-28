@@ -151,7 +151,7 @@ export function createMoodReferenceLoader({upload,fetchFile=fetch}){
         const blob=await readMoodResource(async()=>{
           check();
           const response=await fetchFile(ref.url,{credentials:'omit',signal:AbortSignal.timeout(30000)});
-          if(!response.ok)throw Error('A '+ref.label.name+' reference could not load. Please try again.');
+          if(!response.ok)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not load. Please try again.');
           return response.blob();
         },'Could not download the Mood reference. Check your connection and try again.');
         if(!blob.size)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference is empty. Please try again.');
