@@ -35,6 +35,13 @@ try{for(const width of [390,1440])for(const scenario of ['lost','poll','asset','
    if(url.pathname==='/api/assets/generated-result'){if(++assets===1&&scenario==='asset')return route.abort('failed');return route.fulfill({contentType:'image/png',body:png});}
    throw Error('Unmocked API '+url.pathname);
   }
+  // Fallen Angel uses two approved external Style references. Serve synthetic
+  // bytes only for those exact URLs so the real reference preparation runs
+  // without external network access or provider costs.
+  if(url.hostname==='d2ol7oe51mr4n9.cloudfront.net'&&[
+   '/user_36QWljeNVgnwNMkZtgtVQjVUBoW/b259ac39-d73c-4853-b591-f82809e699ea.png',
+   '/user_36QWljeNVgnwNMkZtgtVQjVUBoW/c6409acb-695d-40d2-ab1b-05a17e077340.png'
+  ].includes(url.pathname))return route.fulfill({contentType:'image/png',headers:{'Access-Control-Allow-Origin':'*'},body:png});
   if(url.hostname!=='127.0.0.1')return route.abort();return route.continue();
  });
  await page.goto(base+'/lab/moods');
@@ -55,8 +62,10 @@ try{for(const width of [390,1440])for(const scenario of ['lost','poll','asset','
    await page.reload();finish=true;
    await page.locator('[data-mood-id="'+mood+'"]').click();
   }
-  await page.locator('#mc-look-result-actions').waitFor({state:'visible',timeout:20000});
+  try{await page.locator('#mc-look-result-actions').waitFor({state:'visible',timeout:20000});}
+  catch(error){throw Error(width+' '+mood+' '+scenario+': '+await page.locator('#mc-look-result-progress').textContent()+' / '+await page.locator('#mc-look-status').textContent(),{cause:error});}
   assert.equal(paid,1,'exactly one paid POST after '+scenario);
+  if(mood==='fallen-angel')assert.equal(uploads,3,'Base and both curated Style references must upload exactly once');
   assert.equal(quoteSettings.moodId,mood);assert.equal(quoteSettings.engine,'seedream');
   assert.equal(await page.locator('#mc-look-result-heading').textContent(),'GENERATED RESULT');
   assert.equal(await page.locator('#mc-look-result-image').isVisible(),true);
