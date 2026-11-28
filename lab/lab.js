@@ -898,7 +898,7 @@ function showImageComposerError(message){
   const moderation=isContentRestriction(reason);
   const modelHeading=imageFailureHeading(reason),isModelInputError=modelHeading!=='Generation failed'&&!moderation;
   const isFileError=!!(fileName||reason.startsWith('This image is empty.')||reason.startsWith('No image was provided.')||isModelInputError);
-  const heading=large?'Image too large':small?'Image too small':dimensions?'Image dimensions too large':proportions?'Unsupported proportions':format?'Unsupported format':reason.startsWith('This image is empty.')?'Empty file':moderation?'Not with this model.':isModelInputError?modelHeading:isFileError?'Image unavailable':message.startsWith('Generation failed:')||imageSubmissionPending?'Generation failed':'Request failed';
+  const heading=reason.startsWith('Concurrent generation limit reached.')?'Generation limit reached':large?'Image too large':small?'Image too small':dimensions?'Image dimensions too large':proportions?'Unsupported proportions':format?'Unsupported format':reason.startsWith('This image is empty.')?'Empty file':moderation?'Not with this model.':isModelInputError?modelHeading:isFileError?'Image unavailable':message.startsWith('Generation failed:')||imageSubmissionPending?'Generation failed':'Request failed';
   const detail=large?'Maximum file size is 20 MB. Compress this image and try again.':
     small?'Minimum dimensions are 240 × 240 px. Choose a larger image.':
     dimensions?'Each side must be '+dimensionsLimit+' px or smaller. Resize this image.':
@@ -2519,9 +2519,9 @@ function syncImageComposer(){
   const queueBlocked=!busy&&owner&&generationButton.disabled&&submissionBlocked();
   const showQueueState=web&&queueBlocked&&!exactPreparing&&!imageSubmissionPending&&
     !customerPriceIntentPending&&!replacementReviewPending;
-  const viewQueue=showQueueState&&!$('active').hidden;
+  generate.dataset.queueBlocked=String(showQueueState);
   const needsReplacementReview=!!currentReplacementIntent()&&!reviewedReplacement();
-  const generateActionLabel=showQueueState?(viewQueue?'View queue':'Queue full'):
+  const generateActionLabel=showQueueState?'Generate':
     replacementReviewPending?'Reviewing selection':needsReplacementReview?'Review selection':generationButton.textContent;
   const creditCost=showQueueState||needsReplacementReview?'':generationButton.dataset.credits||'';
   const priceState=customerMode?customerImagePricing?.current():null;
@@ -2534,12 +2534,11 @@ function syncImageComposer(){
   generate.classList.toggle('has-credit-cost',!!creditCost);
   generate.classList.toggle('has-price-pending',!showQueueState&&!creditCost&&(awaitingCreditPrice||priceUnavailable));
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
-  if(viewQueue)generate.setAttribute('aria-controls','active');
-  else generate.removeAttribute('aria-controls');
+  generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
-  generate.classList.toggle('is-long-label',showQueueState||generateActionLabel.length>16);
+  generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
-  generate.disabled=generateDisabled&&!viewQueue;
+  generate.disabled=generateDisabled&&!showQueueState;
   generate.setAttribute('aria-busy',String(imageSubmissionPending));
   generate.querySelector('.composer-generate-label').textContent=generateActionLabel;
   const generateSparkle=generate.querySelector('.composer-generate-sparkle');
@@ -2835,9 +2834,9 @@ for(const [id,step] of [['image-composer-count-decrease',-1],['image-composer-co
 }
 $('composer-review-queue').onclick=()=>{$('active').open=true;$('active').scrollIntoView({behavior:'smooth',block:'start'});$('active').querySelector('summary')?.focus();};
 const imageGenerateButton=$('image-composer-generate');
-const imageQueueAction=()=>imageGenerateButton.getAttribute('aria-controls')==='active';
+const imageQueueAction=()=>imageGenerateButton.dataset.queueBlocked==='true';
 let imageQueuePress=false;
-// A slot can open between press and click. A Queue press must stay read-only.
+// A slot can open between press and click. A blocked press must never submit a job.
 imageGenerateButton.addEventListener('pointerdown',()=>{imageQueuePress=imageQueueAction();});
 imageGenerateButton.addEventListener('pointercancel',()=>{imageQueuePress=false;});
 imageGenerateButton.addEventListener('keydown',event=>{
@@ -2849,15 +2848,16 @@ imageGenerateButton.addEventListener('keydown',event=>{
   imageQueuePress=imageQueueAction();
 });
 imageGenerateButton.onclick=({currentTarget:button})=>{
-  const viewQueue=imageQueuePress||imageQueueAction();
+  const blockedPress=imageQueuePress||imageQueueAction();
   imageQueuePress=false;
   if(button.disabled||busy||tool!=='image')return;
-  if(viewQueue){
-    const queue=$('active');
-    if(queue.hidden)return;
-    queue.open=true;
-    queue.querySelector('summary').focus({preventScroll:true});
-    void poll();
+  if(blockedPress||submissionBlocked()){
+    const interrupted=activeJobs.some(j=>j.status==='uncertain'&&jobProvider(j)===currentProvider())&&
+      !(customerMode&&currentProvider()==='gemini');
+    showImageComposerError(interrupted?'A previous request has an unknown status. Review Queue before generating again.':
+      'Concurrent generation limit reached. Please wait for an active generation to finish.');
+    const status=$('image-composer-status'),notice=status?.firstElementChild;
+    if(notice)setTimeout(()=>{if(status.firstElementChild===notice)clearImageComposerNotice();},4500);
     return;
   }
   // Show prices only after the customer's explicit Generate click, keeping
@@ -2867,7 +2867,7 @@ imageGenerateButton.onclick=({currentTarget:button})=>{
     void pricingOverlay.open();
     return;
   }
-  $('generate').click();
+  if(!$('generate').disabled)$('generate').click();
 };
 $('image-composer-moods-clear').onclick=event=>{
   event.preventDefault();event.stopPropagation();
@@ -3787,7 +3787,7 @@ async function api(path,options={}) {
   const generation=epoch;
   if(!owner&&path!=='/api/session')throw new Error('Sign in first.');
   const assertCurrent=()=>{if(generation!==epoch)throw new Error('Session changed.');};
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(new DOMException('The request timed out.', 'AbortError')),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
   try{
     const headers={...options.headers};let b=options.body;
     if(b!==undefined&&!(b instanceof Blob)&&!(b instanceof ArrayBuffer)){headers['Content-Type']='application/json';b=JSON.stringify(b);}
@@ -6625,7 +6625,13 @@ async function submitImageSnapshot(){
     surfaceHistoryJob(job);refreshHistorySoon();
     if(detached)update();
   };
-  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{check();feedback?.phase('Submitting',detail);dispatched=true;return api(path,{method:'POST',body});};
+  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{
+    check();
+    feedback?.phase('Submitting',detail);
+    dispatched=true;
+    const timeoutMs=path.startsWith('/api/fal/')||path==='/api/higgsfield/generate'?150000:undefined;
+    return api(path,{method:'POST',body,timeoutMs});
+  };
   customerPriceIntentPending=false;
   imageSubmissionPending=true;imageSubmissionStage='Preparing…';update();
   let submitted=0;
@@ -6801,9 +6807,17 @@ async function submitImageSnapshot(){
       feedback?.finish();clearImageComposerNotice();
       if(!e.creditPurchaseOpened)void pricingOverlay.open({oneTime:true});
     }else{
-      feedback?.fail(e,dispatched);
-      notify((submitted?submitted+' request(s) recorded. ':'')+(e.name==='AbortError'?'Request interrupted. Check History before retrying.':e.message),true);
-      if(dispatched)refreshHistorySoon();
+      const interrupted=e.name==='AbortError'||e.name==='TypeError';
+      const message=interrupted
+        ?dispatched?'Connection interrupted after submission. Check History for the result before generating again.'
+          :'Connection interrupted during preparation. No further generation was submitted.'
+        :e.message;
+      feedback?.fail(new Error(message),dispatched);
+      notify((submitted?submitted+' request(s) recorded. ':'')+message,true);
+      if(dispatched){
+        refreshHistorySoon();
+        if(customerMode)void wallet.refresh();
+      }
     }
   }}
   finally{

@@ -44,7 +44,9 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
     const entry=quotes.get(data.quoteId);assert.ok(entry);
     const job={id:id(sequence++),sourceId:entry.q.sourceId,settings:entry.q.settings,
       status:'queued',createdAt:Date.now(),estimatedUsd:.006,providerTaskId:'still-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/soul-pro/identity'&&method==='GET')return send({configured:true,count:2,refs:[{id:id(950),name:'nina-front.png'},{id:id(951),name:'nina-three-quarter.png'}]});
   if(path==='/api/soul-pro/identity'&&method==='POST')return send({configured:true,count:(data.referenceSourceIds||[]).length||1,refs:[]},201);
@@ -55,15 +57,21 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
   if(path==='/api/fal/pose-preview'&&method==='POST')return send({assetId:id(sequence++),billingNote:'synthetic preview'},201);
   if(path==='/api/fal/soul-pro'&&method==='POST'){
     const ideogramCosts={very_low:.008,low:.03,medium:.06,high:.22};const job={id:id(sequence++),sourceId:data.sourceId,settings:{...data.settings,referenceSourceIds:data.referenceSourceIds||[]},status:'queued',createdAt:Date.now(),estimatedUsd:data.settings.soulProModel==='kontextmax'?0.08:(ideogramCosts[data.settings.soulProQuality]??.06),providerTaskId:'fal-soulpro-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/fal/controlled-pose'&&method==='POST'){
     const job={id:id(sequence++),sourceId:data.referenceSourceIds?.[0]||null,settings:{...data.settings,referenceSourceIds:data.referenceSourceIds||[],poseMapSourceId:data.poseMapSourceId||null},status:'queued',createdAt:Date.now(),estimatedUsd:0.075,providerTaskId:'fal-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/fal/repair'&&method==='POST'){
     const job={id:id(sequence++),sourceId:data.sourceId,settings:{...data.settings,referenceSourceIds:data.referenceSourceIds||[]},status:'queued',createdAt:Date.now(),estimatedUsd:0.075,providerTaskId:'fal-repair-synthetic'};
-    accepted++;jobs.unshift(job);return send({job},202);
+    accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path==='/api/quotes'){
    if(quoteDelay)await new Promise(r=>setTimeout(r,quoteDelay));
@@ -85,7 +93,9 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
    if(failure==='server')return send({error:'Temporary server failure. Check History.'},502);
    assert.equal(data.confirm,true);const entry=quotes.get(data.quoteId);assert.ok(entry);
    const job={id:id(sequence++),sourceId:entry.data.sourceId,settings:entry.q.settings,status:'queued',createdAt:Date.now(),estimatedUsd:0.036,providerTaskId:'synthetic-job'};
-   accepted++;jobs.unshift(job);return send({job},202);
+   accepted++;jobs.unshift(job);
+   if(failure==='lost-ack')return route.abort('connectionreset');
+   return send({job},202);
   }
   if(path.startsWith('/api/jobs/')&&method==='GET'){const job=jobs.find(j=>path.endsWith('/'+j.id));return job?send({job}):send({error:'Not found.'},404);}
   return send({error:'Unmocked request '+path},404);
@@ -177,6 +187,16 @@ async function imageForm(x){
 try{
   // One original Seedream draft must survive switching to PV Still and back.
   // PV Still is a one-photo provider: Base or first, never hidden extra photos.
+  const lost=await workspace({failure:'lost-ack'});
+  await lost.page.click('#image-composer-model');
+  await lost.page.click('.composer-model-option[data-value="seedream55"]');
+  await lost.page.fill('#image-composer-prompt','Recover this single portrait from History.');
+  await lost.page.click('#image-composer-generate');
+  await lost.page.waitForFunction(()=>document.getElementById('queue-count').textContent==='1 active');
+  assert.equal(count(lost,'/api/jobs'),1,'A lost acknowledgement must never replay a paid POST');
+  assert.equal(lost.accepted(),1,'History recovers the already accepted job');
+  await lost.context.close();
+  console.log('LOST_ACK_HISTORY_RECOVERED');
   const switchCase=await workspace({width:1440,height:900});
   await switchCase.page.locator('#reference-images').setInputFiles([
     {name:'base-pose.png',mimeType:'image/png',buffer:png},
@@ -236,7 +256,14 @@ try{
   assert.equal(count(x,'/api/quotes'),2,'A deliberate identical click owns a fresh price request');
   await x.page.evaluate(()=>window.__labTest.setImageLimit(2));
   await x.page.fill('#image-composer-prompt','A portrait, cool moonlit tones.');
-  assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),true,'Both preparations still consume queue slots');
+  const desktopGenerate=x.page.locator('#image-composer-generate');
+  assert.equal(await desktopGenerate.isEnabled(),true,'At capacity Generate stays clickable');
+  assert.equal(await desktopGenerate.locator('.composer-generate-label').textContent(),'Generate');
+  await desktopGenerate.click();
+  assert.match(await x.page.locator('#image-composer-status').innerText(),/Concurrent generation limit reached/);
+  assert.equal(count(x,'/api/quotes'),2,'Capacity rejection does not create another quote');
+  assert.equal(x.accepted(),0,'Capacity rejection does not submit another job');
+  assert.equal(await x.page.locator('#active').evaluate(el=>el.open),false,'Generate does not open Queue');
   await x.page.evaluate(()=>window.__labTest.setImageLimit(4));
 
   await x.page.waitForFunction(()=>!document.getElementById('image-composer-generate').disabled,undefined,{timeout:2500});
@@ -274,24 +301,36 @@ try{
   assert.equal(count(y,'/api/higgsfield/quote'),1,'An accidental PV Still repeat does not quote again');
   assert.equal(count(y,'/api/higgsfield/generate'),0);
   await generate.click();
-  await y.page.waitForFunction(()=>document.querySelector('#image-composer-generate .composer-generate-label').textContent==='Queue full');
-  assert.equal(await generate.isDisabled(),true,'Unacknowledged PV Still requests reserve both slots');
+  await y.page.waitForFunction(()=>!document.getElementById('image-composer-generate').disabled,undefined,{timeout:2500});
+  assert.equal(await generate.locator('.composer-generate-label').textContent(),'Generate');
   assert.equal(await generate.getAttribute('title'),null,'A full local queue has no browser tooltip');
+  await generate.click();
+  assert.match(await y.page.locator('#image-composer-status').innerText(),/Concurrent generation limit reached/);
+  assert.equal(count(y,'/api/higgsfield/quote'),2,'Local capacity rejection creates no additional quote');
+  assert.equal(count(y,'/api/higgsfield/generate'),0,'Local capacity rejection creates no provider job');
   y.releaseStillQuotes();
-  await y.page.waitForFunction(()=>document.querySelector('#image-composer-generate .composer-generate-label').textContent==='View queue');
-  assert.equal(await generate.isEnabled(),true,'A full server queue can be opened directly from the deck');
-  assert.equal(await generate.getAttribute('title'),null,'A full server queue has no browser tooltip');
+  await waitAccepted(y,2);
+  await y.page.waitForFunction(()=>document.getElementById('queue-count').textContent==='2 active');
+  assert.equal(await generate.locator('.composer-generate-label').textContent(),'Generate');
+  assert.equal(await generate.isEnabled(),true,'A full server queue leaves Generate clickable');
+  assert.equal(await generate.getAttribute('aria-controls'),null,'Generate never controls Queue');
+  await generate.click();
+  assert.match(await y.page.locator('#image-composer-status').innerText(),/Concurrent generation limit reached/);
+  assert.equal(count(y,'/api/higgsfield/quote'),2);
   assert.equal(y.accepted(),2);
+  assert.equal(await y.page.locator('#active').evaluate(el=>el.open),false,'Generate never opens Queue');
   const queueButton=await generate.boundingBox();
   await y.page.mouse.move(queueButton.x+queueButton.width/2,queueButton.y+queueButton.height/2);
   await y.page.mouse.down();
   y.jobs[0].status='saving';
   await y.page.evaluate(()=>window.__labTest.poll());
-  await y.page.waitForFunction(()=>document.querySelector('#image-composer-generate .composer-generate-label').textContent==='Generate');
-  assert.equal(await generate.isEnabled(),true,'Generate returns when a verified slot frees');
+  await y.page.waitForFunction(()=>document.getElementById('image-composer-generate').dataset.queueBlocked==='false');
   await y.page.mouse.up();
-  await y.page.waitForFunction(()=>document.getElementById('active').open);
-  assert.equal(count(y,'/api/higgsfield/generate'),2,'A press that started on View queue never submits an image when a slot frees');
+  assert.equal(count(y,'/api/higgsfield/generate'),2,'A blocked press cannot submit when a slot frees mid-click');
+  assert.equal(await generate.isEnabled(),true,'Generate is ready after a verified slot frees');
+  await y.page.locator('#image-composer-status').waitFor({state:'hidden',timeout:6500});
+  await y.page.locator('#active>summary').click();
+  assert.equal(await y.page.locator('#active').evaluate(el=>el.open),true,'Header Queue remains independent');
   assert.deepEqual(y.errors,[],'No PV Still browser exceptions');
   await y.context.close();
   console.log('FAST_IMAGE_QUEUE_BROWSER_CHECKS_PASSED=1');
