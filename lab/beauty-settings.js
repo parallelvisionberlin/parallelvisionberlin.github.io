@@ -1,3 +1,4 @@
+import {makeupGenerationReference} from './beauty-makeup-references.js?v=20261128-ref-separation1';
 import {beautyChoiceMap,beautyLookCatalog} from './beauty-look-catalog.js?v=20261119-makeup30-1';
 // Auto follows the uploaded photo's shape using the nearest supported provider aspect ratio.
 export function beautyAutoRatio(sourceWidth,sourceHeight,model='seedream'){
@@ -24,7 +25,7 @@ export function beautySettings({makeup:makeupId='editorial',hair:hairId='keep',s
  if(model==='seedream55'&&aspectRatio==='4:5')throw Error('Seedream 5.5 does not support 4:5. Choose 3:4 or Auto.');
  const extra=String(direction).trim();if(extra.length>1500)throw Error('Keep the extra direction within 1,500 characters.');
  const makeupChoice=value>0&&makeupId!=='keep'?beautyLookCatalog.makeup.find(c=>c.id===makeupId):null;
- const makeupReference=makeupChoice?.image||null;
+ const makeupReference=makeupChoice?makeupGenerationReference(makeupChoice.id):null;
  const prompt=[BEAUTY_PROMPT_PREFIX,(colorId==='mono'&&value>0?'Edit the supplied photograph of this same person. Preserve their identity, facial structure, age, relative skin luminance, body proportions, pose and background. Apply the requested monochrome treatment without changing identity. Do not add a veil, clothing, jewellery or props unless explicitly requested.':'Edit the supplied photograph of this same person. Preserve their identity, facial structure, age, skin tone, body proportions, pose and background. Make only the requested beauty changes. Do not add a veil, clothing, jewellery or props unless explicitly requested.'),
  value===0?'Keep the original look without an intentional transformation.':[makeup[makeupId],colorId==='mono'?hair[hairId].replace(/hair colour/g,'relative hair tone').replace(/colour/g,'relative tonal value'):hair[hairId],skin[skinId],`Look intensity: ${value}/100; scale the beauty changes accordingly.`].join(' '),
  value===0?'':[light[lightId],color[colorId],lightId!=='keep'||colorId!=='keep'?`Apply the requested lighting and colour at ${value}/100 intensity. These settings do not change makeup, hairstyle, facial structure, clothing or background objects.`:''].filter(Boolean).join(' '),
