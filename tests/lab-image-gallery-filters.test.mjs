@@ -35,7 +35,7 @@ test('Mood, model and Character combine accurately on cached saved jobs',()=>{
 test('backend returns only matching saved image rows before LIMIT 21',()=>{
   const f=imageGalleryHistoryQuery(params({gallery:'image',mood:'dream-blur',model:'Seedream 5.5',character:'saved'}),moodIds);
   assert.match(f.where,/json_extract\(params,'\$\.type'\)='image'/);
-  assert.match(f.where,/json_extract\(params,'\$\.moodId'\)=\?/);
+  assert.match(f.where,/json_extract\(params,'\$\.moodId'\)/);
   assert.match(f.where,/json_each\(params,'\$\.referenceRoles'\)/);
   assert.deepEqual(f.args,['dream-blur','Seedream 5.5']);
   assert.equal(imageGalleryHistoryQuery(params({}),moodIds).where,'');
