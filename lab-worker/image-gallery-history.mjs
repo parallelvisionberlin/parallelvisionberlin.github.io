@@ -1,6 +1,19 @@
 // The authenticated Image gallery already stores Mood, model and Character
 // metadata in jobs.params. Filter on that saved JSON before cursor pagination.
 // This is read-only: no migration or per-image metadata rewrite is required.
+import {HISTORY_MOOD_NAMES,HISTORY_MOOD_REFERENCE_VERSIONS,historyMoodHeaders} from '../lab/image-history-mood.js';
+
+const sqlLiteral=value=>"'"+value.replaceAll("'","''")+"'";
+const savedMood="COALESCE(json_extract(params,'$.moodId'),'')";
+const savedPrompt="CHAR(10)||COALESCE(json_extract(params,'$.prompt'),'')";
+const recipeTests=Object.entries(HISTORY_MOOD_NAMES).map(([id,name])=>[id,'('+historyMoodHeaders(id,name).map(header=>'INSTR('+savedPrompt+','+sqlLiteral(header)+')>0').join(' OR ')+')']);
+const recipeCase='CASE '+recipeTests.map(([id,condition])=>'WHEN '+condition+' THEN '+sqlLiteral(id)).join(' ') + " ELSE '' END";
+const referenceCase="CASE json_extract(params,'$.moodReferenceVersion') "+Object.entries(HISTORY_MOOD_REFERENCE_VERSIONS).map(([version,id])=>'WHEN '+sqlLiteral(version)+' THEN '+sqlLiteral(id)).join(' ')+" ELSE '' END";
+export const HISTORY_IMAGE_MOOD_SQL='CASE WHEN '+savedMood+"<>'' THEN "+savedMood+
+  " WHEN COALESCE(json_extract(params,'$.customMoodBoardId'),'')<>'' THEN 'custom'"+
+  ' ELSE COALESCE(NULLIF('+referenceCase+",''),CASE WHEN INSTR("+savedPrompt+",CHAR(10)||'PV LAB MOOD / ')>0 AND ("+
+  recipeTests.map(([,condition])=>'CAST('+condition+' AS INTEGER)').join('+')+
+  ')=1 THEN '+recipeCase+" ELSE '' END) END";
 
 const model="LOWER(COALESCE(json_extract(params,'$.model'),''))";
 const engine="LOWER(COALESCE(json_extract(params,'$.engine'),''))";
@@ -88,8 +101,8 @@ export function imageGalleryHistoryQuery(searchParams,allowedMoodIds){
   if(kind!=='image')return {where:'',args:[]};
   const conditions=["json_extract(params,'$.type')='image'"],args=[];
   if(mood){
-    if(mood==='none')conditions.push("COALESCE(json_extract(params,'$.moodId'),'')=''");
-    else {conditions.push("json_extract(params,'$.moodId')=?");args.push(mood);}
+    if(mood==='none')conditions.push('('+HISTORY_IMAGE_MOOD_SQL+")=''");
+    else {conditions.push('('+HISTORY_IMAGE_MOOD_SQL+')=?');args.push(mood);}
   }
   if(model){conditions.push('('+HISTORY_IMAGE_MODEL_SQL+')=?');args.push(model);}
   if(character)conditions.push((character==='saved'?'':'NOT ')+hasSavedCharacter);

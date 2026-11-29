@@ -37,7 +37,7 @@ import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.
 import {transformEditQuoteEstimate} from './video-transform-quote.js?v=20261119-quote-hold1';
 import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v=20261119-owner-v1';
 import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-source-final-v1';
-import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261123-v1&gptImage=20261125v1';
+import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261128-history-sync1&gptImage=20261125v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1&gptImage=20261125v1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1&gptImage=20261125v1';
 import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261123-scene1';
@@ -6227,7 +6227,10 @@ async function loadHistory(append=false,incremental=false){
         if(owner)console.warn('Precision Edit composite pending:',error.message);
       });
     if(!incremental||!historyHasPage)next=data.next;historyHasPage=true;
-    $('emptyarchive').hidden=$('history').children.length>0;
+    const filteredImage=tool==='image'&&hasGalleryFilters()&&!assetLibrary?.active();
+    const filteredEmpty=filteredImage&&!next&&!$('history').children.length;
+    $('emptyarchive').classList.toggle('is-filtered-empty',filteredEmpty);
+    $('emptyarchive').hidden=$('history').children.length>0||(filteredImage&&!!next);
     $('emptyarchive').textContent=assetLibrary?.active()?'No items here yet. Add work using Select to Add to folder, or mark a heart for Favorites.'
       :tool==='image'&&hasGalleryFilters()?historyFilterEmptyLabel()
       :tool==='upscale'?'No upscaled images yet':'No saved work yet.';

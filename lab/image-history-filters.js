@@ -1,5 +1,7 @@
 import {imageModelLabel} from './model-labels.js?gptImage=20261125v1';
 
+import {historyMoodId} from './image-history-mood.js?v=20261128-history-sync1';
+
 // Saved job parameters, never image recognition, determine gallery categories.
 // Older reference-only jobs without a Character/LoRA link remain "Without saved character".
 export const IMAGE_HISTORY_MODEL_LABELS=Object.freeze([
@@ -26,7 +28,8 @@ export function hasImageHistoryFilter(filters={}){
 export function matchesImageHistoryFilters(job,filters={}){
   const p=job?.settings;
   if(!p||p.type!=='image')return false;
-  if(filters.mood&&((filters.mood==='none'?!p.moodId:p.moodId===filters.mood)===false))return false;
+  const mood=historyMoodId(p);
+  if(filters.mood&&(filters.mood==='none'?!!mood:mood!==filters.mood))return false;
   if(filters.model&&imageModelLabel(p)!==filters.model)return false;
   if(filters.character){
     const linked=usesSavedCharacter(p);
