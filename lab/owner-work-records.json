@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T02:48:07Z",
+  "updatedAt": "2026-11-29T02:58:56Z",
   "handoffs": [
     {
       "id": "owner",
@@ -4572,12 +4572,12 @@
       "id": "alter-makeup-reference-transfer",
       "title": "ALTER: makeup image references, Seedream 5.5, and Video-like accepted-job handoff",
       "component": "ALTER Studio",
-      "status": "deployed",
-      "summary": "MERGED TO PRODUCTION: ALTER retains all existing approved photos/hero/layout and 20-look archive. All 15 non-Original Makeup cards inject their exact approved makeup WebP as Reference 2 with an explicit makeup-only role, keeping user's photo as authoritative Base Reference 1. Hair/Light/Skin/Color continue as independent prompt options with one shared global Look strength. Seedream 5.5 added; 5 Pro remains default. On Generate the source photo fades into a full-deck Video-inspired optical textile. After provider acceptance, New edit is enabled and cannot resubmit the old quote; confirmed jobs continue polling in Results with an animated status card, private original preserved for Before/After.",
-      "nextAction": "No further code change or merge remains. Cloudflare production deployment completed successfully for merge SHA f4362ccbf2e7087597282b98756fdf4767fb126b. GitHub Actions remained queued globally, and external browser fetch returned inaccessible; do not label UI or paid provider fidelity as independently tested. Optional controlled signed-in user test: makeup reference exactness, hair color, identity, and second draft while prior job runs.",
-      "baselineSha": "a618768b8b359ade058e344eb5a5e3c051e1e06e",
-      "reviewedSha": "f4362ccbf2e7087597282b98756fdf4767fb126b",
-      "branch": "feat/alter-makeup-reference-progress-20261118",
+      "status": "needs_verification",
+      "summary": "MERGED TO PRODUCTION: ALTER retains all existing approved photos/hero/layout and 20-look archive. The original 15 non-Original Makeup cards inject their exact approved makeup WebP as Reference 2 with an explicit makeup-only role, keeping user's photo as authoritative Base Reference 1. Hair/Light/Skin/Color continue as independent prompt options with one shared global Look strength. Seedream 5.5 is now the default (1.5K / Auto). On Generate the source photo fades into a full-deck Video-inspired optical textile. After provider acceptance, New edit is enabled and cannot resubmit the old quote; confirmed jobs continue polling in Results with an animated status card, private original preserved for Before/After. PR #1241 merged and Cloudflare production deployment succeeded: per-source crop anchors for legacy Makeup cards, common crop for square trends, lip-led exceptions, preloading and cache-busted assets. No asset regeneration or pricing logic changes.",
+      "nextAction": "Independently verify the live custom-domain HTML/CSS bytes (20261126-framing1 and 20261126-prewarm1), then inspect all Makeup rows and other categories at desktop and phone widths. CI screenshots show improved Makeup framing; Hair, Skin, Light and Color still use heterogeneous photographic compositions. Do not treat this as a fully verified live visual acceptance or regenerate assets without authorization.",
+      "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
+      "reviewedSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
+      "branch": "fix/alter-preview-framing-20261126",
       "files": [
         "lab/beauty-settings.js",
         "lab/beauty.js",
@@ -4587,12 +4587,28 @@
         "tests/lab-beauty-category-contract.test.mjs",
         "tests/lab-beauty-makeup-expansion.test.mjs",
         "tests/lab-beauty-ui.mjs",
-        "lab/beauty-processing-fabric.js"
+        "lab/beauty-processing-fabric.js",
+        "lab/beauty-category-labels.css",
+        "lab/beauty-approved-20261029.js",
+        "lab/BEAUTY-WORK-STATE.md",
+        "tests/lab-beauty-five-preview-fixes.test.mjs"
       ],
       "links": [
         {
           "label": "PR #1039, changes and CI",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1039"
+        },
+        {
+          "label": "PR #1241, synchronized and merged",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241"
+        },
+        {
+          "label": "Beauty screenshots and browser checks",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809069"
+        },
+        {
+          "label": "Previous ALTER checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241#issuecomment-7249714672"
         }
       ],
       "tests": [
@@ -4610,16 +4626,34 @@
           "label": "GitHub Actions",
           "result": "not_run",
           "scope": "Beauty Studio, approved Image UI, Lab integration and other repository Actions remained queued; no pass claimed."
+        },
+        {
+          "label": "PR #1241 Beauty Studio",
+          "result": "passed",
+          "scope": "Price binding, Worker quote/idempotency, responsive browser and role tests passed on 5cd487a17f3f96a6d29c917910ebd0b672137ad7. Screenshots inspected at 1440 and 390 px.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809069"
+        },
+        {
+          "label": "Approved Image contract and static validation",
+          "result": "passed",
+          "scope": "Both pre-merge checks passed; approved Image contract also passed on merge commit.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809119"
+        },
+        {
+          "label": "Existing broader CI failures",
+          "result": "documented",
+          "scope": "Compared against main b07202ae: same 41 private-lab assertions, public Studio sign-in, motion effects, image reference benchmark and Video History timeout. One prior ALTER assertion now passes. Other broad checks were not treated as visual acceptance.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241"
         }
       ],
       "deployment": {
         "state": "verified",
-        "environment": "Cloudflare Pages pvlab-studio",
-        "sourceSha": "f4362ccbf2e7087597282b98756fdf4767fb126b",
-        "observedAt": "2026-11-18T00:00:24Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/f5fb9d95-9bfd-4cfc-897a-671035b90f58",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "sourceSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
+        "observedAt": "2026-11-29T02:58:56Z",
+        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/c23778ed-f120-4064-824a-7337ba52ee2a",
         "limitations": [
-          "Exact-commit Cloudflare Pages app check succeeded; public-domain byte verification and authenticated UI behavior remain unverified."
+          "Exact merge SHA Cloudflare Pages app check passed. Independent custom-domain asset byte comparison and live visual browser verification unavailable."
         ]
       },
       "evidence": [
@@ -4638,18 +4672,39 @@
           "scope": "Source change and merge reference.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1039",
           "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "summary": "Cloudflare Pages app check 141207101665 completed successfully for the exact main merge SHA.",
+          "scope": "Cloudflare Pages production deployment, not custom-domain byte proof.",
+          "observedAt": "2026-11-29T02:58:56Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe/checks?check_run_id=141207101665",
+          "limitations": [
+            "No direct live CSS bytes or signed-in production verification."
+          ]
+        },
+        {
+          "kind": "fixture",
+          "summary": "Inspected category screenshots at 1440 and 390 px from artifact 15292483198. Makeup crop improved; other categories have differing source compositions.",
+          "scope": "CI fixture visual review, not a live browser or all 30 cards individually.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809069/artifacts/15292483198",
+          "limitations": [
+            "Makeup screenshots show only the visible scrolled rows; full per-card live review pending."
+          ]
         }
       ],
       "blockers": [
-        "Full GitHub Actions browser/integration tests remain queued across the repository. No evidence of a failing ALTER test, but no passing run either.",
-        "Direct read-only browser of pvlab.studio is inaccessible; real signed-in and paid two-reference generation not independently executed."
+        "Live custom-domain raw HTML/CSS and rendered visual verification unavailable from this connector session.",
+        "Hair, Skin, Light and Color do not yet have uniform face composition; approved source images preserved. No paid image generation."
       ],
       "doNotRepeat": [
         "Preserve approved 15 makeup images, hero and existing five-tab layout.",
         "Never weaken exact quote validation, submit deduplication, credits or customer privacy to speed the UI.",
-        "Distinguish a GitHub merge from verified production and a real signed-in paid transfer test."
+        "Distinguish a GitHub merge from verified production and a real signed-in paid transfer test.",
+        "Do not repeat PR #1241 synchronization or merge; nine original commits retained.",
+        "Do not modify unrelated CI or pricing to pass ALTER checks."
       ],
-      "updatedAt": "2026-11-18T00:01:00Z"
+      "updatedAt": "2026-11-29T02:58:56Z"
     },
     {
       "id": "upscaler-shared-design-mov",
