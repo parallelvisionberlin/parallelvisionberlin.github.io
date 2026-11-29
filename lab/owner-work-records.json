@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T02:44:04Z",
+  "updatedAt": "2026-11-29T02:48:07Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6229,9 +6229,9 @@
       "component": "PV LAB Image Deck / History",
       "summary": "Read-only recovery of missing historical Mood associations from known reference manifests and unambiguous canonical saved recipe headers, with identical server/client matching before pagination. Explicit saved moodId wins. Filtered empty result is visible only at the end of the archive. No historical writes, generation, credit or provider changes.",
       "status": "in_progress",
-      "updatedAt": "2026-11-29T02:44:04Z",
+      "updatedAt": "2026-11-29T02:48:07Z",
       "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
-      "reviewedSha": "1718e3978f97023f4723f84fa9b09ccc9d2effa1",
+      "reviewedSha": "601c3785e85b9ea57c845af353539142081eac89",
       "branch": "fix/image-history-mood-sync-20261128",
       "files": [
         "lab/image-history-mood.js",
@@ -6253,9 +6253,22 @@
       ],
       "tests": [
         {
-          "label": "SQLite and browser-side classifier parity",
-          "result": "not_run",
-          "scope": "All public Moods, historical Berlin Rave, explicit precedence, owner and image restrictions, ambiguity and pagination."
+          "label": "SQLite and client Mood recovery parity",
+          "result": "passed",
+          "scope": "CI: all public Moods, explicit precedence, historical Berlin Rave, pagination, owner isolation, ambiguity and empty state.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217294704/job/141204174274"
+        },
+        {
+          "label": "Approved Image UI contract",
+          "result": "passed",
+          "scope": "PR check at 601c3785.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217294717/job/141204174145"
+        },
+        {
+          "label": "Full unit suite baseline comparison",
+          "result": "failed",
+          "scope": "1455 passed; 42 failed, identical failure names to baseline. Existing loading-button test asserted hidden visibility contrary to current UI; updated to verify actual visible disabled state, not a change to the UI.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217294704/job/141204174274"
         }
       ],
       "deployment": {
@@ -6282,7 +6295,7 @@
         "Pending relevant tests and guarded production deployment.",
         "Authenticated production history verification still required."
       ],
-      "nextAction": "Review current PR checks, compare failures against baseline, merge only after applicable checks pass, verify production Worker health and Pages version, then compare owner Berlin Rave history against saved job evidence without generating images.",
+      "nextAction": "Confirm corrected loading-button contract and targeted tests, then merge and run guarded no-migration Worker release. Browser CI runner reports unsupported Ubuntu 26.04; compare against base and verify production independently. Account-specific history still needs read-only verification.",
       "doNotRepeat": [
         "Do not infer missing Mood associations from ordinary prompt keywords or image appearance.",
         "No database migration, customer data writes, paid generations, or unrelated changes."
