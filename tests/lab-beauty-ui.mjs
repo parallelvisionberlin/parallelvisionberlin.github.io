@@ -241,6 +241,27 @@ try{
    assert.deepEqual(geometry,{count:tab==='makeup'?31:9,rows:tab==='makeup'?11:3,cols:3,clipped:tab==='makeup'});
   }
   await page.locator('#beauty-tab-makeup').click();
+  // Inspect all 30 tiles, including rows beyond the initial scroll viewport.
+  const makeupGrid=page.locator('#beauty-panel-makeup .beauty-choice-list');
+  const cropEvidence=await makeupGrid.evaluate(async el=>{
+   const tiles=[...el.querySelectorAll('button:not([data-value="keep"]) .beauty-choice-photo')];
+   return Promise.all(tiles.map(async tile=>{
+    const css=getComputedStyle(tile),r=tile.getBoundingClientRect(),img=new Image();
+    img.src=tile.style.backgroundImage.slice(5,-2);await img.decode();
+    return {id:tile.parentElement.dataset.value,size:css.backgroundSize,position:css.backgroundPosition,repeat:css.backgroundRepeat,width:r.width,height:r.height,sourceWidth:img.naturalWidth,sourceHeight:img.naturalHeight};
+   }));
+  });
+  assert.equal(cropEvidence.length,30);
+  for(const tile of cropEvidence){assert.equal(tile.repeat,'no-repeat',tile.id);assert.ok(tile.width>0&&tile.height>0&&tile.sourceWidth>0&&tile.sourceHeight>0,tile.id);}
+  const lipLooks=['french-girl','pin-up','old-hollywood','soft-goth','mob-wife','latina-glam'];
+  for(const tile of cropEvidence.filter(t=>lipLooks.includes(t.id)))assert.equal(tile.size,'auto 120%',tile.id+' keeps eyebrows and lips in the vertical crop');
+  const scrollMax=await makeupGrid.evaluate(el=>el.scrollHeight-el.clientHeight);
+  for(let i=0;i<4;i++){
+   await makeupGrid.evaluate((el,top)=>{el.scrollTop=top;},Math.round(scrollMax*i/3));
+   await page.waitForFunction(({top})=>Math.abs(document.querySelector('#beauty-panel-makeup .beauty-choice-list').scrollTop-top)<2,{top:Math.round(scrollMax*i/3)});
+   await makeupGrid.screenshot({path:'test-results/beauty-makeup-all-'+width+'-'+i+'.png'});
+  }
+  await makeupGrid.evaluate(el=>{el.scrollTop=0;});
   const track=page.locator('#beauty-looks-list');await track.scrollIntoViewIfNeeded();
   const offset=()=>track.evaluate(el=>el.scrollLeft);
   await page.locator('.beauty-looks-heading strong').hover();await page.mouse.wheel(0,140);
