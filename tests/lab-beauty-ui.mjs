@@ -225,6 +225,13 @@ try{
   const s=await scenario({role:'guest',width,height:900}),{page}=s;
   const unchanged=()=>page.evaluate(()=>({values:['makeup','hair','skin','light','color','strength','direction'].map(k=>document.getElementById('beauty-'+k).value),selected:[...document.querySelectorAll('[data-look]')].map(n=>n.getAttribute('aria-pressed'))}));
   const initial=await unchanged();
+  // Hidden-tab assets must be requested before any category is activated.
+  await page.waitForFunction(()=>{
+   const urls=[...document.querySelectorAll('.beauty-preset-group[hidden] .beauty-choice-photo:not([data-beauty-original])')].map(el=>new URL(el.style.backgroundImage.slice(5,-2),document.baseURI).href);
+   const loaded=new Set(performance.getEntriesByType('resource').map(e=>e.name));
+   return urls.length===32&&urls.every(url=>loaded.has(url));
+  },null,{timeout:15000});
+
   for(const tab of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+tab).click();
    const geometry=await page.locator('#beauty-panel-'+tab+' .beauty-choice-list').evaluate(el=>{
@@ -457,6 +464,10 @@ try{
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('23 credits'));
   assert.equal(s.quotes.at(-1).settings.aspectRatio,'2:3');
   assert.deepEqual(await page.locator('#beauty-model option').allTextContents(),['Seedream 5 Pro','Seedream 5.5','Seedream Flash']);
+  assert.equal(await page.locator('#beauty-model').inputValue(),'seedream55');
+  assert.equal(await page.locator('#beauty-resolution').inputValue(),'1.5k');
+  assert.equal(s.quotes.at(-1).settings.engine,'seedream55');
+  assert.equal(s.quotes.at(-1).settings.resolution,'1.5k');
   const illustrative=page.getByText('Illustrative directions. Actual results may vary.',{exact:true});
   await illustrative.scrollIntoViewIfNeeded();assert.equal(await illustrative.isVisible(),true);
   await page.locator('#beauty-generate').click();await page.locator('#beauty-result').waitFor({state:'visible'});
@@ -526,6 +537,8 @@ try{
   assert.deepEqual(q.settings.referenceRoles.map(r=>r.role),['base','custom']);
   assert.match(q.settings.referenceRoles[1].note,/makeup colour, placement, shape/);
   assert.equal(s.uploads,2);assert.equal(s.submits,0,'Preparing the reference never generates');
+  await page.locator('#beauty-model').selectOption('seedream');
+  assert.equal(await page.locator('#beauty-resolution').inputValue(),'1k');
   await page.locator('#beauty-model').selectOption('seedream55');
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   assert.equal(s.quotes.at(-1).settings.engine,'seedream55');

@@ -8,6 +8,23 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  if(!photo||!result||!source||!resultImage)return;
  const buttonRows=Array.from(document.querySelectorAll('[data-beauty-choice]'));
  const groups=['beauty-makeup','beauty-hair','beauty-skin','beauty-light','beauty-color'];
+ // Hidden CSS backgrounds are otherwise fetched only when a tab becomes visible.
+ // Warm all public preset thumbnails at startup, retaining decoded images for this page.
+ // Visible Makeup remains browser-prioritized; no user photos or generation requests.
+ const previewImages=new Map();
+ for(const tile of document.querySelectorAll('.beauty-choice-photo:not([data-beauty-original])')){
+  const match=tile.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
+  if(!match||!match[1])continue;
+  const url=new URL(match[1],document.baseURI).href;
+  if(previewImages.has(url))continue;
+  const img=new Image();
+  img.decoding='async';
+  img.fetchPriority=tile.closest('#beauty-panel-makeup')?'auto':'low';
+  previewImages.set(url,img);
+  img.src=url;
+  img.decode?.().catch(()=>{});
+ }
+
  const syncChoices=()=>{
   for(const btn of buttonRows){
    const select=$(btn.dataset.beautyChoice);
