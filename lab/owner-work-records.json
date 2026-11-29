@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T00:23:38.283Z",
+  "updatedAt": "2026-11-29T02:44:04Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6222,6 +6222,71 @@
         "No migration, new key or automatic paid test."
       ],
       "reviewedSha": "c14cf0833e4bb63a0ac0afa817a451e1a8f58dfb"
+    },
+    {
+      "id": "image-history-mood-sync-20261128",
+      "title": "Image History Mood metadata recovery",
+      "component": "PV LAB Image Deck / History",
+      "summary": "Read-only recovery of missing historical Mood associations from known reference manifests and unambiguous canonical saved recipe headers, with identical server/client matching before pagination. Explicit saved moodId wins. Filtered empty result is visible only at the end of the archive. No historical writes, generation, credit or provider changes.",
+      "status": "in_progress",
+      "updatedAt": "2026-11-29T02:44:04Z",
+      "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
+      "reviewedSha": "1718e3978f97023f4723f84fa9b09ccc9d2effa1",
+      "branch": "fix/image-history-mood-sync-20261128",
+      "files": [
+        "lab/image-history-mood.js",
+        "lab/image-history-filters.js",
+        "lab-worker/image-gallery-history.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/image-studio.css",
+        "lab/studio.html",
+        "tests/lab-image-history-mood-recovery.test.mjs",
+        "tests/lab-history-scroll.test.mjs",
+        ".github/workflows/release-image-gallery-history.yml"
+      ],
+      "links": [
+        {
+          "label": "Fix PR #1259",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1259"
+        }
+      ],
+      "tests": [
+        {
+          "label": "SQLite and browser-side classifier parity",
+          "result": "not_run",
+          "scope": "All public Moods, historical Berlin Rave, explicit precedence, owner and image restrictions, ambiguity and pagination."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "PV LAB production Pages and Worker",
+        "sourceSha": null,
+        "limitations": [
+          "CI and guarded release have not completed.",
+          "No signed-in production history access in connector."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Original exact moodId filter excludes records without it; Image Studio CSS hid emptyarchive even when filtered.",
+          "scope": "Main source inspected; recovery proposed in PR #1259.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1259",
+          "limitations": [
+            "Actual Berlin Rave record metadata and count not yet inspected."
+          ]
+        }
+      ],
+      "blockers": [
+        "Pending relevant tests and guarded production deployment.",
+        "Authenticated production history verification still required."
+      ],
+      "nextAction": "Review current PR checks, compare failures against baseline, merge only after applicable checks pass, verify production Worker health and Pages version, then compare owner Berlin Rave history against saved job evidence without generating images.",
+      "doNotRepeat": [
+        "Do not infer missing Mood associations from ordinary prompt keywords or image appearance.",
+        "No database migration, customer data writes, paid generations, or unrelated changes."
+      ]
     }
   ]
 }

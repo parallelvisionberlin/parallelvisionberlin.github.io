@@ -14,7 +14,7 @@ function fixture(){
   // its surrounding account/browser state instead of replacing that function.
   const window={},document=new EventTarget();
   document.addEventListener('pv-image-preview-account',event=>previewEvents.push(event.detail));
-  const elements={more:{attributes:{},setAttribute(name,value){this.attributes[name]=value},getAttribute(name){return this.attributes[name]},classList:{toggle(){}}},emptyarchive:{},history:{children:[],classList:{add(){},remove(){}},replaceChildren(){this.children=[];}}};
+  const elements={more:{attributes:{},setAttribute(name,value){this.attributes[name]=value},getAttribute(name){return this.attributes[name]},classList:{toggle(){}}},emptyarchive:{classList:{toggle(){}}},history:{children:[],classList:{add(){},remove(){}},replaceChildren(){this.children=[];}}};
   let callback,frame=0;
   class Observer{
     constructor(fn,options){callback=fn;assert.equal(options.rootMargin,'0px 0px 600px 0px');}
