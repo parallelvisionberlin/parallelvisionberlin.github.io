@@ -66,7 +66,7 @@ try{for(const width of [390,1440])for(const scenario of ['lost','poll','asset','
   catch(error){throw Error(width+' '+mood+' '+scenario+': '+await page.locator('#mc-look-result-progress').textContent()+' / '+await page.locator('#mc-look-status').textContent(),{cause:error});}
   assert.equal(paid,1,'exactly one paid POST after '+scenario);
   if(mood==='fallen-angel')assert.equal(uploads,3,'Base and both curated Style references must upload exactly once');
-  assert.equal(quoteSettings.moodId,mood);assert.equal(quoteSettings.engine,'seedream');
+  assert.equal(quoteSettings.moodId,mood);assert.equal(quoteSettings.engine,'seedream55');
   assert.equal(await page.locator('#mc-look-result-heading').textContent(),'GENERATED RESULT');
   assert.equal(await page.locator('#mc-look-result-image').isVisible(),true);
   assert.equal(await page.locator('#mc-look-result-image').getAttribute('src').then(s=>s.startsWith('blob:')),true);
