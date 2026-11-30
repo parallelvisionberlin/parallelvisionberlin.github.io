@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T02:58:56Z",
+  "updatedAt": "2026-11-30",
   "handoffs": [
     {
       "id": "owner",
@@ -6354,6 +6354,74 @@
       "doNotRepeat": [
         "Do not infer missing Mood associations from ordinary prompt keywords or image appearance.",
         "No database migration, customer data writes, paid generations, or unrelated changes."
+      ]
+    },
+    {
+      "id": "spicy-reference-network-recovery-20261130",
+      "title": "SpicyAPI reference preparation recovery",
+      "component": "PV LAB shared Image / Moods / ALTER / reference quotes",
+      "status": "needs_verification",
+      "updatedAt": "2026-11-30",
+      "summary": "Shared staging now bounds transient connection and HTTP retries at ticket, signed PUT and same-file commit stages, preserves verified owner-scoped reference cache, and distinguishes failures without replaying any paid generation. Image and dedicated Mood quote timeout extended to 150 seconds with versioned assets; staging has a 100-second shared quote budget. An ambiguous ticket response may leave one unused ticket to expire; commit is provider-documented idempotent.",
+      "nextAction": "Review exact candidate CI, merge only after mandatory checks and verify guarded Worker deployment and production JS byte equality. Cloudflare historical logs and real signed-in affected generation remain unavailable in this chat. Do not spend credits to verify.",
+      "baselineSha": "4c22e9aef06cb9b287484a7d412111222a7ae0c7",
+      "reviewedSha": "7d85b8287796f328cbd725bfd89f7caf17012cc7",
+      "branch": "fix/spicy-reference-network-recovery-20261130",
+      "files": [
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/app-mood-generation.js",
+        "lab/explore-moods.js",
+        "lab/studio.html",
+        "lab/moods.html",
+        "tests/lab-worker.test.mjs",
+        ".github/workflows/release-spicy-reference-recovery-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Candidate branch",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/fix/spicy-reference-network-recovery-20261130"
+        },
+        {
+          "label": "Provider media semantics",
+          "url": "https://docs.spicyapi.ai/docs/media"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Worker network, partial batch and credit regression",
+          "scope": "Mock provider ticket, PUT and commit failures; no paid jobs or credit changes; partial cache reuse.",
+          "result": "not_run"
+        },
+        {
+          "label": "Mandatory release checks",
+          "scope": "Worker, Image and Mood contracts, finance and customer lifecycle; exact production health and assets guarded by release workflow.",
+          "result": "not_run"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Worker parallel-vision-lab and Pages pvlab-studio",
+        "limitations": [
+          "No direct Cloudflare log access or verified production deployment."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "GitHub source candidate committed on isolated branch.",
+          "scope": "Implementation only",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/7d85b8287796f328cbd725bfd89f7caf17012cc7",
+          "limitations": [
+            "CI and production verification not yet observed."
+          ]
+        }
+      ],
+      "blockers": [
+        "Direct Cloudflare historical log access unavailable; production verification requires guarded CI and live checks."
+      ],
+      "doNotRepeat": [
+        "Reuse existing cache, PR #1249 recovery and current candidate; never retry a paid generation or apply unrelated migrations."
       ]
     }
   ]
