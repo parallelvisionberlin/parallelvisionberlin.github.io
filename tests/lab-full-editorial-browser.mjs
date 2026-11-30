@@ -682,6 +682,24 @@ try{
   await page.locator('.stage-visual--style img').evaluate(img=>img.decode().catch(()=>{}));
   await page.screenshot({path:'test-results/editorial/'+width+'-styling.png',fullPage:width===390});
   await page.locator('#step-next').click();assert.equal(await page.locator('#panel-mood').isVisible(),true);
+  const locationDeck=await page.locator('#panel-mood').evaluate(panel=>{
+   const rect=el=>el.getBoundingClientRect();
+   const rail=panel.querySelector('#direction-cards'),hero=panel.querySelector('.stage-visual');
+   const footer=document.getElementById('step-footer'),card=rail.querySelector('.direction-card');
+   return {desktop:innerWidth>800,heroHeight:rect(hero).height,railTop:rect(rail).top,
+    railBottom:rect(rail).bottom,cardHeight:rect(card).height,railHeight:rect(rail).height,
+    footerTop:rect(footer).top,footerBottom:rect(footer).bottom,footerInPanel:panel.contains(footer),
+    viewport:innerHeight,overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  assert.ok(locationDeck.heroHeight<=250,'Location uses compact photographic hero');
+  assert.ok(locationDeck.railTop<locationDeck.viewport,'Location photographs visible upon arrival');
+  assert.ok(locationDeck.cardHeight>=locationDeck.railHeight-2,'Location uses one portrait rail');
+  assert.equal(locationDeck.overflow,false,'Location has no page-level horizontal overflow');
+  if(locationDeck.desktop){
+   assert.ok(locationDeck.railBottom<=locationDeck.viewport,'Desktop photographs visible without scrolling');
+   assert.ok(locationDeck.footerInPanel&&locationDeck.footerTop>=locationDeck.railBottom-1,'Shared Continue dock immediately follows the photographs');
+   assert.ok(locationDeck.footerBottom<=locationDeck.viewport,'Desktop Continue visible without scrolling');
+  }
   assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),true,'Continue dock returns to shared workflow after Styling');
   assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
 
