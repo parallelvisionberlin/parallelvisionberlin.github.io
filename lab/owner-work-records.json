@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-29T02:58:56Z",
+  "updatedAt": "2026-11-30T17:24:33Z",
   "handoffs": [
     {
       "id": "owner",
@@ -4574,7 +4574,7 @@
       "component": "ALTER Studio",
       "status": "needs_verification",
       "summary": "MERGED TO PRODUCTION: ALTER retains all existing approved photos/hero/layout and 20-look archive. The original 15 non-Original Makeup cards inject their exact approved makeup WebP as Reference 2 with an explicit makeup-only role, keeping user's photo as authoritative Base Reference 1. Hair/Light/Skin/Color continue as independent prompt options with one shared global Look strength. Seedream 5.5 is now the default (1.5K / Auto). On Generate the source photo fades into a full-deck Video-inspired optical textile. After provider acceptance, New edit is enabled and cannot resubmit the old quote; confirmed jobs continue polling in Results with an animated status card, private original preserved for Before/After. PR #1241 merged and Cloudflare production deployment succeeded: per-source crop anchors for legacy Makeup cards, common crop for square trends, lip-led exceptions, preloading and cache-busted assets. No asset regeneration or pricing logic changes.",
-      "nextAction": "Independently verify the live custom-domain HTML/CSS bytes (20261126-framing1 and 20261126-prewarm1), then inspect all Makeup rows and other categories at desktop and phone widths. CI screenshots show improved Makeup framing; Hair, Skin, Light and Color still use heterogeneous photographic compositions. Do not treat this as a fully verified live visual acceptance or regenerate assets without authorization.",
+      "nextAction": "Independently verify the live custom-domain HTML/CSS bytes (20261126-framing1 and 20261126-prewarm1), then inspect all Makeup rows and other categories at desktop and phone widths. CI screenshots show improved Makeup framing; Hair, Skin, Light and Color still use heterogeneous photographic compositions. Do not treat this as a fully verified live visual acceptance or regenerate assets without authorization. For the HD pilot, compare each current reference with A and B using the same authorized portrait and fixed generation settings after owner approval.",
       "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
       "reviewedSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
       "branch": "fix/alter-preview-framing-20261126",
@@ -4691,6 +4691,14 @@
           "limitations": [
             "Makeup screenshots show only the visible scrolled rows; full per-card live review pending."
           ]
+        },
+        {
+          "kind": "fixture",
+          "summary": "HD pilot on review/alter-hd-makeup-pilot from #1261 (4c22e9a).",
+          "scope": "Eight 1254×1254 WebP candidates in lab/visuals/beauty/references, A/B for graphic, plum, twiggy-lashes and wet-lid. Importer verified manifest hashes and sizes. All three makeup fixture tests passed.",
+          "limitations": [
+            "Transfer quality awaits controlled comparison. No provider runs."
+          ]
         }
       ],
       "blockers": [
@@ -4704,7 +4712,7 @@
         "Do not repeat PR #1241 synchronization or merge; nine original commits retained.",
         "Do not modify unrelated CI or pricing to pass ALTER checks."
       ],
-      "updatedAt": "2026-11-29T02:58:56Z"
+      "updatedAt": "2026-11-30T17:24:33Z"
     },
     {
       "id": "upscaler-shared-design-mov",
