@@ -6363,9 +6363,9 @@
       "status": "needs_verification",
       "updatedAt": "2026-11-30",
       "summary": "Shared staging now bounds transient connection and HTTP retries at ticket, signed PUT and same-file commit stages, preserves verified owner-scoped reference cache, and distinguishes failures without replaying any paid generation. Image and dedicated Mood quote timeout extended to 150 seconds with versioned assets; staging has a 100-second shared quote budget. An ambiguous ticket response may leave one unused ticket to expire; commit is provider-documented idempotent.",
-      "nextAction": "Review exact candidate CI, merge only after mandatory checks and verify guarded Worker deployment and production JS byte equality. Cloudflare historical logs and real signed-in affected generation remain unavailable in this chat. Do not spend credits to verify.",
+      "nextAction": "Verify exact final-head checks after 36MP source assertion alignment, distinguish any remaining failures, merge PR #1264, verify guarded Worker release and Pages bytes. No paid generation.",
       "baselineSha": "4c22e9aef06cb9b287484a7d412111222a7ae0c7",
-      "reviewedSha": "7d85b8287796f328cbd725bfd89f7caf17012cc7",
+      "reviewedSha": "5639ef3c6ccef94e745e21c574b2d72a96fce502",
       "branch": "fix/spicy-reference-network-recovery-20261130",
       "files": [
         "lab-worker/worker.mjs",
@@ -6375,7 +6375,8 @@
         "lab/studio.html",
         "lab/moods.html",
         "tests/lab-worker.test.mjs",
-        ".github/workflows/release-spicy-reference-recovery-worker.yml"
+        ".github/workflows/release-spicy-reference-recovery-worker.yml",
+        "tests/lab-seedream-input-pixels.test.mjs"
       ],
       "links": [
         {
@@ -6385,17 +6386,34 @@
         {
           "label": "Provider media semantics",
           "url": "https://docs.spicyapi.ai/docs/media"
+        },
+        {
+          "label": "Existing PR #1264",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1264"
         }
       ],
       "tests": [
         {
-          "label": "Worker network, partial batch and credit regression",
-          "scope": "Mock provider ticket, PUT and commit failures; no paid jobs or credit changes; partial cache reuse.",
-          "result": "not_run"
+          "label": "Worker reference recovery and financial safeguards",
+          "scope": "Exact previous head: 179/179 dedicated release tests passed, including funded customer Seedream 5.5 1.5K, transient errors, partial cache reuse and no paid submissions/debits.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46471918928/job/142035752453"
         },
         {
-          "label": "Mandatory release checks",
-          "scope": "Worker, Image and Mood contracts, finance and customer lifecycle; exact production health and assets guarded by release workflow.",
+          "label": "Approved Image UI and Mood recovery browser",
+          "scope": "Approved Image UI, Mood recovery desktop/mobile, Explore Generate, Beauty and Video Upscaler passed on previous head.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46471919047"
+        },
+        {
+          "label": "Broad private Lab comparison",
+          "scope": "40 original failing test titles reproduced on baseline; one additional 36MP source-signature assertion addressed without relaxing pixel or ordering checks. Dedicated exact assertion added to release gate.",
+          "result": "documented",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46471919141/job/142035753145"
+        },
+        {
+          "label": "Final head mandatory release checks",
+          "scope": "Re-run on changed assertion and release workflow; no gates weakened.",
           "result": "not_run"
         }
       ],
@@ -6415,10 +6433,20 @@
           "limitations": [
             "CI and production verification not yet observed."
           ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "179/179 tests passed in dedicated PR release gate before assertion-only follow-up.",
+          "scope": "Mocked Worker recovery, finance and existing Image/Mood contracts",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46471918928/job/142035752453",
+          "limitations": [
+            "Production steps deliberately skipped on PR.",
+            "Final head needs revalidation."
+          ]
         }
       ],
       "blockers": [
-        "Direct Cloudflare historical log access unavailable; production verification requires guarded CI and live checks."
+        "Final-head CI and guarded publication pending. Historical Cloudflare logs and signed-in production verification not available."
       ],
       "doNotRepeat": [
         "Reuse existing cache, PR #1249 recovery and current candidate; never retry a paid generation or apply unrelated migrations."
