@@ -28,12 +28,13 @@ jobs:
         run: |
           node --check lab-worker/worker.mjs
           node --check lab-worker/image-gallery-history.mjs
-          node --test tests/lab-image-gallery-filters.test.mjs tests/lab-image-history-mood-filter.test.mjs tests/lab-image-history-mood-recovery.test.mjs tests/lab-history-scroll.test.mjs
+          node --check lab-worker/asset-library.mjs
+          node --test tests/lab-image-gallery-filters.test.mjs tests/lab-image-history-mood-filter.test.mjs tests/lab-image-history-mood-recovery.test.mjs tests/lab-image-library-filter-route.test.mjs tests/lab-history-scroll.test.mjs
           node --test tests/lab-approved-image-ui-contract.test.mjs tests/lab-model-labels.test.mjs tests/lab-flash-default-2k.test.mjs tests/lab-image-submit-handoff.test.mjs tests/lab-inspiration-rotation.test.mjs tests/lab-worker.test.mjs tests/lab-spicy-image-credit-steps.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-generation-finance.test.mjs tests/lab-customer-lifecycle.test.mjs tests/lab-image-replacement.test.mjs
       - name: Refuse Worker source drift before any production deploy
         run: |
           git fetch --quiet origin main
-          for file in lab-worker/worker.mjs lab-worker/image-gallery-history.mjs lab/image-history-mood.js; do
+          for file in lab-worker/worker.mjs lab-worker/asset-library.mjs lab-worker/image-gallery-history.mjs lab/image-history-mood.js; do
             current="$(git show "FETCH_HEAD:$file" | sha256sum | cut -d' ' -f1)"
             reviewed="$(sha256sum "$file" | cut -d' ' -f1)"
             test "$current" = "$reviewed" || { echo "Newer main changed $file; release requires review."; exit 1; }
@@ -79,7 +80,7 @@ jobs:
           let ready=false;
           for(let attempt=0;attempt<6;attempt++){
             const r=await fetch(url,{signal:AbortSignal.timeout(20000)});const b=await r.json();
-            if(r.ok&&b.ok&&b.galleryHistoryFilters==='20261128-history-sync1'){ready=true;console.log('PASS: production health reports exact server-side Image Gallery History filtering capability.');break;}
+            if(r.ok&&b.ok&&b.galleryHistoryFilters==='20261128-history-sync1'&&b.libraryHistoryFilters==='20261130-library-filter-v1'){ready=true;console.log('PASS: production health reports exact server-side Image Gallery History filtering capability.');break;}
             await new Promise(resolve=>setTimeout(resolve,5000));
           }
           if(!ready)throw Error('New model health marker is not live.');
