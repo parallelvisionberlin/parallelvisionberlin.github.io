@@ -1100,7 +1100,7 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
     assert.equal(res.status,201,await res.clone().text());return (await res.json()).id;
   };
   const ids=[await upload(31),await upload(32)];
-  const prior=globalThis.fetch,staged=new Map();let sequence=0,quoteCalls=0;
+  const prior=globalThis.fetch,staged=new Map(),oldPrice=maxPrice;let sequence=0,quoteCalls=0;
   let faults={},attempts={ticket:0,put:0,commit:0},transfers=[],commitIds=[];
   const failStep=(stage)=>{
     const value=faults[stage]?.shift();
@@ -1138,8 +1138,9 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
     spend:db.prepare('SELECT COUNT(*) AS n FROM spend').get().n,created:createCount
   });
   const original=financial();
-  const quote=refs=>req(env,'/api/quotes',{method:'POST',authToken,data:{referenceSourceIds:refs,settings:{...imageSettings,engine:'seedream55',resolution:'1k',referenceMode:'base',referenceRoles:refs.map((_,i)=>({role:i?'outfit':'base'}))}}});
+  const quote=refs=>req(env,'/api/quotes',{method:'POST',authToken,data:{referenceSourceIds:refs,settings:{...imageSettings,engine:'seedream55',resolution:'1.5k',aspectRatio:'3:4',referenceMode:'base',referenceRoles:refs.map((_,i)=>({role:i?'outfit':'base'}))}}});
   const reset=()=>{db.exec('DELETE FROM lab_spicy_reference_cache');attempts={ticket:0,put:0,commit:0};transfers=[];commitIds=[];faults={};};
+  maxPrice='0.02';
   try{
     for(const [stage,value] of [['ticket','network'],['ticket',503],['put','timeout'],['put',502],['commit','network'],['commit','timeout'],['commit',503]]){
       reset();faults[stage]=[value];const before=quoteCalls,res=await quote(ids.slice(0,1));
@@ -1163,7 +1164,7 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
     assert.equal(recovered.status,200,await recovered.clone().text());
     assert.deepEqual(transfers.map(t=>t.marker),[32],'Only the missing reference should be transferred again');
     assert.equal(quoteCalls,before+1);assert.deepEqual(financial(),original);
-  }finally{globalThis.fetch=prior;}
+  }finally{globalThis.fetch=prior;maxPrice=oldPrice;}
 });
 
 for(const [moodId,refVersion,builtInRefs] of [['berlin-rave','berlin-rave-refs-v1',BERLIN_RAVE_REFERENCES],['dreamcore','dreamcore-refs-v1',DREAMCORE_REFERENCES],['synthetic-romance','synthetic-romance-refs-v1',SYNTHETIC_ROMANCE_REFERENCES]]){
