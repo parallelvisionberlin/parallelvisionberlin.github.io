@@ -1092,6 +1092,81 @@ test('Reference uploads retry a transient storage error once with identical byte
   }finally{globalThis.fetch=prior;}
 });
 
+test('SpicyAPI reference network recovery is bounded, preserves verified partial batches and never debits customer credits',async()=>{
+  const {env,owner,authToken}=await archiveAccount(true),db=env.LAB_DB.db;
+  const upload=async(marker)=>{
+    const bytes=pngDimensions(512,512);bytes[bytes.length-1]=marker;
+    const res=await req(env,'/api/uploads',{method:'POST',authToken,raw:bytes,headers:{'Content-Type':'image/png','X-Filename':'reference.png'}});
+    assert.equal(res.status,201,await res.clone().text());return (await res.json()).id;
+  };
+  const ids=[await upload(31),await upload(32)];
+  const prior=globalThis.fetch,staged=new Map(),oldPrice=maxPrice;let sequence=0,quoteCalls=0;
+  let faults={},attempts={ticket:0,put:0,commit:0},transfers=[],commitIds=[];
+  const failStep=(stage)=>{
+    const value=faults[stage]?.shift();
+    if(value==='timeout')throw new DOMException('synthetic timeout','TimeoutError');
+    if(value==='network')throw new TypeError('synthetic connection error');
+    if(value)return new Response(null,{status:value});
+  };
+  globalThis.fetch=async(url,options={})=>{
+    const u=new URL(url);
+    if(u.hostname==='api.spicyapi.ai'&&u.pathname.endsWith('/common/upload-url')){
+      attempts.ticket++;const fault=failStep('ticket');if(fault)return fault;
+      const input=JSON.parse(options.body),fileId='fil_recovery_reference_'+(++sequence);staged.set(fileId,{input});
+      return Response.json({code:200,data:{fileId,uploadUrl:'https://test.r2.cloudflarestorage.com/'+fileId,method:'PUT',headers:{'Content-Type':input.contentType,'Content-Length':String(input.bytes)},maxBytes:10485760,expiresAt:new Date(Date.now()+1200000).toISOString()}});
+    }
+    if(u.hostname==='test.r2.cloudflarestorage.com'){
+      attempts.put++;const item=staged.get(u.pathname.slice(1));
+      const bytes=new Uint8Array(options.body),marker=bytes.at(-1);
+      transfers.push({id:u.pathname,marker,headers:[...new Headers(options.headers)]});
+      const fault=failStep('put');if(fault)return fault;
+      if(faults.partial&&marker===32)return new Response(null,{status:503});
+      item.bytes=bytes;return new Response(null,{status:200});
+    }
+    if(u.hostname==='api.spicyapi.ai'&&u.pathname.endsWith('/commit')){
+      attempts.commit++;const fileId=u.pathname.split('/').at(-2),item=staged.get(fileId);commitIds.push(fileId);
+      const fault=failStep('commit');if(fault)return fault;
+      return Response.json({code:200,data:{fileId,status:'ready',bytes:item.bytes.length,contentType:item.input.contentType,sha256:Buffer.from(await crypto.subtle.digest('SHA-256',item.bytes)).toString('hex'),uri:'spicy://f/'+fileId,expiresAt:new Date(Date.now()+86400000).toISOString()}});
+    }
+    if(u.pathname.endsWith('/jobs/quote'))quoteCalls++;
+    return prior(url,options);
+  };
+  const financial=()=>({
+    balance:db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(owner).balance_credits,
+    ledger:db.prepare('SELECT COUNT(*) AS n FROM lab_credit_entries WHERE customer_id=?').get(owner).n,
+    jobs:db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n,
+    spend:db.prepare('SELECT COUNT(*) AS n FROM spend').get().n,created:createCount
+  });
+  const original=financial();
+  const quote=refs=>req(env,'/api/quotes',{method:'POST',authToken,data:{referenceSourceIds:refs,settings:{...imageSettings,engine:'seedream55',resolution:'1.5k',aspectRatio:'3:4',referenceMode:'base',referenceRoles:refs.map((_,i)=>({role:i?'outfit':'base'}))}}});
+  const reset=()=>{db.exec('DELETE FROM lab_spicy_reference_cache');attempts={ticket:0,put:0,commit:0};transfers=[];commitIds=[];faults={};};
+  maxPrice='0.02';
+  try{
+    for(const [stage,value] of [['ticket','network'],['ticket',503],['put','timeout'],['put',502],['commit','network'],['commit','timeout'],['commit',503]]){
+      reset();faults[stage]=[value];const before=quoteCalls,res=await quote(ids.slice(0,1));
+      assert.equal(res.status,200,await res.clone().text());assert.equal(attempts[stage],2);assert.equal(quoteCalls,before+1);
+      if(stage==='put')assert.deepEqual(transfers[0],transfers[1],'PUT replay must use identical signed request');
+      if(stage==='commit')assert.equal(commitIds[0],commitIds[1],'Commit replay must use the same file');
+      assert.deepEqual(financial(),original);
+    }
+    for(const [stage,value,expected] of [['ticket','timeout',2],['put','network',2],['commit',503,2],['ticket',403,1],['put',403,1],['commit',400,1]]){
+      reset();faults[stage]=[value,value];const before=quoteCalls,res=await quote(ids.slice(0,1));
+      assert.equal(res.status,502,await res.clone().text());assert.equal(attempts[stage],expected);
+      assert.equal(quoteCalls,before);const detail=(await res.json()).error;
+      assert.equal((detail.match(/No generation was submitted/g)||[]).length,1);
+      assert.deepEqual(financial(),original);
+    }
+    reset();faults.partial=true;const before=quoteCalls,failed=await quote(ids);
+    assert.equal(failed.status,502,await failed.clone().text());assert.equal(quoteCalls,before);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM lab_spicy_reference_cache WHERE owner_id=?').get(owner).n,1);
+    assert.deepEqual(financial(),original);
+    faults.partial=false;transfers=[];const recovered=await quote(ids);
+    assert.equal(recovered.status,200,await recovered.clone().text());
+    assert.deepEqual(transfers.map(t=>t.marker),[32],'Only the missing reference should be transferred again');
+    assert.equal(quoteCalls,before+1);assert.deepEqual(financial(),original);
+  }finally{globalThis.fetch=prior;maxPrice=oldPrice;}
+});
+
 for(const [moodId,refVersion,builtInRefs] of [['berlin-rave','berlin-rave-refs-v1',BERLIN_RAVE_REFERENCES],['dreamcore','dreamcore-refs-v1',DREAMCORE_REFERENCES],['synthetic-romance','synthetic-romance-refs-v1',SYNTHETIC_ROMANCE_REFERENCES]]){
 test(moodId+' stages its approved photographs after user images and binds them to the quote',async()=>{
   const {env}=fixture();await setup(env);
