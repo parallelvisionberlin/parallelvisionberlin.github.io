@@ -1,0 +1,104 @@
+name: Release Spicy reference recovery Worker
+
+on:
+  pull_request:
+    paths: [.github/workflows/release-spicy-reference-recovery-worker.yml]
+  push:
+    branches: [main]
+    paths: [.github/workflows/release-spicy-reference-recovery-worker.yml]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parallel-vision-lab-production
+  cancel-in-progress: false
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Test reference recovery, existing Image contract and money safeguards
+        run: |
+          node --check lab-worker/worker.mjs
+          node --check lab/lab.js
+          node --check lab/app-mood-generation.js
+          node --check lab/explore-moods.js
+          node --test tests/lab-worker.test.mjs tests/lab-spicy-mood-delivery.test.mjs tests/lab-mood-job-recovery.test.mjs tests/lab-mood-references.test.mjs tests/lab-mood-preflight-speed.test.mjs tests/lab-approved-image-ui-contract.test.mjs tests/lab-image-submit-handoff.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-generation-finance.test.mjs tests/lab-customer-lifecycle.test.mjs
+      - name: Refuse newer unreviewed Worker source before production deployment
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: |
+          git fetch --quiet origin main
+          git diff --quiet HEAD FETCH_HEAD -- lab-worker || { echo "Newer main changed Worker source; review before deployment."; exit 1; }
+      - name: Capture live configuration and verify expected resource bindings
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import { writeFileSync, appendFileSync } from 'node:fs';
+          const token=(process.env.CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
+          if(!token)throw Error('Cloudflare token is empty.');
+          console.log('::add-mask::'+token);
+          appendFileSync(process.env.GITHUB_ENV, 'CLOUDFLARE_API_TOKEN='+token+'\n');
+          const root='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/parallel-vision-lab';
+          async function get(path){const r=await fetch(root+path,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});const b=await r.json();if(!r.ok||!b.success)throw Error('Cloudflare read failed: '+r.status);return b.result;}
+          const settings=await get('/settings');
+          const expected=['AI','IMAGES','LAB_DB','LAB_MEDIA','OWNER_DB'];
+          const resources=settings.bindings.filter(b=>!['plain_text','secret_text'].includes(b.type)).map(b=>b.name).sort();
+          if(JSON.stringify(resources)!==JSON.stringify(expected))throw Error('Live resource bindings differ from reviewed configuration; stopping before deployment.');
+          const labDb=settings.bindings.find(binding=>binding.name==='LAB_DB'&&binding.type==='d1');
+          if(!labDb?.id)throw Error('Cannot identify the production LAB_DB binding; refusing Worker deployment.');
+          const queryUrl='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/'+labDb.id+'/query';
+          const migrationResponse=await fetch(queryUrl,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sql:"SELECT COUNT(*) AS applied FROM lab_migrations WHERE id='0068-spicy-upscale-source-seconds'"}),signal:AbortSignal.timeout(30000)});
+          const migrationBody=await migrationResponse.json();
+          if(!migrationResponse.ok||!migrationBody.success||Number(migrationBody?.result?.[0]?.results?.[0]?.applied||0)!==1)
+            throw Error('Required production migration 0068 is not verified; refusing Worker deployment.');
+          console.log('PASS: production D1 records migration 0068 before Worker deployment.');
+          const canonical=bindings=>JSON.stringify(bindings.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          writeFileSync(process.env.RUNNER_TEMP+'/reference-recovery-bindings.json',canonical(settings.bindings));
+          const deployments=await get('/deployments');
+          writeFileSync(process.env.RUNNER_TEMP+'/reference-recovery-previous-deployment.json',JSON.stringify(deployments));
+          console.log('PASS: live resource bindings match; previous deployment captured.');
+          console.log('Previous deployment versions: '+JSON.stringify(deployments.deployments?.[0]?.versions||[]));
+          NODE
+      - name: Deploy reviewed Worker without migrations
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: a40ce1725295563a7b7db9fc3160480a
+          workingDirectory: lab-worker
+          wranglerVersion: '4'
+          command: deploy --keep-vars
+      - name: Verify exact model capability and preserved live settings
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {readFileSync} from 'node:fs';
+          const url='https://parallel-vision-lab.parallelvision.workers.dev/health';
+          let ready=false;
+          for(let attempt=0;attempt<6;attempt++){
+            const r=await fetch(url,{signal:AbortSignal.timeout(20000)});const b=await r.json();
+            if(r.ok&&b.ok&&b.version==='pv-lab-2026-11-30-reference-recovery'){ready=true;console.log('PASS: production health reports exact reference recovery version.');break;}
+            await new Promise(resolve=>setTimeout(resolve,5000));
+          }
+          if(!ready)throw Error('Reference recovery health marker is not live.');
+          const token=(process.env.CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
+          const root='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/workers/scripts/parallel-vision-lab/settings';
+          const r=await fetch(root,{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});const b=await r.json();
+          if(!r.ok||!b.success)throw Error('Cannot verify preserved settings.');
+          const canonical=bindings=>JSON.stringify(bindings.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
+          if(canonical(b.result.bindings)!==readFileSync(process.env.RUNNER_TEMP+'/reference-recovery-bindings.json','utf8'))throw Error('Production bindings or settings changed.');
+          console.log('PASS: all production bindings, variables and secret names preserved.');
+          console.log('No migrations, paid generations, payments or credit grants were run.');
+          NODE
