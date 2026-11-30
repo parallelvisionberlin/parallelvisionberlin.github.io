@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30T17:24:33Z",
+  "updatedAt": "2026-11-30",
   "handoffs": [
     {
       "id": "owner",
@@ -6362,6 +6362,118 @@
       "doNotRepeat": [
         "Do not infer missing Mood associations from ordinary prompt keywords or image appearance.",
         "No database migration, customer data writes, paid generations, or unrelated changes."
+      ]
+    },
+    {
+      "id": "spicy-reference-network-recovery-20261130",
+      "title": "SpicyAPI reference preparation recovery",
+      "component": "PV LAB shared Image / Moods / ALTER / reference quotes",
+      "status": "deployed",
+      "updatedAt": "2026-11-30T17:36:09.773Z",
+      "summary": "Shared staging now bounds transient connection and HTTP retries at ticket, signed PUT and same-file commit stages, preserves verified owner-scoped reference cache, and distinguishes failures without replaying any paid generation. Image and dedicated Mood quote timeout extended to 150 seconds with versioned assets; staging has a 100-second shared quote budget. An ambiguous ticket response may leave one unused ticket to expire; commit is provider-documented idempotent.",
+      "nextAction": "No publication action remaining. Observe normal customer usage; actual signed-in production reference preparation and paid output were not tested. Do not initiate paid tests without authorization.",
+      "baselineSha": "4c22e9aef06cb9b287484a7d412111222a7ae0c7",
+      "reviewedSha": "3f16c1c3ed1538afe7f45a369a7236a9887a9934",
+      "branch": "fix/spicy-reference-network-recovery-20261130",
+      "files": [
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/app-mood-generation.js",
+        "lab/explore-moods.js",
+        "lab/studio.html",
+        "lab/moods.html",
+        "tests/lab-worker.test.mjs",
+        ".github/workflows/release-spicy-reference-recovery-worker.yml",
+        "tests/lab-seedream-input-pixels.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Candidate branch",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/fix/spicy-reference-network-recovery-20261130"
+        },
+        {
+          "label": "Provider media semantics",
+          "url": "https://docs.spicyapi.ai/docs/media"
+        },
+        {
+          "label": "Existing PR #1264",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1264"
+        },
+        {
+          "label": "Guarded production release and verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Worker reference recovery and financial safeguards",
+          "scope": "179/179 dedicated tests and 1/1 exact 36MP guard passed on merged production source. Mocked funded customer recovery preserves partial batches and prevents paid replay/debits.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647"
+        },
+        {
+          "label": "Approved Image UI and Mood recovery browser",
+          "scope": "Final PR head passed approved Image UI, Mood recovery desktop/mobile and work-state/static checks; Beauty and Video Upscaler checks passed in PR validation.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1264#issuecomment-7286489618"
+        },
+        {
+          "label": "Broad private Lab comparison",
+          "scope": "1462/1502 pass; 40 failure titles exactly match baseline 4c22e9aef06cb9b287484a7d412111222a7ae0c7; zero new failures.",
+          "result": "documented",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46473759055/job/142042278795"
+        },
+        {
+          "label": "Final head mandatory release checks",
+          "scope": "180/180 targeted checks passed; repeated on merged release source; no gates weakened.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46473759056"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Worker parallel-vision-lab and Pages pvlab-studio",
+        "sourceSha": "ce4c994c9510f38c13c5fd057bfbc7024998ec4e",
+        "observedAt": "2026-11-30T17:36:09.773Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647",
+        "limitations": [
+          "No actual signed-in production customer journey or paid provider generation. Historical Cloudflare logs unavailable."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "GitHub source candidate committed on isolated branch.",
+          "scope": "Implementation only",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/7d85b8287796f328cbd725bfd89f7caf17012cc7",
+          "limitations": [
+            "CI and production verification not yet observed."
+          ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "179/179 tests passed in dedicated PR release gate before assertion-only follow-up.",
+          "scope": "Mocked Worker recovery, finance and existing Image/Mood contracts",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46471918928/job/142035752453",
+          "limitations": [
+            "Production steps deliberately skipped on PR.",
+            "Final head needs revalidation."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Guarded release succeeded. Worker version ID 6db7351b-221c-43bf-a0be-0279e8166a9d; production health reported pv-lab-2026-11-30-reference-recovery; all production bindings, variables and secret names preserved. Production Image and Moods quote clients matched reviewed bytes. Migration 0068 verified before deploy; no migrations, paid generations, payments or grants run.",
+          "scope": "Automated production health, deployment and frontend asset verification",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647",
+          "observedAt": "2026-11-30T17:36:09.773Z",
+          "limitations": [
+            "Actual signed-in production customer journey and paid output not verified."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Reuse existing cache, PR #1249 recovery and current candidate; never retry a paid generation or apply unrelated migrations."
       ]
     }
   ]
