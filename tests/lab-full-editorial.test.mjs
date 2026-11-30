@@ -82,7 +82,7 @@ test('Atelier references remain real and the creative steps feed real generation
  assert.match(js,/function createModelGroup/,'Additional photos are grouped per model');
  assert.match(js,/function addSavedCharacter/,'Saved Character packs can join the cast');
  assert.match(js,/groupId===group.id/,'Shot references stay assigned to their person');
- assert.match(html,/Generate starts the set at the credit cost shown below/);
+ assert.match(html,/The credit cost is shown before generation/,'Review still discloses the credit cost before generation');
  assert.match(html,/full-editorial-atelier\.css/);
  assert.match(html,/id="editorial-mobile-menu"/);
 });
@@ -123,7 +123,7 @@ test('Identity casting uses the approved photographic layout rather than standal
  const identityCss=read('lab/full-editorial-identity-refresh.css');
  assert.match(identityCss,/scroll-snap-type:x mandatory/,'Casting supports a horizontal snap carousel');
  assert.match(identityCss,/position:sticky!important/,'Selection dock follows the active viewport');
- assert.match(html,/full-editorial-identity-refresh\.css\?v=20261118-comp-face1/);
+ assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
 
  const atelierCss=read('lab/full-editorial-atelier.css');
  assert.match(atelierCss,/PVLAB_IDENTITY_REFERENCE_MATCH_20261101/);
