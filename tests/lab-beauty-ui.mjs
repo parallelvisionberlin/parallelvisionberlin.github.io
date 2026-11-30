@@ -254,7 +254,23 @@ try{
   assert.equal(cropEvidence.length,30);
   for(const tile of cropEvidence){assert.equal(tile.repeat,'no-repeat',tile.id);assert.ok(tile.width>0&&tile.height>0&&tile.sourceWidth>0&&tile.sourceHeight>0,tile.id);}
   const lipLooks=['french-girl','pin-up','old-hollywood','soft-goth','mob-wife','latina-glam'];
-  for(const tile of cropEvidence.filter(t=>lipLooks.includes(t.id)))assert.equal(tile.size,'auto 120%',tile.id+' keeps eyebrows and lips in the vertical crop');
+  for(const tile of cropEvidence.filter(t=>lipLooks.includes(t.id)))assert.equal(tile.size,'auto 110%',tile.id+' keeps eyebrows and lips in the vertical crop');
+  // Approximate source landmarks measured visually on the actual WebPs; guard against a crop hiding them, not against source-level defects.
+  const landmarks={"natural":[0.08,0.285],"editorial":[0.095,0.3],"soft-glam":[0.075,0.295],"bold":[0.0825,0.3025],"metallic":[0.045,0.29],"smoky":[0.0625,0.3],"shimmer":[0.1075,0.375],"rose":[0.0975,0.34],"graphic":[0.0925,0.3425],"wet-lid":[0.05,0.3225],"crystal":[0.1325,0.3525],"bronze":[0.1425,0.3625],"plum":[0.08,0.335],"nude":[0.1,0.2925],"vinyl":[0.055,0.295],"clean-girl":[0.15432098765432098,0.32407407407407407],"no-makeup":[0.1574074074074074,0.32407407407407407],"glass-skin":[0.15432098765432098,0.32407407407407407],"siren-eyes":[0.1574074074074074,0.3333333333333333],"twiggy-lashes":[0.1728395061728395,0.3333333333333333],"grunge-smudge":[0.16666666666666666,0.3271604938271605],"douyin-blush":[0.1419753086419753,0.3271604938271605],"euphoria-glitter":[0.14814814814814814,0.33024691358024694],"sunburnt-blush":[0.16358024691358025,0.33641975308641975],"french-girl":[0.1419753086419753,0.3148148148148148,0.8518518518518519],"pin-up":[0.14506172839506173,0.3271604938271605,0.8734567901234568],"old-hollywood":[0.14814814814814814,0.3333333333333333,0.8580246913580247],"soft-goth":[0.16358024691358025,0.33641975308641975,0.8827160493827161],"mob-wife":[0.14814814814814814,0.3271604938271605,0.8796296296296297],"latina-glam":[0.15123456790123457,0.3333333333333333,0.8672839506172839]};
+  assert.equal(Object.keys(landmarks).length,30);
+  for(const tile of cropEvidence){
+   const [sx,sy]=tile.size.split(' '),pos=tile.position.split(' ');
+   assert.ok(sx==='auto'||sx.endsWith('%'),tile.id+' unsupported width');
+   assert.ok(sy==='auto'||sy.endsWith('%'),tile.id+' unsupported height');
+   assert.ok(pos.length===2&&pos[1].endsWith('%'),tile.id+' unsupported y anchor');
+   const imageHeight=sx==='auto'?tile.height*parseFloat(sy)/100:tile.width*parseFloat(sx)/100*tile.sourceHeight/tile.sourceWidth;
+   const offset=(tile.height-imageHeight)*parseFloat(pos[1])/100;
+   const [brow,eye,lip]=landmarks[tile.id];
+   const project=y=>(offset+y*imageHeight)/tile.height;
+   assert.ok(project(brow)>=.015,tile.id+' brow clearance '+project(brow));
+   assert.ok(project(eye)>=.20&&project(eye)<=.65,tile.id+' eye line '+project(eye));
+   if(lip)assert.ok(project(lip)<=.98,tile.id+' lip clearance '+project(lip));
+  }
   const scrollMax=await makeupGrid.evaluate(el=>el.scrollHeight-el.clientHeight);
   for(let i=0;i<4;i++){
    await makeupGrid.evaluate((el,top)=>{el.scrollTop=top;},Math.round(scrollMax*i/3));

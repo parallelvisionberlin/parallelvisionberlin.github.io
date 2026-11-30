@@ -39,3 +39,34 @@ test('Makeup has internal vertical scroll, other four tabs and hero remain uncha
  for(const cat of ['hair','skin','light','color'])assert.equal((html.match(new RegExp('data-beauty-choice="beauty-'+cat+'"','g'))||[]).length,9);
  assert.equal((html.match(/data-look="/g)||[]).length,20);
 });
+
+import {makeupGenerationReferences,makeupGenerationReference} from '../lab/beauty-makeup-references.js';
+test('Makeup presentation and generation references have independent explicit mappings',()=>{
+ const choices=beautyLookCatalog.makeup.filter(x=>x.id!=='keep');
+ assert.deepEqual(Object.keys(makeupGenerationReferences).sort(),choices.map(x=>x.id).sort());
+ assert.equal(makeupGenerationReference('keep'),null);
+ assert.throws(()=>makeupGenerationReference('missing'),/unavailable/);
+ for(const option of choices){
+  const ref=makeupGenerationReference(option.id);
+  const bytes=readFileSync(new URL('../lab/'+ref.image.slice(2),import.meta.url));
+  assert.equal(bytes.subarray(0,4).toString(),'RIFF');
+  assert.equal(bytes.subarray(8,12).toString(),'WEBP');
+  assert.ok(['thumbnail-fallback','approved-master'].includes(ref.quality));
+  if(ref.quality==='thumbnail-fallback')assert.equal(ref.image,option.image);
+  else {
+   assert.notEqual(ref.image,option.image);
+   assert.ok(ref.image.startsWith('./visuals/beauty/references/'));
+   const tag=bytes.subarray(12,16).toString();
+   let w,h;
+   if(tag==='VP8 '){w=bytes.readUInt16LE(26)&16383;h=bytes.readUInt16LE(28)&16383;}
+   else if(tag==='VP8X'){w=1+bytes.readUIntLE(24,3);h=1+bytes.readUIntLE(27,3);}
+   else if(tag==='VP8L'){const packed=bytes.readUInt32LE(21);w=1+(packed&16383);h=1+((packed>>>14)&16383);}
+   assert.ok(Math.min(w,h)>=1024&&Math.max(w,h)<=1536,option.id+' master must meet native size target');
+  }
+  assert.equal(beautySettings({makeup:option.id}).referenceRoles.length,2);
+ }
+ const runtime=readFileSync(new URL('../lab/beauty.js',import.meta.url),'utf8');
+ assert.match(runtime,/const option=makeupGenerationReference\(makeupId\)/);
+ assert.match(runtime,/fetch\(new URL\(option\.image,import\.meta\.url\)/);
+ assert.doesNotMatch(runtime,/beautyLookCatalog\.makeup\.find/);
+});

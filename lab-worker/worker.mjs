@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION = 'pv-lab-2026-11-27-mood-recovery';
+export const VERSION='pv-lab-2026-11-30-reference-recovery';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -221,15 +221,23 @@ async function config(env,owner) {
   return first(env,'SELECT * FROM settings WHERE owner_id=?',owner);
 }
 function publicConfig(c,falEnabled=false) {return {concurrency:CONCURRENCY,gptImageEnabled:true,seedream55Enabled:true,imageReplacementEnabled:true,configured:!!c,enabled:!!(c?.enabled&&c?.terms_confirmed),dailyLimitUsd:c?.customer_no_daily_cap?null:(c?.daily_limit_microusd||10000000)/1000000,provider:'SpicyAPI',videoEngines:['wan','wanprime','h3','h3max','h3spicy','seedance','seedance15','seedance4k','kling3','magi2',...(falEnabled?['h3maxfal','omni']:[])],model:'Wan 3.0 / Wan Prime / MiniMax H3 / H3 Max / H3 Spicy / H3 Max Reference FAL / Gemini Omni Flash 1.1 / Seedance 2.5 / Kling 3.0 / MAGI-2 / Seedream 5.0 Pro / Image Upscaler',documentation:DOC,pricingNote:'SpicyAPI videos use a live bound quote. fal.ai video routes use the current published per-second estimate shown before confirmation. Provider billing remains authoritative.'};}
-async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET') {
+async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',timeoutMs=20000) {
   let r;
+  const referenceOperation=path==='/common/upload-url'||/^\/files\/[^/]+\/commit$/.test(path);
+  const referenceTransportError=error=>{
+    const e=new HttpError(502,'The provider could not be reached.');
+    e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';return e;
+  };
   try {
-    r=await fetch(VENDOR+path,{method,headers:{Authorization:'Bearer '+key,'Accept':'application/json',...(data?{'Content-Type':'application/json'}:{}),...(idempotency?{'Idempotency-Key':idempotency}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000),redirect:'follow'});
-  } catch {
+    r=await fetch(VENDOR+path,{method,headers:{Authorization:'Bearer '+key,'Accept':'application/json',...(data?{'Content-Type':'application/json'}:{}),...(idempotency?{'Idempotency-Key':idempotency}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(timeoutMs),redirect:'follow'});
+  } catch(error) {
+    if(referenceOperation)throw referenceTransportError(error);
     const paid=path==='/jobs/createTask';
     const e=new HttpError(502,paid?'Submission could not be confirmed. Check history and the provider before retrying.':'The provider could not be reached. No generation was submitted by this request.');e.definite=!paid;throw e;
   }
-  const raw=await r.text();let result=null;
+  let raw;
+  try{raw=await r.text();}catch(error){if(referenceOperation)throw referenceTransportError(error);throw error;}
+  let result=null;
   try{result=raw?JSON.parse(raw):null;}catch{}
   if(!r.ok || !result || Number(result.code)!==200){
     const code=Number(result?.code), definite=(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
@@ -244,7 +252,9 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET')
     else if(code===403||r.status===403)message='SpicyAPI refused the API request. Check email verification, key restrictions and provider account status.';
     else if(!result)message='SpicyAPI returned an unexpected response (HTTP '+r.status+'). Check the request status before retrying.';
     else message=typeof result.msg==='string'&&result.msg?('SpicyAPI: '+result.msg):'Provider rejected the request. Check its console for details.';
-    const e=new HttpError(definite?422:502,message);e.definite=definite;throw e;
+    const e=new HttpError(definite?422:502,message);e.definite=definite;
+    if(referenceOperation){e.referenceHttpStatus=r.status;e.referenceRetryable=!definite&&[408,500,502,503,504].includes(r.status);e.referenceFailure='http';}
+    throw e;
   }
   return result.data;
 }
@@ -900,7 +910,26 @@ function validUploadUrl(value) {
     throw new Error('Unexpected provider upload location.');
   return u.href;
 }
-async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn=[],forceFresh=false) {
+// Reference preparation only; never pass a quote or paid task submission here.
+// A lost upload-ticket response may leave one unused ticket to expire. SpicyAPI
+// ignores idempotency keys on ticket creation; committing the same file is idempotent.
+// https://docs.spicyapi.ai/docs/media and https://docs.spicyapi.ai/docs/idempotency
+async function referencePreparationStep(stage,deadline,operation) {
+  for(let attempt=1;attempt<=2;attempt++){
+    const remaining=deadline-now();
+    if(remaining<=0)throw new Error(stage+' exceeded the reference preparation time limit.');
+    try{return await operation(Math.min(20000,remaining));}
+    catch(error){
+      const retry=error?.referenceRetryable===true&&attempt===1&&deadline-now()>1000;
+      // Log only fixed stage names, attempt number and classified status.
+      console.warn('PV LAB reference preparation',{stage,attempt,outcome:retry?'retry':'failed',
+        kind:error?.referenceFailure||'rejected',httpStatus:error?.referenceHttpStatus||null});
+      if(!retry)throw new Error(stage+': '+cleanProviderDetail(error?.message||'Provider request failed.'));
+      await new Promise(resolve=>setTimeout(resolve,500));
+    }
+  }
+}
+async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn=[],forceFresh=false,deadline=now()+100000) {
   const assets=[...(ids.length?await sources(env,owner,ids,max):[]),...builtIn];
   if(assets.length>max)fail(400,'Too many image references for this model.');
   // Validate the entire batch before any transfer. Keep the private originals unchanged.
@@ -936,7 +965,7 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
           'SELECT uri FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
           owner,providerKeyFingerprint,referenceKey,now()+15*60000);
         if(!forceFresh&&existing&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
-        const ticket=await vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length});
+        const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
         if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
           !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
           !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
@@ -944,20 +973,22 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
         const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
         if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
           headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
-        // Only retry the idempotent upload of the same bytes to the same ticket.
-        // Never retry paid task creation or change the declared file/headers.
-        let put;
-        for(let attempt=0;attempt<2;attempt++){
-          put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(20000)});
-          await put.body?.cancel();
-          if(put.ok||attempt===1||![408,500,502,503,504].includes(put.status))break;
-          await new Promise(resolve=>setTimeout(resolve,500));
-        }
-        if(!put.ok){
-          const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
-          throw new Error(reference+' could not be transferred (HTTP '+put.status+').'+([408,500,502,503,504].includes(put.status)?' The provider upload service failed after one retry. Please try again shortly.':''));
-        }
-        const committed=await vendorRequest('/files/'+encodeURIComponent(ticket.fileId)+'/commit',key,undefined,undefined,'POST');
+        // Retry only identical bytes, signed URL and headers; never retry task creation.
+        await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
+          let put;
+          try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+          catch(error){
+            const e=new Error('The provider upload connection failed.');
+            e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+          }
+          try{await put.body?.cancel();}catch{}
+          if(!put.ok){
+            const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
+            const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
+            e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+          }
+        });
+        const committed=await referencePreparationStep('Upload commit',deadline,timeoutMs=>vendorRequest('/files/'+encodeURIComponent(ticket.fileId)+'/commit',key,undefined,undefined,'POST',timeoutMs));
         if(!committed||committed.status!=='ready'||committed.fileId!==ticket.fileId||
           committed.bytes!==bytes.length||committed.contentType!==a.mime||!FILE_URI.test(committed.uri||'')||
           committed.uri!=='spicy://f/'+ticket.fileId||!Number.isFinite(Date.parse(committed.expiresAt))||
@@ -979,7 +1010,10 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
   const failure=attempts.find(r=>r.status==='rejected');
   // Validation failures must remain actionable 400s, not generic provider 502s.
   if(failure?.reason instanceof HttpError&&failure.reason.status===400)throw failure.reason;
-  if(failure)fail(502,'Reference preparation failed: '+cleanProviderDetail(failure.reason?.message||'Upload timed out.')+' No generation was submitted.');
+  if(failure){
+    const detail=cleanProviderDetail(failure.reason?.message||'Upload timed out.').replace(/\s*No (?:new )?generation was submitted(?: by this request)?\./gi,'');
+    fail(502,'Reference preparation failed: '+detail+' No generation was submitted.');
+  }
   return result;
 }
 function cleanProviderDetail(value) {
@@ -1536,7 +1570,7 @@ async function route(request,env,ctx,mcpIdentity=null) {
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,magi2:MAGI_VERSION,privateMcpImages:'20261126-private-images-v1',version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',teranStudio:'20261126-partner-deck-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261128-history-sync1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,magi2:MAGI_VERSION,privateMcpImages:'20261126-private-images-v1',version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',teranStudio:'20261126-partner-deck-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261128-history-sync1',libraryHistoryFilters:'20261130-library-filter-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -2190,7 +2224,7 @@ async function route(request,env,ctx,mcpIdentity=null) {
       if(!Array.isArray(ids)||ids.length!==p.referenceSourceIds.length||new Set(ids).size!==ids.length)fail(400,'Prepared video references must match the selected images in order.');
       const transfers=await sources(env,owner,ids,p.engine==='seedance'?30:10);
       p.transferSourceIds=transfers.map(a=>a.id);
-      input.reference_image_urls=await stageImageReferences(env,owner,p.transferSourceIds,key,p.engine==='seedance'?30:10);
+      input.reference_image_urls=await stageImageReferences(env,owner,p.transferSourceIds,key,p.engine==='seedance'?30:10,0,[],false,quoteStartedAt+100000);
     }
     if(p.type==='image'){
       const originals=['upscale','reinterpret'].includes(p.mode)?[primary.id]:p.referenceSourceIds;
@@ -2204,7 +2238,7 @@ async function route(request,env,ctx,mcpIdentity=null) {
         p.transferNotes=transfers.map((a,i)=>a.id===originals[i]?'':originalsData[i].filename+': original '+(originalsData[i].bytes/1048576).toFixed(2)+' MiB; provider working copy '+(a.bytes/1048576).toFixed(2)+' MiB.').filter(Boolean);
       }
       if(originals.length||builtIn.length){
-        const uris=await stageImageReferences(env,owner,p.transferSourceIds||[],key,10,['seedream55','seedream','seedreamlite','flash'].includes(p.engine)?36000000:0,builtIn);
+        const uris=await stageImageReferences(env,owner,p.transferSourceIds||[],key,10,['seedream55','seedream','seedreamlite','flash'].includes(p.engine)?36000000:0,builtIn,false,quoteStartedAt+100000);
         if(['upscale','reinterpret'].includes(p.mode))input.image_url=uris[0];else input.image_urls=uris;
       }
     }
@@ -2234,7 +2268,7 @@ async function route(request,env,ctx,mcpIdentity=null) {
         /file|reference|image_url|staged|expired|asset|uri/i.test(String(error.message||''));
       if(!badReference)throw error;
       const references=await stageImageReferences(env,owner,p.transferSourceIds||[],key,10,36000000,
-        builtInMoodReferences(p),true);
+        builtInMoodReferences(p),true,quoteStartedAt+100000);
       payload.input.image_urls=references;
       replies=await Promise.all(Array.from({length:quoteCount},()=>vendorRequest('/jobs/quote',key,payload)));
     }
@@ -2457,7 +2491,7 @@ async function route(request,env,ctx,mcpIdentity=null) {
     return json({job:job?jobView(job):null});
   }
   if(path==='/api/jobs'&&method==='GET'&&url.searchParams.get('library')==='1'){
-    const data=await libraryJobs(env,owner,url,{rows,uid,fail,jobView});
+    const data=await libraryJobs(env,owner,url,{rows,uid,fail,jobView,allowedMoodIds:IMAGE_MOOD_IDS});
     const active=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','saving','uncertain') ORDER BY created_at,id",owner);
     const activeJobs=active.map(jobView);return json({...data,activeJobs,active:activeJobs[0]||null,concurrency:CONCURRENCY});
   }
