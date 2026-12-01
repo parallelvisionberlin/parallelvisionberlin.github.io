@@ -6568,12 +6568,12 @@
       "id": "alter-hair-collection",
       "title": "ALTER Hair collection",
       "component": "ALTER Studio",
-      "status": "needs_verification",
+      "status": "deployed",
       "updatedAt": "2026-12-01",
-      "baselineSha": "7a4483acd916ee4365700a3e86a31ff597aa89a5",
-      "branch": "fix/alter-hair-editorial-order",
-      "summary": "Editorial display order for all 30 Hair choices, with Architectural Updo, Silver and Blunt Bob first.",
-      "nextAction": "Verify the new opening rows and Hair and Makeup dimensions on the custom domain.",
+      "baselineSha": "63d981019568557b9a426fb9bfae9572fe4ffba5",
+      "branch": "fix/alter-mobile-hair-controls",
+      "summary": "Mobile Hair displays style and color as independent selections. The preview identifies the type of reference, includes shade swatches and manual navigation alongside swipe, and uses per-image framing. Honey Blonde now uses a new presentation thumbnail and portrait from one master.",
+      "nextAction": "Confirm the reported unintended zoom on physical iOS during the next device check.",
       "files": [
         "lab/BEAUTY-WORK-STATE.md",
         "lab/beauty-hair-references.js",
@@ -6582,12 +6582,19 @@
         "tests/fixtures/alter-hair-collection.json",
         "tests/lab-beauty-hair.test.mjs",
         "lab/beauty.html",
-        "tests/lab-beauty-ui.mjs"
+        "tests/lab-beauty-ui.mjs",
+        "lab/beauty-category-labels.css",
+        "lab/beauty-expanded-look.js",
+        "lab/visuals/beauty/atelier/hair-square/28-honey-blonde.webp"
       ],
       "links": [
         {
           "label": "Verified collection release",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1290"
+        },
+        {
+          "label": "Mobile Hair release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1308"
         }
       ],
       "tests": [
@@ -6600,12 +6607,23 @@
           "label": "Beauty responsive and Worker fixtures",
           "scope": "All five families at 1440 and 390 px. Mocked provider quote and submission bind portrait, makeup, hairstyle and colour.",
           "result": "passed"
+        },
+        {
+          "label": "Beauty UI and 39 unit tests",
+          "scope": "Responsive selection, style and color independence, quote validity and single submission. Public guest taps and swipes checked at 320 and 390 CSS pixels, desktop at 1440.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46732649293"
         }
       ],
       "deployment": {
-        "state": "not_started",
+        "state": "verified",
         "environment": "Cloudflare Pages / pvlab.studio",
-        "limitations": []
+        "sourceSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900",
+        "observedAt": "2026-12-01",
+        "evidenceUrl": "https://pvlab.studio/beauty",
+        "limitations": [
+          "Chromium with touch emulation. Physical iOS and signed-in generation were not tested."
+        ]
       },
       "evidence": [
         {
@@ -6627,12 +6645,22 @@
           "summary": "PR #1297 verified the 30-look default with five optional filters on desktop and mobile.",
           "scope": "a089001f69df3c134d61de09ea438ced7b788cc9",
           "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Public HTML version and exact CSS, JavaScript and both Honey Blonde WebPs verified.",
+          "scope": "Public Hair editor at 320, 390 and 1440 CSS pixels.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1308",
+          "limitations": [
+            "No paid generations."
+          ]
         }
       ],
       "blockers": [],
       "doNotRepeat": [
         "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
-      ]
+      ],
+      "reviewedSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900"
     },
     {
       "id": "character-studio-catalog-20261124",
