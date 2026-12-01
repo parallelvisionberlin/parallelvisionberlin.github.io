@@ -103,8 +103,8 @@ try{
    }
   for(const label of ['Bronze portrait','Copper portrait'])assert.equal(await page.locator('[data-sample-label="'+label+'"]').getAttribute('aria-pressed'),'false');
   const castTrack=page.locator('#editorial-cast-track');
-  assert.equal(await page.locator('.editorial-cast-pinned').count(),1,'One pinned Create Character and upload card');
-  assert.match(await page.locator('.editorial-create-character').getAttribute('href'),/createCharacter=1/);
+  assert.equal(await page.locator('#panel-model .editorial-cast-pinned').count(),1,'One pinned Create Character and upload card');
+  assert.match(await page.locator('#panel-model .editorial-create-character').getAttribute('href'),/createCharacter=1/);
   const carouselState=await castTrack.evaluate(el=>({width:el.clientWidth,full:el.scrollWidth,count:el.querySelectorAll('.atelier-reference').length}));
   assert.equal(carouselState.count,10,'All ten casting references remain available');
   if(width<=800){
@@ -157,11 +157,11 @@ try{
    assert.equal(await page.locator('#casting-reference-gallery .atelier-reference[aria-pressed="true"]').count(),0,'Wheel never selects a model');
    await page.mouse.wheel(0,-440);
    await page.waitForFunction(()=>document.getElementById('editorial-cast-track').scrollLeft<30);
-   await page.locator('.editorial-cast-pinned').hover();
-   const pinnedBefore=await page.locator('.editorial-cast-pinned').boundingBox();
+   await page.locator('#panel-model .editorial-cast-pinned').hover();
+   const pinnedBefore=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    await page.mouse.wheel(0,100);
    await page.waitForFunction(()=>document.getElementById('editorial-cast-track').scrollLeft>=80);
-   const pinnedAfter=await page.locator('.editorial-cast-pinned').boundingBox();
+   const pinnedAfter=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    assert.ok(Math.abs(pinnedAfter.x-pinnedBefore.x)<1&&Math.abs(pinnedAfter.y-pinnedBefore.y)<1,'The Create Character tile remains fixed when wheel is over it');
    assert.equal(await page.locator('#casting-reference-gallery .atelier-reference[aria-pressed="true"]').count(),0,'Wheel does not select any model');
    const afterInput=await castTrack.evaluate(el=>el.scrollLeft);
@@ -286,7 +286,7 @@ try{
    assert.equal(await page.locator('#editorial-mobile-search').isVisible(),false,'Casting has no redundant search field');
    await page.locator('#saved-character').click();
    assert.equal(await page.locator('#casting-reference-gallery').isVisible(),true,'Phone My Characters keeps the existing casting gallery');
-   assert.equal(await page.locator('.editorial-cast-pinned').isVisible(),true,'Phone My Characters retains its pinned Create Character');
+   assert.equal(await page.locator('#panel-model .editorial-cast-pinned').isVisible(),true,'Phone My Characters retains its pinned Create Character');
    assert.equal(await page.locator('#editorial-cast-track').isVisible(),false,'Phone public portraits are replaced by saved characters');
    await page.locator('#editorial-mobile-search').click();
    await page.locator('#editorial-cast-search').fill('Test Actor');
@@ -525,7 +525,7 @@ try{
   assert.equal(await page.locator('#editorial-saved-rail').isVisible(),true);
   assert.equal(await page.locator('#casting-reference-gallery').isVisible(),true,'My Characters reuses the same visible gallery');
   assert.equal(await page.locator('#editorial-cast-track').isVisible(),false,'Public portraits are swapped out rather than displayed above saved characters');
-  assert.equal(await page.locator('.editorial-cast-pinned').isVisible(),true,'Create Character stays locked in the same place');
+  assert.equal(await page.locator('#panel-model .editorial-cast-pinned').isVisible(),true,'Create Character stays locked in the same place');
   assert.equal(await page.locator('#editorial-saved-rail').evaluate(el=>el.parentElement.classList.contains('editorial-cast-rail')),true,'Saved portraits render inside the original portrait rail');
   if(width>800){
    assert.equal(await page.locator('#panel-model .editorial-casting-top h3').isVisible(),false,'No second Choose your cast heading');
