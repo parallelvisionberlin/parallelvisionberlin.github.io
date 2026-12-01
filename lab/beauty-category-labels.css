@@ -150,8 +150,9 @@ html:has(#beauty-reference-dialog[open]) {overflow:hidden}
  #expanded-shade-control[data-shade=dusty-pink] {--shade:#bf8b9b}
  #expanded-shade-control span::before {content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1px solid #ffffff55;background:var(--shade);vertical-align:-1px}
  .expanded-reference-kind {top:30px;left:10px}
- .beauty-reference-frame[data-category=hair] {--hair-focus:45%;background-position:center var(--hair-focus)}
- .beauty-reference-frame[data-category=hair][data-preset=silver] {--hair-focus:95%}
- .beauty-reference-frame[data-category=hair][data-preset=blunt-bob] {--hair-focus:78%}
+ .beauty-reference-frame[data-category=hair] {--hair-focus:18%;background-position:center var(--hair-focus)}
+ .beauty-reference-frame[data-category=hair][data-preset=silver] {--hair-focus:42%}
+ .beauty-reference-frame[data-category=hair][data-preset=blunt-bob] {--hair-focus:34%}
+ .beauty-reference-frame[data-category=hair][data-preset=honey-blonde] {--hair-focus:0%}
  .beauty-reference-frame[data-category=hair] #beauty-reference-image {object-position:center var(--hair-focus)}
 }
