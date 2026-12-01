@@ -30,14 +30,14 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationName),'pv-engine-scroll');
   const strip=await page.locator('.pv-engine-index').evaluate(el=>{
    const item=el.querySelector('.pv-engine-list li'),style=getComputedStyle(item);
-   return {height:el.getBoundingClientRect().height,weight:style.fontWeight,size:parseFloat(style.fontSize),border:style.borderRightWidth,color:style.color,dot:getComputedStyle(item,'::after').width,kind:getComputedStyle(item.querySelector('.pv-engine-kind')).display,duration:getComputedStyle(el.querySelector('.pv-engine-track')).animationDuration,title:el.querySelector('h2').textContent};
+   return {height:el.getBoundingClientRect().height,weight:style.fontWeight,size:parseFloat(style.fontSize),border:style.borderRightWidth,color:style.color,dot:getComputedStyle(item,'::after').width,kind:getComputedStyle(item.querySelector('.pv-engine-kind')).display,duration:getComputedStyle(el.querySelector('.pv-engine-track')).animationDuration,headings:el.querySelectorAll('h2,.pv-engine-head').length,label:el.getAttribute('aria-label'),windowRight:el.querySelector('.pv-engine-window').getBoundingClientRect().right,controlLeft:el.querySelector('.pv-engine-control').getBoundingClientRect().left,controlRight:el.querySelector('.pv-engine-control').getBoundingClientRect().right,stripRight:el.getBoundingClientRect().right};
   });
-  const alignment=await page.evaluate(()=>({hero:document.querySelector('.hero-copy').getBoundingClientRect().left,engine:document.querySelector('#pv-engine-index-title').getBoundingClientRect().left}));
-  assert.ok(Math.abs(alignment.hero-alignment.engine)<=1,'Engine Index heading aligns with hero copy at '+width+'px: '+JSON.stringify(alignment));
-  assert.ok(strip.height<=82,'Quiet Engine Index stays compact at '+width);
+  assert.ok(strip.height<=56,'Single-row model strip stays compact at '+width);
+  assert.equal(strip.headings,0);assert.equal(strip.label,'Available creative models');
+  assert.ok(strip.windowRight<=strip.controlLeft+1&&strip.controlRight<=strip.stripRight,'Pause control never overlaps the moving model names');
   assert.equal(strip.weight,'400');assert.ok(strip.size>=19&&strip.size<=22);
   assert.equal(strip.border,'0px');assert.equal(strip.dot,'3px');assert.equal(strip.kind,'none');
-  assert.equal(strip.color,'rgb(194, 192, 187)');assert.equal(strip.duration,'160s');assert.equal(strip.title,'ENGINE INDEX');
+  assert.equal(strip.color,'rgb(194, 192, 187)');assert.equal(strip.duration,'160s');
 
   await page.locator('#pv-engine-pause').evaluate(el=>el.click());
   assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
@@ -57,7 +57,7 @@ const server=http.createServer((req,res)=>{
   const pricingTop=await page.locator('#pricing').evaluate(el=>el.getBoundingClientRect().top);
   assert.ok(pricingTop>=nav.bottom-1,'Pricing anchor is not obscured by the fixed header');
  }
- console.log('PASS six responsive homepage checks: quiet Engine Index, fixed navigation, visible pricing anchor');
+ console.log('PASS six responsive homepage checks: single-row models, accessible pause, fixed navigation, visible pricing anchor');
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const [width,height] of [[1440,1000],[1753,832],[1440,800],[390,844],[320,740],[768,1024]]){
   await page.setViewportSize({width,height});await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
