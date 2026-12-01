@@ -28,22 +28,57 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  const makeup=$('beauty-makeup');
  const previewOpen=$('beauty-reference-open'), previewDialog=$('beauty-reference-dialog');
  const previewPhoto=$('beauty-reference-image'), previewTitle=$('beauty-reference-title');
+ const lipControls=['color','finish'].map(key=>({
+  applied:$('beauty-lip-'+key),draft:$('beauty-draft-'+key)
+ }));
+ const appliedSummary=$('beauty-applied-summary');
+ let currentMakeup=makeup.value;
+ function summary(draft){
+  const labels=[makeup.selectedOptions[0].textContent];
+  for(const control of lipControls){
+   const value=draft?control.draft.value:control.applied.value;
+   if(value!=='keep')labels.push([...control.draft.options].find(option=>option.value===value).textContent);
+  }
+  return labels.join(' · ');
+ }
+ function clearLips(){for(const control of lipControls)control.applied.value='keep';}
+ function updateSummary(){
+  appliedSummary.hidden=lipControls.every(control=>control.applied.value==='keep');
+  appliedSummary.textContent=summary(false);
+ }
+ function updateDraft(){ $('beauty-custom-summary').textContent=summary(true); }
+ for(const control of lipControls)control.draft.addEventListener('change',updateDraft);
  previewOpen.addEventListener('click',()=>{
   const tile=buttonRows.find(button=>button.dataset.beautyChoice===makeup.id && button.dataset.value===makeup.value);
-  const photo=tile?.querySelector('.beauty-choice-photo');
-  if(!photo?.style.backgroundImage)return;
-  previewPhoto.src=photo.style.backgroundImage.slice(5,-2);
-  previewTitle.textContent=makeup.selectedOptions[0].textContent;
-  previewPhoto.alt=previewTitle.textContent+' full makeup reference';
+  const url=makeup.value==='keep'?(source.hidden?'':source.getAttribute('src')):tile?.querySelector('.beauty-choice-photo').style.backgroundImage.slice(5,-2);
+  previewPhoto.hidden=!url;
+  $('beauty-reference-empty').hidden=!!url;
+  if(url)previewPhoto.src=url;
+  previewTitle.textContent='Customize · '+makeup.selectedOptions[0].textContent;
+  previewPhoto.alt=makeup.selectedOptions[0].textContent+' original reference';
+  for(const control of lipControls)control.draft.value=control.applied.value;
+  updateDraft();
   previewDialog.showModal();
+ });
+ previewDialog.querySelector('form').addEventListener('submit',event=>{
+  if(event.submitter?.value!=='apply'||makeup.disabled)return;
+  if(lipControls.every(control=>control.applied.value===control.draft.value))return;
+  for(const control of lipControls)control.applied.value=control.draft.value;
+  updateSummary();
+  makeup.dispatchEvent(new Event('beauty-lips-applied'));
  });
  previewDialog.addEventListener('close',()=>{
   previewPhoto.removeAttribute('src');
   previewOpen.focus({preventScroll:true});
  });
-
+ $('beauty-form').addEventListener('reset',()=>{
+  if(previewDialog.open)previewDialog.close();
+  clearLips();queueMicrotask(syncChoices);
+ });
  const syncChoices=()=>{
-  previewOpen.hidden=makeup.value==='keep';
+  if(currentMakeup!==makeup.value){clearLips();currentMakeup=makeup.value;}
+  updateSummary();
+  previewOpen.disabled=makeup.disabled;
   for(const btn of buttonRows){
    const select=$(btn.dataset.beautyChoice);
    btn.setAttribute('aria-pressed',String(select?.value===btn.dataset.value));
@@ -54,6 +89,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   btn.addEventListener('click',()=>{
    const select=$(btn.dataset.beautyChoice);
    if(!select||select.disabled)return;
+   if(select===makeup&&select.value===btn.dataset.value)return;
    select.value=btn.dataset.value;
    select.dispatchEvent(new Event('change',{bubbles:true}));
    syncChoices();
@@ -90,6 +126,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  direction.addEventListener('input',()=>{if(!applyingPreset&&direction.value!==direction.dataset.presetDirection)delete direction.dataset.presetDirection;});
  // Original means this user's source, not a metallic-makeup example. No new blobs or requests.
  const syncOriginalPreviews=()=>{
+  if(previewDialog.open&&makeup.value==='keep')previewDialog.close();
   const url=!source.hidden?source.getAttribute('src'):'';
   for(const tile of document.querySelectorAll('[data-beauty-original]')){
    const valid=!!url&&url.startsWith('blob:');
@@ -114,6 +151,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  }
  $('beauty-reset-look')?.addEventListener('click',()=>{
   if(strength.disabled)return;
+  clearLips();
   choose('beauty-makeup','keep');
   choose('beauty-hair','keep');
   choose('beauty-skin','natural');

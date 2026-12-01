@@ -2,7 +2,7 @@ import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
 import {createAccountMenu} from './account-menu.js?v=20261126-teran1';
-import {beautySettings,validateBeautyQuote,BEAUTY_PROMPT_PREFIX,beautyAutoRatio} from './beauty-settings.js?v=20261128-ref-separation1&seedream55Default=20261119-15k1';
+import {beautySettings,validateBeautyQuote,BEAUTY_PROMPT_PREFIX,beautyAutoRatio} from './beauty-settings.js?v=20261201-lip-controls1&seedream55Default=20261119-15k1';
 import {makeupGenerationReference} from './beauty-makeup-references.js?v=20261128-ref-separation1';
 const API='https://parallel-vision-lab.parallelvision.workers.dev',$=id=>document.getElementById(id);
 const activeStates=new Set(['submitting','queued','running','saving','uncertain']);
@@ -20,7 +20,7 @@ function savePending(value){try{if(value)sessionStorage.setItem(pendingKey,JSON.
 function busy(){return submitting||uncertain;}
 function currentJobInDeck(){return !!activeId&&!detachedFromJob;}
 function clearQuote(){quote=null;clearTimeout(expiryTimer);clearTimeout(quoteTimer);}
-function settings(){return beautySettings({makeup:$('beauty-makeup').value,hair:$('beauty-hair').value,skin:$('beauty-skin').value,light:$('beauty-light').value,color:$('beauty-color').value,strength:$('beauty-strength').value,direction:$('beauty-direction').value,model:$('beauty-model').value,resolution:$('beauty-resolution').value,aspectRatio:$('beauty-ratio').value,sourceWidth:photoWidth,sourceHeight:photoHeight,filename:file?.name});}
+function settings(){return beautySettings({lipColor:$('beauty-lip-color').value,lipFinish:$('beauty-lip-finish').value,makeup:$('beauty-makeup').value,hair:$('beauty-hair').value,skin:$('beauty-skin').value,light:$('beauty-light').value,color:$('beauty-color').value,strength:$('beauty-strength').value,direction:$('beauty-direction').value,model:$('beauty-model').value,resolution:$('beauty-resolution').value,aspectRatio:$('beauty-ratio').value,sourceWidth:photoWidth,sourceHeight:photoHeight,filename:file?.name});}
 function update(){
  $('beauty-strength-value').value=$('beauty-strength').value;
  const overlay=$('beauty-processing'),phase=uncertain?'uncertain':submitting?'submitting':currentJobInDeck()?(resultLoading?'saving':jobPhase||'queued'):'';
@@ -210,6 +210,7 @@ function beginNewEdit(){
  file=null;source=null;photoWidth=0;photoHeight=0;
  $('beauty-result').dataset.beforeUrl='';$('beauty-result').dataset.beforeSourceId='';
  $('beauty-result-image').removeAttribute('src');$('beauty-download').removeAttribute('href');
+ $('beauty-lip-color').value='keep';$('beauty-lip-finish').value='keep';
  $('beauty-form').reset();
  $('beauty-ratio').querySelector('option[value="4:5"]').disabled=false;
  $('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto';
@@ -254,6 +255,7 @@ function clearPrivate(){
  epoch++;revision++;photoSelectionRevision++;clearQuote();clearTimeout(pollTimer);for(const timer of pollTimers.values())clearTimeout(timer);pollTimers.clear();pendingJobs.clear();detachedFromJob=false;resultLoading=false;makeupSources.clear();jobPhase='';file=null;source=null;photoWidth=0;photoHeight=0;activeId='';submitting=false;uncertain=false;profile=null;preparing=false;
  if(photoUrl)URL.revokeObjectURL(photoUrl);if(resultUrl)URL.revokeObjectURL(resultUrl);if(compareUrl)URL.revokeObjectURL(compareUrl);photoUrl='';resultUrl='';compareUrl='';$('beauty-result').dataset.beforeUrl='';$('beauty-result').dataset.beforeSourceId='';
  for(const value of blobs.values())URL.revokeObjectURL(value);blobs.clear();$('beauty-history').replaceChildren();
+ $('beauty-lip-color').value='keep';$('beauty-lip-finish').value='keep';
  $('beauty-form').reset();$('beauty-ratio').querySelector('option[value="4:5"]').disabled=false;$('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto';$('beauty-photo-preview').removeAttribute('src');$('beauty-photo-preview').hidden=true;$('beauty-photo-empty').hidden=false;$('beauty-change-photo').textContent='Add photo';
  $('beauty-result-image').removeAttribute('src');$('beauty-download').removeAttribute('href');$('beauty-result').hidden=true;$('beauty-example-label').hidden=false;$('beauty-workspace').classList.remove('has-result');$('beauty-empty-results').hidden=false;
  $('beauty-reset-pending')?.setAttribute('hidden','');status('');menu.update({signed:false});$('beauty-signin').hidden=false;syncHeaderAccess();update();
@@ -292,6 +294,7 @@ $('beauty-model').addEventListener('change',()=>{
  if(is55&&$('beauty-ratio').value==='4:5'){$('beauty-ratio').value='3:4';$('beauty-ratio').dispatchEvent(new Event('change',{bubbles:true}));}
  if(photoWidth&&photoHeight)$('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto · '+beautyAutoRatio(photoWidth,photoHeight,$('beauty-model').value);
 });
+$('beauty-makeup').addEventListener('beauty-lips-applied',invalidate);
 for(const id of ['beauty-strength','beauty-direction'])$(id).addEventListener('input',()=>{status('');invalidate();});
 $('beauty-form').addEventListener('submit',event=>void generate(event));$('beauty-signin').addEventListener('click',()=>void signIn());
 $('beauty-refresh').addEventListener('click',()=>{for(const id of pendingJobs.keys())void poll(id);void loadHistory();});

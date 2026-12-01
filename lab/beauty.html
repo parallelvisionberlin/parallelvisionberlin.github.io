@@ -12,11 +12,11 @@
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
 <link rel="stylesheet" href="./beauty-unified-header.css?v=20261027-unified1">
 <script defer src="./studios-menu.js?v=20261101-unified-reveal1"></script>
-<script type="module" src="./beauty.js?v=20261128-ref-separation1&seedream55Default=20261119-15k1"></script>
+<script type="module" src="./beauty.js?v=20261201-lip-controls1&seedream55Default=20261119-15k1"></script>
 <link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261105-looks-clean-zoom1">
-<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-look-preview1"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
+<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-lip-controls1"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
 <link rel="stylesheet" href="./beauty-flow-refinement.css?v=20261106-flow1">
-<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-look-preview1">
+<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-lip-controls1">
 <link rel="stylesheet" href="./beauty-archive-curation.css?v=20261107-archive1">
 <link rel="stylesheet" href="./beauty-panel-widen-20261107.css?v=20261107-panel1">
 <link rel="stylesheet" href="./beauty-gallery-20261107.css?v=20261107-gallery1">
@@ -68,7 +68,7 @@
     <div id="beauty-processing" class="beauty-processing" hidden role="status" aria-live="polite" aria-atomic="true"><div class="beauty-processing-visual" aria-hidden="true"><span class="beauty-processing-sweep"></span><span class="beauty-processing-track"></span></div><div class="beauty-processing-copy"><small>PV LAB / ALTER</small><strong id="beauty-processing-title">Preparing your edit</strong><span id="beauty-processing-note">Checking the request</span></div></div>
    </section>
    <aside class="beauty-edit-panel">
-    <div class="beauty-edit-heading"><strong>Edit Look</strong><button type="button" id="beauty-reference-open" aria-haspopup="dialog" aria-controls="beauty-reference-dialog" hidden>View reference</button><button id="beauty-reset-look" type="button"><span aria-hidden="true">↶</span> Reset</button></div>
+    <div class="beauty-edit-heading"><strong>Edit Look</strong><button type="button" id="beauty-reference-open" aria-haspopup="dialog" aria-controls="beauty-reference-dialog">Customize</button><button id="beauty-reset-look" type="button"><span aria-hidden="true">↶</span> Reset</button></div>
     <div class="beauty-tabs" role="tablist" aria-label="Look categories">
      <button id="beauty-tab-makeup" type="button" role="tab" aria-controls="beauty-panel-makeup" aria-selected="true" tabindex="0" data-beauty-tab="makeup">Makeup</button>
      <button id="beauty-tab-hair" type="button" role="tab" aria-controls="beauty-panel-hair" aria-selected="false" tabindex="-1" data-beauty-tab="hair">Hair</button>
@@ -77,7 +77,7 @@
      <button id="beauty-tab-color" type="button" role="tab" aria-controls="beauty-panel-color" aria-selected="false" tabindex="-1" data-beauty-tab="color">Color</button>
     </div>
     <fieldset id="beauty-panel-makeup" class="beauty-preset-group" role="tabpanel" aria-labelledby="beauty-tab-makeup">
-     <legend class="sr-only">Makeup</legend><select id="beauty-makeup" aria-label="Makeup setting" tabindex="-1"><option value="keep" selected>Original</option><option value="natural">Natural</option><option value="editorial">Editorial</option><option value="soft-glam">Soft glam</option><option value="bold">Bold</option><option value="metallic">Metallic</option><option value="smoky">Smoky</option><option value="shimmer">Shimmer</option><option value="rose">Rose gloss</option><option value="graphic">Graphic liner</option><option value="wet-lid">Wet lid</option><option value="crystal">Crystal</option><option value="bronze">Bronze</option><option value="plum">Deep plum</option><option value="nude">Soft nude</option><option value="vinyl">Vinyl black</option><option value="clean-girl">Clean Girl</option><option value="no-makeup">No-Makeup Makeup</option><option value="french-girl">French Girl</option><option value="glass-skin">Glass Skin Glow</option><option value="siren-eyes">Siren Eyes</option><option value="pin-up">Pin-Up Liner</option><option value="old-hollywood">Old Hollywood</option><option value="twiggy-lashes">Twiggy Lashes</option><option value="soft-goth">Soft Goth</option><option value="grunge-smudge">Grunge Smudge</option><option value="douyin-blush">Douyin Blush</option><option value="euphoria-glitter">Euphoria Glitter</option><option value="sunburnt-blush">Sunburnt Blush</option><option value="mob-wife">Mob Wife Glam</option><option value="latina-glam">Latina Glam</option></select>
+     <legend class="sr-only">Makeup</legend><input id="beauty-lip-color" type="hidden" value="keep"><input id="beauty-lip-finish" type="hidden" value="keep"><select id="beauty-makeup" aria-label="Makeup setting" tabindex="-1"><option value="keep" selected>Original</option><option value="natural">Natural</option><option value="editorial">Editorial</option><option value="soft-glam">Soft glam</option><option value="bold">Bold</option><option value="metallic">Metallic</option><option value="smoky">Smoky</option><option value="shimmer">Shimmer</option><option value="rose">Rose gloss</option><option value="graphic">Graphic liner</option><option value="wet-lid">Wet lid</option><option value="crystal">Crystal</option><option value="bronze">Bronze</option><option value="plum">Deep plum</option><option value="nude">Soft nude</option><option value="vinyl">Vinyl black</option><option value="clean-girl">Clean Girl</option><option value="no-makeup">No-Makeup Makeup</option><option value="french-girl">French Girl</option><option value="glass-skin">Glass Skin Glow</option><option value="siren-eyes">Siren Eyes</option><option value="pin-up">Pin-Up Liner</option><option value="old-hollywood">Old Hollywood</option><option value="twiggy-lashes">Twiggy Lashes</option><option value="soft-goth">Soft Goth</option><option value="grunge-smudge">Grunge Smudge</option><option value="douyin-blush">Douyin Blush</option><option value="euphoria-glitter">Euphoria Glitter</option><option value="sunburnt-blush">Sunburnt Blush</option><option value="mob-wife">Mob Wife Glam</option><option value="latina-glam">Latina Glam</option></select>
      <div class="beauty-choice-list">
       <button type="button" data-beauty-choice="beauty-makeup" data-value="keep" aria-pressed="true" aria-label="Makeup: Original"><span class="beauty-choice-photo" data-beauty-original><span class="beauty-original-symbol" aria-hidden="true">↶</span></span><span class="beauty-choice-name">Original</span></button>
       <button type="button" data-beauty-choice="beauty-makeup" data-value="natural" aria-pressed="false" aria-label="Makeup: Natural"><span class="beauty-choice-photo" style="background-image:url('./visuals/beauty/atelier/alter-makeup-natural-20261108-v2.webp')"></span><span class="beauty-choice-name">Natural</span></button>
@@ -169,6 +169,7 @@
       <button type="button" data-beauty-choice="beauty-color" data-value="soft-film" aria-pressed="false" aria-label="Color: Soft film"><span class="beauty-choice-photo" style="background-image:url('./visuals/beauty/atelier/alter-color-soft-film-fixed-20261107.webp')"></span><span class="beauty-choice-name">Soft film</span></button>
      </div>
     </fieldset>
+    <output id="beauty-applied-summary" hidden></output>
     <div class="beauty-strength"><label for="beauty-strength">Look strength</label><input id="beauty-strength" type="range" min="0" max="100" value="50"><output id="beauty-strength-value" for="beauty-strength">50</output></div>
     <label class="beauty-direction" for="beauty-direction">Creative direction (optional)<textarea id="beauty-direction" rows="2" maxlength="1500" placeholder="Describe the look you want..."></textarea></label>
     <button id="beauty-generate" type="submit" class="beauty-generate-button">Generate <span class="beauty-arrow" aria-hidden="true"></span></button>
@@ -184,8 +185,17 @@
  </div>
 </main>
 <dialog id="beauty-reference-dialog" class="beauty-zoom-dialog" aria-labelledby="beauty-reference-title">
- <div class="beauty-zoom-toolbar"><strong id="beauty-reference-title"></strong><form method="dialog" class="beauty-zoom-tools"><button autofocus aria-label="Close makeup reference">Close</button></form></div>
- <img id="beauty-reference-image" alt="">
+ <form method="dialog" class="beauty-customize">
+  <header><h2 id="beauty-reference-title">Customize makeup</h2><p>Original reference</p></header>
+  <img id="beauty-reference-image" alt="" hidden>
+  <p id="beauty-reference-empty" hidden>Upload a photo to see your original reference.</p>
+  <div class="beauty-lip-options">
+   <label>Lip color<select id="beauty-draft-color"><option value="keep">Keep look</option><option value="nude">Nude</option><option value="classic-red">Classic Red</option><option value="berry">Berry</option></select></label>
+   <label>Lip finish<select id="beauty-draft-finish"><option value="keep">Keep look</option><option value="satin">Satin</option><option value="matte">Matte</option><option value="gloss">Gloss</option></select></label>
+  </div>
+  <output id="beauty-custom-summary" aria-live="polite"></output>
+  <footer><button value="cancel" type="submit">Cancel</button><button value="apply" type="submit">Apply</button></footer>
+ </form>
 </dialog>
 <dialog id="beauty-zoom-dialog" class="beauty-zoom-dialog" aria-label="Generated image full-size viewer">
  <div class="beauty-zoom-toolbar">
