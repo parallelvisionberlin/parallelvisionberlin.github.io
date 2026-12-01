@@ -118,13 +118,13 @@
 .beauty-quick-preset {display:flex;gap:8px;align-items:center;font-size:13px;color:#d4d4cf}
 .beauty-quick-preset select {font:inherit;color:#eee;background:#202121;border:1px solid #444;border-radius:5px;padding:4px 8px;max-width:65%}
 
-/* These wide originals carry the hairstyle to the side edges of the photograph. */
-#beauty-panel-hair .beauty-choice-list :is([data-value="natural-afro"],[data-value="wolf-cut"],[data-value="rich-copper"]) .beauty-choice-photo,
-#expanded-gallery-hair :is([value="natural-afro"],[value="wolf-cut"],[value="rich-copper"]) .expanded-card-photo {
- background-size:contain;background-position:center!important;background-color:#202120
-}
-
 /* Reserve the desktop scrollbar lane even when a category has only three rows. */
 @media (min-width:651px) {
  .expanded-gallery {scrollbar-gutter:stable}
 }
+
+html:has(#beauty-reference-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
+.beauty-reference-frame {background-image:var(--preview-thumb,none);background-position:center;background-repeat:no-repeat;background-size:contain}
+.beauty-reference-frame[data-category=hair] {background-size:cover;background-position:center top}
+.beauty-reference-frame[data-category=hair] #beauty-reference-image {object-fit:cover;object-position:center top}
+#beauty-reference-image.loading-reference {opacity:0}

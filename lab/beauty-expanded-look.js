@@ -22,6 +22,16 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   if(box.top<bounds.top)grid.scrollTop+=box.top-bounds.top;
   else if(box.bottom>bounds.bottom)grid.scrollTop+=box.bottom-bounds.bottom;
  }
+ stagePhoto.addEventListener('load',()=>stagePhoto.classList.remove('loading-reference'));
+ // Wheel movement over the desktop photograph browses the same visible list.
+ find('.beauty-reference-frame').addEventListener('wheel',event=>{
+  if(event.ctrlKey || !matchMedia('(min-width:651px)').matches || !event.deltaY)return;
+  const grid=galleries.get(category);
+  if(!grid || grid.scrollHeight<=grid.clientHeight)return;
+  event.preventDefault();
+  const unit=event.deltaMode===1?16:event.deltaMode===2?grid.clientHeight:1;
+  grid.scrollTop+=event.deltaY*unit;
+ },{passive:false});
  function renderPhoto(){
   const card=currentCard(), original=card?.value==='keep';
   const label=card?.lastElementChild.textContent || setting('beauty-'+category).selectedOptions[0]?.textContent || 'Original';
@@ -30,7 +40,14 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   stagePhoto.hidden=!url;
   find('#beauty-reference-empty').hidden=!!url;
   find('#beauty-reference-empty').textContent=original?'Upload a photo to see your original reference.':'This preset has no reference photograph.';
-  if(url && stagePhoto.getAttribute('src')!==url)stagePhoto.src=url;
+  const frame=stagePhoto.parentElement;
+  frame.dataset.category=original?'original':category;
+  frame.style.setProperty('--preview-thumb',!original && url?card.firstElementChild.style.backgroundImage:'none');
+  if(url && stagePhoto.getAttribute('src')!==url){
+   stagePhoto.classList.add('loading-reference');
+   stagePhoto.src=url;
+   if(stagePhoto.complete && stagePhoto.naturalWidth)stagePhoto.classList.remove('loading-reference');
+  }
   if(!url)stagePhoto.removeAttribute('src');
   stagePhoto.alt=label+' '+category+' preview';
   find('#beauty-ref-caption').textContent=original?'Original photograph':'Preset reference';
