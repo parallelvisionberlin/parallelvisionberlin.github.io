@@ -174,7 +174,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/nina-exhibition-v4.css?v=20261130-listening-room-2">
+  <link rel="stylesheet" href="./css/nina-exhibition-v4.css?v=20261130-encounter-projection">
   <script>
     (() => {
       const root = document.documentElement;
@@ -408,7 +408,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
     <section class="nx-encounter" id="transmit" aria-labelledby="transmit-title">
       <div class="nx-encounter-shell nx-container">
         <figure class="nx-encounter-visual">
-          <video class="n-connect-video" id="ninaConnectVideo" data-src="./nina-fok/ninaloophero.mp4" poster="./assets/optimized/nina-fok/HDNINACANON.webp" autoplay muted loop playsinline preload="none" aria-hidden="true" data-optimized-src="./assets/optimized/video/nina-fok/ninaloophero-desktop.mp4" data-mobile-src="./assets/optimized/video/nina-fok/ninaloophero-mobile.mp4"></video>
+          <img src="./assets/optimized/nina-fok/nina-projection.webp" width="1600" height="900" loading="lazy" decoding="async" alt="Nina standing in front of a monumental projection of her portrait">
           <figcaption class="nx-encounter-annotation nx-mono">A channel to Berlin 2063</figcaption>
         </figure>
         <div class="nx-encounter-content">
@@ -781,51 +781,12 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <script>
     (() => {
       const video = document.getElementById("ninaPersonalityVideo");
-      const connectVideo = document.getElementById("ninaConnectVideo");
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const saveData = Boolean(navigator.connection?.saveData);
-
-      const loadVideo = target => {
-        if (!target || reducedMotion.matches || saveData) return;
-        if (target.dataset.loaded === "true") { target.play().catch(() => {}); return; }
-        if (target.dataset.src) target.src = (window.matchMedia("(max-width: 760px)").matches ? target.dataset.mobileSrc : target.dataset.optimizedSrc) || target.dataset.src;
-        const source = target.querySelector("source[data-src]");
-        if (source?.dataset.src) source.src = (window.matchMedia("(max-width: 760px)").matches ? source.dataset.mobileSrc : source.dataset.optimizedSrc) || source.dataset.src;
-        target.dataset.loaded = "true";
-        target.load();
-        target.play().catch(() => {});
-      };
-
-      const syncMotion = () => {
-        if (reducedMotion.matches) {
-          connectVideo.pause();
-          connectVideo.removeAttribute("autoplay");
-          return;
-        }
-        connectVideo.autoplay = true;
-        if (connectVideo.dataset.loaded === "true") connectVideo.play().catch(() => {});
-      };
-
       video.addEventListener("error", () => {
         document.getElementById("ninaInterviewError").hidden = false;
       });
-      reducedMotion.addEventListener?.("change", syncMotion);
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          video.pause();
-          connectVideo.pause();
-        } else if (!reducedMotion.matches) {
-          if (connectVideo.dataset.loaded === "true") connectVideo.play().catch(() => {});
-        }
+        if (document.hidden) video.pause();
       });
-      if ("IntersectionObserver" in window && !reducedMotion.matches && !saveData) {
-        const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-          if (entry.isIntersecting) loadVideo(entry.target);
-          else if (entry.target.dataset.loaded === "true") entry.target.pause();
-        }), { rootMargin: "300px 0px", threshold: .01 });
-        observer.observe(connectVideo);
-      }
-      syncMotion();
     })();
   </script>
 <script type="module" src="./js/nina-access.js?v=20261018-owner-agency1"></script>
