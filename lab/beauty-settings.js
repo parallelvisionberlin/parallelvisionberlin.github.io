@@ -18,7 +18,7 @@ const skin=beautyChoiceMap('skin');
 // nothing, preserving byte-identical legacy prompts and quote validation by default.
 const light=beautyChoiceMap('light');
 const color=beautyChoiceMap('color');
-export function beautySettings({makeup:makeupId='editorial',hair:hairId='keep',skin:skinId='natural',light:lightId='keep',color:colorId='keep',strength=50,direction='',model='seedream',resolution,aspectRatio='4:5',sourceWidth=0,sourceHeight=0,filename='Your photo'}={}){
+export function beautySettings({makeup:makeupId='editorial',lipColor='keep',lipFinish='keep',hair:hairId='keep',skin:skinId='natural',light:lightId='keep',color:colorId='keep',strength=50,direction='',model='seedream',resolution,aspectRatio='4:5',sourceWidth=0,sourceHeight=0,filename='Your photo'}={}){
  const value=Number(strength),selectedResolution=resolution??(model==='seedream55'?'1.5k':'1k');
  if(!Object.hasOwn(makeup,makeupId)||!Object.hasOwn(hair,hairId)||!Object.hasOwn(skin,skinId)||!Object.hasOwn(light,lightId)||!Object.hasOwn(color,colorId)||!Number.isInteger(value)||value<0||value>100)throw Error('Choose valid beauty settings.');
  if(!['seedream55','seedream','seedream-pro','flash'].includes(model)||!(model==='seedream55'?['1k','1.5k','2k']:['1k','2k']).includes(selectedResolution)||!['4:5','1:1','3:4','9:16','auto'].includes(aspectRatio))throw Error('Choose valid image settings.');
@@ -26,14 +26,26 @@ export function beautySettings({makeup:makeupId='editorial',hair:hairId='keep',s
  const extra=String(direction).trim();if(extra.length>1500)throw Error('Keep the extra direction within 1,500 characters.');
  const makeupChoice=value>0&&makeupId!=='keep'?beautyLookCatalog.makeup.find(c=>c.id===makeupId):null;
  const makeupReference=makeupChoice?makeupGenerationReference(makeupChoice.id):null;
+ const shades={nude:'nude','classic-red':'classic red',berry:'berry'};
+ const finishes={satin:'satin',matte:'matte',gloss:'glossy'};
+ if((lipColor!=='keep'&&!Object.hasOwn(shades,lipColor))||(lipFinish!=='keep'&&!Object.hasOwn(finishes,lipFinish)))throw Error('Choose valid lip settings.');
+ const customLips=value>0&&(lipColor!=='keep'||lipFinish!=='keep');
+ let makeupDirection=makeup[makeupId];
+ if(customLips){
+  const base=makeupReference?'Match the '+makeupChoice.label+' makeup in Reference 2, including the eyes, cheeks and lip shape.':'Keep the original makeup everywhere except the lips.';
+  const origin=makeupReference?'Reference 2':'the original photograph';
+  const shade=lipColor==='keep'?'Preserve the lip colour from '+origin+'.':'Use '+shades[lipColor]+' lip colour.';
+  const finish=lipFinish==='keep'?'Preserve the lip finish from '+origin+'.':'Use a '+finishes[lipFinish]+' lip finish.';
+  makeupDirection=[base,shade,finish].join(' ');
+ }
  const prompt=[BEAUTY_PROMPT_PREFIX,(colorId==='mono'&&value>0?'Edit the supplied photograph of this same person. Preserve their identity, facial structure, age, relative skin luminance, body proportions, pose and background. Apply the requested monochrome treatment without changing identity. Do not add a veil, clothing, jewellery or props unless explicitly requested.':'Edit the supplied photograph of this same person. Preserve their identity, facial structure, age, skin tone, body proportions, pose and background. Make only the requested beauty changes. Do not add a veil, clothing, jewellery or props unless explicitly requested.'),
- value===0?'Keep the original look without an intentional transformation.':[makeup[makeupId],colorId==='mono'?hair[hairId].replace(/hair colour/g,'relative hair tone').replace(/colour/g,'relative tonal value'):hair[hairId],skin[skinId],`Look intensity: ${value}/100; scale the beauty changes accordingly.`].join(' '),
+ value===0?'Keep the original look without an intentional transformation.':[makeupDirection,colorId==='mono'?hair[hairId].replace(/hair colour/g,'relative hair tone').replace(/colour/g,'relative tonal value'):hair[hairId],skin[skinId],`Look intensity: ${value}/100; scale the beauty changes accordingly.`].join(' '),
  value===0?'':[light[lightId],color[colorId],lightId!=='keep'||colorId!=='keep'?`Apply the requested lighting and colour at ${value}/100 intensity. These settings do not change makeup, hairstyle, facial structure, clothing or background objects.`:''].filter(Boolean).join(' '),
  'Believable fashion photography, realistic skin and hair; no plastic smoothing or reshaped anatomy.',extra&&value>0?`Additional direction: ${extra}`:''].filter(Boolean).join('\n');
  // Resolve Auto before quoting so the provider's reference-edit fallback cannot silently force 16:9.
  const quotedAspectRatio=aspectRatio==='auto'?beautyAutoRatio(sourceWidth,sourceHeight,model):aspectRatio;
  const referenceRoles=[{name:String(filename).slice(0,160),role:makeupReference?'base':'identity',note:makeupReference?'This is the final photograph. Keep the exact person, facial features, skin tone, pose, framing, clothes and background. Preserve original lighting unless the Light control requests a change; apply only that selected lighting adjustment.':'Preserve the identity and distinctive facial features of this person.'}];
- if(makeupReference)referenceRoles.push({name:'ALTER makeup: '+makeupChoice.label,role:'custom',note:'Transfer only the precise makeup on this face onto Reference 1. Match makeup colour, placement, shape, edges, blending and finish. Never copy the reference face, anatomy, hair, skin, lighting or background.'});
+ if(makeupReference)referenceRoles.push({name:'ALTER makeup: '+makeupChoice.label,role:'custom',note:customLips?'Transfer only makeup onto Reference 1. Follow the explicit lip instructions for colour and finish. Preserve the identity, hair, lighting and background of Reference 1.':'Transfer only the precise makeup on this face onto Reference 1. Match makeup colour, placement, shape, edges, blending and finish. Never copy the reference face, anatomy, hair, skin, lighting or background.'});
  return {type:'image',mode:'image',engine:model==='seedream-pro'?'seedream':model,referenceMode:'references',prompt,resolution:selectedResolution,aspectRatio:quotedAspectRatio,outputFormat:'png',referenceRoles};
 }
 export function validateBeautyQuote(quote,settings,sourceId,at=Date.now(),makeupSourceId=null){
