@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import test from "node:test";
 import worker, {
-  KNOWN_PUBLIC_GREETINGS, NINA_CONVERSATIONAL_RHYTHM, NINA_INTIMACY_CONTINUITY, NINA_TURN_INTEGRITY, OWNER_GREETINGS, UNKNOWN_NAME_INSTRUCTION, UNKNOWN_PUBLIC_GREETINGS,
+  KNOWN_PUBLIC_GREETINGS, NINA_CONVERSATIONAL_RHYTHM, NINA_INTIMACY_CONTINUITY, NINA_IDENTITY_GUIDANCE, NINA_TURN_INTEGRITY, OWNER_GREETINGS, UNKNOWN_NAME_INSTRUCTION, UNKNOWN_PUBLIC_GREETINGS,
   applyStartupGreeting, assembleSystemPrompt, authenticatedMemoryDisplayName, buildLivePersonaConfig, buildPersonaDiagnostic,
   schedulePreferredNameLearning, unknownNameInstruction
 } from "../src/index.js";
@@ -118,7 +118,7 @@ test("system prompt assembly adds intimacy and conversational rhythm exactly onc
     assert.ok(systemPrompt.endsWith(privateMemory));
   }
 
-  assert.equal(publicConfig.systemPrompt, [basePrompt, PUBLIC_IDENTITY_CONTEXT, NINA_INTIMACY_CONTINUITY, NINA_TURN_INTEGRITY, NINA_CONVERSATIONAL_RHYTHM, conversationModeGuidance(false), privateMemory].join("\n\n"));
+  assert.equal(publicConfig.systemPrompt, [basePrompt, PUBLIC_IDENTITY_CONTEXT, NINA_INTIMACY_CONTINUITY, NINA_IDENTITY_GUIDANCE, NINA_TURN_INTEGRITY, NINA_CONVERSATIONAL_RHYTHM, conversationModeGuidance(false), privateMemory].join("\n\n"));
   assert.doesNotMatch(publicConfig.systemPrompt, /Julia Payne artist Greenpoint Hamburger Bahnhof/);
   assert.doesNotMatch(publicConfig.systemPrompt, /The current visitor is Alejandro/);
   assert.ok(ownerConfig.systemPrompt.indexOf(NINA_CONVERSATIONAL_RHYTHM) < ownerConfig.systemPrompt.indexOf("The current visitor is Alejandro"));
