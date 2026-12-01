@@ -29,15 +29,3 @@
 
 #beauty-panel-hair [data-value="silver"] { --hair-y:18%; }
 #beauty-panel-hair [data-value="blunt-bob"] { --hair-y:28%; }
-.beauty-hair-selection { display:flex; justify-content:space-between; align-items:center; min-height:24px; gap:8px; }
-#beauty-hair-view, #beauty-hair-dialog button {
- color:#eee; background:none; border:0; padding:4px; font:inherit; font-size:13px; cursor:pointer;
-}
-#beauty-hair-dialog {
- width:fit-content; max-width:calc(100vw - 24px); max-height:92dvh; padding:8px;
- border:1px solid #494949; border-radius:8px; background:#141414; color:#eee;
-}
-#beauty-hair-dialog::backdrop { background:#000c; }
-#beauty-hair-dialog header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 3px 6px; }
-#beauty-hair-dialog h2 { margin:0; font:inherit; font-size:16px; }
-#beauty-hair-dialog img { display:block; width:auto; height:auto; max-width:100%; max-height:calc(90dvh - 54px); object-fit:contain; }

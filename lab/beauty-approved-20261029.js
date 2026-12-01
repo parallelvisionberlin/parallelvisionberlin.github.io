@@ -1,4 +1,3 @@
-import {hairGenerationReference} from './beauty-hair-references.js?v=20261201-hair1';
 import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
 /* Beauty Studio visual controls and actual source/result comparison.
    Native select and textarea values remain the only generation settings. */
@@ -81,28 +80,12 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
  });
  const family=$('beauty-hair-family'), hair=$('beauty-hair'), shade=$('beauty-hair-color');
  const hairButtons=buttonRows.filter(button=>[hair.id,shade.id].includes(button.dataset.beautyChoice));
- const hairView=$('beauty-hair-view'), hairDialog=$('beauty-hair-dialog'), portrait=$('beauty-hair-portrait');
- function selectedHairTile(){
-  const control=family.value==='4'?shade:hair;
-  return hairButtons.find(button=>button.dataset.family && button.dataset.beautyChoice===control.id && button.dataset.value===control.value);
- }
- hairView.addEventListener('click',()=>{
-  const tile=selectedHairTile();
-  if(!tile)return;
-  const reference=hairGenerationReference(tile.dataset.value,tile.dataset.beautyChoice===shade.id?'color':'hairstyle');
-  $('beauty-hair-title').textContent=reference.label;
-  portrait.src=new URL(reference.image,import.meta.url).href;
-  portrait.alt=reference.label+' full portrait';
-  hairDialog.showModal();
- });
- hairDialog.addEventListener('close',()=>portrait.removeAttribute('src'));
  function browseHair(){
   for(const button of hairButtons){
    button.hidden=button.dataset.value==='keep'
     ? button.dataset.beautyChoice!==(family.value==='4'?shade.id:hair.id)
     : button.dataset.family!==family.value;
   }
-  hairView.hidden=!selectedHairTile();
   const styleLabel=hair.value==='keep'?'Original style':hair.selectedOptions[0].textContent;
   const colorLabel=shade.value==='keep'?'Original color':shade.selectedOptions[0].textContent;
   $('beauty-hair-summary').textContent=styleLabel+' · '+colorLabel;

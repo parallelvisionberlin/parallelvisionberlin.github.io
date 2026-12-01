@@ -412,13 +412,6 @@ try{
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('credits'));
   assert.equal(await page.locator('#beauty-hair').inputValue(),'architectural-updo');
   assert.equal(await page.locator('#beauty-hair-color').inputValue(),'dusty-pink');
-  await page.locator('#beauty-hair-view').click();
-  const portrait=page.locator('#beauty-hair-portrait');
-  await portrait.evaluate(img=>img.decode());
-  assert.match(await portrait.getAttribute('src'),/references\/hair\/30-dusty-pink.webp$/);
-  assert.ok(await portrait.evaluate(img=>Math.abs(img.clientWidth/img.clientHeight-img.naturalWidth/img.naturalHeight)<.01));
-  await page.keyboard.press('Escape');
-  assert.equal(await page.locator('#beauty-hair-dialog').isVisible(),false);
   assert.deepEqual(s.quotes.at(-1).settings.referenceRoles.slice(-2).map(r=>r.name),['ALTER hairstyle: architectural-updo','ALTER hair color: Dusty Pink']);
   assert.equal(s.submits,0,'Every option selection remains non-generating');
   await page.locator('[data-look="night"]').click();

@@ -6572,7 +6572,7 @@
       "updatedAt": "2026-12-01",
       "baselineSha": "9f762588e05f669220873b3ab2ef36c32c86ceab",
       "branch": "fix/alter-hair-full-bleed",
-      "summary": "PR #1290 shipped the collection. Owner requested edge-to-edge Hair cards at Makeup dimensions. The correction uses a scrolling three-column grid and opens the complete native-size portrait on demand.",
+      "summary": "PR #1290 shipped the collection. Hair now uses edge-to-edge photos in the same size cards as Makeup, with category browsing inside Edit Look.",
       "nextAction": "Verify the portrait layout correction on Cloudflare and the production custom domain.",
       "files": [
         "lab/BEAUTY-WORK-STATE.md",

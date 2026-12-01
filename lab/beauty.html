@@ -152,7 +152,7 @@
        <button type="button" data-beauty-choice="beauty-hair-color" data-value="silver" data-family="4" aria-pressed="false" aria-label="Hair color: Silver"><span class="beauty-choice-photo" style="background-image:url('./visuals/beauty/atelier/hair/29-silver.webp')"></span><span class="beauty-choice-name">Silver</span></button>
        <button type="button" data-beauty-choice="beauty-hair-color" data-value="dusty-pink" data-family="4" aria-pressed="false" aria-label="Hair color: Dusty Pink"><span class="beauty-choice-photo" style="background-image:url('./visuals/beauty/atelier/hair/30-dusty-pink.webp')"></span><span class="beauty-choice-name">Dusty Pink</span></button>
      </div>
-     <div class="beauty-hair-selection"><output id="beauty-hair-summary" aria-live="polite"></output><button id="beauty-hair-view" type="button" aria-haspopup="dialog" aria-controls="beauty-hair-dialog" hidden>View full portrait</button></div>
+     <output id="beauty-hair-summary" aria-live="polite"></output>
     </fieldset>
     <fieldset id="beauty-panel-skin" class="beauty-preset-group" role="tabpanel" aria-labelledby="beauty-tab-skin" hidden>
      <legend class="sr-only">Skin</legend><select id="beauty-skin" aria-label="Skin setting" tabindex="-1"><option value="keep">Original</option><option value="natural" selected>Natural</option><option value="dewy">Dewy</option><option value="matte">Matte</option><option value="satin">Satin</option><option value="refined">Refined</option><option value="luminous">Luminous</option><option value="soft-matte">Soft matte</option><option value="fresh">Fresh</option></select>
@@ -211,10 +211,6 @@
   <section class="beauty-results" aria-label="Your ALTER results"><div class="beauty-results-heading"><h2>Your results</h2><button id="beauty-refresh" type="button" hidden>Refresh</button></div><div id="beauty-history" class="beauty-history"></div><p id="beauty-empty-results"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 3 3-4 4 6"/></svg>Your results will appear here.</p></section>
  </div>
 </main>
-<dialog id="beauty-hair-dialog" aria-labelledby="beauty-hair-title">
- <header><h2 id="beauty-hair-title"></h2><form method="dialog"><button autofocus>Close</button></form></header>
- <img id="beauty-hair-portrait" alt="">
-</dialog>
 <dialog id="beauty-reference-dialog" class="beauty-zoom-dialog" aria-labelledby="beauty-reference-title">
  <form method="dialog" class="beauty-customize">
   <header><h2 id="beauty-reference-title">Customize makeup</h2><p>Original reference</p></header>
