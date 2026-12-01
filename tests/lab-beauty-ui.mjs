@@ -317,7 +317,7 @@ try{
   })));
   assert.equal(faces.length,30);
   for(const face of faces){
-   if(face.anchor)assert.equal(face.position,face.anchor,'Use the measured source face center');
+   if(face.anchor)assert.equal(face.position,parseFloat(face.anchor)+'%','Use the measured source face center');
    assert.equal(face.size,'auto 100%','Keep all available vertical source pixels');
    assert.ok(face.width>0&&face.height>0&&face.top>=face.bottom-.5,'Label is below the photograph');
   }
