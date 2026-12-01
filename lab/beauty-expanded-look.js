@@ -2,7 +2,7 @@
 export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipControls,updateDraft,commit}){
  const find=selector=>dialog.querySelector(selector);
  const compactTabs=[...document.querySelectorAll('[data-beauty-tab]')];
- const tabs=new Map(), galleries=new Map(), cards=new Map();
+ const tabs=new Map(), galleries=new Map(), cards=new Map(), visited=new Set();
  const stagePhoto=find('#beauty-reference-image'), title=find('#beauty-reference-title');
  const controls=[find('#expanded-option-control'),find('#expanded-shade-control')];
  let draft,category,opener,activeHair='beauty-hair',lastHair=activeHair;
@@ -81,6 +81,7 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   }
   for(const {picker} of lipControls)picker.open=false;
   render();
+  if(dialog.open && !visited.has(next)){reveal(currentCard());visited.add(next);}
  }
  function build(){
   for(const compact of compactTabs){
@@ -139,14 +140,18 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
  function open(button){
   if(dialog.open||setting('beauty-makeup').disabled)return;
   if(!tabs.size)build();
-  opener=button;
+  opener=button;visited.clear();
   draft=Object.fromEntries(groups.map(id=>[id,setting(id).value]));
   for(const control of lipControls){control.draft.value=control.applied.value;control.picker.open=false;}
   activeHair=lastHair;
   if(draft[activeHair]==='keep' && draft['beauty-hair']!=='keep')activeHair='beauty-hair';
   else if(draft[activeHair]==='keep' && draft['beauty-hair-color']!=='keep')activeHair='beauty-hair-color';
+  if(button.dataset.beautyChoice && draft[button.dataset.beautyChoice]!==button.dataset.value){
+   draft[button.dataset.beautyChoice]=button.dataset.value;
+   for(const control of lipControls)control.draft.value='keep';
+  }
   activate(compactTabs.find(tab=>tab.getAttribute('aria-selected')==='true').dataset.beautyTab);
-  if(button.dataset.beautyChoice)pick(button.dataset.beautyChoice,button.dataset.value);
+  visited.add(category);
   refreshOriginal();
   dialog.showModal();
   tabs.get(category).focus({preventScroll:true});

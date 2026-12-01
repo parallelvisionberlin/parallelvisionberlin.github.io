@@ -354,6 +354,10 @@ try{
   }
   await page.locator('#beauty-reset-look').click();assert.equal(await page.locator('#beauty-hair-color').inputValue(),'keep');
   assert.equal(await page.locator('#beauty-lip-finish').inputValue(),'keep');
+  const quick=page.getByRole('combobox',{name:'Quick select makeup'});
+  assert.equal(await quick.isVisible(),true);await quick.selectOption('graphic');
+  assert.equal(await dialog.isVisible(),false);
+  assert.equal(await page.locator('#beauty-panel-makeup [data-value="graphic"]').getAttribute('aria-pressed'),'true');
   assert.deepEqual(s.errors,[]);await s.context.close();
  }
  // Quote-bound lip controls: a late price must never win over an applied edit.

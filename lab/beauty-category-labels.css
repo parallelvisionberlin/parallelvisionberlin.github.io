@@ -105,3 +105,7 @@
 }
 #beauty-panel-hair {grid-template-columns:minmax(0,1fr)}
 .beauty-hair-tools {min-width:0}
+
+#beauty-panel-makeup {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);gap:6px}
+.beauty-quick-preset {display:flex;gap:8px;align-items:center;font-size:13px;color:#d4d4cf}
+.beauty-quick-preset select {font:inherit;color:#eee;background:#202121;border:1px solid #444;border-radius:5px;padding:4px 8px;max-width:65%}
