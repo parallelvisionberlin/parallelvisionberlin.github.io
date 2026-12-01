@@ -156,3 +156,44 @@ html:has(#beauty-reference-dialog[open]) {overflow:hidden}
  .beauty-reference-frame[data-category=hair][data-preset=honey-blonde] {--hair-focus:0%}
  .beauty-reference-frame[data-category=hair] #beauty-reference-image {object-position:center var(--hair-focus)}
 }
+
+/* Frontal Makeup portraits have extra space at camera left. Anchor the crop
+   at the chin and right edge, using the same composition at both resolutions. */
+:is(#beauty-panel-makeup, #expanded-gallery-makeup, .beauty-reference-frame[data-category="makeup"]) {
+  --portrait-extra: .08;
+}
+:is([data-value], .expanded-card, .beauty-reference-frame):is(
+  [data-value="clean-girl"], [value="clean-girl"], [data-preset="clean-girl"],
+  [data-value="no-makeup"], [value="no-makeup"], [data-preset="no-makeup"],
+  [data-value="french-girl"], [value="french-girl"], [data-preset="french-girl"]
+) { --portrait-extra: .05; }
+:is([data-value], .expanded-card, .beauty-reference-frame):is(
+  [data-value="mob-wife"], [value="mob-wife"], [data-preset="mob-wife"],
+  [data-value="latina-glam"], [value="latina-glam"], [data-preset="latina-glam"]
+) { --portrait-extra: .10; }
+#beauty-panel-makeup .beauty-choice-list > button:not([data-value="keep"]) .beauty-choice-photo,
+#expanded-gallery-makeup .expanded-card:not([value="keep"]) .expanded-card-photo {
+  background-size: auto calc(100% + 100% * var(--portrait-extra));
+  background-position: right bottom;
+}
+.beauty-reference-frame[data-category="makeup"] {
+  container-type: size;
+  background-image: none;
+}
+.beauty-reference-frame[data-category="makeup"]::before,
+.beauty-reference-frame[data-category="makeup"] #beauty-reference-image {
+  --side: min(100cqw, 100cqh);
+  --trim: calc(var(--side) * var(--portrait-extra));
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(var(--side) + var(--trim));
+  height: calc(var(--side) + var(--trim));
+  max-width: none;
+  transform: translate(calc(-50% - var(--trim) / 2), calc(-50% - var(--trim) / 2));
+  clip-path: inset(var(--trim) 0 0 var(--trim));
+}
+.beauty-reference-frame[data-category="makeup"]::before {
+  content: "";
+  background: var(--preview-thumb) center / contain no-repeat;
+}
