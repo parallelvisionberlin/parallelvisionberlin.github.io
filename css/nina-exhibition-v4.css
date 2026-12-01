@@ -116,7 +116,7 @@ body.pv-nina-project .nx-presence-layout {
  display:grid;grid-template-columns:minmax(0,1fr);
  gap:clamp(32px,4vw,56px);
 }
-body.pv-nina-project .nx-presence-film {width:100%;min-width:0;margin:0;background:#080808;}
+body.pv-nina-project .nx-presence-film {width:min(100%,880px);min-width:0;margin:0 auto;background:#080808;}
 body.pv-nina-project .nx-presence-film video {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#000;}
 body.pv-nina-project .nx-film-caption {display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:14px 0 0;color:#b1aeaa;}
 body.pv-nina-project .nx-presence-copy {display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1fr);gap:clamp(42px,5vw,88px);align-items:start;padding:8px 0;}
