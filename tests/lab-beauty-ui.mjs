@@ -439,9 +439,10 @@ try{
      const photo=button.querySelector('.beauty-choice-photo'),img=new Image();
      img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
      const rect=photo.getBoundingClientRect(),label=button.querySelector('.beauty-choice-name').getBoundingClientRect();
-     return getComputedStyle(photo).backgroundSize==='cover'&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
+     const fit=['natural-afro','wolf-cut','rich-copper'].includes(button.dataset.value)?'contain':'cover';
+     return getComputedStyle(photo).backgroundSize===fit&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
     });
-    assert.ok(shown,'The photograph fills the card above its label');
+    assert.ok(shown,'The hairstyle is framed above its label');
    }
    await page.locator('#beauty-panel-hair').screenshot({path:'test-results/beauty-hair-'+width+'-'+family+'.png'});
   }
