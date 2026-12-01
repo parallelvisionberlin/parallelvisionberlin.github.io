@@ -11,10 +11,12 @@ document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobile(
 document.addEventListener('click',event=>{if(!event.target.closest('.editorial-header,.pv-studios-panel'))closeMobile()});
 mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(next));document.querySelector('.editorial-header').classList.toggle('menu-open',next);mobile.setAttribute('aria-label',next?'Close site navigation':'Open site navigation');});
 let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null;
+let libraryLoad=null,sessionListener=false,pageActive=true;
 const urls=new Set();
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
 function clearPrivate(){
- epoch++;controller?.abort();controller=null;
+ epoch++;controller?.abort();controller=null;libraryLoad=null;
+ $('cs-private-status').textContent='';$('cs-signin').hidden=true;
  for(const url of urls)URL.revokeObjectURL(url);urls.clear();
  $('cs-private-track').replaceChildren();$('cs-identity').replaceChildren();
  if(activePack){$('cs-portrait').removeAttribute('src');$('cs-image').href='./studio.html?tool=image';$('cs-video').href='./studio.html?tool=video';$('cs-editorial').onclick=null;$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
@@ -61,45 +63,90 @@ function privateProfile(pack,version,id){
  void showTrainingIfAvailable(pack,version,id);
  $('cs-editorial').onclick=()=>{if(current(version,id))location.assign('./full-editorial.html?start=1&useCharacter='+encodeURIComponent(pack.id))};
 }
-async function myCharacters(){
- clearPrivate();const requestedEpoch=epoch;view='mine';$('cs-profile').hidden=true;$('cs-discover').hidden=false;
- $('cs-public-gallery').hidden=true;$('cs-private-gallery').hidden=false;$('cs-discover-tab').removeAttribute('aria-current');$('cs-mine-tab').setAttribute('aria-current','page');
- const status=$('cs-private-status');$('cs-signin').hidden=true;status.textContent='Loading your characters…';
- try{
- clerk=await loadLabAccount();
- if(requestedEpoch!==epoch||view!=='mine')return;
+function sessionChanged(){
+ const next=clerk?.session?.id||'';
+ if(next===sessionId)return;
+ sessionId=next;
+ clearPrivate();
+ if(!pageActive)return;
+ if(view==='profile'||view==='mine')myCharacters();
+ else prepareLibrary();
+}
+function prepareLibrary(){
+ if(libraryLoad)return;
+ const version=epoch;
+ $('cs-private-status').textContent='Loading your characters…';
+ libraryLoad=loadLibrary(version).catch(error=>{
+  if(version!==epoch)return;
+  libraryLoad=null;
+  $('cs-private-status').textContent=error.message||'Could not load your characters.';
+ });
+}
+async function loadLibrary(version){
+ const account=await loadLabAccount();
+ if(version!==epoch)return;
+ clerk=account;
  const id=clerk?.session?.id||'';
  sessionId=id;
  if(!sessionListener){
   sessionListener=true;
-  clerk.addListener(()=>{
-   const next=clerk?.session?.id||'';
-   if(next===sessionId)return;
-   sessionId=next;
-   if(view==='mine'||view==='profile')void myCharacters();
-   else clearPrivate();
-  });
+  clerk.addListener(sessionChanged);
  }
- if(requestedEpoch!==epoch)return;
- if(!clerk?.isSignedIn||!id){status.textContent='Sign in to view your private characters.';$('cs-signin').hidden=false;return;}
- const version=epoch;controller=new AbortController();
- const response=await request('/api/packs',{signal:controller.signal});if(!response.ok)throw Error('Could not load your characters.');
- const data=await response.json();if(!current(version,id)||view!=='mine')return;
+ if(version!==epoch)return;
+ const status=$('cs-private-status');
+ if(!clerk.isSignedIn||!id){
+  status.textContent='Sign in to view your private characters.';
+  $('cs-signin').hidden=false;
+  return;
+ }
+ controller=new AbortController();
+ const response=await request('/api/packs',{signal:controller.signal});
+ if(!response.ok)throw Error('Could not load your characters.');
+ const data=await response.json();
+ if(!current(version,id))return;
  const packs=(data.packs||[]).filter(p=>typeof p.id==='string'&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length&&p.refs.every(r=>typeof r.id==='string'));
  status.textContent=packs.length?'':'No saved characters yet.';
  const create=document.createElement('a');create.className='cs-create';create.href='./character-studio.html?view=create';create.textContent='+ Create character';$('cs-private-track').append(create);
- for(const pack of packs){const button=document.createElement('button');button.type='button';button.className='cs-card';const image=document.createElement('img');image.alt='';const label=document.createElement('span');label.textContent=pack.name.split('|').slice(2).join('|');button.append(image,label);$('cs-private-track').append(button);button.onclick=()=>privateProfile(pack,version,id);void thumbnail(pack.refs.find(r=>r.characterView==='face-front')||pack.refs[0],image,version,id);}
- const selected=new URLSearchParams(location.search).get('character');if(selected){const pack=packs.find(pack=>pack.id===selected);if(pack)privateProfile(pack,version,id);else status.textContent='Character not available in your account.';}
- }catch(error){if(requestedEpoch===epoch&&view==='mine')status.textContent=error.message;}
+ const covers=[];
+ for(const pack of packs){
+  const button=document.createElement('button');button.type='button';button.className='cs-card';
+  const image=document.createElement('img');image.alt='';
+  const label=document.createElement('span');label.textContent=pack.name.split('|').slice(2).join('|');
+  button.append(image,label);$('cs-private-track').append(button);
+  button.onclick=()=>privateProfile(pack,version,id);
+  covers.push({ref:pack.refs.find(r=>r.characterView==='face-front')||pack.refs[0],image});
+ }
+ // Start with the first cards and limit background traffic while Discover is visible.
+ let nextCover=0;
+ async function loadCovers(){
+  while(nextCover<covers.length&&current(version,id)){
+   const {ref,image}=covers[nextCover++];
+   await thumbnail(ref,image,version,id);
+  }
+ }
+ for(let i=0;i<Math.min(4,covers.length);i++)void loadCovers();
+ const selected=new URLSearchParams(location.search).get('character');if(view==='mine'&&selected){const pack=packs.find(pack=>pack.id===selected);if(pack)privateProfile(pack,version,id);else status.textContent='Character not available in your account.';}
 }
-let sessionListener=false;
-// Warm the shared session while Discover is visible. Private reads wait for My Characters.
-if(!query.has('view')&&!publicCard)void loadLabAccount().catch(()=>{});
+function myCharacters(){
+ if(clerk&&(clerk.session?.id||'')!==sessionId)sessionChanged();
+ view='mine';
+ $('cs-profile').hidden=true;$('cs-discover').hidden=false;
+ $('cs-public-gallery').hidden=true;$('cs-private-gallery').hidden=false;
+ $('cs-discover-tab').removeAttribute('aria-current');$('cs-mine-tab').setAttribute('aria-current','page');
+ prepareLibrary();
+}
+const hasLibraryTabs=!publicCard&&query.get('view')!=='create';
+if(hasLibraryTabs)prepareLibrary();
 $('cs-signin').onclick=()=>{if(clerk)openLabSignIn(clerk,{forceRedirectUrl:location.href,signInForceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})};
 $('cs-mine-tab').onclick=()=>{history.replaceState(history.state,'','?view=mine');void myCharacters()};
-$('cs-discover-tab').onclick=()=>{clearPrivate();view='discover';$('cs-profile').hidden=true;$('cs-discover').hidden=false;$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
-window.addEventListener('pagehide',clearPrivate);
-window.addEventListener('pageshow',event=>{if(event.persisted&&new URLSearchParams(location.search).get('view')==='mine')void myCharacters()});
+$('cs-discover-tab').onclick=()=>{view='discover';$('cs-profile').hidden=true;$('cs-discover').hidden=false;$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
+window.addEventListener('pagehide',()=>{pageActive=false;clearPrivate()});
+window.addEventListener('pageshow',event=>{
+ pageActive=true;
+ if(!event.persisted||!hasLibraryTabs)return;
+ if(new URLSearchParams(location.search).get('view')==='mine')myCharacters();
+ else prepareLibrary();
+});
 if(query.get('view')==='create'){
  $('cs-discover').hidden=true;$('cs-create-view').hidden=false;
 }else if(publicCard){

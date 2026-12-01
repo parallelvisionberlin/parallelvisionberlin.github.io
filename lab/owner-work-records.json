@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T22:10:50Z",
+  "updatedAt": "2026-12-01T22:51:13Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6680,11 +6680,11 @@
       "title": "Character Studio / approved Studios menu entry",
       "component": "PV LAB Character Studio",
       "status": "needs_verification",
-      "summary": "Character Studio release #1248 deployed. Discover now anchors existing casting portraits at their top edge. Discover warms the shared account session, and My Characters renders saved packs before any optional owner capability request.",
-      "nextAction": "Check Discover portrait crops and My Characters on the custom domain after publication. Real signed-in production observation remains separate.",
-      "baselineSha": "1510e9732c11f82a5b380482a6d16616ec8a352a",
+      "summary": "Discover prepares the authenticated character library and its covers on entry. My Characters reuses pending or completed work. Logout, account switch and page exit discard private data and cancel obsolete work.",
+      "nextAction": "Verify the deployed Character Studio entry module on pvlab.studio. Real signed-in production verification requires an existing session.",
+      "baselineSha": "db359891065ce292812d308e1af0cee6b3af4664",
       "reviewedSha": "94fe01711b8a99b7e215bb0163f7b0a44a3f1c08",
-      "branch": "fix/character-discover-framing-library",
+      "branch": "fix/character-library-preload",
       "files": [
         "lab/character-studio.html",
         "lab/character-studio.js",
@@ -6739,6 +6739,11 @@
           "label": "Discovery framing and session loading follow-up",
           "result": "passed",
           "scope": "390 and 1440 px browser checks, private profiles, owner/customer isolation, zero writes, and 8 approved Image contract tests."
+        },
+        {
+          "label": "Automatic library preload and session changes",
+          "result": "passed",
+          "scope": "Browser at 390px/1440px: cover ready before first click, no second list read on tab switches, immediate click on a held request, account change during that request, guest and profile checks. Eight approved UI contract tests."
         }
       ],
       "deployment": {
@@ -6783,7 +6788,7 @@
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-12-01T22:10:50Z"
+      "updatedAt": "2026-12-01T22:51:13Z"
     }
   ]
 }
