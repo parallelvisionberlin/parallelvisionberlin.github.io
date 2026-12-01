@@ -41,10 +41,16 @@ try{
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
   page.on('pageerror',error=>errors.push(error.message));
   await page.route('https://**/*',route=>route.abort());
+  const readsBefore=packReads,rolesBefore=roleReads;
   await page.goto(base+'/lab/character-studio.html');
   assert.equal(await page.locator('#cs-public-gallery .cs-card').count(),10);
   assert.ok(await page.locator('#cs-public-gallery .cs-card img').evaluateAll(images=>images.every(img=>getComputedStyle(img).objectPosition==='50% 0%')));
-  const readsBefore=packReads,rolesBefore=roleReads;
+  await page.waitForFunction(()=>document.querySelector('#cs-private-track img')?.naturalWidth>0);
+  assert.equal(await page.locator('#cs-private-gallery').isVisible(),false);
+  assert.equal(packReads-readsBefore,1,'Private library and cover preloaded before the first click');
+  await page.locator('#cs-mine-tab').click();
+  assert.equal(await page.locator('#cs-private-status').textContent(),'');
+  await page.locator('#cs-discover-tab').click();
   await page.locator('#cs-mine-tab').click();
   const actor=page.getByRole('button',{name:'Private Test Actor'});await actor.waitFor();
   assert.equal(roleReads,rolesBefore,'Saved cards render before the optional owner action is checked');
@@ -84,5 +90,36 @@ try{
   assert.deepEqual(errors,[]);await page.close();
   console.log('PASS Character Studio '+width+': profiles, identity views, account isolation/logout, description and existing photo/training handoffs');
  }
+ // Hold the original session's response across tab switches and an account change.
+ const slow=await browser.newPage();
+ await slow.route('https://**/*',route=>route.abort());
+ let releaseFirst,started;
+ const firstStarted=new Promise(resolve=>{started=resolve});
+ const held=new Promise(resolve=>{releaseFirst=resolve});
+ let oldReads=0;
+ await slow.route('**/api/packs',async route=>{
+  if(route.request().headers()['x-test-account']!=='account-a')return route.continue();
+  oldReads++;
+  started();
+  await held;
+  await route.fulfill({json:{packs:[{id:'stale',name:'PVSCENE1|characters|Stale Actor',refs:[{id:'old'}]}]}}).catch(()=>{});
+ });
+ await slow.goto(base+'/lab/character-studio.html');
+ await firstStarted;
+ await slow.locator('#cs-mine-tab').click();
+ await slow.locator('#cs-discover-tab').click();
+ await slow.locator('#cs-mine-tab').click();
+ assert.equal(oldReads,1,'An early click joins the pending preload');
+ await slow.locator('#cs-discover-tab').click();
+ await slow.evaluate(()=>window.changeTestAccount('account-customer'));
+ await slow.waitForFunction(()=>document.querySelector('#cs-private-track button')?.textContent==='Customer Actor');
+ releaseFirst();
+ await slow.locator('#cs-mine-tab').click();
+ assert.deepEqual(await slow.locator('#cs-private-track button').allTextContents(),['Customer Actor']);
+ await slow.evaluate(()=>window.changeTestAccount(''));
+ assert.equal(await slow.locator('#cs-private-track img').count(),0);
+ await slow.locator('#cs-signin').waitFor();
+ await slow.close();
+ console.log('PASS slow background load, tab re-entry, account replacement and logout');
  assert.equal(writes,0,'Browsing and preparing handoffs never submits jobs, uploads or training');
 }finally{await browser.close();server.close()}
