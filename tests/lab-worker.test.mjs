@@ -2571,6 +2571,34 @@ test('Beauty Studio binds independent lip edits to the Seedream 5.5 provider inp
   }finally{maxPrice=previousPrice;}
 });
 
+test('Beauty Studio binds independent hairstyle and colour references in order to the provider edit',async()=>{
+ const previousPrice=maxPrice;
+ try{
+  const {env}=fixture();await setup(env);
+  createMode='ok';providerState='queued';createCount=0;calls=[];
+  const ids=[];
+  for(const name of ['portrait','makeup','hairstyle','colour']){
+   ids.push(await seedreamTestReference(env,name+'.png',31+ids.length));
+  }
+  maxPrice=(.02+.008*ids.length).toFixed(6);
+  const settings=beautySettings({model:'seedream55',aspectRatio:'auto',makeup:'metallic',hair:'architectural-updo',hairColor:'dusty-pink'});
+  const response=await req(env,'/api/quotes',{method:'POST',data:{sourceId:ids[0],referenceSourceIds:ids,settings}});
+  assert.equal(response.status,200,await response.clone().text());
+  const quote=await response.json();
+  validateBeautyQuote(quote,settings,ids[0],Date.now(),ids.slice(1));
+  assert.throws(()=>validateBeautyQuote(quote,settings,ids[0],Date.now(),[ids[1],ids[3],ids[2]]));
+  assert.equal(quotedRequest.input.image_urls.length,4);
+  assert.match(quotedRequest.input.prompt,/Reference 3[^\n]*hairstyle silhouette/i);
+  assert.match(quotedRequest.input.prompt,/Reference 4[^\n]*only the hair colour/i);
+  assert.match(quotedRequest.input.prompt,/Never transfer the reference person/);
+  assert.equal(createCount,0);
+  const job=await req(env,'/api/jobs',{method:'POST',data:{quoteId:quote.id,confirm:true}});
+  assert.equal(job.status,202,await job.clone().text());
+  assert.equal(createCount,1);
+  assert.deepEqual(JSON.parse(calls.findLast(c=>c.url.endsWith('/jobs/createTask')).options.body).input,quotedRequest.input);
+ }finally{maxPrice=previousPrice;}
+});
+
 test('Beauty Studio binds portrait edits to existing quotes and idempotent image jobs',async()=>{
   // The synthetic vendor returns a fixed quote ID, so each distinct priced input
   // needs an independent store. Never reuse a provider quote across different jobs.

@@ -1,0 +1,452 @@
+[
+  {
+    "id": "sleek-straight",
+    "category": "Sleek & Sculptural",
+    "type": "hairstyle",
+    "original": "originals/01-sleek-straight.png",
+    "originalSha256": "af9b4af6c255c88618983f6fe88a4a7ef9bdd73af023bfae5b3a739264fceb9b",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/01-sleek-straight.webp",
+    "previewSha256": "863e796283b9cf6c048360dcbe3a0679a1755f3c406799a4ea42a0d6e57dc495",
+    "reference": "./visuals/beauty/references/hair/01-sleek-straight.webp",
+    "referenceSha256": "610a039d66f6c6e1c00fedabd7a6697f74872a053fd35ee8bfd1188701a3f950"
+  },
+  {
+    "id": "brushed-back",
+    "category": "Sleek & Sculptural",
+    "type": "hairstyle",
+    "original": "originals/02-brushed-back.png",
+    "originalSha256": "0d3b3a9c2f0cc8880ba2b1b1207785437e9973b17c3d34bfeab15731102e983b",
+    "nativeDimensions": [
+      1312,
+      1199
+    ],
+    "preview": "./visuals/beauty/atelier/hair/02-brushed-back.webp",
+    "previewSha256": "9b9b974bd92c5279c08ce1973a91628c7a4e7e61ee9acab9307ee86065f71f66",
+    "reference": "./visuals/beauty/references/hair/02-brushed-back.webp",
+    "referenceSha256": "7be8257d4298ab10172836a78ab038fe930488f2a3360b448c8156b5a5cacbb3"
+  },
+  {
+    "id": "wet-look",
+    "category": "Sleek & Sculptural",
+    "type": "hairstyle",
+    "original": "originals/03-wet-look.png",
+    "originalSha256": "9619910009a955e6fe8f4f432e3c035462bae482ed67b5a4b051a4b71dc789bc",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/03-wet-look.webp",
+    "previewSha256": "41f635c02297eab170a3f4881a710af4c3772ed1c4ee4fa9e56090f92d97e752",
+    "reference": "./visuals/beauty/references/hair/03-wet-look.webp",
+    "referenceSha256": "78a8ddc108da7ceca0e0c4f5a581edb67068d41f4960554ff1b2007f4dc82211"
+  },
+  {
+    "id": "finger-waves",
+    "category": "Sleek & Sculptural",
+    "type": "hairstyle",
+    "original": "originals/04-finger-waves.png",
+    "originalSha256": "04918d9267b8aeb55091f4cccfc237452113bb5583200a7c9fdf54e1e529685c",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/04-finger-waves.webp",
+    "previewSha256": "b1e2cf52254b25efd543a98a0aeda67cfcd3ca3d339c3da555658f588eaa09a8",
+    "reference": "./visuals/beauty/references/hair/04-finger-waves.webp",
+    "referenceSha256": "a12225ddedcc91ac418f2eb4f268962ce887268271f72951f6e950c974ae59d7"
+  },
+  {
+    "id": "high-ponytail",
+    "category": "Sleek & Sculptural",
+    "type": "hairstyle",
+    "original": "originals/05-high-ponytail.png",
+    "originalSha256": "4d6e00edc409b3cd3971ed721ec612e87f737dc2aee73475a077f811903d5b1e",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/05-high-ponytail.webp",
+    "previewSha256": "bb92ffda905373a5a1e0737ea4f5403046b64c7710b8122de27cd0e36600a166",
+    "reference": "./visuals/beauty/references/hair/05-high-ponytail.webp",
+    "referenceSha256": "5290dab31c90cc10dfe873cae3badf74271fad938bffeb3ec84522fefef0ec4c"
+  },
+  {
+    "id": "sleek-bun",
+    "category": "Sleek & Sculptural",
+    "type": "hairstyle",
+    "original": "originals/06-sleek-bun.png",
+    "originalSha256": "49d6137063cd76073b71fa2a1a67d032215ba234e3ffabb4c1d3981c61df6887",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/06-sleek-bun.webp",
+    "previewSha256": "222fd48b9d3277448289be31cab2d3d9d30c73e29d136da123e3c2afa6e9ba6c",
+    "reference": "./visuals/beauty/references/hair/06-sleek-bun.webp",
+    "referenceSha256": "c73f13d6d48e356cd7b166d19902744348e286f8cfe5a47f156d1ecaa2ae3560"
+  },
+  {
+    "id": "soft-waves",
+    "category": "Texture & Volume",
+    "type": "hairstyle",
+    "original": "originals/07-soft-waves.png",
+    "originalSha256": "6a2e08e6362fae1ce58ee1b29d3b1df59058275ef8dc970a0956f6cf7a69c200",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/07-soft-waves.webp",
+    "previewSha256": "64fe938355fccacd111b9bba2d237c6fdc2c4b22f81d8e1ddf319bde795f7249",
+    "reference": "./visuals/beauty/references/hair/07-soft-waves.webp",
+    "referenceSha256": "3c11cdf17e76ce403c2ecae56bee9bdfae000ea8a6ac7ca3f1ab74827fabfc2e"
+  },
+  {
+    "id": "tousled",
+    "category": "Texture & Volume",
+    "type": "hairstyle",
+    "original": "originals/08-tousled.png",
+    "originalSha256": "6273e195b98c20538f1a0aba2fb16396841daa3a7a04d9b39c5f152d0b86be3e",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/08-tousled.webp",
+    "previewSha256": "dfca6e30124862df9d7b9e9a9c9f4c70ea1e814642d435f729549d7b514f5877",
+    "reference": "./visuals/beauty/references/hair/08-tousled.webp",
+    "referenceSha256": "8bee0e87267d39662fde06b708bf3a7051fbe242667f7aea0328cef38b0afe6f"
+  },
+  {
+    "id": "90s-blowout",
+    "category": "Texture & Volume",
+    "type": "hairstyle",
+    "original": "originals/09-90s-blowout.png",
+    "originalSha256": "2988445fd11f99de3950606d1005c5f9ee3ea7bbce622b7f90a856d59af62da2",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/09-90s-blowout.webp",
+    "previewSha256": "3d8d955efbbd8449288ac4e681cc63ed8e1759e0acc93d2f4df93436ae0357df",
+    "reference": "./visuals/beauty/references/hair/09-90s-blowout.webp",
+    "referenceSha256": "df0b7a6dd035db22bf32764a481b518ea3084819946d3f377d4b156d1c82141d"
+  },
+  {
+    "id": "defined-curls",
+    "category": "Texture & Volume",
+    "type": "hairstyle",
+    "original": "originals/10-defined-curls.png",
+    "originalSha256": "cf8257e4012c8cddce564d0657f84f419df5dc9859e5735cb152794e0d402c9a",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/10-defined-curls.webp",
+    "previewSha256": "633793fcf9b8daebfd316fe32eb346242843a2e470e67e191429f11a0337bb97",
+    "reference": "./visuals/beauty/references/hair/10-defined-curls.webp",
+    "referenceSha256": "b46b1bc642de16e30152216162c19d380a0d66300e3c2d95d84adf58f1a4fe3c"
+  },
+  {
+    "id": "natural-afro",
+    "category": "Texture & Volume",
+    "type": "hairstyle",
+    "original": "originals/11-natural-afro.png",
+    "originalSha256": "d369790394d56a03f10745fff92a6263a33a79f69c398271b0ce7670bd75195b",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/11-natural-afro.webp",
+    "previewSha256": "e0b146b40c6b048d3c7cba0a8665b08bbdd6d23e40be023bcd2d4e7b64426d67",
+    "reference": "./visuals/beauty/references/hair/11-natural-afro.webp",
+    "referenceSha256": "2c202d9e2ba1ebbf6fb48bdf00531622c3078476e17db6b29f2973932333a3a3"
+  },
+  {
+    "id": "windblown",
+    "category": "Texture & Volume",
+    "type": "hairstyle",
+    "original": "originals/12-windblown.png",
+    "originalSha256": "f40693d12a96f67c435cb94114bb2883cb991eca34be879a59340854932abf96",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/12-windblown.webp",
+    "previewSha256": "748ea714fff0d1f2a6f8bc31d3de286ba33fb669b1e7d69d113df0b0c9fb51bf",
+    "reference": "./visuals/beauty/references/hair/12-windblown.webp",
+    "referenceSha256": "4a53d17c941229f4db1d86d33dae02e246ddf69406c2aa4d1dc524bbd87e22c7"
+  },
+  {
+    "id": "blunt-bob",
+    "category": "Cuts & Silhouettes",
+    "type": "hairstyle",
+    "original": "originals/13-blunt-bob.png",
+    "originalSha256": "e9e998e8d0024dd5c6d838ae9c080c4bf0d528ca076b41a8e445b3e4e71340a0",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/13-blunt-bob.webp",
+    "previewSha256": "0071b4ef61c9996745e8894f65de8009ac1b9f018b4e92b85bf582cd3a8ce0a5",
+    "reference": "./visuals/beauty/references/hair/13-blunt-bob.webp",
+    "referenceSha256": "d1126a3452e35bccacdce1a0b4dd62aea9e38a552756b700bbb4d66128dccfa7"
+  },
+  {
+    "id": "french-bob",
+    "category": "Cuts & Silhouettes",
+    "type": "hairstyle",
+    "original": "originals/14-french-bob.png",
+    "originalSha256": "4a5ed87e3d817c2e1fa42d9ed570510df3f53ed89bd75d54c53974d6f38a3c2c",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/14-french-bob.webp",
+    "previewSha256": "dc41c470aa8f33a4707276bebef819915feadf0f0359d76eecc86ad820a46fdc",
+    "reference": "./visuals/beauty/references/hair/14-french-bob.webp",
+    "referenceSha256": "0518aeddbe0912f07bce6e4d04c24dc7d885b910725a4ebbf4ff28f700dd0d3c"
+  },
+  {
+    "id": "pixie-cut",
+    "category": "Cuts & Silhouettes",
+    "type": "hairstyle",
+    "original": "originals/15-pixie-cut.png",
+    "originalSha256": "bb8d8f827966409f8d922a29bea1ef9435eca1274b81239e3055af6755836028",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/15-pixie-cut.webp",
+    "previewSha256": "7d37483e96c657e9ff0c6fb0c9e4a6444ffdcd2281ed1daf0ec73dfaf295f5fa",
+    "reference": "./visuals/beauty/references/hair/15-pixie-cut.webp",
+    "referenceSha256": "2f5533ca85a0d38e156ce91fe2a57759a3868adc9865a02c303eac48294a32cf"
+  },
+  {
+    "id": "wolf-cut",
+    "category": "Cuts & Silhouettes",
+    "type": "hairstyle",
+    "original": "originals/16-wolf-cut.png",
+    "originalSha256": "e980fb8157ecb7ffa085701ba4b02dea111dfd1b9c07ccd521d8dbf3fb6b840e",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/16-wolf-cut.webp",
+    "previewSha256": "a51685f8ebaa49af1aa72438e04c88c4d9384f7508cfcc46f8030d33e00cd05d",
+    "reference": "./visuals/beauty/references/hair/16-wolf-cut.webp",
+    "referenceSha256": "75330b313769084108865991b64799a6831119158e2273a1e7492e7d1e276f9e"
+  },
+  {
+    "id": "curtain-bangs",
+    "category": "Cuts & Silhouettes",
+    "type": "hairstyle",
+    "original": "originals/17-curtain-bangs.png",
+    "originalSha256": "99e40716981efb631f2b6e5b743d44d92156b099646aff61b17010ebbe4fe3fc",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/17-curtain-bangs.webp",
+    "previewSha256": "1b300db29b4a49defe019dff769a0fbd77d9f735c13a669aa24e7b12e632461a",
+    "reference": "./visuals/beauty/references/hair/17-curtain-bangs.webp",
+    "referenceSha256": "b6d9f1426637576100a53a87c4b081f10363da7ed348ae7d236552d1e309876b"
+  },
+  {
+    "id": "buzz-cut",
+    "category": "Cuts & Silhouettes",
+    "type": "hairstyle",
+    "original": "originals/18-buzz-cut.png",
+    "originalSha256": "8ab8b3dcbb0bbdac9849247e6ea254938026cfa638f48ed5d7140eb722c6b7ad",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/18-buzz-cut.webp",
+    "previewSha256": "93ef2e0ffe0d83e7974b5d6c7ba3570bafa779e9b1916a24e2ee69198d76d0d6",
+    "reference": "./visuals/beauty/references/hair/18-buzz-cut.webp",
+    "referenceSha256": "44d46ebc46353e83d04dc15a7134a9e20d12476d3e04979d8ccb0cb030422fe6"
+  },
+  {
+    "id": "hollywood-waves",
+    "category": "Editorial & Couture",
+    "type": "hairstyle",
+    "original": "originals/19-hollywood-waves.png",
+    "originalSha256": "06c5320efc8ed45598e899e2f1755cd0a37a3a6627ee2edd33ee954b8a53c84f",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/19-hollywood-waves.webp",
+    "previewSha256": "85ddbb8e62db82938ff42ff6728cce3477fee8d04d59c5f1fe54b08a08670e34",
+    "reference": "./visuals/beauty/references/hair/19-hollywood-waves.webp",
+    "referenceSha256": "0eb14e315729e0998457f6d8e132dce958ed4ea25c4cd92ccfb12d6500d74c75"
+  },
+  {
+    "id": "undone-updo",
+    "category": "Editorial & Couture",
+    "type": "hairstyle",
+    "original": "originals/20-undone-updo.png",
+    "originalSha256": "f0abc2d2bb3f7da60624d681783998f0e36ae235d410be1daabb26757d219263",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/20-undone-updo.webp",
+    "previewSha256": "7db8ef8eb0b80dd66cc3a61eb29b85b8642ad186fbed5e65d3c4d93af4c6f9e3",
+    "reference": "./visuals/beauty/references/hair/20-undone-updo.webp",
+    "referenceSha256": "69ad0d0650776da06210fc7a8893a13af17921c41947f6552b1a7cab6b163a44"
+  },
+  {
+    "id": "cornrows",
+    "category": "Editorial & Couture",
+    "type": "hairstyle",
+    "original": "originals/21-cornrows.png",
+    "originalSha256": "17699408f729c5a2d2939ee1d6ecc4663aa3be14034335bfdd2fe2a556231345",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/21-cornrows.webp",
+    "previewSha256": "4049156ef251b295d22e3652e046648fdd78e157b49d88416df2d27dcb742b33",
+    "reference": "./visuals/beauty/references/hair/21-cornrows.webp",
+    "referenceSha256": "72a2f58c03181380fcf09cd43de591016cbefe1e8988e523c6fead5db9fec857"
+  },
+  {
+    "id": "long-braids",
+    "category": "Editorial & Couture",
+    "type": "hairstyle",
+    "original": "originals/22-long-braids.png",
+    "originalSha256": "42bcc9695430f03724e8d805364e017cab8fd678d22a967466d1fc97f04dccca",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/22-long-braids.webp",
+    "previewSha256": "6f41115c1b8149c801b504a60496c05b85688d96cb8d8f2fbbdc6e52f8b52eb9",
+    "reference": "./visuals/beauty/references/hair/22-long-braids.webp",
+    "referenceSha256": "e77ca4b4145dd95c5f107592e4182be972d5211a01c7261f8c46c08ec374ab44"
+  },
+  {
+    "id": "architectural-updo",
+    "category": "Editorial & Couture",
+    "type": "hairstyle",
+    "original": "originals/23-architectural-updo.png",
+    "originalSha256": "365bf31e240a92ec69233557ae31fadbbb02f668de349f51f5c5cf895c8d19ae",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/23-architectural-updo.webp",
+    "previewSha256": "838cc7e435ccc196512e2ecbe573bf748cdd3a0121042c97352713b43a8b5aca",
+    "reference": "./visuals/beauty/references/hair/23-architectural-updo.webp",
+    "referenceSha256": "de850306dbc01ba218659d7220702b4294024cbddf38ca5bf28496f527b66f10"
+  },
+  {
+    "id": "60s-bouffant",
+    "category": "Editorial & Couture",
+    "type": "hairstyle",
+    "original": "originals/24-60s-bouffant.png",
+    "originalSha256": "85377150d76358f77a710882ca71d26ef505b375fedd4ef04aad5c5eda369e27",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/24-60s-bouffant.webp",
+    "previewSha256": "f123f1474608fdb2aaa9d077a55df0381412849270567e39fe40c4b3fb86a60d",
+    "reference": "./visuals/beauty/references/hair/24-60s-bouffant.webp",
+    "referenceSha256": "6d66cbf5c325ab649a4b4d8a59ed7e13230c90226778b8cb4f22c3ec6f25c053"
+  },
+  {
+    "id": "platinum-blonde",
+    "category": "Hair Color",
+    "type": "color",
+    "original": "originals/25-platinum-blonde.png",
+    "originalSha256": "0eef8321164561896289623115bf23744f30d21bb3f88e7c913fd43bd8858956",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/25-platinum-blonde.webp",
+    "previewSha256": "1bf6eec971d0d06251d32c40478bcfa475696081e63eeaca565ceef731bfc3d7",
+    "reference": "./visuals/beauty/references/hair/25-platinum-blonde.webp",
+    "referenceSha256": "0b109309c4152a7e59e9d78ff14cd02af8e3ab29b6fbcbd67701d4c9e901d535"
+  },
+  {
+    "id": "rich-copper",
+    "category": "Hair Color",
+    "type": "color",
+    "original": "originals/26-rich-copper.png",
+    "originalSha256": "7f35ad17f6987b29b40ad279ddc9511e77bb167e7c3bf9faad7bcae272b7c657",
+    "nativeDimensions": [
+      1448,
+      1086
+    ],
+    "preview": "./visuals/beauty/atelier/hair/26-rich-copper.webp",
+    "previewSha256": "59bf24ba731657467e7c3add71ae09f193e9a28d71c696ff1b1a483c13264aca",
+    "reference": "./visuals/beauty/references/hair/26-rich-copper.webp",
+    "referenceSha256": "ab0c81893b92f40aabd0b94c11c7697d205dee8a7af61e805ab5125afe44928c"
+  },
+  {
+    "id": "jet-black",
+    "category": "Hair Color",
+    "type": "color",
+    "original": "originals/27-jet-black.png",
+    "originalSha256": "58ba005360cd23a5209f6c8533a9f0d78b7ccb410638ee9ef910686fa2ddc473",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/27-jet-black.webp",
+    "previewSha256": "165f4a349214ff6e00752f5c0667df2205735c513b8fae4659ec55388caebecc",
+    "reference": "./visuals/beauty/references/hair/27-jet-black.webp",
+    "referenceSha256": "8de2159c8167b33a1390a0252b0c9a4f64fd44c38432819552922a7aff20b3a7"
+  },
+  {
+    "id": "honey-blonde",
+    "category": "Hair Color",
+    "type": "color",
+    "original": "originals/28-honey-blonde.png",
+    "originalSha256": "1a7525911bb1ed5951418e222842cd01ff3e981bae64f44532c40057594bb681",
+    "nativeDimensions": [
+      1122,
+      1402
+    ],
+    "preview": "./visuals/beauty/atelier/hair/28-honey-blonde.webp",
+    "previewSha256": "2610481fbc4a4987d8d89a2c8b198be76eac0bcee200973b6dc54080179d0b46",
+    "reference": "./visuals/beauty/references/hair/28-honey-blonde.webp",
+    "referenceSha256": "fe8cb153aebb120be822e5dda4742f82d9ce4e1ea24f2bbff07658c75cdb37cb"
+  },
+  {
+    "id": "silver",
+    "category": "Hair Color",
+    "type": "color",
+    "original": "originals/29-silver.png",
+    "originalSha256": "13b001dd8dbf33c112632ea897f13056f8fd347bb486e2ffa4857786bc1f008b",
+    "nativeDimensions": [
+      1024,
+      1536
+    ],
+    "preview": "./visuals/beauty/atelier/hair/29-silver.webp",
+    "previewSha256": "829825b5b4012519af664c515c4539acd05ed506acdd9405b36be80b431724e4",
+    "reference": "./visuals/beauty/references/hair/29-silver.webp",
+    "referenceSha256": "3a587a8fd55c29127db1574f7205f7cf5533db440df55dbb56409fd826963724"
+  },
+  {
+    "id": "dusty-pink",
+    "category": "Hair Color",
+    "type": "color",
+    "original": "originals/30-dusty-pink.png",
+    "originalSha256": "1dfc59be24a7a7d115d05071517486cbb8e06860e30689469dd43f7edb9ca6d6",
+    "nativeDimensions": [
+      1086,
+      1448
+    ],
+    "preview": "./visuals/beauty/atelier/hair/30-dusty-pink.webp",
+    "previewSha256": "feea349c3617acc26b72a2547a08e7db929019afc9dabade1307e23c08ad5f4c",
+    "reference": "./visuals/beauty/references/hair/30-dusty-pink.webp",
+    "referenceSha256": "bce6c907c3c331ec02248f8673ec03198f6f1abae8e6703697bd07083ca0d55d"
+  }
+]
