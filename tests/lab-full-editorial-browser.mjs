@@ -88,6 +88,11 @@ try{
     assert.ok(world.railBottom<=world.viewport&&world.footerBottom<=world.viewport,'Deck and Continue fit the first viewport');
     assert.ok(world.footerTop>=world.railBottom-1,'Continue follows the cards');
    }
+   if(width<=600){
+    const label=page.locator('#step-next .editorial-next-mobile');
+    assert.equal(await label.innerText(),'Continue');
+    assert.ok((await label.boundingBox())?.width>20,'Phone Continue label is visible');
+   }
    const track=page.locator('#direction-cards');
    if(width>800)await page.locator('#editorial-world-next').click();
    else{await track.hover();await page.mouse.wheel(250,0);}

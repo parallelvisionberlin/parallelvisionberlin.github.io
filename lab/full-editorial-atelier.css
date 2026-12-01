@@ -2217,5 +2217,4 @@ body.editorial-web #panel-mood #direction-cards:focus-visible{outline:2px solid 
  body.editorial-web #panel-mood #direction-cards{gap:8px}
  body.editorial-web #panel-mood .direction-card{flex-basis:clamp(158px,44vw,218px);width:clamp(158px,44vw,218px);aspect-ratio:.77}
  body.editorial-web #panel-mood .editorial-world-arrow{display:none}
- body.editorial-web .flow-main:has(#panel-mood:not([hidden])) #step-next .editorial-next-mobile{display:none!important}
 }
