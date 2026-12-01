@@ -123,7 +123,8 @@
  .expanded-gallery {scrollbar-gutter:stable}
 }
 
-html:has(#beauty-reference-dialog[open]) {overflow:hidden;scrollbar-gutter:stable}
+html {scrollbar-gutter:stable}
+html:has(#beauty-reference-dialog[open]) {overflow:hidden}
 .beauty-reference-frame {background-image:var(--preview-thumb,none);background-position:center;background-repeat:no-repeat;background-size:contain}
 .beauty-reference-frame[data-category=hair] {background-size:cover;background-position:center top}
 .beauty-reference-frame[data-category=hair] #beauty-reference-image {object-fit:cover;object-position:center top}
