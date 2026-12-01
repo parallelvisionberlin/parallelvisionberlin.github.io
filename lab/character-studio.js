@@ -1,5 +1,5 @@
 import {saveModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
-import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1';
+import {loadLabAccount} from './native-account.js?v=20261103-browser-bootstrap1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 const $=id=>document.getElementById(id);
@@ -10,7 +10,7 @@ function closeMobile(){document.querySelector('.editorial-header').classList.rem
 document.addEventListener('keydown',event=>{if(event.key==='Escape')closeMobile()});
 document.addEventListener('click',event=>{if(!event.target.closest('.editorial-header,.pv-studios-panel'))closeMobile()});
 mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expanded')!=='true';mobile.setAttribute('aria-expanded',String(next));document.querySelector('.editorial-header').classList.toggle('menu-open',next);mobile.setAttribute('aria-label',next?'Close site navigation':'Open site navigation');});
-let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null,canTrainLora=false;
+let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null;
 const urls=new Set();
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
 function clearPrivate(){
@@ -19,7 +19,7 @@ function clearPrivate(){
  $('cs-private-track').replaceChildren();$('cs-identity').replaceChildren();
  if(activePack){$('cs-portrait').removeAttribute('src');$('cs-image').href='./studio.html?tool=image';$('cs-video').href='./studio.html?tool=video';$('cs-editorial').onclick=null;$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
  activePack=null;$('cs-private-actions').hidden=true;
- canTrainLora=false;$('cs-train').hidden=true;$('cs-train').removeAttribute('href');
+ $('cs-train').hidden=true;$('cs-train').removeAttribute('href');
 }
 function current(version,id){return version===epoch&&!!id&&clerk?.session?.id===id}
 async function thumbnail(ref,img,version,id){
@@ -28,6 +28,18 @@ async function thumbnail(ref,img,version,id){
  const blob=await response.blob();if(!current(version,id)||!img.isConnected)return;
  const url=URL.createObjectURL(blob);urls.add(url);img.src=url;
  }catch{if(current(version,id))img.alt='Reference unavailable';}
+}
+async function showTrainingIfAvailable(pack,version,id){
+ try{
+  const response=await request('/api/session',{signal:controller.signal});
+  if(!response.ok)return;
+  const profile=await response.json();
+  if(!current(version,id)||activePack!==pack)return;
+  if(profile.owner===true&&profile.customer!==true&&profile.config?.soulTrainingEnabled===true){
+   $('cs-train').href='./studio.html?tool=image&trainCharacter='+encodeURIComponent(pack.id);
+   $('cs-train').hidden=false;
+  }
+ }catch{ /* The optional owner action stays hidden if the capability check fails. */ }
 }
 function privateProfile(pack,version,id){
  if(!current(version,id))return;
@@ -45,14 +57,14 @@ function privateProfile(pack,version,id){
  card.append(image,label);$('cs-identity').append(card);void thumbnail(ref,image,version,id);
  }
  for(const [button,tool] of [['cs-image','image'],['cs-video','video']])$(button).href='./studio.html?tool='+tool+'&useCharacter='+encodeURIComponent(pack.id);
- $('cs-train').hidden=!canTrainLora;
- if(canTrainLora)$('cs-train').href='./studio.html?tool=image&trainCharacter='+encodeURIComponent(pack.id);
+ $('cs-train').hidden=true;$('cs-train').removeAttribute('href');
+ void showTrainingIfAvailable(pack,version,id);
  $('cs-editorial').onclick=()=>{if(current(version,id))location.assign('./full-editorial.html?start=1&useCharacter='+encodeURIComponent(pack.id))};
 }
 async function myCharacters(){
  clearPrivate();const requestedEpoch=epoch;view='mine';$('cs-profile').hidden=true;$('cs-discover').hidden=false;
  $('cs-public-gallery').hidden=true;$('cs-private-gallery').hidden=false;$('cs-discover-tab').removeAttribute('aria-current');$('cs-mine-tab').setAttribute('aria-current','page');
- const status=$('cs-private-status');$('cs-signin').hidden=true;status.textContent='Connecting your account…';
+ const status=$('cs-private-status');$('cs-signin').hidden=true;status.textContent='Loading your characters…';
  try{
  clerk=await loadLabAccount();
  if(requestedEpoch!==epoch||view!=='mine')return;
@@ -73,8 +85,6 @@ async function myCharacters(){
  const version=epoch;controller=new AbortController();
  const response=await request('/api/packs',{signal:controller.signal});if(!response.ok)throw Error('Could not load your characters.');
  const data=await response.json();if(!current(version,id)||view!=='mine')return;
- try{const response=await request('/api/session',{signal:controller.signal});if(response.ok){const profile=await response.json();if(!current(version,id)||view!=='mine')return;canTrainLora=profile.owner===true&&profile.customer!==true&&profile.config?.soulTrainingEnabled===true;}}catch{ /* Browsing remains available when training capability is unavailable. */ }
- if(!current(version,id)||view!=='mine')return;
  const packs=(data.packs||[]).filter(p=>typeof p.id==='string'&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length&&p.refs.every(r=>typeof r.id==='string'));
  status.textContent=packs.length?'':'No saved characters yet.';
  const create=document.createElement('a');create.className='cs-create';create.href='./character-studio.html?view=create';create.textContent='+ Create character';$('cs-private-track').append(create);
@@ -83,6 +93,8 @@ async function myCharacters(){
  }catch(error){if(requestedEpoch===epoch&&view==='mine')status.textContent=error.message;}
 }
 let sessionListener=false;
+// Warm the shared session while Discover is visible. Private reads wait for My Characters.
+if(!query.has('view')&&!publicCard)void loadLabAccount().catch(()=>{});
 $('cs-signin').onclick=()=>{if(clerk)openLabSignIn(clerk,{forceRedirectUrl:location.href,signInForceRedirectUrl:location.href,signUpForceRedirectUrl:location.href})};
 $('cs-mine-tab').onclick=()=>{history.replaceState(history.state,'','?view=mine');void myCharacters()};
 $('cs-discover-tab').onclick=()=>{clearPrivate();view='discover';$('cs-profile').hidden=true;$('cs-discover').hidden=false;$('cs-private-gallery').hidden=true;$('cs-public-gallery').hidden=false;$('cs-mine-tab').removeAttribute('aria-current');$('cs-discover-tab').setAttribute('aria-current','page');history.replaceState(history.state,'',location.pathname)};
