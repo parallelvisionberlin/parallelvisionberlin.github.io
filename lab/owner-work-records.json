@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T17:25:33Z",
+  "updatedAt": "2026-12-01T22:10:50Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6667,11 +6667,11 @@
       "title": "Character Studio / approved Studios menu entry",
       "component": "PV LAB Character Studio",
       "status": "needs_verification",
-      "summary": "Integrated the existing Character Studio release with December 1 main. Replaced the public Retouch tile and homepage artwork link with the approved Character Studio card. Preserved internal Retouch, private character packs and owner-only preparation. Fixed duplicate cards at sign-in and removed stale private training links on account changes.",
-      "nextAction": "Verify Cloudflare production for the merge commit and the active Studios menu on Upscaler. Record real signed-in verification separately.",
-      "baselineSha": "f6d05a22d8b6862a3622295a88d67d4e327da6b7",
+      "summary": "Character Studio release #1248 deployed. Discover now anchors existing casting portraits at their top edge. Discover warms the shared account session, and My Characters renders saved packs before any optional owner capability request.",
+      "nextAction": "Check Discover portrait crops and My Characters on the custom domain after publication. Real signed-in production observation remains separate.",
+      "baselineSha": "1510e9732c11f82a5b380482a6d16616ec8a352a",
       "reviewedSha": "94fe01711b8a99b7e215bb0163f7b0a44a3f1c08",
-      "branch": "release/character-studio-20261126",
+      "branch": "fix/character-discover-framing-library",
       "files": [
         "lab/character-studio.html",
         "lab/character-studio.js",
@@ -6721,6 +6721,11 @@
           "label": "Legacy visual assertions",
           "result": "failed",
           "scope": "Pre-existing desktop Styling/Identity size difference on current main. Public guest Image screenshots are byte-identical on current main and the candidate, but differ from the historical fixture. Assertions retained."
+        },
+        {
+          "label": "Discovery framing and session loading follow-up",
+          "result": "passed",
+          "scope": "390 and 1440 px browser checks, private profiles, owner/customer isolation, zero writes, and 8 approved Image contract tests."
         }
       ],
       "deployment": {
@@ -6746,6 +6751,15 @@
           "limitations": [
             "Synthetic account. Live credentials and paid provider calls were not used."
           ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Previous release #1248 verified live on pvlab.studio.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1248",
+          "scope": "Previous production release a014b0d2",
+          "limitations": [
+            "Real signed-in production library not observed."
+          ]
         }
       ],
       "blockers": [
@@ -6756,7 +6770,7 @@
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-12-01T17:25:33Z"
+      "updatedAt": "2026-12-01T22:10:50Z"
     }
   ]
 }
