@@ -309,7 +309,17 @@ try{
    assert.ok(await expand.evaluate(el=>el===document.activeElement));
   }
   await page.locator('#beauty-tab-makeup').click();await expand.click();
+  if(width===1440){
+   const list=dialog.locator('#expanded-gallery-makeup');
+   const top=await page.evaluate(()=>scrollY);
+   await dialog.locator('.beauty-reference-frame').hover();
+   await page.mouse.wheel(0,310);
+   await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollTop>0);
+   assert.equal(await page.evaluate(()=>scrollY),top);
+   await list.evaluate(el=>el.scrollTop=0);
+  }
   const first=card('makeup','clean-girl');await first.click();
+  assert.match(await dialog.locator('.beauty-reference-frame').evaluate(el=>el.style.getPropertyValue('--preview-thumb')),/clean-girl-card/);
   const image=dialog.locator('#beauty-reference-image');
   await image.evaluate(img=>img.decode());
   assert.equal(await image.evaluate(img=>img.naturalWidth),896);
@@ -439,8 +449,7 @@ try{
      const photo=button.querySelector('.beauty-choice-photo'),img=new Image();
      img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
      const rect=photo.getBoundingClientRect(),label=button.querySelector('.beauty-choice-name').getBoundingClientRect();
-     const fit=['natural-afro','wolf-cut','rich-copper'].includes(button.dataset.value)?'contain':'cover';
-     return getComputedStyle(photo).backgroundSize===fit&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
+     return getComputedStyle(photo).backgroundSize==='cover'&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
     });
     assert.ok(shown,'The hairstyle is framed above its label');
    }
