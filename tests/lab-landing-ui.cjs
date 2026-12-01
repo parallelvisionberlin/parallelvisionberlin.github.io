@@ -32,6 +32,8 @@ const server=http.createServer((req,res)=>{
    const item=el.querySelector('.pv-engine-list li'),style=getComputedStyle(item);
    return {height:el.getBoundingClientRect().height,weight:style.fontWeight,size:parseFloat(style.fontSize),border:style.borderRightWidth,color:style.color,dot:getComputedStyle(item,'::after').width,kind:getComputedStyle(item.querySelector('.pv-engine-kind')).display,duration:getComputedStyle(el.querySelector('.pv-engine-track')).animationDuration,title:el.querySelector('h2').textContent};
   });
+  const alignment=await page.evaluate(()=>({hero:document.querySelector('.hero-copy').getBoundingClientRect().left,engine:document.querySelector('#pv-engine-index-title').getBoundingClientRect().left}));
+  assert.ok(Math.abs(alignment.hero-alignment.engine)<=1,'Engine Index heading aligns with hero copy at '+width+'px: '+JSON.stringify(alignment));
   assert.ok(strip.height<=82,'Quiet Engine Index stays compact at '+width);
   assert.equal(strip.weight,'400');assert.ok(strip.size>=19&&strip.size<=22);
   assert.equal(strip.border,'0px');assert.equal(strip.dot,'3px');assert.equal(strip.kind,'none');
