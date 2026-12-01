@@ -5843,10 +5843,10 @@
       "title": "PV LAB editorial engine index",
       "component": "PV LAB homepage",
       "status": "needs_verification",
-      "summary": "Existing monochrome Engine Index now has a reserved initial-viewport row in the homepage hero layout. Desktop/tablet and phone rules retain minimum hero height, approved portrait, copy, navigation, pause control and reduced-motion wrapping. Homepage availability note removed per owner-approved design; no provider changes.",
-      "nextAction": "Run approved Image and landing browser checks for the new branch, review the six viewport geometry assertions and rendered portrait, then merge and verify exact Cloudflare production deployment and public homepage.",
+      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved.",
+      "nextAction": "Verify updated six viewport checks and approved Image contract; merge after relevant checks and verify exact Cloudflare release plus production rendering.",
       "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
-      "branch": "fix/pvlab-engine-index-above-fold",
+      "branch": "fix/pvlab-quiet-engine-index",
       "files": [
         "lab/index.html",
         "tests/lab-landing-ui.cjs",
@@ -5867,13 +5867,23 @@
           "label": "Above-fold Engine Index geometry, motion and CTA clearance",
           "result": "not_run",
           "scope": "Six desktop/tablet/phone viewport assertions added to existing landing browser suite; hosted CI pending."
+        },
+        {
+          "label": "PR #1279 viewport checks and approved Image contract",
+          "result": "passed",
+          "scope": "Six normal-motion viewports passed before legacy unrelated Beauty Studio assertion; approved Image UI contract passed."
+        },
+        {
+          "label": "Quiet strip visual contract",
+          "result": "not_run",
+          "scope": "Six viewport tests now also assert muted regular typography, dot separators, category visibility, height and slower motion."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "New branch committed; not merged or visually verified."
+          "Prior above-fold version deployed and owner visually confirmed; quieter refinement not merged or deployed."
         ]
       },
       "blockers": [],
@@ -5890,6 +5900,14 @@
         {
           "label": "Viewport implementation",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/433a6229ea1898ce251a3f1529779381408d1daf"
+        },
+        {
+          "label": "Above-fold release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1279"
+        },
+        {
+          "label": "Quiet strip implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/dd719b404455f9680b49a6a97092b9243e52f002"
         }
       ],
       "evidence": [
@@ -5907,6 +5925,14 @@
           "scope": "Public homepage layout",
           "limitations": [
             "Browser test execution and live deployment not yet verified."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Refinement limited to existing Engine Index inline stylesheet and heading; no hero geometry or model catalogue changes.",
+          "scope": "Public homepage presentation",
+          "limitations": [
+            "Hosted browser validation pending."
           ]
         }
       ]
