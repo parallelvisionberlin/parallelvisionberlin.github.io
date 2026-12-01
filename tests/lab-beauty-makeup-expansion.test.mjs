@@ -16,7 +16,7 @@ test('31 choices: 30 unique photographic makeup references and backend-safe sett
   if(option.id==='keep')continue;
   const p=new URL('../lab/'+option.image.slice(2),import.meta.url);
   assert.ok(statSync(p).size>(option.image.endsWith('-20261119.webp')?6000:11000),option.id);
-  assert.match(option.image,/-202611(?:08-v2|19)\.webp$/);
+  assert.ok(option.image.endsWith('-20261119.webp') || option.image==='./visuals/beauty/atelier/portraits-20261201/'+option.id+'-card.webp',option.id);
   const b=readFileSync(p);
   assert.equal(b.subarray(0,4).toString(),'RIFF');
   assert.equal(b.subarray(8,12).toString(),'WEBP');
@@ -52,7 +52,10 @@ test('Makeup presentation and generation references have independent explicit ma
   assert.equal(bytes.subarray(0,4).toString(),'RIFF');
   assert.equal(bytes.subarray(8,12).toString(),'WEBP');
   assert.ok(['thumbnail-fallback','approved-master'].includes(ref.quality));
-  if(ref.quality==='thumbnail-fallback')assert.equal(ref.image,option.image);
+  if(ref.quality==='thumbnail-fallback'){
+   const original=option.image.includes('/portraits-20261201/')?'./visuals/beauty/atelier/alter-makeup-'+option.id+'-20261108-v2.webp':option.image;
+   assert.equal(ref.image,original,'The approved generation input for '+option.id+' stays pinned');
+  }
   else {
    assert.notEqual(ref.image,option.image);
    assert.ok(ref.image.startsWith('./visuals/beauty/references/'));
