@@ -49,6 +49,54 @@ await new Promise(ok=>server.listen(4179,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 mkdirSync('test-results/editorial',{recursive:true});
 try{
+ // Focused Location deck smoke runs first so an unrelated legacy casting
+ // assertion cannot prevent the owner-requested visual evidence.
+ for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:4179/lab/full-editorial.html?start=1',{waitUntil:'domcontentloaded'});
+   await page.locator('#panel-model').waitFor({state:'visible'});
+   await page.locator('#editorial-cast-track .atelier-reference').first().click();
+   await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
+   await page.locator('#step-next').click();
+   await page.locator('#panel-style').waitFor({state:'visible'});
+   await page.locator('#outfit-gallery .atelier-look').first().click();
+   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
+   const styling=await page.locator('#panel-style').evaluate(panel=>({
+    hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
+    card:panel.querySelector('.atelier-look').getBoundingClientRect().height
+   }));
+   await page.locator('#step-next').click();
+   await page.locator('#panel-mood').waitFor({state:'visible'});
+   await page.evaluate(()=>document.fonts.ready);
+   await page.locator('.stage-visual--world img').evaluate(img=>img.decode().catch(()=>{}));
+   const world=await page.locator('#panel-mood').evaluate(panel=>{
+    const rect=el=>el.getBoundingClientRect();
+    const hero=rect(panel.querySelector('.stage-visual')),rail=rect(panel.querySelector('#direction-cards'));
+    const card=rect(panel.querySelector('.direction-card')),footer=rect(document.getElementById('step-footer'));
+    return {hero:hero.height,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
+     footerTop:footer.top,footerBottom:footer.bottom,viewport:innerHeight,
+     overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   await page.screenshot({path:'test-results/editorial/'+width+'-location-focused.png',fullPage:false});
+   console.log('Location deck geometry '+width+': '+JSON.stringify({styling,world}));
+   assert.ok(world.hero<=250&&world.railTop<world.viewport,'Location cards immediately accessible');
+   assert.ok(Math.abs(world.card-world.rail)<3,'Location cards fill one portrait rail');
+   assert.equal(world.overflow,false,'Location does not overflow the page horizontally');
+   if(width>800){
+    assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
+    assert.ok(world.railBottom<=world.viewport&&world.footerBottom<=world.viewport,'Deck and Continue fit the first viewport');
+    assert.ok(world.footerTop>=world.railBottom-1,'Continue follows the cards');
+   }
+   await page.locator('#direction-cards .direction-card').first().click();
+   await page.locator('[data-direction-tab="moods"]').click();
+   await page.locator('#direction-cards .direction-card').first().click();
+   await page.locator('[data-direction-tab="location"]').click();
+   assert.equal(await page.locator('#direction-cards .direction-card').first().getAttribute('aria-pressed'),'true');
+   assert.match(await page.locator('#direction-summary').textContent(),/Studio/);
+   console.log('Location focused smoke passed '+width);
+  }finally{await page.close();}
+ }
  for(const width of [1440,390]){
   const page=await browser.newPage({viewport:{width,height:900},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
