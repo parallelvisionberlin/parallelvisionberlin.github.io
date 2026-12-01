@@ -28,8 +28,9 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  const makeup=$('beauty-makeup');
  const previewOpen=$('beauty-reference-open'), previewDialog=$('beauty-reference-dialog');
  const previewPhoto=$('beauty-reference-image'), previewTitle=$('beauty-reference-title');
+ const customizeForm=previewDialog.querySelector('form');
  const lipControls=['color','finish'].map(key=>({
-  applied:$('beauty-lip-'+key),draft:$('beauty-draft-'+key)
+  applied:$('beauty-lip-'+key),draft:customizeForm.elements.namedItem('lip-'+key)
  }));
  const appliedSummary=$('beauty-applied-summary');
  let currentMakeup=makeup.value;
@@ -37,7 +38,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   const labels=[makeup.selectedOptions[0].textContent];
   for(const control of lipControls){
    const value=draft?control.draft.value:control.applied.value;
-   if(value!=='keep')labels.push([...control.draft.options].find(option=>option.value===value).textContent);
+   if(value!=='keep')labels.push([...control.draft].find(option=>option.value===value).labels[0].textContent.trim());
   }
   return labels.join(' · ');
  }
@@ -46,24 +47,40 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   appliedSummary.hidden=lipControls.every(control=>control.applied.value==='keep');
   appliedSummary.textContent=summary(false);
  }
- function updateDraft(){ $('beauty-custom-summary').textContent=summary(true); }
- for(const control of lipControls)control.draft.addEventListener('change',updateDraft);
+ function updateDraft(){
+  const output=$('beauty-custom-summary');
+  output.hidden=lipControls.every(control=>control.draft.value==='keep');
+  output.textContent=output.hidden?'':summary(true);
+ }
+ customizeForm.addEventListener('change',updateDraft);
+ const redLooks=new Set(['french-girl','pin-up','old-hollywood']);
+ const berryLooks=new Set(['bold','plum','soft-goth','grunge-smudge','rose','euphoria-glitter']);
+ function showSuggestedShade(){
+  const suggestion=$('beauty-shade-suggestion');
+  suggestion.hidden=makeup.value==='keep';
+  const shade=redLooks.has(makeup.value)?'Classic Red':berryLooks.has(makeup.value)?'Berry':'Nude';
+  suggestion.textContent=suggestion.hidden?'':'Suggested for this look: '+shade;
+ }
  let previewTrigger=previewOpen;
  function showMakeupReference(trigger){
   previewTrigger=trigger;
   const tile=buttonRows.find(button=>button.dataset.beautyChoice===makeup.id && button.dataset.value===makeup.value);
-  const url=makeup.value==='keep'?(source.hidden?'':source.getAttribute('src')):tile?.querySelector('.beauty-choice-photo').style.backgroundImage.slice(5,-2);
+  const photo=tile?.querySelector('.beauty-choice-photo');
+  const fullPreview=photo?.dataset.fullPreview;
+  const url=makeup.value==='keep'?(source.hidden?'':source.getAttribute('src')):(fullPreview||photo?.style.backgroundImage.slice(5,-2));
+  $('beauty-ref-caption').textContent=fullPreview?'Look preview':'Original reference';
   previewPhoto.hidden=!url;
   $('beauty-reference-empty').hidden=!!url;
   if(url)previewPhoto.src=url;
-  previewTitle.textContent='Customize · '+makeup.selectedOptions[0].textContent;
-  previewPhoto.alt=makeup.selectedOptions[0].textContent+' original reference';
+  previewTitle.textContent=makeup.selectedOptions[0].textContent;
+  showSuggestedShade();
+  previewPhoto.alt=makeup.selectedOptions[0].textContent+(fullPreview?' makeup preview':' original reference');
   for(const control of lipControls)control.draft.value=control.applied.value;
   updateDraft();
   previewDialog.showModal();
  }
  previewOpen.addEventListener('click',()=>showMakeupReference(previewOpen));
- previewDialog.querySelector('form').addEventListener('submit',event=>{
+ customizeForm.addEventListener('submit',event=>{
   if(event.submitter?.value!=='apply'||makeup.disabled)return;
   if(lipControls.every(control=>control.applied.value===control.draft.value))return;
   for(const control of lipControls)control.applied.value=control.draft.value;
