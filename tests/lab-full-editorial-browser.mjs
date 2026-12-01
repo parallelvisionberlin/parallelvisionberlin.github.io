@@ -700,7 +700,7 @@ try{
    assert.ok(locationDeck.footerInPanel&&locationDeck.footerTop>=locationDeck.railBottom-1,'Shared Continue dock immediately follows the photographs');
    assert.ok(locationDeck.footerBottom<=locationDeck.viewport,'Desktop Continue visible without scrolling');
   }
-  assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),true,'Continue dock returns to shared workflow after Styling');
+  assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),width<=800,'Phone retains the shared workflow footer; desktop places the same footer directly under Location cards');
   assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
 
   const sceneCards=await page.locator('#direction-cards .direction-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('span')?.textContent,atlas:card.classList.contains('direction-card-atlas'),background:getComputedStyle(card).backgroundImage,position:getComputedStyle(card).backgroundPosition})));
