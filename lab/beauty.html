@@ -14,9 +14,9 @@
 <script defer src="./studios-menu.js?v=20261124-character-studio1"></script>
 <script type="module" src="./beauty.js?v=20261201-edit-look1&seedream55Default=20261119-15k1"></script>
 <link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261105-looks-clean-zoom1">
-<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-fit2&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
+<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-mobilehair1&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
 <link rel="stylesheet" href="./beauty-flow-refinement.css?v=20261106-flow1">
-<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-fit2">
+<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-mobilehair1">
 <link rel="stylesheet" href="./beauty-archive-curation.css?v=20261107-archive1">
 <link rel="stylesheet" href="./beauty-panel-widen-20261107.css?v=20261107-panel1">
 <link rel="stylesheet" href="./beauty-gallery-20261107.css?v=20261107-gallery1">
@@ -146,7 +146,7 @@
        <button type="button" data-beauty-choice="beauty-hair" data-value="undone-updo" data-family="3" aria-pressed="false" aria-label="Hair: Undone Updo"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/20-undone-updo.webp" style="background-image:url('./visuals/beauty/atelier/hair/20-undone-updo.webp')"></span><span class="beauty-choice-name">Undone Updo</span></button>
        <button type="button" data-beauty-choice="beauty-hair" data-value="soft-waves" data-family="1" aria-pressed="false" aria-label="Hair: Soft Waves"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/07-soft-waves.webp" style="background-image:url('./visuals/beauty/atelier/hair/07-soft-waves.webp')"></span><span class="beauty-choice-name">Soft Waves</span></button>
        <button type="button" data-beauty-choice="beauty-hair" data-value="sleek-straight" data-family="0" aria-pressed="false" aria-label="Hair: Sleek Straight"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/01-sleek-straight.webp" style="background-image:url('./visuals/beauty/atelier/hair/01-sleek-straight.webp')"></span><span class="beauty-choice-name">Sleek Straight</span></button>
-       <button type="button" data-beauty-choice="beauty-hair-color" data-value="honey-blonde" data-family="4" aria-pressed="false" aria-label="Hair color: Honey Blonde"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/28-honey-blonde.webp" style="background-image:url('./visuals/beauty/atelier/hair/28-honey-blonde.webp')"></span><span class="beauty-choice-name">Honey Blonde</span></button>
+       <button type="button" data-beauty-choice="beauty-hair-color" data-value="honey-blonde" data-family="4" aria-pressed="false" aria-label="Hair color: Honey Blonde"><span class="beauty-choice-photo" data-approved-preview="./visuals/beauty/atelier/hair/28-honey-blonde.webp" data-full-preview="./visuals/beauty/atelier/hair-square/28-honey-blonde.webp" style="background-image:url('./visuals/beauty/atelier/hair-square/28-honey-blonde-card.webp')"></span><span class="beauty-choice-name">Honey Blonde</span></button>
        <button type="button" data-beauty-choice="beauty-hair" data-value="curtain-bangs" data-family="2" aria-pressed="false" aria-label="Hair: Curtain Bangs"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/17-curtain-bangs.webp" style="background-image:url('./visuals/beauty/atelier/hair/17-curtain-bangs.webp')"></span><span class="beauty-choice-name">Curtain Bangs</span></button>
        <button type="button" data-beauty-choice="beauty-hair" data-value="brushed-back" data-family="0" aria-pressed="false" aria-label="Hair: Brushed Back"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/02-brushed-back.webp" style="background-image:url('./visuals/beauty/atelier/hair/02-brushed-back.webp')"></span><span class="beauty-choice-name">Brushed Back</span></button>
        <button type="button" data-beauty-choice="beauty-hair" data-value="tousled" data-family="1" aria-pressed="false" aria-label="Hair: Tousled"><span class="beauty-choice-photo" data-full-preview="./visuals/beauty/references/hair/08-tousled.webp" style="background-image:url('./visuals/beauty/atelier/hair/08-tousled.webp')"></span><span class="beauty-choice-name">Tousled</span></button>
@@ -216,10 +216,16 @@
   <header><h2 id="beauty-editor-title">Edit Look</h2><button type="submit" value="cancel" class="beauty-stage-close" aria-label="Cancel">×</button></header>
   <div class="expanded-tabs" role="tablist" aria-label="Edit Look categories"></div>
   <div class="expanded-body">
-  <div class="expanded-lists"></div>
+  <div class="expanded-lists">
+   <div class="expanded-browse" role="group" aria-label="Browse references">
+    <button type="button" aria-label="Previous reference" data-step="-1">‹</button>
+    <span>Swipe to browse</span>
+    <button type="button" aria-label="Next reference" data-step="1">›</button>
+   </div>
+  </div>
   <div class="expanded-stage">
   <figure class="beauty-reference-frame">
-   <h3 id="beauty-reference-title"></h3>
+   <h3 id="beauty-reference-title"></h3><span class="expanded-reference-kind" hidden></span>
    <img id="beauty-reference-image" alt="" hidden>
    <p id="beauty-reference-empty" hidden>Upload a photo to see your original reference.</p>
    <figcaption id="beauty-ref-caption" class="sr-only">Original reference</figcaption>

@@ -41,6 +41,10 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   find('#beauty-reference-empty').hidden=!!url;
   find('#beauty-reference-empty').textContent=original?'Upload a photo to see your original reference.':'This preset has no reference photograph.';
   const frame=stagePhoto.parentElement;
+  frame.dataset.preset=card?.value||'';
+  const kind=find('.expanded-reference-kind');
+  kind.hidden=category!=='hair'||original;
+  kind.textContent=activeHair==='beauty-hair-color'?'Color reference':'Style reference';
   frame.dataset.category=original?'original':category;
   frame.style.setProperty('--preview-thumb',!original && url?card.firstElementChild.style.backgroundImage:'none');
   if(url && stagePhoto.getAttribute('src')!==url){
@@ -73,6 +77,12 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   populateControl(controls[0],isMakeup?null:'beauty-'+category,isHair?'Hairstyle':tabs.get(category).textContent);
   populateControl(controls[1],isHair?'beauty-hair-color':null,'Hair color');
   const focused=currentCard();
+  const items=[...galleries.get(category).children],index=items.indexOf(focused);
+  for(const button of find('.expanded-browse').querySelectorAll('button')){
+   button.disabled=Number(button.dataset.step)<0?index<=0:index===items.length-1;
+  }
+  controls[1].dataset.shade=draft['beauty-hair-color'];
+
   for(const card of galleries.get(category).children){
    card.setAttribute('aria-pressed',String(draft[card.dataset.setting]===card.value));
    card.tabIndex=card===focused?0:-1;
@@ -173,6 +183,13 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   dialog.showModal();
   tabs.get(category).focus({preventScroll:true});
   reveal(currentCard());
+ }
+ for(const button of find('.expanded-browse').querySelectorAll('button')){
+  button.addEventListener('click',()=>{
+   const items=[...galleries.get(category).children];
+   const card=items[items.indexOf(currentCard())+Number(button.dataset.step)];
+   if(card){pick(card.dataset.setting,card.value);reveal(card);}
+  });
  }
  trigger.addEventListener('click',()=>open(trigger));
  for(const control of controls)control.querySelector('select').addEventListener('change',event=>{
