@@ -40,7 +40,22 @@ const server=http.createServer((req,res)=>{
   await page.locator('#pv-engine-pause').evaluate(el=>el.click());
   assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
   assert.equal(await page.locator('.pv-engine-note').count(),0,'Homepage availability disclaimer removed');
+  await page.evaluate(()=>window.scrollTo({top:Math.round(innerHeight*1.5),behavior:'instant'}));
+  const nav=await page.locator('.landing-header--home').evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   const action=el.querySelector('.studio-link').getBoundingClientRect();
+   return {top:r.top,bottom:r.bottom,height:r.height,position:s.position,background:s.backgroundColor,scrollY:window.scrollY,actionTop:action.top,actionBottom:action.bottom,padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)};
+  });
+  assert.ok(nav.scrollY>0,'Homepage actually scrolled at '+width);
+  assert.equal(nav.position,'fixed');assert.ok(Math.abs(nav.top)<=1,'Header stays at the viewport top');
+  assert.equal(nav.background,'rgb(14, 14, 14)');
+  assert.ok(nav.actionTop>=nav.top&&nav.actionBottom<=nav.bottom,'Open studio remains available');
+  assert.ok(Math.abs(nav.padding-nav.height)<=1,'Anchor offset matches the header height');
+  await page.locator('#pricing').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const pricingTop=await page.locator('#pricing').evaluate(el=>el.getBoundingClientRect().top);
+  assert.ok(pricingTop>=nav.bottom-1,'Pricing anchor is not obscured by the fixed header');
  }
+ console.log('PASS six responsive homepage checks: quiet Engine Index, fixed navigation, visible pricing anchor');
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const [width,height] of [[1440,1000],[1753,832],[1440,800],[390,844],[320,740],[768,1024]]){
   await page.setViewportSize({width,height});await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
