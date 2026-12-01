@@ -298,13 +298,14 @@ try{
    return urls.length===54&&urls.every(url=>loaded.has(url));
   },null,{timeout:15000});
 
+  const makeupTile=await page.locator('#beauty-panel-makeup .beauty-choice-list button').first().boundingBox();
   for(const tab of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+tab).click();
    const geometry=await page.locator('#beauty-panel-'+tab+' .beauty-choice-list').evaluate(el=>{
     const buttons=[...el.children].filter(button=>!button.hidden);const rects=buttons.map(n=>n.getBoundingClientRect());
     return {count:buttons.length,rows:new Set(rects.map(r=>Math.round(r.top))).size,cols:new Set(rects.map(r=>Math.round(r.left))).size,clipped:rects.some(r=>r.bottom>el.getBoundingClientRect().bottom+1)};
    });
-   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?6:9,rows:tab==='makeup'?11:tab==='hair'?2:3,cols:3,clipped:tab==='makeup'});
+   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?6:9,rows:tab==='makeup'?11:tab==='hair'?2:3,cols:3,clipped:tab==='makeup'||tab==='hair'});
   }
   await page.locator('#beauty-tab-hair').click();
   for(const family of ['0','1','2','3','4']){
@@ -312,13 +313,15 @@ try{
    const tiles=page.locator('#beauty-panel-hair .beauty-choice-list button:visible');
    assert.equal(await tiles.count(),6);
    for(const tile of await tiles.all()){
+    const box=await tile.boundingBox();
+    assert.ok(Math.abs(box.width-makeupTile.width)<=1 && Math.abs(box.height-makeupTile.height)<=1,'Hair cards match Makeup at '+width);
     const shown=await tile.evaluate(async button=>{
      const photo=button.querySelector('.beauty-choice-photo'),img=new Image();
      img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
      const rect=photo.getBoundingClientRect(),label=button.querySelector('.beauty-choice-name').getBoundingClientRect();
-     return getComputedStyle(photo).backgroundSize==='contain'&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
+     return getComputedStyle(photo).backgroundSize==='cover'&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
     });
-    assert.ok(shown,'The entire source fits above its label');
+    assert.ok(shown,'The photograph fills the card above its label');
    }
    await page.locator('#beauty-panel-hair').screenshot({path:'test-results/beauty-hair-'+width+'-'+family+'.png'});
   }
@@ -409,6 +412,13 @@ try{
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('credits'));
   assert.equal(await page.locator('#beauty-hair').inputValue(),'architectural-updo');
   assert.equal(await page.locator('#beauty-hair-color').inputValue(),'dusty-pink');
+  await page.locator('#beauty-hair-view').click();
+  const portrait=page.locator('#beauty-hair-portrait');
+  await portrait.evaluate(img=>img.decode());
+  assert.match(await portrait.getAttribute('src'),/references\/hair\/30-dusty-pink.webp$/);
+  assert.ok(await portrait.evaluate(img=>Math.abs(img.clientWidth/img.clientHeight-img.naturalWidth/img.naturalHeight)<.01));
+  await page.keyboard.press('Escape');
+  assert.equal(await page.locator('#beauty-hair-dialog').isVisible(),false);
   assert.deepEqual(s.quotes.at(-1).settings.referenceRoles.slice(-2).map(r=>r.name),['ALTER hairstyle: architectural-updo','ALTER hair color: Dusty Pink']);
   assert.equal(s.submits,0,'Every option selection remains non-generating');
   await page.locator('[data-look="night"]').click();

@@ -1,5 +1,5 @@
 #beauty-panel-hair {
- display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:6px;
+ container-type:inline-size; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:6px;
 }
 .beauty-hair-tools { display:flex; align-items:center; justify-content:space-between; gap:6px; }
 .beauty-hair-tools select, .beauty-hair-tools button {
@@ -11,15 +11,33 @@
 .beauty-hair-tools .has-source { display:inline-block; width:18px; height:18px; }
 #beauty-panel-hair [hidden] { display:none!important; }
 #beauty-panel-hair .beauty-choice-list {
- grid-template-rows:repeat(2,minmax(0,1fr)); gap:6px; min-height:0;
+ /* Match the Makeup grid, including its separate caption row. */
+ grid-template-rows:none; grid-auto-rows:calc(33.333cqw + 30px); align-content:start;
+ min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain;
+ scrollbar-color:#ffffff5a transparent; scrollbar-width:thin;
 }
 #beauty-panel-hair .beauty-choice-list button {
- display:grid; grid-template-rows:minmax(0,1fr) auto; gap:0; background:#191a1a;
+ display:grid; grid-template-rows:minmax(0,1fr) 29px; gap:0; background:#191a1a;
 }
 #beauty-panel-hair .beauty-choice-list .beauty-choice-photo {
- background-size:contain; background-position:center; background-repeat:no-repeat; border-radius:0;
+ background-size:cover; background-position:var(--hair-x,50%) var(--hair-y,0%); background-repeat:no-repeat; border-radius:0;
 }
 #beauty-panel-hair .beauty-choice-name {
- position:static; background:none; opacity:1; padding:3px 5px; line-height:1.15;
+ position:static; align-self:center; background:none; opacity:1; padding:0 5px; line-height:1.1;
 }
 #beauty-hair-summary { color:#ccc; font-size:12px; line-height:1.2; }
+
+#beauty-panel-hair [data-value="silver"] { --hair-y:18%; }
+#beauty-panel-hair [data-value="blunt-bob"] { --hair-y:28%; }
+.beauty-hair-selection { display:flex; justify-content:space-between; align-items:center; min-height:24px; gap:8px; }
+#beauty-hair-view, #beauty-hair-dialog button {
+ color:#eee; background:none; border:0; padding:4px; font:inherit; font-size:13px; cursor:pointer;
+}
+#beauty-hair-dialog {
+ width:fit-content; max-width:calc(100vw - 24px); max-height:92dvh; padding:8px;
+ border:1px solid #494949; border-radius:8px; background:#141414; color:#eee;
+}
+#beauty-hair-dialog::backdrop { background:#000c; }
+#beauty-hair-dialog header { display:flex; justify-content:space-between; align-items:center; gap:12px; padding:0 3px 6px; }
+#beauty-hair-dialog h2 { margin:0; font:inherit; font-size:16px; }
+#beauty-hair-dialog img { display:block; width:auto; height:auto; max-width:100%; max-height:calc(90dvh - 54px); object-fit:contain; }
