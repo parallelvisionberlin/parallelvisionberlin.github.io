@@ -206,8 +206,8 @@ body.pv-nina-project .nx-world-caption .nx-link {white-space:nowrap;}
 /* 06 / Encounter, final invitation. */
 body.pv-nina-project .nx-encounter {border-top:1px solid var(--nx-rule);padding:clamp(67px,6vw,99px) 0;}
 body.pv-nina-project .nx-encounter-shell {display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1fr);gap:clamp(43px,6.5vw,111px);align-items:center;}
-body.pv-nina-project .nx-encounter-visual {position:relative;height:clamp(390px,38vw,600px);margin:0;overflow:hidden;background:#301d22 url("../assets/optimized/nina-fok/HDNINACANON.webp") center/cover no-repeat;}
-body.pv-nina-project .nx-encounter-visual video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%;filter:saturate(.68) brightness(.76);}
+body.pv-nina-project .nx-encounter-visual {position:relative;height:clamp(390px,38vw,600px);margin:0;overflow:hidden;background:#161516;}
+body.pv-nina-project .nx-encounter-visual > img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:57% center;}
 body.pv-nina-project .nx-encounter-content {padding:25px 0;}
 body.pv-nina-project .nx-encounter-content>.nx-mono {color:var(--nx-accent);}
 body.pv-nina-project .nx-encounter h2 {max-width:630px;margin:30px 0 25px;font:400 clamp(65px,6.3vw,102px)/.98 "Inter Tight",sans-serif;letter-spacing:-.064em;}
@@ -369,5 +369,4 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
 @media (prefers-reduced-motion:reduce) {
  html {scroll-behavior:auto;}
  body.pv-nina-project .nx-cta {transition:none;}
- body.pv-nina-project .nx-encounter-visual video {display:none;}
 }
