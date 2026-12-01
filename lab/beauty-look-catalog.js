@@ -220,69 +220,31 @@ export const beautyLookCatalog={
     }
   ],
   "hair": [
-    {
-      "id": "keep",
-      "label": "Original",
-      "instruction": "Keep the original hairstyle and hair colour.",
-      "image": null,
-      "preview": ""
-    },
-    {
-      "id": "sleek",
-      "label": "Sleek",
-      "instruction": "Style the hair into a sleek finish without changing its colour.",
-      "image": "./visuals/beauty/atelier/alter-hair-sleek-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "waves",
-      "label": "Soft waves",
-      "instruction": "Style the hair into soft waves without changing its colour.",
-      "image": "./visuals/beauty/atelier/alter-hair-waves-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "wet",
-      "label": "Wet look",
-      "instruction": "Give the existing hair a wet-look finish.",
-      "image": "./visuals/beauty/atelier/alter-hair-wet-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "updo",
-      "label": "Updo",
-      "instruction": "Style the existing hair into an elegant updo.",
-      "image": "./visuals/beauty/atelier/alter-hair-updo-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "textured",
-      "label": "Textured",
-      "instruction": "Give the existing hair an editorial textured finish, preserving length and colour.",
-      "image": "./visuals/beauty/atelier/alter-hair-textured-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "tousled",
-      "label": "Tousled",
-      "instruction": "Loosely tousled hair with natural separation; preserve the original length and colour.",
-      "image": "./visuals/beauty/atelier/alter-hair-tousled-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "back",
-      "label": "Brushed back",
-      "instruction": "Brush the existing hair away from the face, preserving its length, hairline and colour.",
-      "image": "./visuals/beauty/atelier/alter-hair-back-20261107.webp",
-      "preview": ""
-    },
-    {
-      "id": "volume",
-      "label": "Soft volume",
-      "instruction": "Add gentle natural volume to the existing hairstyle without changing its length or colour.",
-      "image": "./visuals/beauty/atelier/alter-hair-volume-20261107.webp",
-      "preview": ""
-    }
+    {"id":"keep","label":"Original","instruction":"Keep the original hairstyle and hair colour.","image":null},
+    {"id": "sleek-straight", "label": "Sleek Straight", "instruction": "Apply the sleek straight hairstyle.", "image": "./visuals/beauty/atelier/hair/01-sleek-straight.webp"},
+    {"id": "brushed-back", "label": "Brushed Back", "instruction": "Apply the brushed back hairstyle.", "image": "./visuals/beauty/atelier/hair/02-brushed-back.webp"},
+    {"id": "wet-look", "label": "Wet Look", "instruction": "Apply the wet look hairstyle.", "image": "./visuals/beauty/atelier/hair/03-wet-look.webp"},
+    {"id": "finger-waves", "label": "Finger Waves", "instruction": "Apply the finger waves hairstyle.", "image": "./visuals/beauty/atelier/hair/04-finger-waves.webp"},
+    {"id": "high-ponytail", "label": "High Ponytail", "instruction": "Apply the high ponytail hairstyle.", "image": "./visuals/beauty/atelier/hair/05-high-ponytail.webp"},
+    {"id": "sleek-bun", "label": "Sleek Bun", "instruction": "Apply the sleek bun hairstyle.", "image": "./visuals/beauty/atelier/hair/06-sleek-bun.webp"},
+    {"id": "soft-waves", "label": "Soft Waves", "instruction": "Apply the soft waves hairstyle.", "image": "./visuals/beauty/atelier/hair/07-soft-waves.webp"},
+    {"id": "tousled", "label": "Tousled", "instruction": "Apply the tousled hairstyle.", "image": "./visuals/beauty/atelier/hair/08-tousled.webp"},
+    {"id": "90s-blowout", "label": "90s Blowout", "instruction": "Apply the 90s blowout hairstyle.", "image": "./visuals/beauty/atelier/hair/09-90s-blowout.webp"},
+    {"id": "defined-curls", "label": "Defined Curls", "instruction": "Apply the defined curls hairstyle.", "image": "./visuals/beauty/atelier/hair/10-defined-curls.webp"},
+    {"id": "natural-afro", "label": "Natural Afro", "instruction": "Apply the natural afro hairstyle.", "image": "./visuals/beauty/atelier/hair/11-natural-afro.webp"},
+    {"id": "windblown", "label": "Windblown", "instruction": "Apply the windblown hairstyle.", "image": "./visuals/beauty/atelier/hair/12-windblown.webp"},
+    {"id": "blunt-bob", "label": "Blunt Bob", "instruction": "Apply the blunt bob hairstyle.", "image": "./visuals/beauty/atelier/hair/13-blunt-bob.webp"},
+    {"id": "french-bob", "label": "French Bob", "instruction": "Apply the french bob hairstyle.", "image": "./visuals/beauty/atelier/hair/14-french-bob.webp"},
+    {"id": "pixie-cut", "label": "Pixie Cut", "instruction": "Apply the pixie cut hairstyle.", "image": "./visuals/beauty/atelier/hair/15-pixie-cut.webp"},
+    {"id": "wolf-cut", "label": "Wolf Cut", "instruction": "Apply the wolf cut hairstyle.", "image": "./visuals/beauty/atelier/hair/16-wolf-cut.webp"},
+    {"id": "curtain-bangs", "label": "Curtain Bangs", "instruction": "Apply the curtain bangs hairstyle.", "image": "./visuals/beauty/atelier/hair/17-curtain-bangs.webp"},
+    {"id": "buzz-cut", "label": "Buzz Cut", "instruction": "Apply the buzz cut hairstyle.", "image": "./visuals/beauty/atelier/hair/18-buzz-cut.webp"},
+    {"id": "hollywood-waves", "label": "Hollywood Waves", "instruction": "Apply the hollywood waves hairstyle.", "image": "./visuals/beauty/atelier/hair/19-hollywood-waves.webp"},
+    {"id": "undone-updo", "label": "Undone Updo", "instruction": "Apply the undone updo hairstyle.", "image": "./visuals/beauty/atelier/hair/20-undone-updo.webp"},
+    {"id": "cornrows", "label": "Cornrows", "instruction": "Apply the cornrows hairstyle.", "image": "./visuals/beauty/atelier/hair/21-cornrows.webp"},
+    {"id": "long-braids", "label": "Long Braids", "instruction": "Apply the long braids hairstyle.", "image": "./visuals/beauty/atelier/hair/22-long-braids.webp"},
+    {"id": "architectural-updo", "label": "Architectural Updo", "instruction": "Apply the architectural updo hairstyle.", "image": "./visuals/beauty/atelier/hair/23-architectural-updo.webp"},
+    {"id": "60s-bouffant", "label": "60s Bouffant", "instruction": "Apply the 60s bouffant hairstyle.", "image": "./visuals/beauty/atelier/hair/24-60s-bouffant.webp"}
   ],
   "skin": [
     {
@@ -555,7 +517,7 @@ export const beautyLookPresets={
   },
   "streetflash": {
     "makeup": "natural",
-    "hair": "tousled",
+    "hair": "archive-tousled",
     "skin": "natural",
     "light": "flash",
     "color": "film",
@@ -591,6 +553,18 @@ export const beautyLookPresets={
   "softfocus": {"makeup": "soft-glam", "hair": "volume", "skin": "satin", "light": "softbox", "color": "soft-film", "text": "Soft diffuse portrait light, delicate optical bloom and a gentle film-like colour treatment while retaining recognizable facial detail and authentic skin. Keep the original outfit and environment."},
   "velvet": {"makeup": "editorial", "hair": "sleek", "skin": "matte", "light": "low-key", "color": "contrast", "text": "Intimate low-key editorial portrait with rich shadow depth, detailed highlights and lifelike skin tones. Keep the original identity, hairstyle length, clothing and location."},
   "silverhalo": {"makeup": "keep", "hair": "textured", "skin": "soft-matte", "light": "rim", "color": "mono", "text": "Fine black-and-white photographic portrait with a delicate rim-lit hair outline, nuanced grain and controlled contrast. Preserve recognizable features, clothing and the source scene."},
-  "windblown": {"makeup": "natural", "hair": "tousled", "skin": "natural", "light": "daylight", "color": "soft-film", "text": "Wind-swept editorial hair with loose moving strands and soft pastel colour-negative film tonality, evoking a vintage south-of-France road trip. Preserve original hair length and colour, facial identity, pose, clothing and environment; keep the original location without adding a car."}
+  "windblown": {"makeup": "natural", "hair": "archive-tousled", "skin": "natural", "light": "daylight", "color": "soft-film", "text": "Wind-swept editorial hair with loose moving strands and soft pastel colour-negative film tonality, evoking a vintage south-of-France road trip. Preserve original hair length and colour, facial identity, pose, clothing and environment; keep the original location without adding a car."}
 };
 export const beautyChoiceMap=category=>Object.fromEntries(beautyLookCatalog[category].map(o=>[o.id,o.instruction]));
+
+// Historical archive recipes keep their original text-only hair treatment.
+export const archiveHairInstructions = {
+  "sleek": "Style the hair into a sleek finish without changing its colour.",
+  "waves": "Style the hair into soft waves without changing its colour.",
+  "wet": "Give the existing hair a wet-look finish.",
+  "updo": "Style the existing hair into an elegant updo.",
+  "textured": "Give the existing hair an editorial textured finish, preserving length and colour.",
+  "archive-tousled": "Loosely tousled hair with natural separation; preserve the original length and colour.",
+  "back": "Brush the existing hair away from the face, preserving its length, hairline and colour.",
+  "volume": "Add gentle natural volume to the existing hairstyle without changing its length or colour."
+};

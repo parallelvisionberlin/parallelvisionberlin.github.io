@@ -1,4 +1,4 @@
-import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1';
+import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
 /* Beauty Studio visual controls and actual source/result comparison.
    Native select and textarea values remain the only generation settings. */
 (() => {
@@ -7,7 +7,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  const photo=$('beauty-photo-drop'), result=$('beauty-result'), source=$('beauty-photo-preview'), resultImage=$('beauty-result-image');
  if(!photo||!result||!source||!resultImage)return;
  const buttonRows=Array.from(document.querySelectorAll('[data-beauty-choice]'));
- const groups=['beauty-makeup','beauty-hair','beauty-skin','beauty-light','beauty-color'];
+ const groups=['beauty-makeup','beauty-hair','beauty-hair-color','beauty-skin','beauty-light','beauty-color'];
  // Hidden CSS backgrounds are otherwise fetched only when a tab becomes visible.
  // Warm all public preset thumbnails at startup, retaining decoded images for this page.
  // Visible Makeup remains browser-prioritized; no user photos or generation requests.
@@ -95,8 +95,22 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   if(previewDialog.open)previewDialog.close();
   clearLips();queueMicrotask(syncChoices);
  });
+ const family=$('beauty-hair-family'), hair=$('beauty-hair'), shade=$('beauty-hair-color');
+ const hairButtons=buttonRows.filter(button=>[hair.id,shade.id].includes(button.dataset.beautyChoice));
+ function browseHair(){
+  for(const button of hairButtons){
+   button.hidden=button.dataset.value==='keep'
+    ? button.dataset.beautyChoice!==(family.value==='4'?shade.id:hair.id)
+    : button.dataset.family!==family.value;
+  }
+  const styleLabel=hair.value==='keep'?'Original style':hair.selectedOptions[0].textContent;
+  const colorLabel=shade.value==='keep'?'Original color':shade.selectedOptions[0].textContent;
+  $('beauty-hair-summary').textContent=styleLabel+' · '+colorLabel;
+ }
+ family.addEventListener('change',browseHair);
  const syncChoices=()=>{
   if(currentMakeup!==makeup.value){clearLips();currentMakeup=makeup.value;}
+  browseHair();
   updateSummary();
   previewOpen.disabled=makeup.disabled;
   for(const btn of buttonRows){
@@ -167,7 +181,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
    const preset=presets[card.dataset.look];
    if(!preset||direction.disabled)return;
    applyingPreset=true;
-   try{for(const id of groups)choose(id,preset[id.replace('beauty-','')]);
+   try{for(const id of groups)choose(id,id==='beauty-hair-color'?'keep':preset[id.replace('beauty-','')]);
     const previous=direction.dataset.presetDirection;
     if(!direction.value||direction.value===previous){updateDirection(preset.text);direction.dataset.presetDirection=preset.text;}
    }finally{applyingPreset=false;}
@@ -180,6 +194,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   clearLips();
   choose('beauty-makeup','keep');
   choose('beauty-hair','keep');
+  choose('beauty-hair-color','keep');
   choose('beauty-skin','natural');
   choose('beauty-light','keep');
   choose('beauty-color','keep');

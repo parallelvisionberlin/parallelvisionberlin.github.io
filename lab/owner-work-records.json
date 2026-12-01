@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-01",
   "handoffs": [
     {
       "id": "owner",
@@ -5843,10 +5843,10 @@
       "title": "PV LAB editorial engine index",
       "component": "PV LAB homepage",
       "status": "needs_verification",
-      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved. Quiet refinement merged in PR #1282 after the six targeted browser checks and approved Image contract passed; unrelated legacy Beauty Studio assertion remains. Owner additionally requests a fixed homepage navigation like Runway, without moving the hero or Engine Index.",
-      "nextAction": "Verify fixed header on six viewport sizes, pricing anchor clearance and approved Image contract; merge, verify Cloudflare deployment and live behavior. No unrelated navigation or studio redesign.",
+      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved. Quiet refinement merged in PR #1282 after the six targeted browser checks and approved Image contract passed; unrelated legacy Beauty Studio assertion remains. Owner additionally requests a fixed homepage navigation like Runway, without moving the hero or Engine Index. Fixed navigation merged in PR #1284 after six targeted viewport checks passed. Owner confirms quiet banner appearance in screenshot and requests final alignment of ENGINE INDEX with hero copy.",
+      "nextAction": "Verify six viewport checks including exact heading alignment, merge and verify production deployment.",
       "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
-      "branch": "fix/pvlab-fixed-home-navigation",
+      "branch": "fix/pvlab-engine-index-alignment",
       "files": [
         "lab/index.html",
         "tests/lab-landing-ui.cjs",
@@ -5887,13 +5887,23 @@
           "label": "Fixed homepage header and pricing anchor",
           "result": "not_run",
           "scope": "Six viewport browser checks added for header position during scroll, opaque backdrop, Open studio visibility and anchor offset."
+        },
+        {
+          "label": "Fixed navigation six viewports",
+          "result": "passed",
+          "scope": "PR #1284 log explicitly confirms six responsive homepage checks; approved Image UI contract passed."
+        },
+        {
+          "label": "Engine Index heading alignment",
+          "result": "not_run",
+          "scope": "Assert heading and hero copy left edges differ by no more than one pixel across six viewports."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Quiet strip merged as d450787e; deployment not yet independently verified. Fixed navigation branch pending CI and publication."
+          "Owner screenshot confirms quieter Engine Index appearance; fixed navigation merged as f1374411. Final alignment pending CI and deployment."
         ]
       },
       "blockers": [],
@@ -5926,6 +5936,14 @@
         {
           "label": "Fixed navigation implementation",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/1ad7faaff75b06db0226a5198ab936f02181aa9f"
+        },
+        {
+          "label": "Fixed navigation release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1284"
+        },
+        {
+          "label": "Heading alignment implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/16a7044ae87f04e0bfc7a367d70de216b9c52937"
         }
       ],
       "evidence": [
@@ -5959,6 +5977,14 @@
           "scope": "Public homepage navigation",
           "limitations": [
             "Browser validation and deployment pending."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Engine Index heading uses the hero's existing responsive left gutter; no other visual changes.",
+          "scope": "Homepage heading horizontal alignment",
+          "limitations": [
+            "Browser and live verification pending."
           ]
         }
       ]
@@ -6536,6 +6562,48 @@
       "blockers": [],
       "doNotRepeat": [
         "Reuse existing cache, PR #1249 recovery and current candidate; never retry a paid generation or apply unrelated migrations."
+      ]
+    },
+    {
+      "id": "alter-hair-collection",
+      "title": "ALTER Hair collection",
+      "component": "ALTER Studio",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-01",
+      "baselineSha": "feadb2ca81a2c2edb8248e067004dd1c004f6cdc",
+      "branch": "feat/alter-hair-approved-collection",
+      "summary": "24 hairstyles and 6 independent shades. All 30 source and thumbnail checksums verified. Responsive card fitting preserves available silhouettes, with separate native-size generation references.",
+      "nextAction": "Verify Cloudflare and custom-domain publication for the merged release.",
+      "files": [
+        "lab/BEAUTY-WORK-STATE.md",
+        "lab/beauty-hair-references.js",
+        "lab/beauty-hair.css",
+        "lab/beauty-settings.js",
+        "tests/fixtures/alter-hair-collection.json",
+        "tests/lab-beauty-hair.test.mjs"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Hair selection and release contracts",
+          "scope": "All 144 style and shade combinations, separate preview and HD mappings, ordered quote IDs and zero strength.",
+          "result": "passed"
+        },
+        {
+          "label": "Beauty responsive and Worker fixtures",
+          "scope": "All five families at 1440 and 390 px. Mocked provider quote and submission bind portrait, makeup, hairstyle and colour.",
+          "result": "passed"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages / pvlab.studio",
+        "limitations": []
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
       ]
     }
   ]

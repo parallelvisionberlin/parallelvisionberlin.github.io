@@ -429,3 +429,12 @@
 
 ## Makeup eyebrow clearance refinement (2026-11-30)
 - Re-inspected all 30 source images and previous desktop/mobile screenshots. Reduced legacy magnification and recalculated individual y anchors using approximate visible eyebrow and pupil positions, adjusted square eye-led crops, and retained height-based lip-led exceptions with more source area. Added browser geometric assertions for all 30 approximate source landmarks at both viewport widths. These are display-only changes; existing source clipping, borders and lettering cannot all be corrected by CSS. Visual acceptance requires reviewing the new rendered screenshots, not merely a passing test. Existing generation registry from #1261 preserved; no provider tests or changes to active references.
+
+## 2026-12-01 | ALTER Hair collection
+
+- Starting main was feadb2ca81a2c2edb8248e067004dd1c004f6cdc. Source inventory is the prepared ALTER Studio Hair manifest. All 30 original PNGs and 30 provisional WebPs matched its SHA-256 values and dimensions. Original PNGs and creative canon are retained.
+- Four style families and an independent Hair Color family share the existing Edit Look panel. Archive looks retain their historical text-only hair treatments. Browsing a family never changes an edit.
+- The published asset map is in tests/fixtures/alter-hair-collection.json. The original filenames and hashes, native dimensions, delivery paths and hashes identify each source, card and HD reference. All generation derivatives preserve native dimensions.
+- Complete source rectangles fit above separate labels at desktop and phone widths. Silver loses only empty overhead in the preview. Natural Afro, Pixie Cut and Wolf Cut are already clipped in their approved originals. Buzz Cut reaches the top edge. These images retain every available hair pixel. No synthetic repair or payment.
+- Source order is portrait, optional makeup, optional hairstyle, optional shade. Separate scoped roles exclude reference identity, makeup, wardrobe, background and light. Zero strength suppresses all optional images. No live provider calls were used for acceptance.
+- Review and release evidence belong to the Hair PR and the existing Owner work index. A fixture pass validates the request path and cannot establish a provider’s visual fidelity.

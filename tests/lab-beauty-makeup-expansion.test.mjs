@@ -36,7 +36,7 @@ test('Makeup has internal vertical scroll, other four tabs and hero remain uncha
  assert.match(css,/background-position: center 37%/);
  assert.doesNotMatch(css,/background-image|\.beauty-editor-grid|\.beauty-photo|\.beauty-looks-list|\.beauty-edit-panel/);
  assert.equal((html.match(/data-beauty-choice="beauty-makeup"/g)||[]).length,31);
- for(const cat of ['hair','skin','light','color'])assert.equal((html.match(new RegExp('data-beauty-choice="beauty-'+cat+'"','g'))||[]).length,9);
+ for(const cat of ['hair','skin','light','color'])assert.equal((html.match(new RegExp('data-beauty-choice="beauty-'+cat+'"','g'))||[]).length,cat==='hair'?25:9);
  assert.equal((html.match(/data-look="/g)||[]).length,20);
 });
 
@@ -69,7 +69,9 @@ test('Makeup presentation and generation references have independent explicit ma
   assert.equal(beautySettings({makeup:option.id}).referenceRoles.length,2);
  }
  const runtime=readFileSync(new URL('../lab/beauty.js',import.meta.url),'utf8');
- assert.match(runtime,/const option=makeupGenerationReference\(makeupId\)/);
+ const settings=readFileSync(new URL('../lab/beauty-settings.js',import.meta.url),'utf8');
+ assert.match(settings,/const option=makeupGenerationReference\(makeup\)/);
+ assert.match(runtime,/for\(const option of beautyReferenceAssets\(controls\)\)/);
  assert.match(runtime,/fetch\(new URL\(option\.image,import\.meta\.url\)/);
  assert.doesNotMatch(runtime,/beautyLookCatalog\.makeup\.find/);
 });

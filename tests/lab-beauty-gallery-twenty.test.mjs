@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {beautyLookCatalog,beautyLookPresets} from '../lab/beauty-look-catalog.js';
+import {archiveHairInstructions,beautyLookCatalog,beautyLookPresets} from '../lab/beauty-look-catalog.js';
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const html=fs.readFileSync(path.join(root,'lab/beauty.html'),'utf8');
 const css=fs.readFileSync(path.join(root,'lab/beauty-gallery-20261107.css'),'utf8');
@@ -26,7 +26,7 @@ test('Twenty native archive cards retain the original thirteen first, then seven
   assert.ok(section.includes(dest));
   const p=path.join(root,'lab',dest.slice(2));
   assert.ok(fs.existsSync(p));assert.ok(fs.statSync(p).size<180000);
-  for(const c of ['makeup','hair','skin','light','color'])assert.ok(beautyLookCatalog[c].some(s=>s.id===look[c]),id+':'+c);
+  for(const c of ['makeup','hair','skin','light','color'])assert.ok(beautyLookCatalog[c].some(s=>s.id===look[c])||(c==='hair'&&Object.hasOwn(archiveHairInstructions,look[c])),id+':'+c);
   assert.doesNotMatch(look.text,/replace (?:their |the )?(?:outfit|wardrobe|location)|add new (?:scenery|objects)/i);
  }
 });
