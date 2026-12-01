@@ -15,43 +15,54 @@
 .beauty-edit-heading #beauty-reference-open { margin-left:auto; margin-right:12px; }
 .beauty-edit-panel:has(#beauty-panel-makeup[hidden]) :is(#beauty-reference-open,#beauty-applied-summary) {display:none}
 #beauty-applied-summary {font-size:12px;color:#ddd}
+/* Makeup portrait viewer. Reserve space below the chin for the controls. */
 #beauty-reference-dialog {
- width:min(670px,calc(100vw - 28px));max-height:90dvh;overflow:auto;padding:0;
- border:1px solid #444440;border-radius:12px;background:#181918;color:#f5f4ef;
+ width:min(540px,calc(100vw - 20px),max(280px,calc(94dvh - 80px)));
+ max-width:calc(100vw - 12px);max-height:96dvh;padding:0;overflow:auto;
+ border:1px solid #454541;border-radius:12px;background:#151615;color:#f5f4ef;
 }
-.beauty-customize {display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.1fr);gap:18px 24px;padding:22px}
-.beauty-customize header,.beauty-customize footer {grid-column:1/-1}
-.beauty-customize h2 {margin:0;font:inherit;font-size:23px;line-height:1.15;font-weight:550}
-.beauty-reference-frame {min-width:0;margin:0;align-self:start}
-#beauty-reference-image {display:block;width:100%;height:auto;max-height:38dvh;object-fit:contain;background:#111210;border-radius:6px}
-#beauty-reference-image[hidden],.beauty-customize [hidden] {display:none}
-.beauty-reference-frame figcaption,.beauty-lip-options p,.beauty-customize output {font-size:12px;line-height:1.4;color:#c3c2bc}
-.beauty-reference-frame figcaption {margin-top:7px}
-#beauty-reference-empty {margin:0;background:#20211f;border-radius:6px;padding:20px;font-size:13px;line-height:1.5}
-.beauty-lip-options {min-width:0;display:grid;gap:17px;align-content:start}
-.beauty-lip-options fieldset {min-width:0;border:0;margin:0;padding:0}
-.beauty-lip-options legend {padding:0;margin-bottom:9px;font-size:14px;font-weight:550}
-.beauty-options-row {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
-.beauty-options-row label {position:relative;min-width:0;cursor:pointer}
-.beauty-options-row input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
-.beauty-options-row label > span {box-sizing:border-box;display:flex;min-height:44px;align-items:center;justify-content:center;gap:6px;font-size:12px;line-height:1.15;text-align:center;border-radius:5px;color:#ccc}
-#beauty-draft-color label > span {flex-direction:column;padding:4px 0}
-.beauty-swatch {display:block;width:24px;height:24px;border:1px solid #ffffff50;border-radius:50%}
-.swatch-keep {background:linear-gradient(135deg,transparent 47%,#bbb 48% 52%,transparent 53%);border-color:#999}
+.beauty-customize {position:relative;isolation:isolate}
+.beauty-customize [hidden] {display:none!important}
+.beauty-customize header {
+ position:absolute;z-index:1;inset:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;
+ padding:10px 12px 24px 17px;background:linear-gradient(#0009,transparent);pointer-events:none
+}
+.beauty-customize h2 {margin:7px 0 0;color:white;font:inherit;font-size:clamp(19px,3vw,24px);font-weight:550;line-height:1.2;text-shadow:0 1px 4px #0009}
+.beauty-customize button {cursor:pointer;font:inherit;color:inherit}
+.beauty-stage-close {pointer-events:auto;width:44px;height:44px;background:transparent;border:0;font-size:28px!important;line-height:1;text-shadow:0 1px 4px black}
+.beauty-reference-frame {position:relative;margin:0;display:grid;place-items:center;background:#191a19}
+#beauty-reference-image {display:block;width:100%;aspect-ratio:1;object-fit:contain}
+#beauty-reference-empty {margin:0;text-align:center;color:#d9d9d6;padding:80px 20px 58px}
+.beauty-stage-bar {
+ position:relative;z-index:2;margin:-14px 10px 9px;padding:5px 6px;
+ display:grid;grid-template-columns:1fr 1fr auto;align-items:center;
+ border:1px solid #ffffff3d;border-radius:9px;background:#202120;box-shadow:0 4px 12px #0003
+}
+.beauty-stage-picker {position:relative;min-width:0}
+.beauty-stage-picker + .beauty-stage-picker {border-left:1px solid #ffffff24}
+.beauty-stage-picker summary {position:relative;display:grid;gap:2px;align-content:center;min-height:46px;padding:0 18px 0 9px;cursor:pointer;list-style:none;border-radius:4px}
+.beauty-stage-picker summary::-webkit-details-marker {display:none}
+.beauty-stage-picker summary span {font-size:13px;line-height:1.2;font-weight:550}
+.beauty-stage-picker summary strong {color:#d2d2ce;font-size:14px;font-weight:400;line-height:1.22}
+.beauty-stage-picker summary::after {content:'';position:absolute;right:9px;top:44%;width:6px;height:6px;border:solid currentColor;border-width:0 1.5px 1.5px 0;transform:rotate(45deg)}
+.beauty-stage-picker[open] summary::after {transform:translateY(3px) rotate(225deg)}
+.beauty-stage-picker fieldset {
+ position:absolute;z-index:3;bottom:calc(100% + 8px);left:0;box-sizing:border-box;width:max-content;min-width:148px;
+ max-width:185px;margin:0;padding:4px;border:1px solid #565753;border-radius:8px;background:#202120;box-shadow:0 6px 24px #0007
+}
+.beauty-stage-picker label {display:block;position:relative;cursor:pointer}
+.beauty-stage-picker input {position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.beauty-stage-picker label > span {display:flex;align-items:center;gap:9px;min-height:44px;padding:0 10px;border-radius:4px;font-size:14px}
+.beauty-stage-picker input:checked + span {background:#ffffff10}
+.beauty-stage-picker input:checked + span::after {content:'✓';margin-left:auto}
+.beauty-stage-picker input:focus-visible + span,.beauty-customize :is(summary,button):focus-visible {outline:2px solid white;outline-offset:-2px}
+.beauty-swatch {width:13px;height:13px;border:1px solid #ffffff54;border-radius:50%}
 .swatch-nude {background:#b77b67}.swatch-classic-red {background:#b32634}.swatch-berry {background:#762f54}
-.beauty-options-row input:checked + span {color:#fff}
-.beauty-options-row input:checked + span .beauty-swatch {outline:2px solid #f5f3ef;outline-offset:2px}
-#beauty-draft-finish .beauty-options-row {gap:2px;padding:2px;border:1px solid #41423e;border-radius:7px}
-#beauty-draft-finish label > span {min-height:40px}
-#beauty-draft-finish input:checked + span {background:#eeede8;color:#171815}
-.beauty-options-row input:focus-visible + span {outline:2px solid #fff;outline-offset:1px}
-.beauty-lip-options p {margin:9px 0 0}
-.beauty-customize footer {display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #383936;padding-top:13px}
-.beauty-customize button {font:inherit;min-height:42px;padding:0 17px;cursor:pointer;border:1px solid #555650;border-radius:6px;color:#eee;background:transparent}
-.beauty-customize button[value=apply] {color:#141414;background:#efefec;border-color:#efefec}
-@media(max-width:600px){
- #beauty-reference-dialog {width:min(390px,calc(100vw - 20px))}
- .beauty-customize {grid-template-columns:minmax(0,1fr);gap:14px;padding:16px}
- #beauty-reference-image {max-height:29dvh}
- .beauty-lip-options {gap:13px}
+#beauty-shade-suggestion {margin:3px 5px;padding:6px 2px 2px;border-top:1px solid #ffffff26;color:#d2d2ce;font:inherit;font-size:12px}
+.beauty-customize button[value=apply] {padding:0 15px;min-height:44px;border:0;border-radius:5px;background:#efefeb;color:#161716;font-size:14px;font-weight:550}
+.beauty-customize:has(#beauty-reference-image[hidden]) .beauty-reference-frame {min-height:300px}
+@media(max-width:370px){
+ .beauty-stage-bar {margin-inline:6px;padding-inline:3px}
+ .beauty-stage-picker summary {padding-left:5px}
+ .beauty-customize button[value=apply] {padding-inline:10px}
 }
