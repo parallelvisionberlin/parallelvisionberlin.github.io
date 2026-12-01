@@ -174,7 +174,7 @@ try{
  // Visual shortcuts must control the native fields used by credit quotes and generation.
  {
   const s=await scenario({role:'guest',width:1448}),{page}=s;
-  assert.equal(await page.locator('[data-beauty-choice]').count(),67,'Makeup has thirty looks plus Original and four other categories have nine each');
+  assert.equal(await page.locator('[data-beauty-choice]').count(),90,'All 30 Hair choices and independent Original controls are present');
   const src=await page.locator('.beauty-looks-list .beauty-look-photo').evaluateAll(nodes=>nodes.map(n=>n.getAttribute('src')));
   assert.equal(src.length,20,'Twenty editorial cards are in the archive');
   assert.equal(new Set(src).size,20,'Every editorial direction has a distinct photographic asset');
@@ -295,16 +295,32 @@ try{
   await page.waitForFunction(()=>{
    const urls=[...document.querySelectorAll('.beauty-preset-group[hidden] .beauty-choice-photo:not([data-beauty-original])')].map(el=>new URL(el.style.backgroundImage.slice(5,-2),document.baseURI).href);
    const loaded=new Set(performance.getEntriesByType('resource').map(e=>e.name));
-   return urls.length===32&&urls.every(url=>loaded.has(url));
+   return urls.length===54&&urls.every(url=>loaded.has(url));
   },null,{timeout:15000});
 
   for(const tab of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+tab).click();
    const geometry=await page.locator('#beauty-panel-'+tab+' .beauty-choice-list').evaluate(el=>{
-    const buttons=[...el.children];const rects=buttons.map(n=>n.getBoundingClientRect());
+    const buttons=[...el.children].filter(button=>!button.hidden);const rects=buttons.map(n=>n.getBoundingClientRect());
     return {count:buttons.length,rows:new Set(rects.map(r=>Math.round(r.top))).size,cols:new Set(rects.map(r=>Math.round(r.left))).size,clipped:rects.some(r=>r.bottom>el.getBoundingClientRect().bottom+1)};
    });
-   assert.deepEqual(geometry,{count:tab==='makeup'?31:9,rows:tab==='makeup'?11:3,cols:3,clipped:tab==='makeup'});
+   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?6:9,rows:tab==='makeup'?11:tab==='hair'?2:3,cols:3,clipped:tab==='makeup'});
+  }
+  await page.locator('#beauty-tab-hair').click();
+  for(const family of ['0','1','2','3','4']){
+   await page.locator('#beauty-hair-family').selectOption(family);
+   const tiles=page.locator('#beauty-panel-hair .beauty-choice-list button:visible');
+   assert.equal(await tiles.count(),6);
+   for(const tile of await tiles.all()){
+    const shown=await tile.evaluate(async button=>{
+     const photo=button.querySelector('.beauty-choice-photo'),img=new Image();
+     img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
+     const rect=photo.getBoundingClientRect(),label=button.querySelector('.beauty-choice-name').getBoundingClientRect();
+     return getComputedStyle(photo).backgroundSize==='contain'&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
+    });
+    assert.ok(shown,'The entire source fits above its label');
+   }
+   await page.locator('#beauty-panel-hair').screenshot({path:'test-results/beauty-hair-'+width+'-'+family+'.png'});
   }
   await page.locator('#beauty-tab-makeup').click();
   // Inspect all 30 tiles, including rows beyond the initial scroll viewport.
@@ -373,6 +389,8 @@ try{
    await page.locator('#beauty-tab-'+category).click();
    for(const option of options){
     const control=page.locator('[data-beauty-choice="beauty-'+category+'"][data-value="'+option.id+'"]');
+    if(category==='hair' && option.id==='keep'){assert.match(await control.innerText(),/Original style/);await control.click();continue;}
+    if(category==='hair')await page.locator('#beauty-hair-family').selectOption(await control.getAttribute('data-family'));
     assert.equal(await control.locator('.beauty-choice-name').innerText(),option.label);
     assert.equal(await control.locator('.beauty-choice-name').evaluate(el=>getComputedStyle(el).opacity),'1','Labels stay readable without hover');
     const before=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
@@ -383,6 +401,15 @@ try{
     for(const other of Object.keys(before))if(other!==category)assert.equal(after[other],before[other],'A category never changes another category');
    }
   }
+  await page.locator('#beauty-tab-hair').click();
+  await page.locator('#beauty-hair-family').selectOption('3');
+  await page.locator('[data-value="architectural-updo"]').click();
+  await page.locator('#beauty-hair-family').selectOption('4');
+  await page.locator('[data-value="dusty-pink"]').click();
+  await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('credits'));
+  assert.equal(await page.locator('#beauty-hair').inputValue(),'architectural-updo');
+  assert.equal(await page.locator('#beauty-hair-color').inputValue(),'dusty-pink');
+  assert.deepEqual(s.quotes.at(-1).settings.referenceRoles.slice(-2).map(r=>r.name),['ALTER hairstyle: architectural-updo','ALTER hair color: Dusty Pink']);
   assert.equal(s.submits,0,'Every option selection remains non-generating');
   await page.locator('[data-look="night"]').click();
   assert.equal(await page.locator('#beauty-light').inputValue(),'low-key','Night recipe is reflected in the actual Light field');
@@ -417,15 +444,15 @@ try{
   assert.equal(s.quotes.length,quoted,'Tab browsing does not invalidate or reprice a quote');
   assert.equal(s.submits,0,'Tab browsing cannot generate');
   assert.deepEqual(await buttonGeometry(),buttonBefore,'Generate placement stays stable across tabs');
-  for(const [tab,value] of [['makeup','metallic'],['hair','wet'],['skin','matte'],['light','flash'],['color','warm']]){
+  for(const [tab,value] of [['makeup','metallic'],['hair','wet-look'],['skin','matte'],['light','flash'],['color','warm']]){
    await page.locator('#beauty-tab-'+tab).click();
    await page.locator(`[data-beauty-choice="beauty-${tab}"][data-value="${value}"]`).click();
    if(tab==='makeup')await page.keyboard.press('Escape');
   }
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
-  assert.deepEqual(await defaults(),{makeup:'metallic',hair:'wet',skin:'matte',light:'flash',color:'warm',strength:'50'});
+  assert.deepEqual(await defaults(),{makeup:'metallic',hair:'wet-look',skin:'matte',light:'flash',color:'warm',strength:'50'});
   const prompt=s.quotes.at(-1).settings.prompt;
-  for(const pattern of [/metallic fashion/,/wet-look/,/matte finish/,/on-camera flash/,/warm colour/])assert.match(prompt,pattern);
+  for(const pattern of [/metallic fashion/,/wet look/i,/matte finish/,/on-camera flash/,/warm colour/])assert.match(prompt,pattern);
   assert.equal(s.submits,0,'Selecting look options only prepares a price');
   await page.locator('#beauty-tab-makeup').focus();await page.keyboard.press('ArrowRight');
   assert.equal(await page.locator('#beauty-tab-hair').getAttribute('aria-selected'),'true');

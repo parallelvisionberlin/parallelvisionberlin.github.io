@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-30",
+  "updatedAt": "2026-12-01",
   "handoffs": [
     {
       "id": "owner",
@@ -6536,6 +6536,48 @@
       "blockers": [],
       "doNotRepeat": [
         "Reuse existing cache, PR #1249 recovery and current candidate; never retry a paid generation or apply unrelated migrations."
+      ]
+    },
+    {
+      "id": "alter-hair-collection",
+      "title": "ALTER Hair collection",
+      "component": "ALTER Studio",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-01",
+      "baselineSha": "feadb2ca81a2c2edb8248e067004dd1c004f6cdc",
+      "branch": "feat/alter-hair-approved-collection",
+      "summary": "24 hairstyles and 6 independent shades. All 30 source and thumbnail checksums verified. Responsive card fitting preserves available silhouettes, with separate native-size generation references.",
+      "nextAction": "Verify Cloudflare and custom-domain publication for the merged release.",
+      "files": [
+        "lab/BEAUTY-WORK-STATE.md",
+        "lab/beauty-hair-references.js",
+        "lab/beauty-hair.css",
+        "lab/beauty-settings.js",
+        "tests/fixtures/alter-hair-collection.json",
+        "tests/lab-beauty-hair.test.mjs"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Hair selection and release contracts",
+          "scope": "All 144 style and shade combinations, separate preview and HD mappings, ordered quote IDs and zero strength.",
+          "result": "passed"
+        },
+        {
+          "label": "Beauty responsive and Worker fixtures",
+          "scope": "All five families at 1440 and 390 px. Mocked provider quote and submission bind portrait, makeup, hairstyle and colour.",
+          "result": "passed"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages / pvlab.studio",
+        "limitations": []
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
       ]
     }
   ]
