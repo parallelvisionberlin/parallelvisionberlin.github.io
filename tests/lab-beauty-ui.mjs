@@ -61,7 +61,7 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
  });
  await page.goto(base+'/lab/beauty.html');await page.waitForFunction(()=>!!window.__beautyAccount);
  if(role!=='guest')await page.locator('#beauty-account').waitFor({state:'visible'});
- return {context,page,calls,quotes,jobs,errors,missingSources,delayOldResult:()=>{delayOldResult=true},get submits(){return submits},get uploads(){return uploads}};
+ return {context,page,calls,quotes,jobs,errors,sources,missingSources,delayOldResult:()=>{delayOldResult=true},get submits(){return submits},get uploads(){return uploads}};
 }
 const input={name:'portrait.webp',mimeType:'image/webp',buffer:photo};
 async function testPhoto(page,width,height,colour){
@@ -238,7 +238,12 @@ try{
   assert.equal(await dialog.evaluate(el=>el.open),true);
   assert.equal(await dialog.locator('img').getAttribute('src'),expected);
   await dialog.locator('img').evaluate(img=>img.decode());
-  await page.locator('#beauty-draft-color').selectOption('berry');
+  assert.equal(await dialog.getByText('Suggested for this look: Classic Red').isVisible(),true);
+  const keepShade=dialog.getByRole('group',{name:'Lip color'}).getByRole('radio',{name:'Keep look'});
+  assert.equal(await keepShade.isChecked(),true);
+  await keepShade.press('ArrowRight');
+  assert.equal(await dialog.getByRole('radio',{name:'Nude'}).isChecked(),true);
+  await dialog.getByRole('radio',{name:'Berry'}).check();
   await dialog.screenshot({path:'test-results/beauty-customize-'+width+'.png'});
   if(width===320)await dialog.getByText('Cancel',{exact:true}).click();else await page.keyboard.press('Escape');
   await open.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
@@ -249,6 +254,13 @@ try{
   assert.equal(s.calls.length,requestCount);
   await open.click();await page.keyboard.press('Escape');
   assert.equal(await open.evaluate(el=>document.activeElement===el),true);
+  await grid.locator('[data-value="graphic"]').click();
+  const preview=dialog.getByRole('img',{name:'Graphic liner makeup preview'});
+  await preview.evaluate(img=>img.decode());
+  assert.equal(await preview.evaluate(img=>img.naturalWidth),896);
+  assert.equal(await dialog.getByText('Look preview',{exact:true}).isVisible(),true);
+  await dialog.screenshot({path:'test-results/beauty-graphic-preview-'+width+'.png'});
+  await page.keyboard.press('Escape');
   const label=grid.locator('[data-value="no-makeup"] .beauty-choice-name');
   assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth));
   await s.context.close();
@@ -258,11 +270,11 @@ try{
  {
   const s=await scenario({delayed:true}),{page}=s;
   const open=page.locator('#beauty-reference-open'), dialog=page.locator('#beauty-reference-dialog');
-  const color=dialog.getByLabel('Lip color'),finish=dialog.getByLabel('Lip finish');
+  const color=dialog.getByRole('group',{name:'Lip color'}),finish=dialog.getByRole('group',{name:'Lip finish'});
   const apply=dialog.getByText('Apply',{exact:true});
   await open.click();assert.equal(await dialog.locator('img').isVisible(),false);await apply.click();
   await Promise.all([page.waitForRequest(r=>r.url().endsWith('/api/quotes')),page.locator('#beauty-photo').setInputFiles(input)]);
-  await open.click();await color.selectOption('classic-red');await apply.click();
+  await open.click();await color.getByRole('radio',{name:'Classic Red',exact:true}).check();await apply.click();
   await page.getByRole('button',{name:/Generate · 31 credits/}).waitFor();
   assert.deepEqual(s.quotes.at(-1).settings.referenceSourceIds,['photo-1']);
   assert.match(s.quotes.at(-1).settings.prompt,/classic red lip colour/);
@@ -270,12 +282,12 @@ try{
   const n=s.quotes.length;
   await open.click();await apply.click();await page.waitForTimeout(240);assert.equal(s.quotes.length,n);
   const tile=page.locator('[data-beauty-choice="beauty-makeup"][data-value="old-hollywood"]');
-  await tile.click();assert.equal(await color.inputValue(),'keep');
-  await finish.selectOption('gloss');await apply.click();
+  await tile.click();assert.equal(await color.getByRole('radio',{name:'Keep look'}).isChecked(),true);
+  await finish.getByRole('radio',{name:'Gloss',exact:true}).check();await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.match(s.quotes.at(-1).settings.prompt,/Preserve the lip colour from Reference 2/);
-  await tile.click();assert.equal(await finish.inputValue(),'gloss');
-  await color.selectOption('nude');await apply.click();
+  await tile.click();assert.equal(await finish.getByRole('radio',{name:'Gloss'}).isChecked(),true);
+  await color.getByRole('radio',{name:'Nude',exact:true}).check();await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.deepEqual(s.quotes.at(-1).settings.referenceSourceIds,['photo-1','photo-2']);
   assert.match(s.quotes.at(-1).settings.prompt,/nude lip colour/);
@@ -331,12 +343,13 @@ try{
   const faces=await makeupGrid.locator('button:not([data-value="keep"])').evaluateAll(async tiles=>Promise.all(tiles.map(async tile=>{
    const photo=tile.querySelector('.beauty-choice-photo'),label=tile.querySelector('.beauty-choice-name');
    const img=new Image();img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
-   return {anchor:getComputedStyle(tile).getPropertyValue('--anchor').trim(),position:getComputedStyle(photo).backgroundPositionX,size:getComputedStyle(photo).backgroundSize, top:label.getBoundingClientRect().top,
+   return {full:photo.dataset.fullPreview,size:getComputedStyle(photo).backgroundSize, top:label.getBoundingClientRect().top,
     bottom:photo.getBoundingClientRect().bottom,width:img.naturalWidth,height:img.naturalHeight};
   })));
   assert.equal(faces.length,30);
+  assert.equal(faces.filter(face=>face.full).length,15);
   for(const face of faces){
-   if(face.anchor)assert.equal(face.position,parseFloat(face.anchor)+'%','Use the measured source face center');
+   assert.ok(Math.abs(face.width-face.height)<=3,'All Makeup previews are square portraits');
    assert.equal(face.size,'auto 100%','Keep all available vertical source pixels');
    assert.ok(face.width>0&&face.height>0&&face.top>=face.bottom-.5,'Label is below the photograph');
   }
@@ -645,7 +658,7 @@ try{
   await page.screenshot({path:'test-results/beauty-missing-original-'+width+'.png',fullPage:true});
   assert.equal(s.submits,2,'History selection never generates');await s.context.close();
  }
- // The exact Makeup thumbnail is staged automatically as Reference 2, not just described by text.
+ // The approved generation reference stays independent of the new presentation assets.
  {
   const s=await scenario({role:'customer',width:1440}),{page}=s;
   await page.locator('#beauty-photo').setInputFiles(input);
@@ -657,6 +670,7 @@ try{
   assert.deepEqual(references,['photo-1','photo-2'],'One uploaded person and one auto-staged makeup reference');
   assert.deepEqual(q.settings.referenceRoles.map(r=>r.role),['base','custom']);
   assert.match(q.settings.referenceRoles[1].note,/makeup colour, placement, shape/);
+  assert.deepEqual(s.sources.get('photo-2').body,readFileSync('lab/visuals/beauty/atelier/alter-makeup-bold-20261108-v2.webp'));
   assert.equal(s.uploads,2);assert.equal(s.submits,0,'Preparing the reference never generates');
   await page.locator('#beauty-model').selectOption('seedream');
   assert.equal(await page.locator('#beauty-resolution').inputValue(),'1k');
