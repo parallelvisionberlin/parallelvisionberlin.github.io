@@ -5843,10 +5843,10 @@
       "title": "PV LAB editorial engine index",
       "component": "PV LAB homepage",
       "status": "needs_verification",
-      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved. Quiet refinement merged in PR #1282 after the six targeted browser checks and approved Image contract passed; unrelated legacy Beauty Studio assertion remains. Owner additionally requests a fixed homepage navigation like Runway, without moving the hero or Engine Index. Fixed navigation merged in PR #1284 after six targeted viewport checks passed. Owner confirms quiet banner appearance in screenshot and requests final alignment of ENGINE INDEX with hero copy.",
-      "nextAction": "Verify six viewport checks including exact heading alignment, merge and verify production deployment.",
+      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved. Quiet refinement merged in PR #1282 after the six targeted browser checks and approved Image contract passed; unrelated legacy Beauty Studio assertion remains. Owner additionally requests a fixed homepage navigation like Runway, without moving the hero or Engine Index. Fixed navigation merged in PR #1284 after six targeted viewport checks passed. Owner confirms quiet banner appearance in screenshot and requests final alignment of ENGINE INDEX with hero copy. Heading alignment merged in PR #1287 after six targeted checks passed. Owner superseded the heading alignment by approving removal of ENGINE INDEX entirely: one compact row with model names, dot separators and a separate nonoverlapping pause control. Hero height unchanged.",
+      "nextAction": "Verify six viewport checks including no visible heading and nonoverlapping pause control, merge and verify production deployment.",
       "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
-      "branch": "fix/pvlab-engine-index-alignment",
+      "branch": "fix/pvlab-model-strip-no-heading",
       "files": [
         "lab/index.html",
         "tests/lab-landing-ui.cjs",
@@ -5897,13 +5897,23 @@
           "label": "Engine Index heading alignment",
           "result": "not_run",
           "scope": "Assert heading and hero copy left edges differ by no more than one pixel across six viewports."
+        },
+        {
+          "label": "Heading alignment in six viewports",
+          "result": "passed",
+          "scope": "PR #1287 targeted checks passed; now superseded by approved heading removal."
+        },
+        {
+          "label": "Single-row model strip",
+          "result": "not_run",
+          "scope": "Six viewport tests check no heading, accessible section name, compact height, separate pause control, existing model typography and animation, fixed navigation."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Owner screenshot confirms quieter Engine Index appearance; fixed navigation merged as f1374411. Final alignment pending CI and deployment."
+          "Heading alignment merged as b3383812; heading removal branch pending CI and publication."
         ]
       },
       "blockers": [],
@@ -5944,6 +5954,14 @@
         {
           "label": "Heading alignment implementation",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/16a7044ae87f04e0bfc7a367d70de216b9c52937"
+        },
+        {
+          "label": "Heading alignment release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1287"
+        },
+        {
+          "label": "Heading-free model strip",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/fae2e0a58e735666fc4b76d94cfda93809040af3"
         }
       ],
       "evidence": [
@@ -5983,6 +6001,14 @@
           "kind": "source",
           "summary": "Engine Index heading uses the hero's existing responsive left gutter; no other visual changes.",
           "scope": "Homepage heading horizontal alignment",
+          "limitations": [
+            "Browser and live verification pending."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Remove visible heading; retain accessible region name and distinct pause control in single row. Existing hero sizing, fixed navigation and catalogue unchanged.",
+          "scope": "Homepage model strip",
           "limitations": [
             "Browser and live verification pending."
           ]
