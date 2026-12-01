@@ -4609,6 +4609,10 @@
         {
           "label": "Previous ALTER checkpoint",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241#issuecomment-7249714672"
+        },
+        {
+          "label": "Makeup optical centering and responsive checks",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1309"
         }
       ],
       "tests": [
@@ -4691,6 +4695,15 @@
           "limitations": [
             "Makeup screenshots show only the visible scrolled rows; full per-card live review pending."
           ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Small optical centering adjustment to the published Makeup photography. Public CSS matched the reviewed source and the Makeup gallery and expanded portrait were exercised on the custom domain at 1440 and 390 px.",
+          "scope": "PR #1309, edbb063bdc9a28cff253315db1a04741c2bcdc56",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1309",
+          "limitations": [
+            "Visual presentation only. No signed-in generation or provider call."
+          ]
         }
       ],
       "blockers": [
@@ -4704,7 +4717,7 @@
         "Do not repeat PR #1241 synchronization or merge; nine original commits retained.",
         "Do not modify unrelated CI or pricing to pass ALTER checks."
       ],
-      "updatedAt": "2026-11-29T02:58:56Z"
+      "updatedAt": "2026-12-01"
     },
     {
       "id": "upscaler-shared-design-mov",
