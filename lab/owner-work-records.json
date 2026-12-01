@@ -5843,12 +5843,13 @@
       "title": "PV LAB editorial engine index",
       "component": "PV LAB homepage",
       "status": "needs_verification",
-      "summary": "Insert a monochrome continuously scrolling index below the existing static hero. Model labels mirror the non-hidden Image and Video selectors and available Upscale choices at implementation time. Availability caveat, pause control and reduced-motion wrapping; no external assets or provider changes.",
-      "nextAction": "Verify required CI and landing layout at phone and desktop widths, merge and verify exact Cloudflare Pages release and live behavior.",
+      "summary": "Existing monochrome Engine Index now has a reserved initial-viewport row in the homepage hero layout. Desktop/tablet and phone rules retain minimum hero height, approved portrait, copy, navigation, pause control and reduced-motion wrapping. Homepage availability note removed per owner-approved design; no provider changes.",
+      "nextAction": "Run approved Image and landing browser checks for the new branch, review the six viewport geometry assertions and rendered portrait, then merge and verify exact Cloudflare production deployment and public homepage.",
       "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
-      "branch": "feat/pvlab-engine-marquee-20261124",
+      "branch": "fix/pvlab-engine-index-above-fold",
       "files": [
         "lab/index.html",
+        "tests/lab-landing-ui.cjs",
         "lab/owner-work-records.json"
       ],
       "tests": [
@@ -5861,13 +5862,18 @@
           "label": "Approved Image contract and landing browser checks",
           "result": "not_run",
           "scope": "Await hosted CI; no local browser execution in connector session."
+        },
+        {
+          "label": "Above-fold Engine Index geometry, motion and CTA clearance",
+          "result": "not_run",
+          "scope": "Six desktop/tablet/phone viewport assertions added to existing landing browser suite; hosted CI pending."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Branch source only; no live verification."
+          "New branch committed; not merged or visually verified."
         ]
       },
       "blockers": [],
@@ -5875,11 +5881,15 @@
         "Preserve approved hero, navigation, cards and generation flows.",
         "Use editorial model names rather than unverified third-party logos. Update static catalogue when public model options change."
       ],
-      "updatedAt": "2026-11-24T21:57:00.000Z",
+      "updatedAt": "2026-12-01",
       "links": [
         {
           "label": "Implementation source",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/2640b34857bacf72844ef1a4c8033bcaf24c899e"
+        },
+        {
+          "label": "Viewport implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/433a6229ea1898ce251a3f1529779381408d1daf"
         }
       ],
       "evidence": [
@@ -5889,6 +5899,14 @@
           "scope": "Public landing presentation only.",
           "limitations": [
             "Static catalogue snapshot, not a live provider availability check."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Homepage-only responsive hero height reservation; no asset, catalogue, CTA route, generation or billing changes.",
+          "scope": "Public homepage layout",
+          "limitations": [
+            "Browser test execution and live deployment not yet verified."
           ]
         }
       ]
