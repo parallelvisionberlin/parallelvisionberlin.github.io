@@ -60,11 +60,12 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
  customizeForm.addEventListener('change',updateDraft);
  for(const {picker} of lipControls){
   picker.addEventListener('click',event=>{
-   if(event.target.matches('input[type=radio]'))closePicker(picker);
+   // Native radio arrow navigation also dispatches a click, with zero detail.
+   if(event.detail>0&&event.target.matches('input[type=radio]'))closePicker(picker);
   });
   picker.addEventListener('keydown',event=>{
-   if(event.key==='Enter'&&event.target.matches('input[type=radio]')){
-    event.preventDefault();closePicker(picker);
+   if((event.key==='Enter'||event.key===' ')&&event.target.matches('input[type=radio]')){
+    event.preventDefault();event.target.click();closePicker(picker);
    }
   });
  }
