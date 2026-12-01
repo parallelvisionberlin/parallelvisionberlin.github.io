@@ -73,3 +73,27 @@ token expiry, pagination and the session payload for two distinct accounts.
 Roll back Worker code or disable the feature flag if needed; leave the additive
 tables in place so recorded agreements survive rollback. Privacy filtering of
 the shared prompt remains active independently of that flag.
+
+## December 1, 2026 character regression
+
+The session Worker fetches the saved Anam persona for each new call. The reviewed
+copy in `prompts/nina-system.txt` includes the existing Cara style cues. Changing
+that file alone does not publish to Anam. The saved persona was updated and read
+back on December 1; it matched the reviewed file after trimming its final newline.
+
+Old-account evidence points to the 12,340-character trimmed prompt at
+`1d5f473`. The later pre-migration repository source is blob `22fd9f47`.
+The last saved old-account persona at cutover could not be read. Before repair,
+the new persona differed from that later source in the opening, the direct
+identity answer and the appended style cues. The incident session used GPT 5
+Chat and included the saved wording and scoped history from an earlier event.
+The transcript confirms the unsolicited disclosure and two long replies.
+Their individual causes cannot be isolated retrospectively.
+
+The updated core distinguishes perception from a direct question about the
+artwork, scopes occasion-specific feedback and treats “keep going” as one more
+spoken thought. The Worker reinforces the current-exchange scope. Keep the
+verified private canon binding owner-only when deploying. All six shared
+documents and the private document returned retrieval hits. The separate
+historical Eric Lohela document was absent. Offline checks cover assembly,
+privacy and continuity. No post-fix voice call was made.
