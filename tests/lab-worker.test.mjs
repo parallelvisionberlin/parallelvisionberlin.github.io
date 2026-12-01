@@ -2537,6 +2537,40 @@ test('confirmed customer DELETE waits for Clerk deletion before immediate new-ac
 });
 
 // Beauty uses the existing image routes and their unchanged payment guards.
+test('Beauty Studio binds independent lip edits to the Seedream 5.5 provider input',async()=>{
+  const previousPrice=maxPrice;
+  try{
+    for(const [makeup,lipColor,lipFinish,expected] of [
+      ['keep','classic-red','keep',['classic red lip colour','Preserve the lip finish from the original photograph']],
+      ['old-hollywood','keep','gloss',['Preserve the lip colour from Reference 2','glossy lip finish']],
+      ['old-hollywood','nude','matte',['nude lip colour','matte lip finish']]
+    ]){
+      const {env}=fixture();await setup(env);
+      createMode='ok';providerState='queued';createCount=0;calls=[];
+      const portrait=await seedreamTestReference(env,'portrait.png',31);
+      const references=[portrait];
+      if(makeup!=='keep')references.push(await seedreamTestReference(env,'makeup.png',32));
+      maxPrice=String(.02+.008*references.length);
+      const direction='Preserve the studio backdrop.';
+      const settings=beautySettings({model:'seedream55',makeup,lipColor,lipFinish,skin:'keep',aspectRatio:'3:4',direction});
+      const result=await req(env,'/api/quotes',{method:'POST',data:{sourceId:portrait,referenceSourceIds:references,settings}});
+      assert.equal(result.status,200,await result.clone().text());
+      const quote=await result.json();
+      validateBeautyQuote(quote,settings,portrait,Date.now(),references[1]);
+      assert.deepEqual(quote.settings.referenceSourceIds,references);
+      assert.equal(quotedRequest.input.image_urls.length,references.length);
+      for(const fragment of [...expected,direction])assert.ok(quotedRequest.input.prompt.includes(fragment),fragment);
+      assert.equal(quotedRequest.model,'bytedance/seedream-5.5/edit');
+      assert.equal(createCount,0);
+      const job=await req(env,'/api/jobs',{method:'POST',data:{quoteId:quote.id,confirm:true}});
+      assert.equal(job.status,202,await job.clone().text());
+      assert.equal(createCount,1);
+      const submitted=JSON.parse(calls.findLast(c=>c.url.endsWith('/jobs/createTask')).options.body);
+      assert.deepEqual(submitted.input,quotedRequest.input);
+    }
+  }finally{maxPrice=previousPrice;}
+});
+
 test('Beauty Studio binds portrait edits to existing quotes and idempotent image jobs',async()=>{
   // The synthetic vendor returns a fixed quote ID, so each distinct priced input
   // needs an independent store. Never reuse a provider quote across different jobs.
