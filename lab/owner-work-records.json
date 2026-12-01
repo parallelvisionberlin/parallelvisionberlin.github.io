@@ -6570,17 +6570,19 @@
       "component": "ALTER Studio",
       "status": "needs_verification",
       "updatedAt": "2026-12-01",
-      "baselineSha": "c52b6083cd030e5c66d69117fca79d13dc401a8b",
-      "branch": "fix/alter-hair-browse-all",
-      "summary": "All 30 looks is the default Hair view. Five optional filters retain the approved families, with independent style and shade selections and internal scrolling.",
-      "nextAction": "Verify the default all-looks collection on the custom domain.",
+      "baselineSha": "7a4483acd916ee4365700a3e86a31ff597aa89a5",
+      "branch": "fix/alter-hair-editorial-order",
+      "summary": "Editorial display order for all 30 Hair choices, with Architectural Updo, Silver and Blunt Bob first.",
+      "nextAction": "Verify the new opening rows and Hair and Makeup dimensions on the custom domain.",
       "files": [
         "lab/BEAUTY-WORK-STATE.md",
         "lab/beauty-hair-references.js",
         "lab/beauty-hair.css",
         "lab/beauty-settings.js",
         "tests/fixtures/alter-hair-collection.json",
-        "tests/lab-beauty-hair.test.mjs"
+        "tests/lab-beauty-hair.test.mjs",
+        "lab/beauty.html",
+        "tests/lab-beauty-ui.mjs"
       ],
       "links": [
         {
@@ -6618,6 +6620,12 @@
           "kind": "production_asset",
           "summary": "PR #1293 card sizing published and verified at c52b6083cd030e5c66d69117fca79d13dc401a8b.",
           "scope": "All 30 cards at desktop and phone sizes, edge-to-edge and matching Makeup geometry.",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "PR #1297 verified the 30-look default with five optional filters on desktop and mobile.",
+          "scope": "a089001f69df3c134d61de09ea438ced7b788cc9",
           "limitations": []
         }
       ],

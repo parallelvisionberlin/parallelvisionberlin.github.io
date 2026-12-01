@@ -448,3 +448,7 @@ The owner rejected the two short rows and dark side bars in the first Hair relea
 ## 2026-12-01 | Default Hair collection
 
 The previous Hair picker opened on Sleek & Sculptural, hiding 24 of the 30 published portraits. Hair now opens on All 30 looks. Scroll inside the grid to reach Dusty Pink. The five optional filters still show six portraits each. Both Original controls remain available in the combined view. The edge-to-edge card geometry from #1293 is unchanged.
+
+## 2026-12-01 | Hair display order
+
+All 30 looks now opens with Architectural Updo, Silver and Blunt Bob. Finger Waves, Natural Afro and Dusty Pink follow. The visible card order is also the keyboard order. Asset IDs, generation references and card sizing are unchanged.

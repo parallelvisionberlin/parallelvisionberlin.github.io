@@ -332,8 +332,12 @@ try{
   await page.locator('#beauty-tab-hair').click();
   const hairGrid=page.locator('#beauty-panel-hair .beauty-choice-list');
   assert.equal(await page.locator('#beauty-hair-family').inputValue(),'all');
+  const allHairCards=hairGrid.locator('button:visible');
+  assert.deepEqual(await allHairCards.evaluateAll(cards=>cards.slice(0,6).map(card=>card.dataset.value)),
+   ['architectural-updo','silver','blunt-bob','finger-waves','natural-afro','dusty-pink']);
+  assert.equal(await allHairCards.last().getAttribute('data-value'),'sleek-bun');
   await hairGrid.evaluate(grid=>{grid.scrollTop=grid.scrollHeight;});
-  assert.ok(await hairGrid.locator('[data-value="dusty-pink"]').evaluate(tile=>{
+  assert.ok(await allHairCards.last().evaluate(tile=>{
    const rect=tile.getBoundingClientRect(),grid=tile.parentElement.getBoundingClientRect();
    return rect.top>=grid.top-1 && rect.bottom<=grid.bottom+1;
   }),'The last of all 30 photos is reachable without changing category');
