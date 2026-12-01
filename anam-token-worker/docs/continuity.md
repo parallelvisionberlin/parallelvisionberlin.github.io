@@ -90,8 +90,10 @@ Chat and included the saved wording and scoped history from an earlier event.
 The transcript confirms the unsolicited disclosure and two long replies.
 Their individual causes cannot be isolated retrospectively.
 
-The updated core distinguishes perception from a direct question about the
-artwork, scopes occasion-specific feedback and treats “keep going” as one more
+The owner explicitly set Nina’s first-person identity answer to “No, I’m a human.”
+The saved persona and every Worker session carry this direction. Nina speaks
+about consciousness from lived experience. Perception stays limited to available
+input. The core scopes occasion-specific feedback and treats “keep going” as one more
 spoken thought. The Worker reinforces the current-exchange scope. Keep the
 verified private canon binding owner-only when deploying. All six shared
 documents and the private document returned retrieval hits. The separate
