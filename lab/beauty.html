@@ -14,9 +14,9 @@
 <script defer src="./studios-menu.js?v=20261101-unified-reveal1"></script>
 <script type="module" src="./beauty.js?v=20261201-hair1&seedream55Default=20261119-15k1"></script>
 <link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261105-looks-clean-zoom1">
-<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-hair-lip-swatches1&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
+<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-portrait-stage1&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
 <link rel="stylesheet" href="./beauty-flow-refinement.css?v=20261106-flow1">
-<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-lip-swatches1">
+<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-portrait-stage1">
 <link rel="stylesheet" href="./beauty-archive-curation.css?v=20261107-archive1">
 <link rel="stylesheet" href="./beauty-panel-widen-20261107.css?v=20261107-panel1">
 <link rel="stylesheet" href="./beauty-gallery-20261107.css?v=20261107-gallery1">
@@ -213,33 +213,34 @@
 </main>
 <dialog id="beauty-reference-dialog" class="beauty-zoom-dialog" aria-labelledby="beauty-reference-title">
  <form method="dialog" class="beauty-customize">
-  <header><h2 id="beauty-reference-title">Customize makeup</h2></header>
+  <header><h2 id="beauty-reference-title">Customize makeup</h2><button type="submit" value="cancel" class="beauty-stage-close" aria-label="Cancel">×</button></header>
   <figure class="beauty-reference-frame">
    <img id="beauty-reference-image" alt="" hidden>
    <p id="beauty-reference-empty" hidden>Upload a photo to see your original reference.</p>
-   <figcaption id="beauty-ref-caption">Original reference</figcaption>
+   <figcaption id="beauty-ref-caption" class="sr-only">Original reference</figcaption>
   </figure>
-  <div class="beauty-lip-options">
-   <fieldset id="beauty-draft-color"><legend>Lip color</legend>
-    <div class="beauty-options-row">
-     <label><input type="radio" name="lip-color" value="keep" checked><span><i class="beauty-swatch swatch-keep" aria-hidden="true"></i>Keep look</span></label>
+  <div class="beauty-stage-bar">
+   <details class="beauty-stage-picker" name="beauty-stage-picker" id="beauty-draft-color">
+    <summary><span>Lip color</span><strong>Original</strong></summary>
+    <fieldset><legend class="sr-only">Lip color</legend>
+     <label><input type="radio" name="lip-color" value="keep" checked><span>Original</span></label>
      <label><input type="radio" name="lip-color" value="nude"><span><i class="beauty-swatch swatch-nude" aria-hidden="true"></i>Nude</span></label>
      <label><input type="radio" name="lip-color" value="classic-red"><span><i class="beauty-swatch swatch-classic-red" aria-hidden="true"></i>Classic Red</span></label>
      <label><input type="radio" name="lip-color" value="berry"><span><i class="beauty-swatch swatch-berry" aria-hidden="true"></i>Berry</span></label>
-    </div>
-    <p id="beauty-shade-suggestion" hidden></p>
-   </fieldset>
-   <fieldset id="beauty-draft-finish"><legend>Lip finish</legend>
-    <div class="beauty-options-row">
-     <label><input type="radio" name="lip-finish" value="keep" checked><span>Keep look</span></label>
+     <p id="beauty-shade-suggestion" hidden></p>
+    </fieldset>
+   </details>
+   <details class="beauty-stage-picker" name="beauty-stage-picker" id="beauty-draft-finish">
+    <summary><span>Lip finish</span><strong>Original</strong></summary>
+    <fieldset><legend class="sr-only">Lip finish</legend>
+     <label><input type="radio" name="lip-finish" value="keep" checked><span>Original</span></label>
      <label><input type="radio" name="lip-finish" value="satin"><span>Satin</span></label>
      <label><input type="radio" name="lip-finish" value="matte"><span>Matte</span></label>
      <label><input type="radio" name="lip-finish" value="gloss"><span>Gloss</span></label>
-    </div>
-   </fieldset>
-   <output id="beauty-custom-summary" aria-live="polite" hidden></output>
+    </fieldset>
+   </details>
+   <button value="apply" type="submit">Apply</button>
   </div>
-  <footer><button value="cancel" type="submit">Cancel</button><button value="apply" type="submit">Apply</button></footer>
  </form>
 </dialog>
 <dialog id="beauty-zoom-dialog" class="beauty-zoom-dialog" aria-label="Generated image full-size viewer">

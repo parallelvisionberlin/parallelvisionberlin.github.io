@@ -30,14 +30,14 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
  const previewPhoto=$('beauty-reference-image'), previewTitle=$('beauty-reference-title');
  const customizeForm=previewDialog.querySelector('form');
  const lipControls=['color','finish'].map(key=>({
-  applied:$('beauty-lip-'+key),draft:customizeForm.elements.namedItem('lip-'+key)
+  applied:$('beauty-lip-'+key),draft:customizeForm.elements.namedItem('lip-'+key),picker:$('beauty-draft-'+key)
  }));
  const appliedSummary=$('beauty-applied-summary');
  let currentMakeup=makeup.value;
- function summary(draft){
+ function summary(){
   const labels=[makeup.selectedOptions[0].textContent];
   for(const control of lipControls){
-   const value=draft?control.draft.value:control.applied.value;
+   const value=control.applied.value;
    if(value!=='keep')labels.push([...control.draft].find(option=>option.value===value).labels[0].textContent.trim());
   }
   return labels.join(' · ');
@@ -45,14 +45,37 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
  function clearLips(){for(const control of lipControls)control.applied.value='keep';}
  function updateSummary(){
   appliedSummary.hidden=lipControls.every(control=>control.applied.value==='keep');
-  appliedSummary.textContent=summary(false);
+  appliedSummary.textContent=summary();
  }
  function updateDraft(){
-  const output=$('beauty-custom-summary');
-  output.hidden=lipControls.every(control=>control.draft.value==='keep');
-  output.textContent=output.hidden?'':summary(true);
+  for(const {draft,picker} of lipControls){
+   const selected=[...draft].find(option=>option.checked);
+   picker.querySelector('summary strong').textContent=selected.labels[0].textContent.trim();
+  }
+ }
+ function closePicker(picker){
+  picker.open=false;
+  picker.querySelector('summary').focus({preventScroll:true});
  }
  customizeForm.addEventListener('change',updateDraft);
+ for(const {picker} of lipControls){
+  picker.addEventListener('click',event=>{
+   // Native radio arrow navigation also dispatches a click, with zero detail.
+   if(event.detail>0&&event.target.matches('input[type=radio]'))closePicker(picker);
+  });
+  picker.addEventListener('keydown',event=>{
+   if((event.key==='Enter'||event.key===' ')&&event.target.matches('input[type=radio]')){
+    event.preventDefault();event.target.click();closePicker(picker);
+   }
+  });
+ }
+ previewDialog.addEventListener('cancel',event=>{
+  const picker=customizeForm.querySelector('details[open]');
+  if(picker){event.preventDefault();closePicker(picker);}
+ });
+ customizeForm.addEventListener('click',event=>{
+  for(const {picker} of lipControls)if(!picker.contains(event.target))picker.open=false;
+ });
  const redLooks=new Set(['french-girl','pin-up','old-hollywood']);
  const berryLooks=new Set(['bold','plum','soft-goth','grunge-smudge','rose','euphoria-glitter']);
  function showSuggestedShade(){
@@ -75,7 +98,10 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
   previewTitle.textContent=makeup.selectedOptions[0].textContent;
   showSuggestedShade();
   previewPhoto.alt=makeup.selectedOptions[0].textContent+(fullPreview?' makeup preview':' original reference');
-  for(const control of lipControls)control.draft.value=control.applied.value;
+  for(const control of lipControls){
+   control.picker.open=false;
+   control.draft.value=control.applied.value;
+  }
   updateDraft();
   previewDialog.showModal();
  }
