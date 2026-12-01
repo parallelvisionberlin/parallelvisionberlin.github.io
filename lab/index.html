@@ -77,6 +77,13 @@
 @media(max-width:700px){.pv-engine-index{padding:13px 0 12px}.pv-engine-list li{padding-left:16px;gap:16px}.pv-engine-control{top:13px}.pv-engine-head{margin-bottom:9px}}
 @media(prefers-reduced-motion:reduce){.pv-engine-track{animation:none;width:100%;will-change:auto}.pv-engine-list{flex-wrap:wrap;gap:10px;width:100%;padding:0 20px;box-sizing:border-box}.pv-engine-list li{padding:0 10px;font-size:17px}.pv-engine-list li::after{display:none}.pv-engine-repeat,.pv-engine-control,.pv-engine-pause{display:none}.pv-engine-window{mask-image:none}}
 </style>
+<style id="pv-home-fixed-navigation">
+/* Keep the homepage tools and account navigation accessible throughout the page.
+   The header was already out of flow, so the hero retains its existing geometry. */
+body > .landing-header--home{position:fixed;inset:0 0 auto;z-index:80;background:#0e0e0e}
+html:has(body > .landing-header--home){scroll-padding-top:var(--lab-header-height,82px)}
+body:has(> .landing-header--home) > .skip:focus{z-index:81}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
