@@ -123,10 +123,12 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
  const family=$('beauty-hair-family'), hair=$('beauty-hair'), shade=$('beauty-hair-color');
  const hairButtons=buttonRows.filter(button=>[hair.id,shade.id].includes(button.dataset.beautyChoice));
  function browseHair(){
+  const all=family.value==='all';
   for(const button of hairButtons){
-   button.hidden=button.dataset.value==='keep'
-    ? button.dataset.beautyChoice!==(family.value==='4'?shade.id:hair.id)
-    : button.dataset.family!==family.value;
+   const matches=button.dataset.value==='keep'
+    ? button.dataset.beautyChoice===(family.value==='4'?shade.id:hair.id)
+    : button.dataset.family===family.value;
+   button.hidden=!all&&!matches;
   }
   const styleLabel=hair.value==='keep'?'Original style':hair.selectedOptions[0].textContent;
   const colorLabel=shade.value==='keep'?'Original color':shade.selectedOptions[0].textContent;
