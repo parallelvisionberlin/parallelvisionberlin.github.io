@@ -266,7 +266,7 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
  body.pv-nina-project .n-nav #ninaAccountToggle {height:44px;width:44px;min-width:44px;padding:11px;}
  body.pv-nina-project .nx-mono {font-size:10px;letter-spacing:.075em;}
  body.pv-nina-project .nx-hero-stage {height:calc(100svh - 66px);min-height:625px;max-height:860px;}
- body.pv-nina-project .nx-hero-stage > img {object-position:64% 50%;}
+ body.pv-nina-project .nx-hero-stage > img {object-position:76% 50%;}
  body.pv-nina-project .nx-hero-stage::after {background:linear-gradient(180deg,rgba(5,5,5,.1),rgba(5,5,5,.02) 28%,rgba(5,5,5,.30) 52%,rgba(5,5,5,.94) 100%);}
  body.pv-nina-project .nx-hero-copy {inset:0;width:100%;padding:20px 24px 28px;justify-content:space-between;}
  body.pv-nina-project .nx-hero-center {margin:auto 0 28px;max-width:100%;}
