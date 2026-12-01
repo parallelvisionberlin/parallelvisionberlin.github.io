@@ -14,9 +14,9 @@
 <script defer src="./studios-menu.js?v=20261101-unified-reveal1"></script>
 <script type="module" src="./beauty.js?v=20261128-ref-separation1&seedream55Default=20261119-15k1"></script>
 <link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261105-looks-clean-zoom1">
-<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261126-prewarm1"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
+<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261201-look-preview1"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
 <link rel="stylesheet" href="./beauty-flow-refinement.css?v=20261106-flow1">
-<link rel="stylesheet" href="./beauty-category-labels.css?v=20261130-brow-clearance2">
+<link rel="stylesheet" href="./beauty-category-labels.css?v=20261201-look-preview1">
 <link rel="stylesheet" href="./beauty-archive-curation.css?v=20261107-archive1">
 <link rel="stylesheet" href="./beauty-panel-widen-20261107.css?v=20261107-panel1">
 <link rel="stylesheet" href="./beauty-gallery-20261107.css?v=20261107-gallery1">
@@ -68,7 +68,7 @@
     <div id="beauty-processing" class="beauty-processing" hidden role="status" aria-live="polite" aria-atomic="true"><div class="beauty-processing-visual" aria-hidden="true"><span class="beauty-processing-sweep"></span><span class="beauty-processing-track"></span></div><div class="beauty-processing-copy"><small>PV LAB / ALTER</small><strong id="beauty-processing-title">Preparing your edit</strong><span id="beauty-processing-note">Checking the request</span></div></div>
    </section>
    <aside class="beauty-edit-panel">
-    <div class="beauty-edit-heading"><strong>Edit Look</strong><button id="beauty-reset-look" type="button"><span aria-hidden="true">↶</span> Reset</button></div>
+    <div class="beauty-edit-heading"><strong>Edit Look</strong><button type="button" id="beauty-reference-open" aria-haspopup="dialog" aria-controls="beauty-reference-dialog" hidden>View reference</button><button id="beauty-reset-look" type="button"><span aria-hidden="true">↶</span> Reset</button></div>
     <div class="beauty-tabs" role="tablist" aria-label="Look categories">
      <button id="beauty-tab-makeup" type="button" role="tab" aria-controls="beauty-panel-makeup" aria-selected="true" tabindex="0" data-beauty-tab="makeup">Makeup</button>
      <button id="beauty-tab-hair" type="button" role="tab" aria-controls="beauty-panel-hair" aria-selected="false" tabindex="-1" data-beauty-tab="hair">Hair</button>
@@ -183,6 +183,10 @@
   <section class="beauty-results" aria-label="Your ALTER results"><div class="beauty-results-heading"><h2>Your results</h2><button id="beauty-refresh" type="button" hidden>Refresh</button></div><div id="beauty-history" class="beauty-history"></div><p id="beauty-empty-results"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8" cy="8" r="1.5"/><path d="m4 17 5-5 4 3 3-4 4 6"/></svg>Your results will appear here.</p></section>
  </div>
 </main>
+<dialog id="beauty-reference-dialog" class="beauty-zoom-dialog" aria-labelledby="beauty-reference-title">
+ <div class="beauty-zoom-toolbar"><strong id="beauty-reference-title"></strong><form method="dialog" class="beauty-zoom-tools"><button autofocus aria-label="Close makeup reference">Close</button></form></div>
+ <img id="beauty-reference-image" alt="">
+</dialog>
 <dialog id="beauty-zoom-dialog" class="beauty-zoom-dialog" aria-label="Generated image full-size viewer">
  <div class="beauty-zoom-toolbar">
   <strong>Generated image</strong>

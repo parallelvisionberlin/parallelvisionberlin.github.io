@@ -25,7 +25,25 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   img.decode?.().catch(()=>{});
  }
 
+ const makeup=$('beauty-makeup');
+ const previewOpen=$('beauty-reference-open'), previewDialog=$('beauty-reference-dialog');
+ const previewPhoto=$('beauty-reference-image'), previewTitle=$('beauty-reference-title');
+ previewOpen.addEventListener('click',()=>{
+  const tile=buttonRows.find(button=>button.dataset.beautyChoice===makeup.id && button.dataset.value===makeup.value);
+  const photo=tile?.querySelector('.beauty-choice-photo');
+  if(!photo?.style.backgroundImage)return;
+  previewPhoto.src=photo.style.backgroundImage.slice(5,-2);
+  previewTitle.textContent=makeup.selectedOptions[0].textContent;
+  previewPhoto.alt=previewTitle.textContent+' full makeup reference';
+  previewDialog.showModal();
+ });
+ previewDialog.addEventListener('close',()=>{
+  previewPhoto.removeAttribute('src');
+  previewOpen.focus({preventScroll:true});
+ });
+
  const syncChoices=()=>{
+  previewOpen.hidden=makeup.value==='keep';
   for(const btn of buttonRows){
    const select=$(btn.dataset.beautyChoice);
    btn.setAttribute('aria-pressed',String(select?.value===btn.dataset.value));

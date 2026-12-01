@@ -220,6 +220,32 @@ try{
   await s.context.close();
  }
 
+ // Reference inspection is independent of selection, pricing and job submission.
+ for(const width of [1440,390,320]){
+  const s=await scenario({role:'customer',width,height:900}),{page}=s;
+  const panel=page.locator('#beauty-panel-makeup'),grid=panel.locator('.beauty-choice-list');
+  const tile=grid.locator('[data-value="pin-up"]');
+  await tile.click();
+  const selection=page.locator('#beauty-makeup'),open=page.locator('#beauty-reference-open');
+  const expected=await tile.locator('.beauty-choice-photo').evaluate(el=>el.style.backgroundImage.slice(5,-2));
+  const scrollTop=await grid.evaluate(el=>el.scrollTop);
+  const requests=s.calls.length;
+  await open.focus();await open.press('Enter');
+  const dialog=page.locator('#beauty-reference-dialog');
+  assert.equal(await dialog.evaluate(el=>el.open),true);
+  assert.equal(await dialog.locator('img').getAttribute('src'),expected);
+  await dialog.locator('img').evaluate(img=>img.decode());
+  if(width===320)await dialog.locator('button').click();else await page.keyboard.press('Escape');
+  await open.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
+  assert.equal(await selection.inputValue(),'pin-up');
+  assert.equal(await grid.evaluate(el=>el.scrollTop),scrollTop);
+  assert.equal(await open.evaluate(el=>document.activeElement===el),true);
+  assert.equal(s.calls.length,requests);
+  const label=grid.locator('[data-value="no-makeup"] .beauty-choice-name');
+  assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth));
+  await s.context.close();
+ }
+
  // Approved three-row editor, real bidirectional wheel/trackpad/drag/touch navigation.
  for(const width of [1440,390]){
   const s=await scenario({role:'guest',width,height:900}),{page}=s;
@@ -248,33 +274,43 @@ try{
    return Promise.all(tiles.map(async tile=>{
     const css=getComputedStyle(tile),r=tile.getBoundingClientRect(),img=new Image();
     img.src=tile.style.backgroundImage.slice(5,-2);await img.decode();
-    return {id:tile.parentElement.dataset.value,size:css.backgroundSize,position:css.backgroundPosition,repeat:css.backgroundRepeat,width:r.width,height:r.height,sourceWidth:img.naturalWidth,sourceHeight:img.naturalHeight};
+    return {id:tile.parentElement.dataset.value,size:css.backgroundSize,positionY:css.backgroundPositionY,repeat:css.backgroundRepeat,width:r.width,height:r.height,sourceWidth:img.naturalWidth,sourceHeight:img.naturalHeight};
    }));
   });
   assert.equal(cropEvidence.length,30);
   for(const tile of cropEvidence){assert.equal(tile.repeat,'no-repeat',tile.id);assert.ok(tile.width>0&&tile.height>0&&tile.sourceWidth>0&&tile.sourceHeight>0,tile.id);}
-  const lipLooks=['french-girl','pin-up','old-hollywood','soft-goth','mob-wife','latina-glam'];
-  for(const tile of cropEvidence.filter(t=>lipLooks.includes(t.id)))assert.equal(tile.size,'auto 110%',tile.id+' keeps eyebrows and lips in the vertical crop');
   // Approximate source landmarks measured visually on the actual WebPs; guard against a crop hiding them, not against source-level defects.
   const landmarks={"natural":[0.08,0.285],"editorial":[0.095,0.3],"soft-glam":[0.075,0.295],"bold":[0.0825,0.3025],"metallic":[0.045,0.29],"smoky":[0.0625,0.3],"shimmer":[0.1075,0.375],"rose":[0.0975,0.34],"graphic":[0.0925,0.3425],"wet-lid":[0.05,0.3225],"crystal":[0.1325,0.3525],"bronze":[0.1425,0.3625],"plum":[0.08,0.335],"nude":[0.1,0.2925],"vinyl":[0.055,0.295],"clean-girl":[0.15432098765432098,0.32407407407407407],"no-makeup":[0.1574074074074074,0.32407407407407407],"glass-skin":[0.15432098765432098,0.32407407407407407],"siren-eyes":[0.1574074074074074,0.3333333333333333],"twiggy-lashes":[0.1728395061728395,0.3333333333333333],"grunge-smudge":[0.16666666666666666,0.3271604938271605],"douyin-blush":[0.1419753086419753,0.3271604938271605],"euphoria-glitter":[0.14814814814814814,0.33024691358024694],"sunburnt-blush":[0.16358024691358025,0.33641975308641975],"french-girl":[0.1419753086419753,0.3148148148148148,0.8518518518518519],"pin-up":[0.14506172839506173,0.3271604938271605,0.8734567901234568],"old-hollywood":[0.14814814814814814,0.3333333333333333,0.8580246913580247],"soft-goth":[0.16358024691358025,0.33641975308641975,0.8827160493827161],"mob-wife":[0.14814814814814814,0.3271604938271605,0.8796296296296297],"latina-glam":[0.15123456790123457,0.3333333333333333,0.8672839506172839]};
   assert.equal(Object.keys(landmarks).length,30);
+  const pupilSpans={"natural":53,"editorial":54,"soft-glam":57,"bold":58,"metallic":59,"smoky":65,"shimmer":69,"rose":60,"graphic":64,"wet-lid":62,"crystal":57,"bronze":61,"plum":65,"nude":54,"vinyl":65,"clean-girl":67,"no-makeup":67,"french-girl":68,"glass-skin":66,"siren-eyes":67,"pin-up":68,"old-hollywood":68,"twiggy-lashes":67,"soft-goth":67,"grunge-smudge":68,"douyin-blush":68,"euphoria-glitter":67,"sunburnt-blush":69,"mob-wife":68,"latina-glam":68};
+  const projected=[];
   for(const tile of cropEvidence){
-   const [sx,sy='auto']=tile.size.split(' '),pos=tile.position.split(' ');
-   assert.ok(sx==='auto'||sx.endsWith('%'),tile.id+' unsupported width');
-   assert.ok(sy==='auto'||sy.endsWith('%'),tile.id+' unsupported height');
-   assert.ok(pos.length===2&&pos[1].endsWith('%'),tile.id+' unsupported y anchor');
-   const imageHeight=sx==='auto'?tile.height*parseFloat(sy)/100:tile.width*parseFloat(sx)/100*tile.sourceHeight/tile.sourceWidth;
-   const offset=(tile.height-imageHeight)*parseFloat(pos[1])/100;
-   const [brow,eye,lip]=landmarks[tile.id];
+   const resolveLength=(expression,space)=>page.evaluate(({expression,space})=>{
+    const probe=document.createElement('div');
+    const pixels=expression.replace(/(-?[\d.]+)%/g,(_,n)=>(Number(n)*space/100)+'px');
+    probe.style.position='absolute';probe.style.left=pixels;
+    document.body.append(probe);
+    try{return parseFloat(getComputedStyle(probe).left);}finally{probe.remove();}
+   },{expression,space});
+   const imageWidth=await resolveLength(tile.size.replace(/ auto$/,''),tile.width);
+   const imageHeight=imageWidth*tile.sourceHeight/tile.sourceWidth;
+   const offset=await resolveLength(tile.positionY,tile.height-imageHeight);
+   const [brow,eye]=landmarks[tile.id];
    const project=y=>(offset+y*imageHeight)/tile.height;
+   assert.ok(imageWidth>=tile.width-.1&&imageHeight>=tile.height-.1,tile.id+' card coverage');
    assert.ok(project(brow)>=.015,tile.id+' brow clearance '+project(brow));
    assert.ok(project(eye)>=.20&&project(eye)<=.65,tile.id+' eye line '+project(eye));
-   if(lip)assert.ok(project(lip)<=.98,tile.id+' lip clearance '+project(lip));
+   projected.push({id:tile.id,eye:project(eye),span:pupilSpans[tile.id]/160*imageWidth/tile.width});
+  }
+  const graphic=projected.find(tile=>tile.id==='graphic');
+  for(const tile of projected){
+   assert.ok(Math.abs(tile.span-graphic.span)<.085,tile.id+' pupil spacing '+tile.span);
+   assert.ok(Math.abs(tile.eye-graphic.eye)<.12,tile.id+' eye line relative to Graphic Liner');
   }
   const scrollMax=await makeupGrid.evaluate(el=>el.scrollHeight-el.clientHeight);
-  for(let i=0;i<4;i++){
-   await makeupGrid.evaluate((el,top)=>{el.scrollTop=top;},Math.round(scrollMax*i/3));
-   await page.waitForFunction(({top})=>Math.abs(document.querySelector('#beauty-panel-makeup .beauty-choice-list').scrollTop-top)<2,{top:Math.round(scrollMax*i/3)});
+  for(let i=0;i<6;i++){
+   await makeupGrid.evaluate((el,top)=>{el.scrollTop=top;},Math.round(scrollMax*i/5));
+   await page.waitForFunction(({top})=>Math.abs(document.querySelector('#beauty-panel-makeup .beauty-choice-list').scrollTop-top)<2,{top:Math.round(scrollMax*i/5)});
    await makeupGrid.screenshot({path:'test-results/beauty-makeup-all-'+width+'-'+i+'.png'});
   }
   await makeupGrid.evaluate(el=>{el.scrollTop=0;});

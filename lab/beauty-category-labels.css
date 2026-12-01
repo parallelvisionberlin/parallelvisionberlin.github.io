@@ -4,41 +4,60 @@
 .beauty-original-symbol{font-size:29px;line-height:1;color:#aaa;transform:translateY(-5px)}
 .beauty-choice-photo.has-source .beauty-original-symbol{display:none}
 
-/* ALTER preview art direction. These are display-only crops; keep original assets and generation instructions intact. The face anchor is measured per source, not assumed to be the canvas center. See BEAUTY-WORK-STATE.md for required future asset checks. */
-#beauty-panel-makeup .beauty-choice-list button:not([data-value="keep"]) .beauty-choice-photo{
-  background-size:var(--alter-size,130%) auto;
-  background-position:var(--alter-x,64%) var(--alter-y,27%);
+/* Align the pupils to 40% of the card height, allowing 4% clearance above
+   the brows. Background percentages resolve against the unused image space;
+   container units resolve against the actual card. Clamp to keep edges filled. */
+#beauty-panel-makeup .beauty-choice-list > button { container-type: size; }
+#beauty-panel-makeup .beauty-choice-list button:not([data-value="keep"]) .beauty-choice-photo {
+  background-repeat: no-repeat;
+  background-size: max(var(--alter-size), var(--cover-width, 160cqh)) auto;
+  background-position-x: clamp(100%, calc(var(--face-x) * 100% + (0.5 - var(--face-x)) * 100cqw), 0px);
+  background-position-y: clamp(100%, max(
+    calc(var(--eye) * 100% + (0.40 - var(--eye)) * 100cqh),
+    calc(var(--brow) * 100% + (0.04 - var(--brow)) * 100cqh)
+  ), 0px);
 }
-/* Eye-led assets use measured source anchors and a less aggressive zoom. Keep brows clear at phone and desktop aspect ratios. */
-#beauty-panel-makeup [data-value="natural"] .beauty-choice-photo{--alter-size:157.1%;--alter-x:66.8%;--alter-y:8.3%}
-#beauty-panel-makeup [data-value="editorial"] .beauty-choice-photo{--alter-size:161.5%;--alter-x:68.5%;--alter-y:13.2%}
-#beauty-panel-makeup [data-value="soft-glam"] .beauty-choice-photo{--alter-size:151.6%;--alter-x:65.2%;--alter-y:9%}
-#beauty-panel-makeup [data-value="bold"] .beauty-choice-photo{--alter-size:151.6%;--alter-x:72.1%;--alter-y:11%}
-#beauty-panel-makeup [data-value="metallic"] .beauty-choice-photo{--alter-size:147.7%;--alter-x:73.2%;--alter-y:3.6%}
-#beauty-panel-makeup [data-value="smoky"] .beauty-choice-photo{--alter-size:142%;--alter-x:74.8%;--alter-y:6.4%}
-#beauty-panel-makeup [data-value="shimmer"] .beauty-choice-photo{--alter-size:142%;--alter-x:76.4%;--alter-y:22.1%}
-#beauty-panel-makeup [data-value="rose"] .beauty-choice-photo{--alter-size:147.7%;--alter-x:77.6%;--alter-y:18.1%}
-#beauty-panel-makeup [data-value="graphic"] .beauty-choice-photo{--alter-size:142.8%;--alter-x:77.6%;--alter-y:17.5%}
-#beauty-panel-makeup [data-value="wet-lid"] .beauty-choice-photo{--alter-size:142.8%;--alter-x:67.1%;--alter-y:5%}
-#beauty-panel-makeup [data-value="crystal"] .beauty-choice-photo{--alter-size:152.9%;--alter-x:75.7%;--alter-y:24.4%}
-#beauty-panel-makeup [data-value="bronze"] .beauty-choice-photo{--alter-size:147.7%;--alter-x:68.4%;--alter-y:26.1%}
-#beauty-panel-makeup [data-value="plum"] .beauty-choice-photo{--alter-size:142%;--alter-x:87%;--alter-y:13.9%}
-#beauty-panel-makeup [data-value="nude"] .beauty-choice-photo{--alter-size:165.3%;--alter-x:57.5%;--alter-y:12.4%}
-#beauty-panel-makeup [data-value="vinyl"] .beauty-choice-photo{--alter-size:142%;--alter-x:80.6%;--alter-y:4.9%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="clean-girl"] .beauty-choice-photo{--alter-size:112%;--alter-x:81.7%;--alter-y:20.7%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="no-makeup"] .beauty-choice-photo{--alter-size:112%;--alter-x:84.6%;--alter-y:20.7%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="glass-skin"] .beauty-choice-photo{--alter-size:112%;--alter-x:81.7%;--alter-y:20.7%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="siren-eyes"] .beauty-choice-photo{--alter-size:112%;--alter-x:84.6%;--alter-y:22.6%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="twiggy-lashes"] .beauty-choice-photo{--alter-size:112%;--alter-x:84.6%;--alter-y:22.6%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="grunge-smudge"] .beauty-choice-photo{--alter-size:112%;--alter-x:84.6%;--alter-y:21.3%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="douyin-blush"] .beauty-choice-photo{--alter-size:112%;--alter-x:81.7%;--alter-y:21.3%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="euphoria-glitter"] .beauty-choice-photo{--alter-size:112%;--alter-x:84.6%;--alter-y:22.0%}
-#beauty-panel-makeup .beauty-makeup-trend[data-value="sunburnt-blush"] .beauty-choice-photo{--alter-size:112%;--alter-x:81.7%;--alter-y:23.3%}
-/* Lip-led looks need both brows and lips. Preserve more vertical source area; side space is deliberate rather than distorted facial scale. */
-#beauty-panel-makeup .beauty-choice-list button.beauty-makeup-trend:is([data-value="french-girl"],[data-value="pin-up"],[data-value="old-hollywood"],[data-value="soft-goth"],[data-value="mob-wife"],[data-value="latina-glam"]) .beauty-choice-photo{
-  background-size:auto 110%;
-  background-position:center 65%;
-  background-repeat:no-repeat;
-  background-color:#222120;
+/* The minimum width scales with the same pupil span on tall, narrow cards. */
+#beauty-panel-makeup [data-value="natural"] { --alter-size:157.1%; --cover-width:193.2cqh; --face-x:0.5611; --eye:0.2850; --brow:0.0800; }
+#beauty-panel-makeup [data-value="editorial"] { --alter-size:161.5%; --cover-width:189.6cqh; --face-x:0.5704; --eye:0.3000; --brow:0.0950; }
+#beauty-panel-makeup [data-value="soft-glam"] { --alter-size:151.6%; --cover-width:179.6cqh; --face-x:0.5517; --eye:0.2950; --brow:0.0750; }
+#beauty-panel-makeup [data-value="bold"] { --alter-size:151.6%; --cover-width:176.6cqh; --face-x:0.5752; --eye:0.3025; --brow:0.0825; }
+#beauty-panel-makeup [data-value="metallic"] { --alter-size:147.7%; --cover-width:173.6cqh; --face-x:0.5749; --eye:0.2900; --brow:0.0450; }
+#beauty-panel-makeup [data-value="smoky"] { --alter-size:142%; --cover-width:160.0cqh; --face-x:0.5734; --eye:0.3000; --brow:0.0625; }
+#beauty-panel-makeup [data-value="shimmer"] { --alter-size:142%; --cover-width:160.0cqh; --face-x:0.5781; --eye:0.3750; --brow:0.1075; }
+#beauty-panel-makeup [data-value="rose"] { --alter-size:147.7%; --cover-width:170.7cqh; --face-x:0.5891; --eye:0.3400; --brow:0.0975; }
+#beauty-panel-makeup [data-value="graphic"] { --alter-size:142.8%; --cover-width:160.0cqh; --face-x:0.5827; --eye:0.3425; --brow:0.0925; }
+#beauty-panel-makeup [data-value="wet-lid"] { --alter-size:142.8%; --cover-width:165.2cqh; --face-x:0.5513; --eye:0.3225; --brow:0.0500; }
+#beauty-panel-makeup [data-value="crystal"] { --alter-size:152.9%; --cover-width:179.6cqh; --face-x:0.5889; --eye:0.3525; --brow:0.1325; }
+#beauty-panel-makeup [data-value="bronze"] { --alter-size:147.7%; --cover-width:167.9cqh; --face-x:0.5594; --eye:0.3625; --brow:0.1425; }
+#beauty-panel-makeup [data-value="plum"] { --alter-size:142%; --cover-width:160.0cqh; --face-x:0.6094; --eye:0.3350; --brow:0.0800; }
+#beauty-panel-makeup [data-value="nude"] { --alter-size:165.3%; --cover-width:189.6cqh; --face-x:0.5296; --eye:0.2925; --brow:0.1000; }
+#beauty-panel-makeup [data-value="vinyl"] { --alter-size:142%; --cover-width:160.0cqh; --face-x:0.5905; --eye:0.2950; --brow:0.0550; }
+#beauty-panel-makeup [data-value="clean-girl"] { --alter-size:136.4%; --cover-width:152.8cqh; --face-x:0.5267; --eye:0.3241; --brow:0.1543; }
+#beauty-panel-makeup [data-value="no-makeup"] { --alter-size:136.4%; --cover-width:152.8cqh; --face-x:0.5267; --eye:0.3241; --brow:0.1574; }
+#beauty-panel-makeup [data-value="french-girl"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5256; --eye:0.3148; --brow:0.1420; }
+#beauty-panel-makeup [data-value="glass-skin"] { --alter-size:138.5%; --cover-width:155.2cqh; --face-x:0.5278; --eye:0.3241; --brow:0.1543; }
+#beauty-panel-makeup [data-value="siren-eyes"] { --alter-size:136.4%; --cover-width:152.8cqh; --face-x:0.5347; --eye:0.3333; --brow:0.1574; }
+#beauty-panel-makeup [data-value="pin-up"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5256; --eye:0.3272; --brow:0.1451; }
+#beauty-panel-makeup [data-value="old-hollywood"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5256; --eye:0.3333; --brow:0.1481; }
+#beauty-panel-makeup [data-value="twiggy-lashes"] { --alter-size:136.4%; --cover-width:152.8cqh; --face-x:0.5267; --eye:0.3333; --brow:0.1728; }
+#beauty-panel-makeup [data-value="soft-goth"] { --alter-size:136.4%; --cover-width:152.8cqh; --face-x:0.5267; --eye:0.3364; --brow:0.1636; }
+#beauty-panel-makeup [data-value="grunge-smudge"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5256; --eye:0.3272; --brow:0.1667; }
+#beauty-panel-makeup [data-value="douyin-blush"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5256; --eye:0.3272; --brow:0.1420; }
+#beauty-panel-makeup [data-value="euphoria-glitter"] { --alter-size:136.4%; --cover-width:152.8cqh; --face-x:0.5267; --eye:0.3302; --brow:0.1481; }
+#beauty-panel-makeup [data-value="sunburnt-blush"] { --alter-size:132.5%; --cover-width:148.4cqh; --face-x:0.5245; --eye:0.3364; --brow:0.1636; }
+#beauty-panel-makeup [data-value="mob-wife"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5333; --eye:0.3272; --brow:0.1481; }
+#beauty-panel-makeup [data-value="latina-glam"] { --alter-size:134.4%; --cover-width:150.6cqh; --face-x:0.5333; --eye:0.3333; --brow:0.1512; }
+
+#beauty-panel-makeup .beauty-choice-name { white-space: normal; text-align: left; }
+#beauty-panel-makeup .beauty-choice-list button[aria-pressed=true]:not([data-value="keep"])::after {
+  inset: auto 4px 4px auto;
+  width: 15px;
+  height: 15px;
+  font-size: 11px;
 }
-#beauty-panel-makeup .beauty-choice-list button:not([data-value="keep"]) .beauty-choice-photo{background-repeat:no-repeat}
+#beauty-panel-makeup button[aria-pressed=true]:not([data-value="keep"]) .beauty-choice-name { padding-right: 21px; }
+.beauty-edit-heading #beauty-reference-open { margin-left:auto; margin-right:12px; }
+.beauty-edit-panel:has(#beauty-panel-makeup[hidden]) #beauty-reference-open { display:none; }
+#beauty-reference-dialog { width:fit-content; max-width: calc(100vw - 24px); padding:0; }
+#beauty-reference-image { display:block; width:min(640px, 80vh, 85vw); height:auto; max-height:70dvh; object-fit:contain; }
