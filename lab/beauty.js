@@ -290,7 +290,7 @@ $('beauty-model').addEventListener('change',()=>{
  if(is55&&$('beauty-ratio').value==='4:5'){$('beauty-ratio').value='3:4';$('beauty-ratio').dispatchEvent(new Event('change',{bubbles:true}));}
  if(photoWidth&&photoHeight)$('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto · '+beautyAutoRatio(photoWidth,photoHeight,$('beauty-model').value);
 });
-$('beauty-makeup').addEventListener('beauty-lips-applied',invalidate);
+$('beauty-makeup').addEventListener('beauty-look-applied',invalidate);
 for(const id of ['beauty-strength','beauty-direction'])$(id).addEventListener('input',()=>{status('');invalidate();});
 $('beauty-form').addEventListener('submit',event=>void generate(event));$('beauty-signin').addEventListener('click',()=>void signIn());
 $('beauty-refresh').addEventListener('click',()=>{for(const id of pendingJobs.keys())void poll(id);void loadHistory();});
