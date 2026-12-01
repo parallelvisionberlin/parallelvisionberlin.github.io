@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T22:51:13Z",
+  "updatedAt": "2026-12-01T23:23:53Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6680,11 +6680,11 @@
       "title": "Character Studio / approved Studios menu entry",
       "component": "PV LAB Character Studio",
       "status": "needs_verification",
-      "summary": "Discover prepares the authenticated character library and its covers on entry. My Characters reuses pending or completed work. Logout, account switch and page exit discard private data and cancel obsolete work.",
-      "nextAction": "Verify the deployed Character Studio entry module on pvlab.studio. Real signed-in production verification requires an existing session.",
-      "baselineSha": "db359891065ce292812d308e1af0cee6b3af4664",
+      "summary": "Discover prepares the authenticated character library and its covers on entry. My Characters reuses pending or completed work. Logout, account switch and page exit discard private data and cancel obsolete work. Create Character uses the approved Cobalt portrait with responsive framing.",
+      "nextAction": "Verify the live Create Character banner on desktop and mobile. Signed-in production library verification requires an existing session.",
+      "baselineSha": "272cf1a52d184182464cb6f045d491b09f6f2cab",
       "reviewedSha": "94fe01711b8a99b7e215bb0163f7b0a44a3f1c08",
-      "branch": "fix/character-library-preload",
+      "branch": "fix/create-character-cobalt-hero",
       "files": [
         "lab/character-studio.html",
         "lab/character-studio.js",
@@ -6788,7 +6788,7 @@
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-12-01T22:51:13Z"
+      "updatedAt": "2026-12-01T23:23:53Z"
     }
   ]
 }

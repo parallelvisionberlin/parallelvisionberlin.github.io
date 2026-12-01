@@ -8,3 +8,22 @@
 .cs-main #cs-private-track,.cs-main #cs-identity{overflow-x:auto;flex-shrink:1;max-width:100%;padding-bottom:12px}.cs-main #cs-private-actions{flex-wrap:wrap}.cs-main [hidden]{display:none!important}.cs-main h1{font-family:DM,Arial,sans-serif;font-weight:700;letter-spacing:.015em}.cs-tabs,.cs-hero-copy p:first-child,.cs-profile-copy p:first-child{font-size:12px}.cs-main button:focus-visible,.cs-main a:focus-visible{outline:2px solid #eee;outline-offset:3px}
 
 #cs-public-gallery .cs-card img{object-position:center top}
+
+#cs-create-view .cs-hero {
+  background: linear-gradient(90deg, #0a0a0a 30%, #202835 68%, #1c2430);
+}
+#cs-create-view .cs-hero > img {
+  left: auto;
+  right: 8%;
+  width: min(48%, clamp(260px, 30vw, 460px));
+  object-position: center top;
+  mask-image: linear-gradient(90deg, transparent, black 16%, black 82%, transparent);
+}
+#cs-create-view .cs-hero::after {
+  background: linear-gradient(0deg, #0a0a0a 0%, transparent 20%);
+}
+@media (max-width: 700px) {
+  #cs-create-view .cs-hero > img { right: 0; width: 48%; }
+  #cs-create-view .cs-hero-copy { max-width: 52%; }
+  #cs-create-view .cs-hero h1 { font-size: clamp(24px, 6.7vw, 46px); }
+}
