@@ -107,7 +107,10 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
   const colorLabel=shade.value==='keep'?'Original color':shade.selectedOptions[0].textContent;
   $('beauty-hair-summary').textContent=styleLabel+' · '+colorLabel;
  }
- family.addEventListener('change',browseHair);
+ family.addEventListener('change',()=>{
+  browseHair();
+  $('beauty-panel-hair').querySelector('.beauty-choice-list').scrollTop=0;
+ });
  const syncChoices=()=>{
   if(currentMakeup!==makeup.value){clearLips();currentMakeup=makeup.value;}
   browseHair();

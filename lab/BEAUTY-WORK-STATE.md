@@ -438,3 +438,8 @@
 - Complete source rectangles fit above separate labels at desktop and phone widths. Silver loses only empty overhead in the preview. Natural Afro, Pixie Cut and Wolf Cut are already clipped in their approved originals. Buzz Cut reaches the top edge. These images retain every available hair pixel. No synthetic repair or payment.
 - Source order is portrait, optional makeup, optional hairstyle, optional shade. Separate scoped roles exclude reference identity, makeup, wardrobe, background and light. Zero strength suppresses all optional images. No live provider calls were used for acceptance.
 - Review and release evidence belong to the Hair PR and the existing Owner work index. A fixture pass validates the request path and cannot establish a provider’s visual fidelity.
+
+
+## 2026-12-01 | Edge-to-edge Hair card correction
+
+The owner rejected the two short rows and dark side bars in the first Hair release (#1290, verified on production at 4ecdc136d3376118bc561d713c000e11f5d6fb03). Use Makeup card dimensions and caption height at both breakpoints. Hair photos fill each tile with a crown-oriented crop. Each family scrolls inside Edit Look. No new imagery or generation path. See the corrective PR for live publication evidence.
