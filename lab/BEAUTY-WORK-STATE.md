@@ -443,3 +443,8 @@
 ## 2026-12-01 | Edge-to-edge Hair card correction
 
 The owner rejected the two short rows and dark side bars in the first Hair release (#1290, verified on production at 4ecdc136d3376118bc561d713c000e11f5d6fb03). Use Makeup card dimensions and caption height at both breakpoints. Hair photos fill each tile with a crown-oriented crop. Each family scrolls inside Edit Look. No new imagery or generation path. See the corrective PR for live publication evidence.
+
+
+## 2026-12-01 | Default Hair collection
+
+The previous Hair picker opened on Sleek & Sculptural, hiding 24 of the 30 published portraits. Hair now opens on All 30 looks. Scroll inside the grid to reach Dusty Pink. The five optional filters still show six portraits each. Both Original controls remain available in the combined view. The edge-to-edge card geometry from #1293 is unchanged.
