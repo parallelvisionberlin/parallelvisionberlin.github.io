@@ -5843,10 +5843,10 @@
       "title": "PV LAB editorial engine index",
       "component": "PV LAB homepage",
       "status": "needs_verification",
-      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved.",
-      "nextAction": "Verify updated six viewport checks and approved Image contract; merge after relevant checks and verify exact Cloudflare release plus production rendering.",
+      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved. Quiet refinement merged in PR #1282 after the six targeted browser checks and approved Image contract passed; unrelated legacy Beauty Studio assertion remains. Owner additionally requests a fixed homepage navigation like Runway, without moving the hero or Engine Index.",
+      "nextAction": "Verify fixed header on six viewport sizes, pricing anchor clearance and approved Image contract; merge, verify Cloudflare deployment and live behavior. No unrelated navigation or studio redesign.",
       "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
-      "branch": "fix/pvlab-quiet-engine-index",
+      "branch": "fix/pvlab-fixed-home-navigation",
       "files": [
         "lab/index.html",
         "tests/lab-landing-ui.cjs",
@@ -5877,13 +5877,23 @@
           "label": "Quiet strip visual contract",
           "result": "not_run",
           "scope": "Six viewport tests now also assert muted regular typography, dot separators, category visibility, height and slower motion."
+        },
+        {
+          "label": "Quiet Engine Index six viewports and approved Image contract",
+          "result": "passed",
+          "scope": "PR #1282 browser suite reached the unchanged legacy Beauty Studio assertion after all six targeted checks; approved Image UI contract passed."
+        },
+        {
+          "label": "Fixed homepage header and pricing anchor",
+          "result": "not_run",
+          "scope": "Six viewport browser checks added for header position during scroll, opaque backdrop, Open studio visibility and anchor offset."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Prior above-fold version deployed and owner visually confirmed; quieter refinement not merged or deployed."
+          "Quiet strip merged as d450787e; deployment not yet independently verified. Fixed navigation branch pending CI and publication."
         ]
       },
       "blockers": [],
@@ -5908,6 +5918,14 @@
         {
           "label": "Quiet strip implementation",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/dd719b404455f9680b49a6a97092b9243e52f002"
+        },
+        {
+          "label": "Quiet strip release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1282"
+        },
+        {
+          "label": "Fixed navigation implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/1ad7faaff75b06db0226a5198ab936f02181aa9f"
         }
       ],
       "evidence": [
@@ -5933,6 +5951,14 @@
           "scope": "Public homepage presentation",
           "limitations": [
             "Hosted browser validation pending."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Homepage-only fixed positioning for existing navigation, opaque background, offset for anchors and skip-link layering. No hero height, account logic or studio changes.",
+          "scope": "Public homepage navigation",
+          "limitations": [
+            "Browser validation and deployment pending."
           ]
         }
       ]
