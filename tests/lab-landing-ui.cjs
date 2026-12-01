@@ -28,6 +28,15 @@ const server=http.createServer((req,res)=>{
   assert.ok(geometry.copyTop>=geometry.headerBottom-1&&geometry.actionsBottom<=geometry.heroBottom,'Hero copy and actions stay clear of header and within hero at '+width);
   assert.ok(geometry.documentWidth<=geometry.viewportWidth+1,'No horizontal overflow at '+width);
   assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationName),'pv-engine-scroll');
+  const strip=await page.locator('.pv-engine-index').evaluate(el=>{
+   const item=el.querySelector('.pv-engine-list li'),style=getComputedStyle(item);
+   return {height:el.getBoundingClientRect().height,weight:style.fontWeight,size:parseFloat(style.fontSize),border:style.borderRightWidth,color:style.color,dot:getComputedStyle(item,'::after').width,kind:getComputedStyle(item.querySelector('.pv-engine-kind')).display,duration:getComputedStyle(el.querySelector('.pv-engine-track')).animationDuration,title:el.querySelector('h2').textContent};
+  });
+  assert.ok(strip.height<=82,'Quiet Engine Index stays compact at '+width);
+  assert.equal(strip.weight,'400');assert.ok(strip.size>=19&&strip.size<=22);
+  assert.equal(strip.border,'0px');assert.equal(strip.dot,'3px');assert.equal(strip.kind,'none');
+  assert.equal(strip.color,'rgb(194, 192, 187)');assert.equal(strip.duration,'160s');assert.equal(strip.title,'ENGINE INDEX');
+
   await page.locator('#pv-engine-pause').evaluate(el=>el.click());
   assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
   assert.equal(await page.locator('.pv-engine-note').count(),0,'Homepage availability disclaimer removed');
