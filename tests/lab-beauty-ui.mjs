@@ -471,14 +471,27 @@ try{
   const faces=await makeupGrid.locator('button:not([data-value="keep"])').evaluateAll(async tiles=>Promise.all(tiles.map(async tile=>{
    const photo=tile.querySelector('.beauty-choice-photo'),label=tile.querySelector('.beauty-choice-name');
    const img=new Image();img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
-   return {full:photo.dataset.fullPreview,size:getComputedStyle(photo).backgroundSize, top:label.getBoundingClientRect().top,
+   const style=getComputedStyle(photo), bounds=photo.getBoundingClientRect();
+   return {preset:tile.dataset.value, boxWidth:bounds.width, boxHeight:bounds.height, position:style.backgroundPosition,
+    full:photo.dataset.fullPreview,size:style.backgroundSize, top:label.getBoundingClientRect().top,
     bottom:photo.getBoundingClientRect().bottom,width:img.naturalWidth,height:img.naturalHeight};
   })));
   assert.equal(faces.length,30);
   assert.equal(faces.filter(face=>face.full).length,30);
   for(const face of faces){
    assert.ok(Math.abs(face.width-face.height)<=3,'All Makeup previews are square portraits');
-   assert.equal(face.size,'auto 100%','Keep all available vertical source pixels');
+   // Measured eye symmetry axes in the 256 px normalized presentation sources.
+   const eyeAxis={bold:138,bronze:139,'clean-girl':134,crystal:139,'douyin-blush':137,editorial:139,
+    'euphoria-glitter':137,'french-girl':136,'glass-skin':137,graphic:139,'grunge-smudge':139,
+    'latina-glam':141,metallic:139,'mob-wife':141,natural:139,'no-makeup':136,nude:139,
+    'old-hollywood':137,'pin-up':138,plum:138,rose:139,shimmer:140,'siren-eyes':139,smoky:139,
+    'soft-glam':139,'soft-goth':139,'sunburnt-blush':137,'twiggy-lashes':138,vinyl:140,'wet-lid':139};
+   const scale=Number(/^auto ([\d.]+)%$/.exec(face.size)?.[1])/100;
+   assert.ok(scale>=1 && scale<=1.101,'Bound any photographic crop to preserve brows and chin');
+   assert.equal(face.position,'100% 100%','Keep the bottom of the original photograph visible');
+   const renderedWidth=face.boxHeight*scale*face.width/face.height;
+   const eyeX=face.boxWidth-renderedWidth*(1-eyeAxis[face.preset]/256);
+   assert.ok(Math.abs(eyeX/face.boxWidth-.5)<.045,'Centered Makeup eyes: '+face.preset);
    assert.ok(face.width>0&&face.height>0&&face.top>=face.bottom-.5,'Label is below the photograph');
   }
   const scrollMax=await makeupGrid.evaluate(el=>el.scrollHeight-el.clientHeight);
