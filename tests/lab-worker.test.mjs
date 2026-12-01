@@ -2550,7 +2550,7 @@ test('Beauty Studio binds independent lip edits to the Seedream 5.5 provider inp
       const portrait=await seedreamTestReference(env,'portrait.png',31);
       const references=[portrait];
       if(makeup!=='keep')references.push(await seedreamTestReference(env,'makeup.png',32));
-      maxPrice=String(.02+.008*references.length);
+      maxPrice=(.02+.008*references.length).toFixed(6);
       const direction='Preserve the studio backdrop.';
       const settings=beautySettings({model:'seedream55',makeup,lipColor,lipFinish,skin:'keep',aspectRatio:'3:4',direction});
       const result=await req(env,'/api/quotes',{method:'POST',data:{sourceId:portrait,referenceSourceIds:references,settings}});
