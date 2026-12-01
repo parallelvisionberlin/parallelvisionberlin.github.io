@@ -12,6 +12,26 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(8766,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PV_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // The moving model catalogue must be discoverable without scrolling.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ for(const [width,height] of [[320,740],[390,844],[768,1024],[1440,800],[1753,832],[1440,1000]]){
+  await page.setViewportSize({width,height});
+  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
+  await page.evaluate(()=>document.fonts.ready);
+  const geometry=await page.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect();
+   const header=box('.landing-header'),hero=box('.lab-hero'),copy=box('.hero-copy'),index=box('.pv-engine-index'),actions=box('.hero-actions');
+   return {headerBottom:header.bottom,heroBottom:hero.bottom,copyTop:copy.top,actionsBottom:actions.bottom,indexTop:index.top,indexBottom:index.bottom,viewport:innerHeight,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+  });
+  assert.ok(geometry.indexBottom<=geometry.viewport+1,'Entire Engine Index visible on entry at '+width+'x'+height+' '+JSON.stringify(geometry));
+  assert.ok(Math.abs(geometry.indexTop-geometry.heroBottom)<=1,'Engine Index stays directly below hero');
+  assert.ok(geometry.copyTop>=geometry.headerBottom-1&&geometry.actionsBottom<=geometry.heroBottom,'Hero copy and actions stay clear of header and within hero at '+width);
+  assert.ok(geometry.documentWidth<=geometry.viewportWidth+1,'No horizontal overflow at '+width);
+  assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationName),'pv-engine-scroll');
+  await page.locator('#pv-engine-pause').evaluate(el=>el.click());
+  assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  assert.equal(await page.locator('.pv-engine-note').count(),0,'Homepage availability disclaimer removed');
+ }
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const [width,height] of [[1440,1000],[1753,832],[1440,800],[390,844],[320,740],[768,1024]]){
   await page.setViewportSize({width,height});await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
