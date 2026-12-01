@@ -36,7 +36,7 @@ test('modal design stays scoped to Soul and is responsive',()=>{
   assert.match(css,/#soul-dialog \.soul-training-fields/);
   assert.match(html,/soul\.css\?v=20261122-photo-gallery1/);
   assert.match(app,/soul\.js\?v=20261127-character-training1/);
-  assert.match(html,/lab\.js\?v=20261127-magi2-v1/);
+  assert.match(html,/lab\.js\?v=20261128-history-sync1[^"]*&characterStudio=20261127-1/);
 });
 
 test('runtime: two picks, duplicates, removing, clearing and dropping use one photo collection',()=>{

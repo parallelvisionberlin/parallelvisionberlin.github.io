@@ -140,8 +140,9 @@
   padding:11px 12px;margin:0 0 9px;
 }
 .image-studio .history-selection[hidden] {display:none}
-.image-studio #emptyarchive {display:none!important}
-.image-studio .emptyarchive {display:none!important}
+.image-studio #emptyarchive:not(.is-filtered-empty) {display:none!important}
+.image-studio #emptyarchive.is-filtered-empty:not([hidden]) {display:block!important}
+.image-studio .emptyarchive:not(.is-filtered-empty) {display:none!important}
 .image-studio #more {margin:16px auto;display:block}
 .image-studio #more[hidden]{display:none!important}
 .image-gallery-empty {

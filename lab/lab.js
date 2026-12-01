@@ -37,7 +37,7 @@ import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.
 import {transformEditQuoteEstimate} from './video-transform-quote.js?v=20261119-quote-hold1';
 import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v=20261119-owner-v1';
 import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-source-final-v1';
-import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261123-v1&gptImage=20261125v1';
+import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261128-history-sync1&gptImage=20261125v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1&gptImage=20261125v1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1&gptImage=20261125v1';
 import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261123-scene1';
@@ -754,6 +754,23 @@ function clearAssetCache(){
   imageDetailPrefetchQueue.length=0;releaseImageDetailPreview();
   thumbnailBlobs.clear();thumbnailReads.clear();thumbnailBytes=0;
 }
+// Retry only an interrupted private GET, never a generation, upload or payment.
+async function readOriginalAsset(id,generation){
+  const assertCurrent=()=>{if(!owner||generation!==epoch)throw Error('Session changed.');};
+  for(let attempt=0;attempt<2;attempt++){
+    assertCurrent();
+    try{
+      const blob=await api('/api/assets/'+encodeURIComponent(id),{blob:true});
+      assertCurrent();
+      if(!blob?.size)throw Error('Original file is empty.');
+      return blob;
+    }catch(error){
+      assertCurrent();
+      if(error?.name!=='AbortError'&&error?.name!=='TypeError')throw error;
+      if(attempt===1)throw Error('Could not retrieve the original file. Please try again.');
+    }
+  }
+}
 async function assetBlob(id){
   if(!owner)throw new Error('Sign in first.');
   const cached=assetBlobs.get(id);
@@ -764,7 +781,7 @@ async function assetBlob(id){
     const local=await deviceMediaCache.get('original:'+id);
     if(!owner||generation!==epoch)throw Error('Session changed.');
     if(local)return local;
-    const blob=await api('/api/assets/'+encodeURIComponent(id),{blob:true});
+    const blob=await readOriginalAsset(id,generation);
     if(owner&&generation===epoch)void deviceMediaCache.put('original:'+id,blob);
     return blob;
   })().then(blob=>{
@@ -881,7 +898,7 @@ function showImageComposerError(message){
   const moderation=isContentRestriction(reason);
   const modelHeading=imageFailureHeading(reason),isModelInputError=modelHeading!=='Generation failed'&&!moderation;
   const isFileError=!!(fileName||reason.startsWith('This image is empty.')||reason.startsWith('No image was provided.')||isModelInputError);
-  const heading=large?'Image too large':small?'Image too small':dimensions?'Image dimensions too large':proportions?'Unsupported proportions':format?'Unsupported format':reason.startsWith('This image is empty.')?'Empty file':moderation?'Not with this model.':isModelInputError?modelHeading:isFileError?'Image unavailable':message.startsWith('Generation failed:')||imageSubmissionPending?'Generation failed':'Request failed';
+  const heading=reason.startsWith('Concurrent generation limit reached.')?'Generation limit reached':large?'Image too large':small?'Image too small':dimensions?'Image dimensions too large':proportions?'Unsupported proportions':format?'Unsupported format':reason.startsWith('This image is empty.')?'Empty file':moderation?'Not with this model.':isModelInputError?modelHeading:isFileError?'Image unavailable':message.startsWith('Generation failed:')||imageSubmissionPending?'Generation failed':'Request failed';
   const detail=large?'Maximum file size is 20 MB. Compress this image and try again.':
     small?'Minimum dimensions are 240 × 240 px. Choose a larger image.':
     dimensions?'Each side must be '+dimensionsLimit+' px or smaller. Resize this image.':
@@ -2502,9 +2519,9 @@ function syncImageComposer(){
   const queueBlocked=!busy&&owner&&generationButton.disabled&&submissionBlocked();
   const showQueueState=web&&queueBlocked&&!exactPreparing&&!imageSubmissionPending&&
     !customerPriceIntentPending&&!replacementReviewPending;
-  const viewQueue=showQueueState&&!$('active').hidden;
+  generate.dataset.queueBlocked=String(showQueueState);
   const needsReplacementReview=!!currentReplacementIntent()&&!reviewedReplacement();
-  const generateActionLabel=showQueueState?(viewQueue?'View queue':'Queue full'):
+  const generateActionLabel=showQueueState?'Generate':
     replacementReviewPending?'Reviewing selection':needsReplacementReview?'Review selection':generationButton.textContent;
   const creditCost=showQueueState||needsReplacementReview?'':generationButton.dataset.credits||'';
   const priceState=customerMode?customerImagePricing?.current():null;
@@ -2517,12 +2534,11 @@ function syncImageComposer(){
   generate.classList.toggle('has-credit-cost',!!creditCost);
   generate.classList.toggle('has-price-pending',!showQueueState&&!creditCost&&(awaitingCreditPrice||priceUnavailable));
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
-  if(viewQueue)generate.setAttribute('aria-controls','active');
-  else generate.removeAttribute('aria-controls');
+  generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
-  generate.classList.toggle('is-long-label',showQueueState||generateActionLabel.length>16);
+  generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
-  generate.disabled=generateDisabled&&!viewQueue;
+  generate.disabled=generateDisabled&&!showQueueState;
   generate.setAttribute('aria-busy',String(imageSubmissionPending));
   generate.querySelector('.composer-generate-label').textContent=generateActionLabel;
   const generateSparkle=generate.querySelector('.composer-generate-sparkle');
@@ -2818,9 +2834,9 @@ for(const [id,step] of [['image-composer-count-decrease',-1],['image-composer-co
 }
 $('composer-review-queue').onclick=()=>{$('active').open=true;$('active').scrollIntoView({behavior:'smooth',block:'start'});$('active').querySelector('summary')?.focus();};
 const imageGenerateButton=$('image-composer-generate');
-const imageQueueAction=()=>imageGenerateButton.getAttribute('aria-controls')==='active';
+const imageQueueAction=()=>imageGenerateButton.dataset.queueBlocked==='true';
 let imageQueuePress=false;
-// A slot can open between press and click. A Queue press must stay read-only.
+// A slot can open between press and click. A blocked press must never submit a job.
 imageGenerateButton.addEventListener('pointerdown',()=>{imageQueuePress=imageQueueAction();});
 imageGenerateButton.addEventListener('pointercancel',()=>{imageQueuePress=false;});
 imageGenerateButton.addEventListener('keydown',event=>{
@@ -2832,15 +2848,16 @@ imageGenerateButton.addEventListener('keydown',event=>{
   imageQueuePress=imageQueueAction();
 });
 imageGenerateButton.onclick=({currentTarget:button})=>{
-  const viewQueue=imageQueuePress||imageQueueAction();
+  const blockedPress=imageQueuePress||imageQueueAction();
   imageQueuePress=false;
   if(button.disabled||busy||tool!=='image')return;
-  if(viewQueue){
-    const queue=$('active');
-    if(queue.hidden)return;
-    queue.open=true;
-    queue.querySelector('summary').focus({preventScroll:true});
-    void poll();
+  if(blockedPress||submissionBlocked()){
+    const interrupted=activeJobs.some(j=>j.status==='uncertain'&&jobProvider(j)===currentProvider())&&
+      !(customerMode&&currentProvider()==='gemini');
+    showImageComposerError(interrupted?'A previous request has an unknown status. Review Queue before generating again.':
+      'Concurrent generation limit reached. Please wait for an active generation to finish.');
+    const status=$('image-composer-status'),notice=status?.firstElementChild;
+    if(notice)setTimeout(()=>{if(status.firstElementChild===notice)clearImageComposerNotice();},4500);
     return;
   }
   // Show prices only after the customer's explicit Generate click, keeping
@@ -2850,7 +2867,7 @@ imageGenerateButton.onclick=({currentTarget:button})=>{
     void pricingOverlay.open();
     return;
   }
-  $('generate').click();
+  if(!$('generate').disabled)$('generate').click();
 };
 $('image-composer-moods-clear').onclick=event=>{
   event.preventDefault();event.stopPropagation();
@@ -2905,6 +2922,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#composer-moods,#image-composer-moods'))moodUI.close();
 });
 const HISTORY_IMAGE_DRAG_TYPE='application/x-pvlab-history-asset';
+let historyDragTicket=null;
 imageComposer.addEventListener('dragover',e=>{
   const types=Array.from(e.dataTransfer?.types||[]);
   if(types.includes('Files')||types.includes(HISTORY_IMAGE_DRAG_TYPE)){
@@ -2918,24 +2936,27 @@ imageComposer.addEventListener('dragleave',e=>{
 });
 imageComposer.addEventListener('drop',e=>{
   e.preventDefault();imageComposer.classList.remove('is-dragging');
-  if(!owner||busy||tool!=='image')return;
+  if(!owner||tool!=='image')return;
+  if(busy){notify('Please wait for the current action to finish before adding a reference.',true);return;}
   if(imageEngine==='zspicy'){notify('Z-Image creates from text only. Your photos are saved for when you switch back to an image model.',true);return;}
   // History uses small 480px gallery WebPs. Native image dragging may include
   // that thumbnail as a File, even when the saved original is much larger.
   // Prefer the authenticated saved output ID over the browser's preview file.
   if(Array.from(e.dataTransfer?.types||[]).includes(HISTORY_IMAGE_DRAG_TYPE)){
     const assetId=e.dataTransfer.getData(HISTORY_IMAGE_DRAG_TYPE);
+    const ticket=historyDragTicket;historyDragTicket=null;
     const available=/^[a-z0-9_-]{8,128}$/i.test(assetId)&&
+      ((ticket?.id===assetId&&ticket.epoch===epoch)||
       [...$('history').querySelectorAll('.history-media.is-result img[data-asset]')]
-        .some(img=>img.dataset.asset===assetId&&img.dataset.result==='true');
+        .some(img=>img.dataset.asset===assetId&&img.dataset.result==='true'));
     if(!available){
       notify('Could not locate that original in History. Refresh the gallery and try again.',true);
       return;
     }
-    const session=epoch;
+    const session=epoch,selectedModel=imageEngine;
     void action(async()=>{
       const original=await assetFile(assetId,'history-image');
-      if(!owner||session!==epoch||tool!=='image')return;
+      if(!owner||session!==epoch||tool!=='image'||imageEngine!==selectedModel)return;
       if(imageEngine==='soulpro')await setImage(original,assetId);
       else await addReferences([original],[assetId]);
       syncImageComposer();
@@ -3545,7 +3566,7 @@ $('video-detail-reuse').onclick=()=>{
 };
 $('video-detail-download').onclick=()=>{
   if(selectedVideoJob&&hasResult(selectedVideoJob))
-    void action(()=>downloadJob(selectedVideoJob));
+    void viewMedia(()=>downloadJob(selectedVideoJob));
 };
 $('video-detail-delete').onclick=()=>{
   const job=selectedVideoJob;
@@ -3766,7 +3787,7 @@ async function api(path,options={}) {
   const generation=epoch;
   if(!owner&&path!=='/api/session')throw new Error('Sign in first.');
   const assertCurrent=()=>{if(generation!==epoch)throw new Error('Session changed.');};
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(new DOMException('The request timed out.', 'AbortError')),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/quotes'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
   try{
     const headers={...options.headers};let b=options.body;
     if(b!==undefined&&!(b instanceof Blob)&&!(b instanceof ArrayBuffer)){headers['Content-Type']='application/json';b=JSON.stringify(b);}
@@ -4700,7 +4721,7 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('active')?.open)$('active').open=false;
 });
 function button(text,fn,run=action){const b=document.createElement('button');b.className='quiet';b.textContent=text;b.onclick=()=>run(fn);return b;}
-async function assetFile(id,name='source'){const blob=await api('/api/assets/'+id,{blob:true}),ext=({'image/jpeg':'jpg','video/quicktime':'mov','audio/mpeg':'mp3','audio/x-wav':'wav'})[blob.type]||blob.type.split('/')[1];return new File([blob],name+'.'+ext,{type:blob.type});}
+async function assetFile(id,name='source'){const generation=epoch,blob=await assetBlob(id);if(!owner||generation!==epoch)throw Error('Session changed.');const ext=({'image/jpeg':'jpg','video/quicktime':'mov','audio/mpeg':'mp3','audio/x-wav':'wav'})[blob.type]||blob.type.split('/')[1];return new File([blob],name+'.'+ext,{type:blob.type});}
 async function restore(job){
   if(job?.settings?.engine==='video-upscale'){
     if(tool!=='upscale')setTool('upscale');
@@ -5515,7 +5536,7 @@ async function downloadRawReplacement(job){
 async function downloadSavedOutput(job){
   if(!hasResult(job))throw new Error('No output file exists for this job. The reference is not a generated result.');
   if(resultUrl&&resultId===job.outputId){downloadResult();return;}
-  const blob=await assetBlob(job.outputId);if(!owner)return;
+  const generation=epoch,blob=await assetBlob(job.outputId);if(!owner||generation!==epoch)return;
   const [,ext]=resultFormat(blob),url=URL.createObjectURL(blob);downloadUrls.add(url);
   saveDownload(url,job.outputId,ext);
   setTimeout(()=>{release(url);downloadUrls.delete(url);},30000);
@@ -5961,13 +5982,15 @@ function renderCards(jobs,{upsert=false}={}){
       img.title='Drag to the Image deck to reuse the full-resolution original';
       figure.draggable=true;img.draggable=true;
       figure.addEventListener('dragstart',event=>{
-        if(!owner||historySelectMode||busy||!event.dataTransfer||!j.outputId){
+        historyDragTicket=null;
+        if(!owner||historySelectMode||!event.dataTransfer||!j.outputId){
           event.preventDefault();return;
         }
         event.dataTransfer.effectAllowed='copy';
         event.dataTransfer.setData(HISTORY_IMAGE_DRAG_TYPE,j.outputId);
+        historyDragTicket={id:j.outputId,epoch};
       });
-      figure.addEventListener('dragend',()=>imageComposer.classList.remove('is-dragging'));
+      figure.addEventListener('dragend',()=>{historyDragTicket=null;imageComposer.classList.remove('is-dragging');});
       img.onclick=e=>{e.stopPropagation();openCard();};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click();}};
      }else if(ready&&j.settings.engine==='video-upscale'){
       // Use the existing private, range-streamed video URL. Never download a
@@ -6058,7 +6081,7 @@ function renderCards(jobs,{upsert=false}={}){
       actions.append(button('Finish replacement',async()=>{const finished=await imageReplacement.finalize(j);surfaceHistoryJob(finished);await openImageRecord(finished);},viewMedia));
       actions.append(button('Download raw image',()=>downloadRawReplacement(j),viewMedia));
     }else if(ready){
-      const download=button(image?'Download image':'Download video',()=>downloadJob(j));download.classList.add('result-download');actions.append(download);
+      const download=button(image?'Download image':'Download video',()=>downloadJob(j),viewMedia);download.classList.add('result-download');actions.append(download);
       actions.append(button(image?'View image':'View video',()=>image?openImageRecord(j):tool==='upscale'&&j.settings.engine==='video-upscale'?videoUpscaler.openJob(j):openVideo(j),viewMedia));
     }else{
       const download=button(image?'Download image':'Download video',async()=>{});download.disabled=true;download.title='Available only when a completed output file exists.';actions.append(download);
@@ -6204,7 +6227,10 @@ async function loadHistory(append=false,incremental=false){
         if(owner)console.warn('Precision Edit composite pending:',error.message);
       });
     if(!incremental||!historyHasPage)next=data.next;historyHasPage=true;
-    $('emptyarchive').hidden=$('history').children.length>0;
+    const filteredImage=tool==='image'&&hasGalleryFilters()&&!assetLibrary?.active();
+    const filteredEmpty=filteredImage&&!next&&!$('history').children.length;
+    $('emptyarchive').classList.toggle('is-filtered-empty',filteredEmpty);
+    $('emptyarchive').hidden=$('history').children.length>0||(filteredImage&&!!next);
     $('emptyarchive').textContent=assetLibrary?.active()?'No items here yet. Add work using Select to Add to folder, or mark a heart for Favorites.'
       :tool==='image'&&hasGalleryFilters()?historyFilterEmptyLabel()
       :tool==='upscale'?'No upscaled images yet':'No saved work yet.';
@@ -6646,7 +6672,13 @@ async function submitImageSnapshot(){
     surfaceHistoryJob(job);refreshHistorySoon();
     if(detached)update();
   };
-  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{check();feedback?.phase('Submitting',detail);dispatched=true;return api(path,{method:'POST',body});};
+  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{
+    check();
+    feedback?.phase('Submitting',detail);
+    dispatched=true;
+    const timeoutMs=path.startsWith('/api/fal/')||path==='/api/higgsfield/generate'?150000:undefined;
+    return api(path,{method:'POST',body,timeoutMs});
+  };
   customerPriceIntentPending=false;
   imageSubmissionPending=true;imageSubmissionStage='Preparing…';update();
   let submitted=0;
@@ -6822,9 +6854,17 @@ async function submitImageSnapshot(){
       feedback?.finish();clearImageComposerNotice();
       if(!e.creditPurchaseOpened)void pricingOverlay.open({oneTime:true});
     }else{
-      feedback?.fail(e,dispatched);
-      notify((submitted?submitted+' request(s) recorded. ':'')+(e.name==='AbortError'?'Request interrupted. Check History before retrying.':e.message),true);
-      if(dispatched)refreshHistorySoon();
+      const interrupted=e.name==='AbortError'||e.name==='TypeError';
+      const message=interrupted
+        ?dispatched?'Connection interrupted after submission. Check History for the result before generating again.'
+          :'Connection interrupted during preparation. No further generation was submitted.'
+        :e.message;
+      feedback?.fail(new Error(message),dispatched);
+      notify((submitted?submitted+' request(s) recorded. ':'')+message,true);
+      if(dispatched){
+        refreshHistorySoon();
+        if(customerMode)void wallet.refresh();
+      }
     }
   }}
   finally{

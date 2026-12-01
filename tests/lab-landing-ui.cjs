@@ -12,6 +12,52 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(8766,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PV_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
+ // The moving model catalogue must be discoverable without scrolling.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ for(const [width,height] of [[320,740],[390,844],[768,1024],[1440,800],[1753,832],[1440,1000]]){
+  await page.setViewportSize({width,height});
+  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
+  await page.evaluate(()=>document.fonts.ready);
+  const geometry=await page.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect();
+   const header=box('.landing-header'),hero=box('.lab-hero'),copy=box('.hero-copy'),index=box('.pv-engine-index'),actions=box('.hero-actions');
+   return {headerBottom:header.bottom,heroBottom:hero.bottom,copyTop:copy.top,actionsBottom:actions.bottom,indexTop:index.top,indexBottom:index.bottom,viewport:innerHeight,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+  });
+  assert.ok(geometry.indexBottom<=geometry.viewport+1,'Entire Engine Index visible on entry at '+width+'x'+height+' '+JSON.stringify(geometry));
+  assert.ok(Math.abs(geometry.indexTop-geometry.heroBottom)<=1,'Engine Index stays directly below hero');
+  assert.ok(geometry.copyTop>=geometry.headerBottom-1&&geometry.actionsBottom<=geometry.heroBottom,'Hero copy and actions stay clear of header and within hero at '+width);
+  assert.ok(geometry.documentWidth<=geometry.viewportWidth+1,'No horizontal overflow at '+width);
+  assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationName),'pv-engine-scroll');
+  const strip=await page.locator('.pv-engine-index').evaluate(el=>{
+   const item=el.querySelector('.pv-engine-list li'),style=getComputedStyle(item);
+   return {height:el.getBoundingClientRect().height,weight:style.fontWeight,size:parseFloat(style.fontSize),border:style.borderRightWidth,color:style.color,dot:getComputedStyle(item,'::after').width,kind:getComputedStyle(item.querySelector('.pv-engine-kind')).display,duration:getComputedStyle(el.querySelector('.pv-engine-track')).animationDuration,title:el.querySelector('h2').textContent};
+  });
+  const alignment=await page.evaluate(()=>({hero:document.querySelector('.hero-copy').getBoundingClientRect().left,engine:document.querySelector('#pv-engine-index-title').getBoundingClientRect().left}));
+  assert.ok(Math.abs(alignment.hero-alignment.engine)<=1,'Engine Index heading aligns with hero copy at '+width+'px: '+JSON.stringify(alignment));
+  assert.ok(strip.height<=82,'Quiet Engine Index stays compact at '+width);
+  assert.equal(strip.weight,'400');assert.ok(strip.size>=19&&strip.size<=22);
+  assert.equal(strip.border,'0px');assert.equal(strip.dot,'3px');assert.equal(strip.kind,'none');
+  assert.equal(strip.color,'rgb(194, 192, 187)');assert.equal(strip.duration,'160s');assert.equal(strip.title,'ENGINE INDEX');
+
+  await page.locator('#pv-engine-pause').evaluate(el=>el.click());
+  assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  assert.equal(await page.locator('.pv-engine-note').count(),0,'Homepage availability disclaimer removed');
+  await page.evaluate(()=>window.scrollTo({top:Math.round(innerHeight*1.5),behavior:'instant'}));
+  const nav=await page.locator('.landing-header--home').evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   const action=el.querySelector('.studio-link').getBoundingClientRect();
+   return {top:r.top,bottom:r.bottom,height:r.height,position:s.position,background:s.backgroundColor,scrollY:window.scrollY,actionTop:action.top,actionBottom:action.bottom,padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)};
+  });
+  assert.ok(nav.scrollY>0,'Homepage actually scrolled at '+width);
+  assert.equal(nav.position,'fixed');assert.ok(Math.abs(nav.top)<=1,'Header stays at the viewport top');
+  assert.equal(nav.background,'rgb(14, 14, 14)');
+  assert.ok(nav.actionTop>=nav.top&&nav.actionBottom<=nav.bottom,'Open studio remains available');
+  assert.ok(Math.abs(nav.padding-nav.height)<=1,'Anchor offset matches the header height');
+  await page.locator('#pricing').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const pricingTop=await page.locator('#pricing').evaluate(el=>el.getBoundingClientRect().top);
+  assert.ok(pricingTop>=nav.bottom-1,'Pricing anchor is not obscured by the fixed header');
+ }
+ console.log('PASS six responsive homepage checks: quiet Engine Index, fixed navigation, visible pricing anchor');
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const [width,height] of [[1440,1000],[1753,832],[1440,800],[390,844],[320,740],[768,1024]]){
   await page.setViewportSize({width,height});await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);

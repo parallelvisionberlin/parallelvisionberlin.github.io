@@ -2,14 +2,13 @@ import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
 import {createAccountMenu} from './account-menu.js?v=20261126-teran1';
-import {beautySettings,validateBeautyQuote,BEAUTY_PROMPT_PREFIX,beautyAutoRatio} from './beauty-settings.js?v=20261119-makeup30-1&seedream55Default=20261119-15k1';
-import {beautyLookCatalog} from './beauty-look-catalog.js?v=20261119-makeup30-1';
+import {beautyReferenceAssets,beautySettings,validateBeautyQuote,BEAUTY_PROMPT_PREFIX,beautyAutoRatio} from './beauty-settings.js?v=20261201-hair1&seedream55Default=20261119-15k1';
 const API='https://parallel-vision-lab.parallelvision.workers.dev',$=id=>document.getElementById(id);
 const activeStates=new Set(['submitting','queued','running','saving','uncertain']);
 const menu=createAccountMenu($('beauty-account')),pendingKey='pvlab-beauty-pending';
 let clerk=null,profile=null,sessionId='',epoch=0,revision=0,syncing=false,file=null,source=null,photoUrl='',resultUrl='',quote=null,photoWidth=0,photoHeight=0,compareUrl='';
 let photoSelectionRevision=0,preparing=false,submitting=false,activeId='',uncertain=false,quoteTimer=null,expiryTimer=null,pollTimer=null,resultRevision=0,historyRevision=0;
-const blobs=new Map(),makeupSources=new Map(),pendingJobs=new Map(),pollTimers=new Map();
+const blobs=new Map(),lookSources=new Map(),pendingJobs=new Map(),pollTimers=new Map();
 let jobPhase='',detachedFromJob=false,resultLoading=false;
 const request=createSessionRequest({baseUrl:API,getSession:()=>clerk?.session});
 // The main Studio exposes Effects only to the server-verified owner account.
@@ -20,7 +19,7 @@ function savePending(value){try{if(value)sessionStorage.setItem(pendingKey,JSON.
 function busy(){return submitting||uncertain;}
 function currentJobInDeck(){return !!activeId&&!detachedFromJob;}
 function clearQuote(){quote=null;clearTimeout(expiryTimer);clearTimeout(quoteTimer);}
-function settings(){return beautySettings({makeup:$('beauty-makeup').value,hair:$('beauty-hair').value,skin:$('beauty-skin').value,light:$('beauty-light').value,color:$('beauty-color').value,strength:$('beauty-strength').value,direction:$('beauty-direction').value,model:$('beauty-model').value,resolution:$('beauty-resolution').value,aspectRatio:$('beauty-ratio').value,sourceWidth:photoWidth,sourceHeight:photoHeight,filename:file?.name});}
+function selectedControls(){return {lipColor:$('beauty-lip-color').value,lipFinish:$('beauty-lip-finish').value,makeup:$('beauty-makeup').value,hair:$('beauty-hair').value,hairColor:$('beauty-hair-color').value,skin:$('beauty-skin').value,light:$('beauty-light').value,color:$('beauty-color').value,strength:$('beauty-strength').value,direction:$('beauty-direction').value,model:$('beauty-model').value,resolution:$('beauty-resolution').value,aspectRatio:$('beauty-ratio').value,sourceWidth:photoWidth,sourceHeight:photoHeight,filename:file?.name};}
 function update(){
  $('beauty-strength-value').value=$('beauty-strength').value;
  const overlay=$('beauty-processing'),phase=uncertain?'uncertain':submitting?'submitting':currentJobInDeck()?(resultLoading?'saving':jobPhase||'queued'):'';
@@ -67,7 +66,8 @@ async function setPhoto(selected){
 }
 async function prepareQuote(){
  if(preparing||busy()||!profile||!file)return null;
- let chosen;try{chosen=settings();}catch(error){status(error.message,true);return null;}
+ const controls=selectedControls();
+ let chosen;try{chosen=beautySettings(controls);}catch(error){status(error.message,true);return null;}
  const version=epoch,edit=revision,selected=file;preparing=true;update();
  try{
   if(!profile.config?.enabled)throw Error('Image generation is not available for this account yet.');
@@ -77,30 +77,26 @@ async function prepareQuote(){
    if(!uploaded.id)throw Error('Your photograph could not be prepared.');source={file:selected,id:uploaded.id};
    if(edit!==revision)return null;
   }
-  let makeupSourceId=null;
-  if(chosen.referenceRoles.length===2){
-   const makeupId=$('beauty-makeup').value;
-   if(!makeupSources.has(makeupId)){
-    const option=beautyLookCatalog.makeup.find(item=>item.id===makeupId&&item.image);
-    if(!option)throw Error('The makeup reference is unavailable. Nothing submitted.');
-    // Use the exact approved image behind the selected thumbnail, never a generated substitute.
+  const additionalSources=[];
+  for(const option of beautyReferenceAssets(controls)){
+   if(!lookSources.has(option.key)){
     const response=await fetch(new URL(option.image,import.meta.url),{credentials:'same-origin'});
-    if(!response.ok)throw Error('The makeup reference could not load. Nothing submitted.');
+    if(!response.ok)throw Error('The selected reference could not load. Nothing submitted.');
     const blob=await response.blob();
-    if(blob.type!=='image/webp'||!blob.size||blob.size>10*1024*1024)throw Error('The makeup reference is invalid. Nothing submitted.');
+    if(blob.type!=='image/webp'||!blob.size||blob.size>10*1024*1024)throw Error('The selected reference is invalid. Nothing submitted.');
     if(version!==epoch||edit!==revision||selected!==file)return null;
-    const uploaded=await api('/api/uploads',{method:'POST',body:blob,headers:{'Content-Type':'image/webp','X-Filename':encodeURIComponent('alter-makeup-'+makeupId+'.webp')}});
+    const uploaded=await api('/api/uploads',{method:'POST',body:blob,headers:{'Content-Type':'image/webp','X-Filename':encodeURIComponent('alter-'+option.key+'.webp')}});
     if(version!==epoch)return null;
-    if(!uploaded.id)throw Error('The makeup reference upload was not confirmed. Nothing submitted.');
-    makeupSources.set(makeupId,uploaded.id);
+    if(!uploaded.id)throw Error('The reference upload was not confirmed. Nothing submitted.');
+    lookSources.set(option.key,uploaded.id);
    }
-   makeupSourceId=makeupSources.get(makeupId);
    if(version!==epoch||edit!==revision||selected!==file)return null;
+   additionalSources.push(lookSources.get(option.key));
   }
-  const referenceSourceIds=[source.id,...(makeupSourceId?[makeupSourceId]:[])];
+  const referenceSourceIds=[source.id,...additionalSources];
   const priced=await api('/api/quotes',{method:'POST',body:{sourceId:source.id,referenceSourceIds,settings:chosen}});
   if(version!==epoch||edit!==revision||selected!==file)return null;
-  quote=validateBeautyQuote(priced,chosen,source.id,Date.now(),makeupSourceId);
+  quote=validateBeautyQuote(priced,chosen,source.id,Date.now(),additionalSources);
   expiryTimer=setTimeout(()=>{quote=null;update();scheduleQuote();},Math.min(2147483647,Math.max(1,quote.expiresAt-Date.now())));
   status('');return quote;
  }catch(error){if(version===epoch&&edit===revision){clearQuote();status(error.message,true);}return null;}
@@ -210,6 +206,7 @@ function beginNewEdit(){
  file=null;source=null;photoWidth=0;photoHeight=0;
  $('beauty-result').dataset.beforeUrl='';$('beauty-result').dataset.beforeSourceId='';
  $('beauty-result-image').removeAttribute('src');$('beauty-download').removeAttribute('href');
+ $('beauty-lip-color').value='keep';$('beauty-lip-finish').value='keep';
  $('beauty-form').reset();
  $('beauty-ratio').querySelector('option[value="4:5"]').disabled=false;
  $('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto';
@@ -218,7 +215,7 @@ function beginNewEdit(){
  $('beauty-result').hidden=true;$('beauty-example-label').hidden=false;
  $('beauty-workspace').classList.remove('has-result');
  $('beauty-direction').dataset.presetDirection='';
- for(const id of ['beauty-makeup','beauty-hair','beauty-skin','beauty-light','beauty-color']){
+ for(const id of ['beauty-makeup','beauty-hair','beauty-hair-color','beauty-skin','beauty-light','beauty-color']){
   $(id).dispatchEvent(new Event('change',{bubbles:true}));
  }
  $('beauty-strength').dispatchEvent(new Event('input',{bubbles:true}));
@@ -251,9 +248,10 @@ async function loadHistory(){
 }
 async function refreshProfile(){if(!profile)return;try{const next=await api('/api/session');profile=next;menu.update({signed:true,user:clerk.user,profile});syncHeaderAccess();}catch{} }
 function clearPrivate(){
- epoch++;revision++;photoSelectionRevision++;clearQuote();clearTimeout(pollTimer);for(const timer of pollTimers.values())clearTimeout(timer);pollTimers.clear();pendingJobs.clear();detachedFromJob=false;resultLoading=false;makeupSources.clear();jobPhase='';file=null;source=null;photoWidth=0;photoHeight=0;activeId='';submitting=false;uncertain=false;profile=null;preparing=false;
+ epoch++;revision++;photoSelectionRevision++;clearQuote();clearTimeout(pollTimer);for(const timer of pollTimers.values())clearTimeout(timer);pollTimers.clear();pendingJobs.clear();detachedFromJob=false;resultLoading=false;lookSources.clear();jobPhase='';file=null;source=null;photoWidth=0;photoHeight=0;activeId='';submitting=false;uncertain=false;profile=null;preparing=false;
  if(photoUrl)URL.revokeObjectURL(photoUrl);if(resultUrl)URL.revokeObjectURL(resultUrl);if(compareUrl)URL.revokeObjectURL(compareUrl);photoUrl='';resultUrl='';compareUrl='';$('beauty-result').dataset.beforeUrl='';$('beauty-result').dataset.beforeSourceId='';
  for(const value of blobs.values())URL.revokeObjectURL(value);blobs.clear();$('beauty-history').replaceChildren();
+ $('beauty-lip-color').value='keep';$('beauty-lip-finish').value='keep';
  $('beauty-form').reset();$('beauty-ratio').querySelector('option[value="4:5"]').disabled=false;$('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto';$('beauty-photo-preview').removeAttribute('src');$('beauty-photo-preview').hidden=true;$('beauty-photo-empty').hidden=false;$('beauty-change-photo').textContent='Add photo';
  $('beauty-result-image').removeAttribute('src');$('beauty-download').removeAttribute('href');$('beauty-result').hidden=true;$('beauty-example-label').hidden=false;$('beauty-workspace').classList.remove('has-result');$('beauty-empty-results').hidden=false;
  $('beauty-reset-pending')?.setAttribute('hidden','');status('');menu.update({signed:false});$('beauty-signin').hidden=false;syncHeaderAccess();update();
@@ -276,7 +274,7 @@ $('beauty-photo').addEventListener('change',event=>{const chosen=event.target.fi
 for(const name of ['dragenter','dragover'])$('beauty-photo-drop').addEventListener(name,event=>{event.preventDefault();if(!busy())$('beauty-photo-drop').classList.add('is-dragging');});
 $('beauty-photo-drop').addEventListener('dragleave',event=>{if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.classList.remove('is-dragging');});
 $('beauty-photo-drop').addEventListener('drop',event=>{event.preventDefault();event.currentTarget.classList.remove('is-dragging');void setPhoto(event.dataTransfer?.files?.[0]);});
-for(const id of ['beauty-makeup','beauty-hair','beauty-skin','beauty-light','beauty-color','beauty-model','beauty-resolution','beauty-ratio'])$(id).addEventListener('change',()=>{status('');invalidate();});
+for(const id of ['beauty-makeup','beauty-hair','beauty-hair-color','beauty-skin','beauty-light','beauty-color','beauty-model','beauty-resolution','beauty-ratio'])$(id).addEventListener('change',()=>{status('');invalidate();});
 $('beauty-model').addEventListener('change',()=>{
  const is55=$('beauty-model').value==='seedream55';
  const resolution=$('beauty-resolution'),previous=resolution.value;
@@ -292,6 +290,7 @@ $('beauty-model').addEventListener('change',()=>{
  if(is55&&$('beauty-ratio').value==='4:5'){$('beauty-ratio').value='3:4';$('beauty-ratio').dispatchEvent(new Event('change',{bubbles:true}));}
  if(photoWidth&&photoHeight)$('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto · '+beautyAutoRatio(photoWidth,photoHeight,$('beauty-model').value);
 });
+$('beauty-makeup').addEventListener('beauty-look-applied',invalidate);
 for(const id of ['beauty-strength','beauty-direction'])$(id).addEventListener('input',()=>{status('');invalidate();});
 $('beauty-form').addEventListener('submit',event=>void generate(event));$('beauty-signin').addEventListener('click',()=>void signIn());
 $('beauty-refresh').addEventListener('click',()=>{for(const id of pendingJobs.keys())void poll(id);void loadHistory();});

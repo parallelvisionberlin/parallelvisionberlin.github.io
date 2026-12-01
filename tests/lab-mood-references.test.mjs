@@ -123,3 +123,38 @@ test('Hong Kong text recipe is fixed independently of direction length and Film 
   assert.match(source,/compileImagePrompt\(planned.settings.prompt,planned.settings.referenceRoles,current\)/,
     'Frontend still checks final provider instructions');
 });
+
+test('Dream Blur resumes only the interrupted reference read, including an abort during the body',async()=>{
+  const reads=new Map(),signals=[],uploads=[];
+  const loader=createMoodReferenceLoader({
+    fetchFile:async(url,{signal})=>{
+      const count=(reads.get(url)||0)+1;
+      reads.set(url,count);
+      if(url.includes('01-blue-eye')){
+        signals.push(signal);
+        if(count===1)return {ok:true,blob:async()=>{throw new DOMException('Fetch is aborted','AbortError');}};
+      }
+      return new Response(new Blob(['image'],{type:'image/jpeg'}));
+    },
+    upload:async file=>{uploads.push(file.name);return {id:file.name};}
+  });
+  const result=await loader.prepare(settingsFor('dream-blur'),{sessionKey:'one'});
+  assert.deepEqual([...reads.values()],[2,1,1,1]);
+  assert.notEqual(signals[0],signals[1]);
+  assert.equal(new Set(uploads).size,4);
+  assert.equal(result.references.length,4);
+});
+
+test('a persistent reference timeout stops preparation before uploading references',async()=>{
+  let reads=0,uploads=0;
+  const loader=createMoodReferenceLoader({
+    fetchFile:async url=>{
+      if(url.includes('01-blue-eye')){reads++;throw new DOMException('Fetch is aborted','TimeoutError');}
+      return new Response(new Blob(['image'],{type:'image/jpeg'}));
+    },
+    upload:async()=>{uploads++;return {id:'unexpected'};}
+  });
+  await assert.rejects(loader.prepare(settingsFor('dream-blur'),{sessionKey:'one'}),/Could not download the Mood reference/);
+  assert.equal(reads,2);
+  assert.equal(uploads,0);
+});

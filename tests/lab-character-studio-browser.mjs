@@ -6,16 +6,22 @@ import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.'),image=readFileSync('lab/visuals/character-casting/copper-inertia.webp');
-let writes=0;
-const account=`const clerk={isSignedIn:true,session:{id:'account-a'},addListener(fn){this.listener=fn;}};window.changeTestAccount=id=>{clerk.isSignedIn=!!id;clerk.session=id?{id}:null;clerk.listener?.();};export async function loadLabAccount(){return clerk;}`;
+let writes=0,packReads=0;
+const account=`const clerk={isSignedIn:true,session:{id:'account-a'},addListener(fn){this.listener=fn;fn();}};window.changeTestAccount=id=>{clerk.isSignedIn=!!id;clerk.session=id?{id}:null;clerk.listener?.();};export async function loadLabAccount(){return clerk;}`;
 const server=http.createServer((req,res)=>{
  const url=new URL(req.url,'http://localhost');
  const send=(body,type='text/javascript')=>{res.setHeader('Content-Type',type);res.end(body)};
  if(req.method!=='GET')writes++;
  if(url.pathname==='/lab/native-account.js')return send(account);
  if(url.pathname==='/lab/session-request.js')return send(`export function createSessionRequest({getSession}){return (path,init={})=>fetch(path,{...init,headers:{'X-Test-Account':getSession()?.id||''}});}`);
- if(url.pathname==='/api/session')return send(JSON.stringify({owner:true,customer:false,config:{soulTrainingEnabled:true}}),'application/json');
+ if(url.pathname==='/api/session'){
+  const owner=req.headers['x-test-account']==='account-a';
+  return send(JSON.stringify({owner,customer:!owner,config:{soulTrainingEnabled:true}}),'application/json');
+ }
  if(url.pathname==='/api/packs'){
+ packReads++;
+ const customer=req.headers['x-test-account']==='account-customer';
+ if(customer)return send(JSON.stringify({packs:[{id:'pack-c',name:'PVSCENE1|characters|Customer Actor',refs:[{id:'customer-front',characterView:'face-front'}]}]}),'application/json');
  const a=req.headers['x-test-account']==='account-a';
  return send(JSON.stringify({packs:a?[{id:'pack-a',name:'PVSCENE1|characters|Private Test Actor',refs:[{id:'front',characterView:'face-front'},{id:'profile',characterView:'face-side'},{id:'body',characterView:'body-front'},{id:'rear',characterView:'body-back'}]}]:[]}), 'application/json');
  }
@@ -36,9 +42,12 @@ try{
   await page.route('https://**/*',route=>route.abort());
   await page.goto(base+'/lab/character-studio.html');
   assert.equal(await page.locator('#cs-public-gallery .cs-card').count(),10);
+  const readsBefore=packReads;
   await page.locator('#cs-mine-tab').click();
   await page.getByRole('button',{name:'Private Test Actor'}).click();
   assert.equal(await page.locator('#cs-name').textContent(),'Private Test Actor');
+  assert.equal(packReads-readsBefore,1,'The initial Clerk session notification loads the library once');
+  assert.ok(await page.locator('#cs-train').isVisible());
   assert.deepEqual(await page.locator('#cs-identity span').allTextContents(),['Front','Profile','Full body','Rear']);
   for(const [id,pattern] of [['cs-image',/tool=image&useCharacter=pack-a$/],['cs-video',/tool=video&useCharacter=pack-a$/],['cs-train',/tool=image&trainCharacter=pack-a$/]])assert.match(await page.locator('#'+id).getAttribute('href'),pattern);
   assert.match(page.url(),/view=mine&character=pack-a$/);
@@ -52,6 +61,11 @@ try{
   assert.equal(await page.locator('#cs-profile').isVisible(),false);
   assert.equal(await page.locator('#cs-portrait').getAttribute('src'),null);
   assert.equal(await page.locator('#cs-identity img').count(),0);
+  assert.equal(await page.locator('#cs-train').getAttribute('href'),null,'Account changes clear the old private training target');
+  await page.evaluate(()=>window.changeTestAccount('account-customer'));
+  await page.getByRole('button',{name:'Customer Actor'}).click();
+  assert.equal(await page.locator('#cs-train').isVisible(),false);
+  assert.equal(await page.locator('#cs-train').getAttribute('href'),null,'Private customer profiles never expose a training target');
   await page.evaluate(()=>window.changeTestAccount(''));
   await page.locator('#cs-signin').waitFor();
   assert.equal(await page.locator('#cs-private-track .cs-card').count(),0);

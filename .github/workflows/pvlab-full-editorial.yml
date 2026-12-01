@@ -56,18 +56,23 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Mock-only desktop and mobile flow
+      - name: Character Studio desktop and mobile account isolation
         env:
           PV_PLAYWRIGHT_MODULE: node_modules/playwright/index.mjs
-        run: |
-          node tests/lab-full-editorial-browser.mjs
-          node tests/lab-character-studio-browser.mjs
+        run: node tests/lab-character-studio-browser.mjs
+      - name: Mock-only Full Editorial desktop and mobile flow
+        if: ${{ !cancelled() }}
+        env:
+          PV_PLAYWRIGHT_MODULE: node_modules/playwright/index.mjs
+        run: node tests/lab-full-editorial-browser.mjs
 
       - name: Reviewable screenshots
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: editorial-desktop-phone-screenshots
-          path: test-results/editorial/*.png
+          path: |
+            test-results/editorial/*.png
+            test-results/character-studio/*.png
           if-no-files-found: warn
           retention-days: 1

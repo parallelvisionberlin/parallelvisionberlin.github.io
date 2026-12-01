@@ -19,7 +19,7 @@ function clearPrivate(){
  $('cs-private-track').replaceChildren();$('cs-identity').replaceChildren();
  if(activePack){$('cs-portrait').removeAttribute('src');$('cs-image').href='./studio.html?tool=image';$('cs-video').href='./studio.html?tool=video';$('cs-editorial').onclick=null;$('cs-name').textContent='';$('cs-profile').hidden=true;$('cs-discover').hidden=false;}
  activePack=null;$('cs-private-actions').hidden=true;
- canTrainLora=false;$('cs-train').hidden=true;
+ canTrainLora=false;$('cs-train').hidden=true;$('cs-train').removeAttribute('href');
 }
 function current(version,id){return version===epoch&&!!id&&clerk?.session?.id===id}
 async function thumbnail(ref,img,version,id){
@@ -45,7 +45,8 @@ function privateProfile(pack,version,id){
  card.append(image,label);$('cs-identity').append(card);void thumbnail(ref,image,version,id);
  }
  for(const [button,tool] of [['cs-image','image'],['cs-video','video']])$(button).href='./studio.html?tool='+tool+'&useCharacter='+encodeURIComponent(pack.id);
- $('cs-train').hidden=!canTrainLora;$('cs-train').href='./studio.html?tool=image&trainCharacter='+encodeURIComponent(pack.id);
+ $('cs-train').hidden=!canTrainLora;
+ if(canTrainLora)$('cs-train').href='./studio.html?tool=image&trainCharacter='+encodeURIComponent(pack.id);
  $('cs-editorial').onclick=()=>{if(current(version,id))location.assign('./full-editorial.html?start=1&useCharacter='+encodeURIComponent(pack.id))};
 }
 async function myCharacters(){
@@ -53,8 +54,21 @@ async function myCharacters(){
  $('cs-public-gallery').hidden=true;$('cs-private-gallery').hidden=false;$('cs-discover-tab').removeAttribute('aria-current');$('cs-mine-tab').setAttribute('aria-current','page');
  const status=$('cs-private-status');$('cs-signin').hidden=true;status.textContent='Connecting your account…';
  try{
- clerk=await loadLabAccount();if(requestedEpoch!==epoch||view!=='mine')return;if(!sessionListener){sessionListener=true;clerk.addListener(()=>{const next=clerk?.session?.id||'';if(next!==sessionId){sessionId=next;const wasPrivate=view==='mine'||view==='profile';clearPrivate();if(wasPrivate)void myCharacters();}})}
- const id=clerk?.session?.id||'';sessionId=id;
+ clerk=await loadLabAccount();
+ if(requestedEpoch!==epoch||view!=='mine')return;
+ const id=clerk?.session?.id||'';
+ sessionId=id;
+ if(!sessionListener){
+  sessionListener=true;
+  clerk.addListener(()=>{
+   const next=clerk?.session?.id||'';
+   if(next===sessionId)return;
+   sessionId=next;
+   if(view==='mine'||view==='profile')void myCharacters();
+   else clearPrivate();
+  });
+ }
+ if(requestedEpoch!==epoch)return;
  if(!clerk?.isSignedIn||!id){status.textContent='Sign in to view your private characters.';$('cs-signin').hidden=false;return;}
  const version=epoch;controller=new AbortController();
  const response=await request('/api/packs',{signal:controller.signal});if(!response.ok)throw Error('Could not load your characters.');

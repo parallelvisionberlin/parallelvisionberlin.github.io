@@ -364,8 +364,7 @@
 }
 
 /* Creative Studios: keep the owner-approved four-panel composition until a
-   fine-pointer visitor hovers a card. Only then show a distinct existing PV LAB
-   example with live (non-baked) captions. All four destinations stay unchanged. */
+   fine-pointer visitor hovers a card. Each hover shows an existing PV LAB example with live captions. */
 #creative-studios .pv-creative-card > img.pv-creative-hover-photo{
   display:block!important;position:absolute!important;inset:0!important;z-index:2!important;
   width:100%!important;height:100%!important;max-width:none!important;
@@ -399,6 +398,13 @@
   display:block;max-width:26ch;font:400 clamp(10px,.76vw,13px)/1.35 DM,'Helvetica Neue',Arial,sans-serif;
   color:#dedbd8;text-shadow:0 1px 9px #000c;
 }
+/* Cover the former Retouch panel in the composite on desktop and touch screens. */
+#creative-studios [data-character-studio]{background:#090a0b;overflow:hidden}
+#creative-studios [data-character-studio] > .pv-creative-character-photo{
+  display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;
+}
+#creative-studios [data-character-studio]::after,
+#creative-studios [data-character-studio] > .pv-card-copy{visibility:visible;opacity:1}
 @media (hover:hover) and (pointer:fine){
   #creative-studios .pv-creative-card:hover > img.pv-creative-hover-photo,
   #creative-studios .pv-creative-card:hover::after,

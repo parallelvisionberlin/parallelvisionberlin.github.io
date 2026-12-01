@@ -84,6 +84,7 @@ test('Atelier references remain real and the creative steps feed real generation
  assert.match(js,/groupId===group.id/,'Shot references stay assigned to their person');
  assert.match(html,/aria-describedby="editorial-cost editorial-batch-note"/);
  assert.match(js,/Next 4 of/,'Sets beyond the concurrency limit retain explicit batch guidance');
+ assert.match(html,/The credit cost is shown before generation/,'Review still discloses the credit cost before generation');
  assert.match(html,/full-editorial-atelier\.css/);
  assert.match(html,/id="editorial-mobile-menu"/);
 });
@@ -133,7 +134,7 @@ test('Identity casting uses the approved photographic layout rather than standal
 });
 
 test('Identity starts empty and casting is always a deliberate selection',()=>{
- assert.ok(html.includes('full-editorial.js?v=20261123-identity-canon-parity1'),'Full Editorial loads the current casting gallery');
+ assert.ok(html.includes('full-editorial.js?v=20261130-location-deck1'),'Full Editorial loads the current casting gallery');
  assert.doesNotMatch(js,/seedApprovedExampleCast|initialExampleSeeded|initialExampleVersion/);
  assert.match(js,/renderDirections\(\);renderFiles\(\);updateOptions\(\);refreshSliderLabels\(\);updateSeriesSummary\(\);setIdentitySource\('casting'\);go\(directStart\?1:0\)/);
  assert.match(js,/region\.hidden=step!==1/,'Composition remains visible throughout Identity');
@@ -161,7 +162,7 @@ test('Composition remains visible for zero, one and several selected models',()=
 test('Styling matches Identity rhythm while keeping real wardrobe references and direction',()=>{
  const stage=html.slice(html.indexOf('id="panel-style"'),html.indexOf('id="panel-mood"'));
  const styleCss=read('lab/full-editorial-atelier.css');
- assert.match(html,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
  assert.match(stage,/class="atelier-section-top editorial-styling-top"/);
  assert.match(stage,/id="outfit-gallery"/);
  assert.match(stage,/id="outfit-files"/);
@@ -376,7 +377,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -384,7 +385,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-identity-canon-parity1/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261130-location-deck1/);
 });
 
 test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
@@ -450,8 +451,8 @@ test('Styling matches approved Identity typography and Composition-like directio
  const markup=html.split('id="panel-style"')[1].split('id="panel-mood"')[0];
  const parity=css.slice(css.indexOf('/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123'));
  assert.ok(css.includes('/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123'),'Scoped parity rules');
- assert.match(js,/if\(next===1\|\|next===2\)\{/,'Both steps use identical CTA DOM structure');
- assert.match(js,/target\.textContent=next===1\?' to styling':' to location'/);
+ assert.match(js,/if\(next===1\|\|next===2\|\|next===3\)\{/,'All three steps use identical CTA DOM structure');
+ assert.match(js,/target\.textContent=next===1\?' to styling':next===2\?' to location':' to review'/);
  assert.match(parity,/#step-next \.editorial-next-verb/);
  assert.match(parity,/font-size:16px;font-weight:650/);
  assert.match(parity,/#step-next \.editorial-next-target/);
@@ -484,8 +485,8 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(idFix,/@media\(min-width:801px\)/);
  assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
  assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
- assert.match(html,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
- assert.match(html,/full-editorial\.js\?v=20261123-identity-canon-parity1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
+ assert.match(html,/full-editorial\.js\?v=20261130-location-deck1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
  assert.match(approvedCanon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);
@@ -534,7 +535,7 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  assert.match(canon,/clamp\(215px,18vw,244px\)!important/);
  assert.match(canon,/@media\(min-width:1551px\)/);
  assert.match(canon,/min\(280px,calc\(\(100% - 64px\)\*\.2\)\)!important/);
- assert.match(source,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
+ assert.match(source,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
 });
 
 test('Styling follows late approved Identity breakpoints rather than only its base 211-254px size',()=>{
