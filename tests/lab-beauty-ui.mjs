@@ -205,7 +205,7 @@ try{
   await page.keyboard.press('Enter');
   assert.match(await page.locator('#beauty-direction').inputValue(),/natural light/i,'Enter applies the focused look');
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
-  await page.keyboard.press('Escape');
+  await page.locator('#beauty-reference-dialog button[value=apply]').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'bold','Makeup card changes the generation setting');
   await page.locator('#beauty-reset-look').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'keep','Reset returns editing settings to defaults');
@@ -231,7 +231,7 @@ try{
   const requestCount=s.calls.length;
   if(width===1440)await tile.press('Enter');else await tile.tap();
   const selection=page.locator('#beauty-makeup'),open=page.locator('#beauty-reference-open');
-  const expected=await tile.locator('.beauty-choice-photo').evaluate(el=>el.style.backgroundImage.slice(5,-2));
+  const expected=await tile.locator('.beauty-choice-photo').getAttribute('data-full-preview');
   const scrollTop=await grid.evaluate(el=>el.scrollTop);
   assert.equal(scrollTop,initialScroll);
   const dialog=page.locator('#beauty-reference-dialog');
@@ -240,7 +240,7 @@ try{
   await dialog.locator('img').evaluate(img=>img.decode());
   const colorTrigger=dialog.locator('#beauty-draft-color summary');
   assert.equal(await dialog.getByRole('radio').count(),0,'Choices stay collapsed on entry');
-  assert.ok((await dialog.locator('img').boundingBox()).width>(await dialog.boundingBox()).width*.95);
+  assert.ok((await dialog.locator('img').boundingBox()).width>(await tile.boundingBox()).width*2);
   await colorTrigger.press('Enter');
   assert.equal(await dialog.getByText('Suggested for this look: Classic Red').isVisible(),true);
   const keepShade=dialog.getByRole('group',{name:'Lip color'}).getByRole('radio',{name:'Original'});
@@ -255,7 +255,7 @@ try{
   await dialog.screenshot({path:'test-results/beauty-customize-'+width+'.png'});
   if(width===320)await dialog.getByRole('button',{name:'Cancel',exact:true}).click();else await page.keyboard.press('Escape');
   await open.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
-  assert.equal(await selection.inputValue(),'pin-up');
+  assert.equal(await selection.inputValue(),'keep');
   assert.equal(await page.locator('#beauty-lip-color').inputValue(),'keep');
   assert.equal(await grid.evaluate(el=>el.scrollTop),scrollTop);
   assert.equal(await tile.evaluate(el=>document.activeElement===el),true);
@@ -266,7 +266,7 @@ try{
   const preview=dialog.getByRole('img',{name:'Graphic liner makeup preview'});
   await preview.evaluate(img=>img.decode());
   assert.equal(await preview.evaluate(img=>img.naturalWidth),896);
-  assert.equal(await dialog.getByText('Look preview',{exact:true}).isVisible(),true);
+  assert.equal(await dialog.getByText('Preset reference',{exact:true}).isVisible(),true);
   await dialog.screenshot({path:'test-results/beauty-graphic-preview-'+width+'.png'});
   await page.keyboard.press('Escape');
   const label=grid.locator('[data-value="no-makeup"] .beauty-choice-name');
@@ -274,6 +274,88 @@ try{
   await s.context.close();
  }
 
+ // All five tabs share one reversible edit and one final validated quote.
+ for(const width of [1440,390,320]){
+  const s=await scenario({width,height:width===320?568:850}),{page}=s;
+  const dialog=page.locator('#beauty-reference-dialog'),expand=page.getByRole('button',{name:'Expand Edit Look',exact:true});
+  const apply=dialog.getByRole('button',{name:'Apply',exact:true});
+  const tab=name=>dialog.getByRole('tab',{name,exact:true});
+  const card=(name,value)=>dialog.locator('#expanded-gallery-'+name+' button[value="'+value+'"]');
+  const readScroll=gallery=>gallery.evaluate(el=>[el.scrollLeft,el.scrollTop]);
+  await page.locator('#beauty-photo').setInputFiles(input);
+  await page.getByRole('button',{name:/Generate · 23 credits/}).waitFor();
+  const count=s.quotes.length;
+  let geometry,compactGeometry;
+  for(const name of ['makeup','hair','skin','light','color']){
+   await page.locator('#beauty-tab-'+name).click();
+   const compactTile=await page.locator('#beauty-panel-'+name+' .beauty-choice-list button:visible').first().boundingBox();
+   if(!compactGeometry)compactGeometry=compactTile;
+   assert.ok(Math.abs(compactTile.width-compactGeometry.width)<=1 && Math.abs(compactTile.height-compactGeometry.height)<=1,'Compact geometry: '+width+'/'+name+' '+JSON.stringify([compactTile,compactGeometry]));
+   await expand.click();
+   assert.equal(await dialog.locator('[aria-selected=true]').getAttribute('id'),'expanded-tab-'+name);
+   const tiles=dialog.locator('#expanded-gallery-'+name+' button');
+   const metrics=await tiles.evaluateAll(items=>items.map(item=>{
+    const box=item.getBoundingClientRect(),img=item.firstElementChild.getBoundingClientRect(),label=item.lastElementChild;
+    return [box.width,box.height,img.width,img.height,label.scrollWidth<=label.clientWidth+1];
+   }));
+   if(!geometry)geometry=metrics[0];
+   for(const item of metrics){
+    assert.ok(item[4] && item.slice(0,4).every((n,i)=>Math.abs(n-geometry[i])<=1.1),'Expanded geometry: '+width+'/'+name);
+   }
+   if(width<651){
+    assert.ok(await tiles.first().evaluate(el=>{const grid=el.parentElement;return grid.scrollWidth>grid.clientWidth && [...grid.children].some(c=>{const r=c.getBoundingClientRect(),b=grid.getBoundingClientRect();return r.left<b.right-1&&r.right>b.right+1;});}));
+   }
+   await page.keyboard.press('Escape');
+   assert.ok(await expand.evaluate(el=>el===document.activeElement));
+  }
+  await page.locator('#beauty-tab-makeup').click();await expand.click();
+  const first=card('makeup','clean-girl');await first.click();
+  const image=dialog.locator('#beauty-reference-image');
+  await image.evaluate(img=>img.decode());
+  assert.equal(await image.evaluate(img=>img.naturalWidth),896);
+  await card('makeup','vinyl').click();
+  await image.evaluate(img=>img.decode());assert.equal(await image.evaluate(img=>img.naturalWidth),896);
+  await first.click();
+  await dialog.locator('#beauty-draft-finish summary').click();
+  await dialog.getByRole('radio',{name:'Gloss',exact:true}).check();
+  const makeupScroll=await readScroll(dialog.locator('#expanded-gallery-makeup'));
+  await tab('Hair').click();await card('hair','natural-afro').click();
+  await image.evaluate(img=>img.decode());assert.ok(await image.evaluate(img=>img.naturalWidth>=1024));
+  await card('hair','finger-waves').click();
+  await dialog.locator('#expanded-shade-control select').selectOption('rich-copper');
+  await tab('Makeup').click();
+  assert.match(await dialog.locator('#beauty-draft-finish summary').innerText(),/Gloss/);
+  assert.deepEqual(await readScroll(dialog.locator('#expanded-gallery-makeup')),makeupScroll);
+  assert.equal(await page.locator('#beauty-makeup').inputValue(),'keep');
+  assert.equal(await page.locator('#beauty-hair').inputValue(),'keep');
+  assert.equal(s.quotes.length,count);assert.equal(s.submits,0);
+  await image.evaluate(img=>img.decode());
+  assert.ok(await apply.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.right<=innerWidth;}));
+  assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+  await dialog.screenshot({path:'test-results/beauty-expanded-'+width+'.png'});
+  await apply.click();await page.getByRole('button',{name:/Generate · 31 credits/}).waitFor();
+  assert.equal(s.quotes.length,count+1);
+  assert.equal(await page.locator('#beauty-makeup').inputValue(),'clean-girl');
+  assert.equal(await page.locator('#beauty-hair').inputValue(),'finger-waves');
+  assert.equal(await page.locator('#beauty-hair-color').inputValue(),'rich-copper');
+  const settings=s.quotes.at(-1).settings;
+  assert.deepEqual(settings.referenceSourceIds,['photo-1','photo-2','photo-3','photo-4']);
+  assert.match(settings.prompt,/gloss/i);
+  const expectedFiles=['atelier/alter-makeup-clean-girl-20261119.webp','references/hair/04-finger-waves.webp','references/hair/26-rich-copper.webp'];
+  expectedFiles.forEach((file,i)=>assert.deepEqual(s.sources.get('photo-'+(i+2)).body,readFileSync('lab/visuals/beauty/'+file)));
+  await expand.click();await card('makeup','bold').click();await tab('Hair').click();await card('hair','sleek-bun').click();
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await expand.click();assert.equal(await first.getAttribute('aria-pressed'),'true');
+  await tab('Hair').click();assert.equal(await card('hair','finger-waves').getAttribute('aria-pressed'),'true');
+  await apply.click();await page.waitForTimeout(250);assert.equal(s.quotes.length,count+1);assert.equal(s.submits,0);
+  if(width===1440){
+   await page.locator('#beauty-generate').click();await page.waitForFunction(()=>!document.getElementById('beauty-result').hidden);
+   assert.equal(s.submits,1);assert.deepEqual(s.jobs[0].settings,settings);
+  }
+  await page.locator('#beauty-reset-look').click();assert.equal(await page.locator('#beauty-hair-color').inputValue(),'keep');
+  assert.equal(await page.locator('#beauty-lip-finish').inputValue(),'keep');
+  assert.deepEqual(s.errors,[]);await s.context.close();
+ }
  // Quote-bound lip controls: a late price must never win over an applied edit.
  {
   const s=await scenario({delayed:true}),{page}=s;
@@ -327,7 +409,7 @@ try{
     const buttons=[...el.children].filter(button=>!button.hidden);const rects=buttons.map(n=>n.getBoundingClientRect());
     return {count:buttons.length,rows:new Set(rects.map(r=>Math.round(r.top))).size,cols:new Set(rects.map(r=>Math.round(r.left))).size,clipped:rects.some(r=>r.bottom>el.getBoundingClientRect().bottom+1)};
    });
-   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?30:9,rows:tab==='makeup'?11:tab==='hair'?10:3,cols:3,clipped:tab==='makeup'||tab==='hair'});
+   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?30:9,rows:tab==='makeup'?11:tab==='hair'?10:3,cols:3,clipped:true});
   }
   await page.locator('#beauty-tab-hair').click();
   const hairGrid=page.locator('#beauty-panel-hair .beauty-choice-list');
@@ -369,7 +451,7 @@ try{
     bottom:photo.getBoundingClientRect().bottom,width:img.naturalWidth,height:img.naturalHeight};
   })));
   assert.equal(faces.length,30);
-  assert.equal(faces.filter(face=>face.full).length,15);
+  assert.equal(faces.filter(face=>face.full).length,30);
   for(const face of faces){
    assert.ok(Math.abs(face.width-face.height)<=3,'All Makeup previews are square portraits');
    assert.equal(face.size,'auto 100%','Keep all available vertical source pixels');
@@ -433,7 +515,7 @@ try{
     assert.equal(await control.locator('.beauty-choice-name').evaluate(el=>getComputedStyle(el).opacity),'1','Labels stay readable without hover');
     const before=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     await control.click();
-    if(category==='makeup')await page.keyboard.press('Escape');
+    if(category==='makeup')await page.locator('#beauty-reference-dialog button[value=apply]').click();
     const after=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     assert.equal(after[category],option.id);
     for(const other of Object.keys(before))if(other!==category)assert.equal(after[other],before[other],'A category never changes another category');
@@ -485,7 +567,7 @@ try{
   for(const [tab,value] of [['makeup','metallic'],['hair','wet-look'],['skin','matte'],['light','flash'],['color','warm']]){
    await page.locator('#beauty-tab-'+tab).click();
    await page.locator(`[data-beauty-choice="beauty-${tab}"][data-value="${value}"]`).click();
-   if(tab==='makeup')await page.keyboard.press('Escape');
+   if(tab==='makeup')await page.locator('#beauty-reference-dialog button[value=apply]').click();
   }
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   assert.deepEqual(await defaults(),{makeup:'metallic',hair:'wet-look',skin:'matte',light:'flash',color:'warm',strength:'50'});
@@ -686,7 +768,7 @@ try{
   await page.locator('#beauty-photo').setInputFiles(input);
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('23 credits'));
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
-  await page.keyboard.press('Escape');
+  await page.locator('#beauty-reference-dialog button[value=apply]').click();
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   const q=s.quotes.at(-1),references=q.settings.referenceSourceIds;
   assert.deepEqual(references,['photo-1','photo-2'],'One uploaded person and one auto-staged makeup reference');
