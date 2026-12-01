@@ -123,3 +123,8 @@
 #expanded-gallery-hair :is([value="natural-afro"],[value="wolf-cut"],[value="rich-copper"]) .expanded-card-photo {
  background-size:contain;background-position:center!important;background-color:#202120
 }
+
+/* Reserve the desktop scrollbar lane even when a category has only three rows. */
+@media (min-width:651px) {
+ .expanded-gallery {scrollbar-gutter:stable}
+}
