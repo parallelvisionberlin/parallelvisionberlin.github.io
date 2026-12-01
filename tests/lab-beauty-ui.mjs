@@ -205,6 +205,7 @@ try{
   await page.keyboard.press('Enter');
   assert.match(await page.locator('#beauty-direction').inputValue(),/natural light/i,'Enter applies the focused look');
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
+  await page.keyboard.press('Escape');
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'bold','Makeup card changes the generation setting');
   await page.locator('#beauty-reset-look').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'keep','Reset returns editing settings to defaults');
@@ -225,12 +226,14 @@ try{
   const s=await scenario({role:'customer',width,height:900}),{page}=s;
   const panel=page.locator('#beauty-panel-makeup'),grid=panel.locator('.beauty-choice-list');
   const tile=grid.locator('[data-value="pin-up"]');
-  await tile.click();
+  await tile.scrollIntoViewIfNeeded();
+  const initialScroll=await grid.evaluate(el=>el.scrollTop);
+  const requestCount=s.calls.length;
+  if(width===1440)await tile.press('Enter');else await tile.tap();
   const selection=page.locator('#beauty-makeup'),open=page.locator('#beauty-reference-open');
   const expected=await tile.locator('.beauty-choice-photo').evaluate(el=>el.style.backgroundImage.slice(5,-2));
   const scrollTop=await grid.evaluate(el=>el.scrollTop);
-  const requests=s.calls.length;
-  await open.focus();await open.press('Enter');
+  assert.equal(scrollTop,initialScroll);
   const dialog=page.locator('#beauty-reference-dialog');
   assert.equal(await dialog.evaluate(el=>el.open),true);
   assert.equal(await dialog.locator('img').getAttribute('src'),expected);
@@ -242,8 +245,10 @@ try{
   assert.equal(await selection.inputValue(),'pin-up');
   assert.equal(await page.locator('#beauty-lip-color').inputValue(),'keep');
   assert.equal(await grid.evaluate(el=>el.scrollTop),scrollTop);
+  assert.equal(await tile.evaluate(el=>document.activeElement===el),true);
+  assert.equal(s.calls.length,requestCount);
+  await open.click();await page.keyboard.press('Escape');
   assert.equal(await open.evaluate(el=>document.activeElement===el),true);
-  assert.equal(s.calls.length,requests);
   const label=grid.locator('[data-value="no-makeup"] .beauty-choice-name');
   assert.ok(await label.evaluate(el=>el.scrollWidth<=el.clientWidth));
   await s.context.close();
@@ -265,11 +270,11 @@ try{
   const n=s.quotes.length;
   await open.click();await apply.click();await page.waitForTimeout(240);assert.equal(s.quotes.length,n);
   const tile=page.locator('[data-beauty-choice="beauty-makeup"][data-value="old-hollywood"]');
-  await tile.click();await open.click();assert.equal(await color.inputValue(),'keep');
+  await tile.click();assert.equal(await color.inputValue(),'keep');
   await finish.selectOption('gloss');await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.match(s.quotes.at(-1).settings.prompt,/Preserve the lip colour from Reference 2/);
-  await tile.click();await open.click();assert.equal(await finish.inputValue(),'gloss');
+  await tile.click();assert.equal(await finish.inputValue(),'gloss');
   await color.selectOption('nude');await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.deepEqual(s.quotes.at(-1).settings.referenceSourceIds,['photo-1','photo-2']);
@@ -307,11 +312,12 @@ try{
   const faces=await makeupGrid.locator('button:not([data-value="keep"])').evaluateAll(async tiles=>Promise.all(tiles.map(async tile=>{
    const photo=tile.querySelector('.beauty-choice-photo'),label=tile.querySelector('.beauty-choice-name');
    const img=new Image();img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
-   return {size:getComputedStyle(photo).backgroundSize, top:label.getBoundingClientRect().top,
+   return {anchor:getComputedStyle(tile).getPropertyValue('--anchor').trim(),position:getComputedStyle(photo).backgroundPositionX,size:getComputedStyle(photo).backgroundSize, top:label.getBoundingClientRect().top,
     bottom:photo.getBoundingClientRect().bottom,width:img.naturalWidth,height:img.naturalHeight};
   })));
   assert.equal(faces.length,30);
   for(const face of faces){
+   if(face.anchor)assert.equal(face.position,face.anchor,'Use the measured source face center');
    assert.equal(face.size,'auto 100%','Keep all available vertical source pixels');
    assert.ok(face.width>0&&face.height>0&&face.top>=face.bottom-.5,'Label is below the photograph');
   }
@@ -371,6 +377,7 @@ try{
     assert.equal(await control.locator('.beauty-choice-name').evaluate(el=>getComputedStyle(el).opacity),'1','Labels stay readable without hover');
     const before=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     await control.click();
+    if(category==='makeup')await page.keyboard.press('Escape');
     const after=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     assert.equal(after[category],option.id);
     for(const other of Object.keys(before))if(other!==category)assert.equal(after[other],before[other],'A category never changes another category');
@@ -413,6 +420,7 @@ try{
   for(const [tab,value] of [['makeup','metallic'],['hair','wet'],['skin','matte'],['light','flash'],['color','warm']]){
    await page.locator('#beauty-tab-'+tab).click();
    await page.locator(`[data-beauty-choice="beauty-${tab}"][data-value="${value}"]`).click();
+   if(tab==='makeup')await page.keyboard.press('Escape');
   }
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   assert.deepEqual(await defaults(),{makeup:'metallic',hair:'wet',skin:'matte',light:'flash',color:'warm',strength:'50'});
@@ -613,6 +621,7 @@ try{
   await page.locator('#beauty-photo').setInputFiles(input);
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('23 credits'));
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
+  await page.keyboard.press('Escape');
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   const q=s.quotes.at(-1),references=q.settings.referenceSourceIds;
   assert.deepEqual(references,['photo-1','photo-2'],'One uploaded person and one auto-staged makeup reference');

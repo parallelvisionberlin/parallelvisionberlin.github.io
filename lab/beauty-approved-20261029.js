@@ -48,7 +48,9 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  }
  function updateDraft(){ $('beauty-custom-summary').textContent=summary(true); }
  for(const control of lipControls)control.draft.addEventListener('change',updateDraft);
- previewOpen.addEventListener('click',()=>{
+ let previewTrigger=previewOpen;
+ function showMakeupReference(trigger){
+  previewTrigger=trigger;
   const tile=buttonRows.find(button=>button.dataset.beautyChoice===makeup.id && button.dataset.value===makeup.value);
   const url=makeup.value==='keep'?(source.hidden?'':source.getAttribute('src')):tile?.querySelector('.beauty-choice-photo').style.backgroundImage.slice(5,-2);
   previewPhoto.hidden=!url;
@@ -59,7 +61,8 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   for(const control of lipControls)control.draft.value=control.applied.value;
   updateDraft();
   previewDialog.showModal();
- });
+ }
+ previewOpen.addEventListener('click',()=>showMakeupReference(previewOpen));
  previewDialog.querySelector('form').addEventListener('submit',event=>{
   if(event.submitter?.value!=='apply'||makeup.disabled)return;
   if(lipControls.every(control=>control.applied.value===control.draft.value))return;
@@ -69,7 +72,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
  });
  previewDialog.addEventListener('close',()=>{
   previewPhoto.removeAttribute('src');
-  previewOpen.focus({preventScroll:true});
+  previewTrigger.focus({preventScroll:true});
  });
  $('beauty-form').addEventListener('reset',()=>{
   if(previewDialog.open)previewDialog.close();
@@ -86,13 +89,19 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261119-makeup30-1'
   }
  };
  for(const btn of buttonRows){
+  if(btn.dataset.beautyChoice===makeup.id){
+   btn.setAttribute('aria-haspopup','dialog');
+   btn.setAttribute('aria-controls',previewDialog.id);
+  }
   btn.addEventListener('click',()=>{
    const select=$(btn.dataset.beautyChoice);
    if(!select||select.disabled)return;
-   if(select===makeup&&select.value===btn.dataset.value)return;
-   select.value=btn.dataset.value;
-   select.dispatchEvent(new Event('change',{bubbles:true}));
-   syncChoices();
+   if(select!==makeup||select.value!==btn.dataset.value){
+    select.value=btn.dataset.value;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    syncChoices();
+   }
+   if(select===makeup)showMakeupReference(btn);
   });
  }
  for(const id of groups){

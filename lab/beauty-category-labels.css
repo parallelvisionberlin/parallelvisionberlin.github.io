@@ -9,7 +9,7 @@
 #beauty-panel-makeup { container-type:inline-size; }
 #beauty-panel-makeup.beauty-preset-group .beauty-choice-list { grid-auto-rows:calc(33.333cqw + 30px); }
 #beauty-panel-makeup .beauty-choice-list > button { container-type:size; display:grid; grid-template-rows:minmax(0,1fr) 29px; gap:0; background:#171819; }
-#beauty-panel-makeup .beauty-choice-list .beauty-choice-photo { border-radius:0; background-size:auto 100%; background-repeat:no-repeat; background-position:var(--anchor,50%) center; }
+#beauty-panel-makeup .beauty-choice-list > button .beauty-choice-photo { border-radius:0; background-size:auto 100%; background-repeat:no-repeat; background-position:var(--anchor,50%) center; }
 #beauty-panel-makeup .beauty-choice-list .beauty-choice-name { position:static; align-self:center; padding:0 5px; white-space:normal; overflow-wrap:anywhere; line-height:1.1; background:none; opacity:1; text-align:left; }
 #beauty-panel-makeup .beauty-choice-list button[aria-pressed=true]::after { top:3px;right:3px;width:15px;height:15px;font-size:11px; }
 #beauty-panel-makeup [data-value="natural"] { --anchor:66.3%; }
