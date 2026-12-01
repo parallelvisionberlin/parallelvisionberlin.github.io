@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01",
+  "updatedAt": "2026-12-01T17:25:33Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6633,6 +6633,102 @@
       "doNotRepeat": [
         "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
       ]
+    },
+    {
+      "id": "character-studio-catalog-20261124",
+      "title": "Character Studio / approved Studios menu entry",
+      "component": "PV LAB Character Studio",
+      "status": "needs_verification",
+      "summary": "Integrated the existing Character Studio release with December 1 main. Replaced the public Retouch tile and homepage artwork link with the approved Character Studio card. Preserved internal Retouch, private character packs and owner-only preparation. Fixed duplicate cards at sign-in and removed stale private training links on account changes.",
+      "nextAction": "Verify Cloudflare production for the merge commit and the active Studios menu on Upscaler. Record real signed-in verification separately.",
+      "baselineSha": "f6d05a22d8b6862a3622295a88d67d4e327da6b7",
+      "reviewedSha": "94fe01711b8a99b7e215bb0163f7b0a44a3f1c08",
+      "branch": "release/character-studio-20261126",
+      "files": [
+        "lab/character-studio.html",
+        "lab/character-studio.js",
+        "lab/character-studio-catalog.css",
+        "lab/studios-menu.js",
+        "lab/lab.js",
+        "lab/full-editorial.js",
+        "tests/lab-studios-menu-ui.mjs"
+      ],
+      "links": [
+        {
+          "label": "Character Studio PR #1224",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1224"
+        },
+        {
+          "label": "Canonical release PR #1248",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1248"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Previous verified candidate",
+          "result": "passed",
+          "scope": "193 relevant tests on the prior integrated candidate."
+        },
+        {
+          "label": "Current private packs, Worker, customer protections, account and Soul checks",
+          "result": "passed",
+          "scope": "182 distinct local tests with mocked providers, including a 4-test rerun after script version integration."
+        },
+        {
+          "label": "Browser handoffs and role boundaries",
+          "result": "passed",
+          "scope": "390px and 1440px Character Studio; nine receiving scenarios across Image, Video, Full Editorial, denied foreign packs, text draft and local fixture photo save. No live paid activity."
+        },
+        {
+          "label": "Navigation and internal Retouch",
+          "result": "passed",
+          "scope": "Six shared navigation entry points at 390px and 1440px. Four menu breakpoints. Guest sign-in on five routes at three widths. Both internal Retouch navigation checks and six signed-in Retouch geometry scenarios passed."
+        },
+        {
+          "label": "Static build, owner index, Image contract and Full Editorial",
+          "result": "passed",
+          "scope": "Static build, JS syntax, 22 release/auth/Soul checks and 38 editorial unit/handoff/mobile checks. Verified exactly one Create Character on both viewport sizes."
+        },
+        {
+          "label": "Legacy visual assertions",
+          "result": "failed",
+          "scope": "Pre-existing desktop Styling/Identity size difference on current main. Public guest Image screenshots are byte-identical on current main and the candidate, but differ from the historical fixture. Assertions retained."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Await merged production deployment and live inspection."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Integrated branch commit; GitHub comparison showed zero commits behind main.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/ff8f45b844431c6056045eebfc4c45fa561acae8",
+          "scope": "Prior Character Studio integration against Nov 26 main",
+          "limitations": []
+        },
+        {
+          "kind": "automated_test",
+          "summary": "Character Studio browser exercised discovery, private profiles, session changes and no paid writes. The public route and synthetic tests were run on the integrated tree.",
+          "scope": "Local browser and scoped fixtures",
+          "limitations": [
+            "Synthetic account. Live credentials and paid provider calls were not used."
+          ]
+        }
+      ],
+      "blockers": [
+        "Real signed-in production session has not been observed."
+      ],
+      "doNotRepeat": [
+        "Do not publish private identity assets in public repository.",
+        "Do not bypass required checks or change billing.",
+        "Keep existing Retouch tool operational."
+      ],
+      "updatedAt": "2026-12-01T17:25:33Z"
     }
   ]
 }

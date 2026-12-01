@@ -616,7 +616,8 @@ try{
   await page.locator('.pv-studios-trigger').click();
   await page.locator('.pv-studios-panel').waitFor({state:'visible'});
   assert.equal(await page.getByRole('link',{name:'Alter',exact:true}).isVisible(),true);
-   assert.equal(await page.getByRole('link',{name:'Retouch Studio',exact:true}).isVisible(),true);
+  assert.equal(await page.getByRole('link',{name:'Character Studio',exact:true}).isVisible(),true);
+  assert.equal(await page.getByRole('link',{name:'Retouch Studio',exact:true}).count(),0);
   assert.equal(await page.getByRole('link',{name:'Outfit Studio',exact:true}).count(),0);
   assert.equal(await page.locator('.pv-studios-tile').count(),4);
   const bounds=await page.locator('.pv-studios-panel').boundingBox();assert.ok(bounds.x>=0&&bounds.x+bounds.width<=width+1);
@@ -834,7 +835,7 @@ try{
  {
   const s=await scenario({role:'guest'});await s.page.goto(base+'/lab/index.html');await s.page.locator('.pv-studios-trigger').click();
   assert.match(await s.page.getByRole('link',{name:'Fashion Studio',exact:true}).getAttribute('href'),/tool=fashion/);
-  assert.match(await s.page.locator('.pv-studios-character-link').getAttribute('href'),/createCharacter=1/);
+  assert.match(await s.page.locator('.pv-studios-character-link').getAttribute('href'),/character-studio\.html$/);
   assert.match(await s.page.locator('#hero-title').textContent(),/PV LAB/);await s.context.close();
  }
  {

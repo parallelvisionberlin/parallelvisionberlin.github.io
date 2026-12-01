@@ -82,6 +82,8 @@ test('Atelier references remain real and the creative steps feed real generation
  assert.match(js,/function createModelGroup/,'Additional photos are grouped per model');
  assert.match(js,/function addSavedCharacter/,'Saved Character packs can join the cast');
  assert.match(js,/groupId===group.id/,'Shot references stay assigned to their person');
+ assert.match(html,/aria-describedby="editorial-cost editorial-batch-note"/);
+ assert.match(js,/Next 4 of/,'Sets beyond the concurrency limit retain explicit batch guidance');
  assert.match(html,/The credit cost is shown before generation/,'Review still discloses the credit cost before generation');
  assert.match(html,/full-editorial-atelier\.css/);
  assert.match(html,/id="editorial-mobile-menu"/);

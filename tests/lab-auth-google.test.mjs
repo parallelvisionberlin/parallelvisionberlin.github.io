@@ -50,10 +50,12 @@ function descend(root,predicate){
 }
 test('Google entry uses a branded modal and preserves selected checkout return',async t=>{
   const saved={document:globalThis.document,location:globalThis.location,sessionStorage:globalThis.sessionStorage,crypto:globalThis.crypto};
+  const cryptoDescriptor=Object.getOwnPropertyDescriptor(globalThis,'crypto');
   const store=memory(),lookup={};
   const doc={getElementById:id=>lookup[id]||null,createElement:tag=>node(tag,lookup),head:{append(el){lookup[el.id]=el;}},body:{append(el){lookup[el.id]=el;}}};
-  Object.assign(globalThis,{document:doc,location:{hostname:'pvlab.studio',origin:'https://pvlab.studio',href:'https://pvlab.studio/#pricing'},sessionStorage:store,crypto:{randomUUID:()=>nonce}});
-  t.after(()=>{for(const [key,value]of Object.entries(saved)){if(value===undefined)delete globalThis[key];else globalThis[key]=value;}});
+  Object.assign(globalThis,{document:doc,location:{hostname:'pvlab.studio',origin:'https://pvlab.studio',href:'https://pvlab.studio/#pricing'},sessionStorage:store});
+  Object.defineProperty(globalThis,'crypto',{configurable:true,value:{randomUUID:()=>nonce}});
+  t.after(()=>{if(cryptoDescriptor)Object.defineProperty(globalThis,'crypto',cryptoDescriptor);else delete globalThis.crypto;for(const [key,value]of Object.entries(saved)){if(key==='crypto')continue;if(value===undefined)delete globalThis[key];else globalThis[key]=value;}});
   let redirect;
   const clerk={isSignedIn:false,client:{signIn:{authenticateWithRedirect:async args=>{redirect=args;}}},openSignIn:()=>{throw Error('Should use custom Google flow');}};
   openLabSignIn(clerk,{forceRedirectUrl:'https://pvlab.studio/?lab-checkout=abc#pricing'});

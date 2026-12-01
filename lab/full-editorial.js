@@ -607,7 +607,7 @@ async function sync(){
  if(prev&&prev!==next){epoch++;uploaded.clear();quote=null;uncertain=false;submitting=false;wipeResults();resetAll();}
  sessionKey=next;
  if(!clerk?.isSignedIn||!next){profile=null;$('editorial-signin').hidden=false;$('editorial-balance').textContent='';return;}
- try{profile=await api('/api/session');$('editorial-signin').hidden=true;if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){profile=null;status('Your account could not be checked: '+error.message,true);}
+ try{profile=await api('/api/session');$('editorial-signin').hidden=true;const characterId=new URLSearchParams(location.search).get('useCharacter');if(characterId){const currentEpoch=epoch;try{const response=await api('/api/packs');if(currentEpoch!==epoch)return;const pack=(response.packs||[]).find(p=>p.id===characterId&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length);if(!pack)throw Error('Character not available in your account.');go(1);setIdentitySource('saved');addSavedCharacter(pack,pack.refs.filter(r=>typeof r.id==='string'&&r.id));const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);}catch(error){if(currentEpoch===epoch)status(error.message,true);}}if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){profile=null;status('Your account could not be checked: '+error.message,true);}
 }
 async function uploadReferences(){
  const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...files.location.map(file=>({file,role:'room'}))];
@@ -960,7 +960,7 @@ function updateCastCarouselControls(){
 // A single eased target for all desktop vertical wheel deltas. Unlike the
 // old double-movement path, no instant jump or size-dependent velocity tail.
 const castingReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const castingWheelMotion={frame:0,target:0,lastFrame:0};
+const castingWheelMotion={frame:0,target:0,position:0,lastFrame:0};
 function stopCastingWheelCoast(){
  if(castingWheelMotion.frame)cancelAnimationFrame(castingWheelMotion.frame);
  castingWheelMotion.frame=0;castingWheelMotion.lastFrame=0;
@@ -976,14 +976,14 @@ function coastCastingWheel(now){
  const dt=castingWheelMotion.lastFrame?Math.min(40,Math.max(1,now-castingWheelMotion.lastFrame)):16;
  castingWheelMotion.lastFrame=now;
  castingWheelMotion.target=Math.max(0,Math.min(max,castingWheelMotion.target));
- const distance=castingWheelMotion.target-track.scrollLeft;
+ const distance=castingWheelMotion.target-castingWheelMotion.position;
  if(Math.abs(distance)<.65){
   track.scrollLeft=castingWheelMotion.target;
   stopCastingWheelCoast();return;
  }
- // Frame-rate-independent exponential approach: fast response, gentle finish.
- const eased=track.scrollLeft+distance*(1-Math.exp(-dt/105));
- track.scrollLeft=Math.max(0,Math.min(max,eased));
+ // Keep fractional motion between frames when Chromium rounds scrollLeft to a pixel.
+ castingWheelMotion.position+=distance*(1-Math.exp(-dt/105));
+ track.scrollLeft=castingWheelMotion.position;
  castingWheelMotion.frame=requestAnimationFrame(coastCastingWheel);
 }
 function moveCastCarousel(direction,source){
@@ -1009,6 +1009,7 @@ function handleCastingWheel(event){
   track.scrollLeft=Math.max(0,Math.min(max,track.scrollLeft+delta));return;
  }
  if(!castingWheelMotion.frame){
+  castingWheelMotion.position=track.scrollLeft;
   castingWheelMotion.target=track.scrollLeft;
   castingWheelMotion.lastFrame=0;
  }
