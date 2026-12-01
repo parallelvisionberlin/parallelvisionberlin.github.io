@@ -317,11 +317,19 @@ try{
     const buttons=[...el.children].filter(button=>!button.hidden);const rects=buttons.map(n=>n.getBoundingClientRect());
     return {count:buttons.length,rows:new Set(rects.map(r=>Math.round(r.top))).size,cols:new Set(rects.map(r=>Math.round(r.left))).size,clipped:rects.some(r=>r.bottom>el.getBoundingClientRect().bottom+1)};
    });
-   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?6:9,rows:tab==='makeup'?11:tab==='hair'?2:3,cols:3,clipped:tab==='makeup'||tab==='hair'});
+   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?30:9,rows:tab==='makeup'?11:tab==='hair'?10:3,cols:3,clipped:tab==='makeup'||tab==='hair'});
   }
   await page.locator('#beauty-tab-hair').click();
+  const hairGrid=page.locator('#beauty-panel-hair .beauty-choice-list');
+  assert.equal(await page.locator('#beauty-hair-family').inputValue(),'all');
+  await hairGrid.evaluate(grid=>{grid.scrollTop=grid.scrollHeight;});
+  assert.ok(await hairGrid.locator('[data-value="dusty-pink"]').evaluate(tile=>{
+   const rect=tile.getBoundingClientRect(),grid=tile.parentElement.getBoundingClientRect();
+   return rect.top>=grid.top-1 && rect.bottom<=grid.bottom+1;
+  }),'The last of all 30 photos is reachable without changing category');
   for(const family of ['0','1','2','3','4']){
    await page.locator('#beauty-hair-family').selectOption(family);
+   assert.equal(await hairGrid.evaluate(grid=>grid.scrollTop),0);
    const tiles=page.locator('#beauty-panel-hair .beauty-choice-list button:visible');
    assert.equal(await tiles.count(),6);
    for(const tile of await tiles.all()){
