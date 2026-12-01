@@ -83,17 +83,29 @@ try{
    assert.ok(world.hero<=250&&world.railTop<world.viewport,'Location cards immediately accessible');
    assert.ok(Math.abs(world.card-world.rail)<3,'Location cards fill one portrait rail');
    assert.equal(world.overflow,false,'Location does not overflow the page horizontally');
+   assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
    if(width>800){
-    assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
     assert.ok(world.railBottom<=world.viewport&&world.footerBottom<=world.viewport,'Deck and Continue fit the first viewport');
     assert.ok(world.footerTop>=world.railBottom-1,'Continue follows the cards');
    }
+   const track=page.locator('#direction-cards');
+   if(width>800)await page.locator('#editorial-world-next').click();
+   else{await track.hover();await page.mouse.wheel(250,0);}
+   await page.waitForFunction(()=>document.getElementById('direction-cards').scrollLeft>12);
    await page.locator('#direction-cards .direction-card').first().click();
    await page.locator('[data-direction-tab="moods"]').click();
    await page.locator('#direction-cards .direction-card').first().click();
    await page.locator('[data-direction-tab="location"]').click();
    assert.equal(await page.locator('#direction-cards .direction-card').first().getAttribute('aria-pressed'),'true');
    assert.match(await page.locator('#direction-summary').textContent(),/Studio/);
+   await page.locator('[data-direction-tab="material"]').click();
+   await page.locator('#direction-cards .direction-card').first().click();
+   const chooser=page.waitForEvent('filechooser');
+   await page.locator('#add-location').click();
+   await (await chooser).setFiles({name:'environment.jpg',mimeType:'image/jpeg',buffer:image});
+   await page.locator('#location-thumbs img').first().waitFor();
+   await page.locator('#step-next').click();
+   await page.locator('#panel-generate').waitFor({state:'visible'});
    console.log('Location focused smoke passed '+width);
   }finally{await page.close();}
  }
