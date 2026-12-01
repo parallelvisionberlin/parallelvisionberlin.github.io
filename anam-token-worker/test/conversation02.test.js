@@ -139,6 +139,18 @@ test('Runtime and performance diagnostics are owner-only, read-only and sanitize
     assert.deepEqual(config.voiceDetectionOptions, { endOfSpeechSensitivity: .6, speechEnhancementLevel: 1, silenceBeforeSkipTurnSeconds: 0 });
     assert.deepEqual(config.audioInput, { revision: 'noise-control01', speechEnhancementLevel: 1, silenceBeforeSkipTurnSeconds: 0 });
     assert.doesNotMatch(JSON.stringify(config), /Current Anam prompt|ANAM_TEST_SECRET|NO_LEAK/);
+    // Account migration must use the configured persona and report it without changing identity.
+    const migratedPersonaId = '11111111-2222-4333-8444-555555555555';
+    env.NINA_ANAM_PERSONA_ID = migratedPersonaId;
+    env.NINA_PUBLIC_KNOWLEDGE_FOLDER_ID = 'new-shared-canon';
+    env.NINA_PRIVATE_KNOWLEDGE_FOLDER_ID = '';
+    env.NINA_KNOWLEDGE_FOLDER_ID = '';
+    const migrated = await (await request('/api/nina/runtime-diagnostic', owner)).json();
+    assert.equal(migrated.personaId, migratedPersonaId);
+    assert.ok(calls.some(([url]) => url === 'https://api.anam.ai/v1/personas/' + migratedPersonaId));
+    assert.deepEqual(migrated.knowledgeFolderIds.owner, ['new-shared-canon']);
+    assert.deepEqual(migrated.knowledgeFolderIds.shared, ['new-shared-canon']);
+    assert.doesNotMatch(JSON.stringify(migrated), /Current Anam prompt|ANAM_TEST_SECRET|NO_LEAK/);
     const timing = await request('/api/nina/session-performance?sessionId='+id+'&includeMessages=true', owner);
     assert.equal(timing.status, 200); assert.doesNotMatch(await timing.text(), /NO_LEAK|ANAM_TEST_SECRET/);
     assert.equal((await request('/api/nina/session-performance?sessionId=..%2Fpersonas', owner)).status, 400);
