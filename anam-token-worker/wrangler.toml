@@ -15,8 +15,8 @@ CLERK_ISSUER = "https://clerk.parallelvisionlabel.com"
 # Deploy after the separate Anam folders are populated and indexed.
 NINA_ANAM_PERSONA_ID = "ae55abb6-a53b-41ce-bec8-b1c1aabb1b70"
 NINA_PUBLIC_KNOWLEDGE_FOLDER_ID = "75f26e37-a3a4-4025-b0ec-d393f441a95b"
-# Private owner canon must stay disabled until separately restored and verified.
-NINA_PRIVATE_KNOWLEDGE_FOLDER_ID = ""
+# Authenticated owner only. Never attach this folder to the shared Anam persona.
+NINA_PRIVATE_KNOWLEDGE_FOLDER_ID = "b3d129a7-ae3d-4f9e-92fa-7a22e89ad1d1"
 NINA_KNOWLEDGE_FOLDER_ID = ""
 # Set this to the effective Anam rate for the account; 0 keeps cost reporting explicitly unconfigured.
 ANAM_ESTIMATED_PRICE_PER_MINUTE_EUR = "0"
