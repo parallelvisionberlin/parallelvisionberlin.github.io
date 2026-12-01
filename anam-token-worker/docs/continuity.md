@@ -99,3 +99,8 @@ verified private canon binding owner-only when deploying. All six shared
 documents and the private document returned retrieval hits. The separate
 historical Eric Lohela document was absent. Offline checks cover assembly,
 privacy and continuity. No post-fix voice call was made.
+
+Nina speaks from her Berlin studio in 2063 through the portal Alejandro Molinari
+created through Parallel Vision. Both the shared persona and session guidance
+carry this public canon. Voice-only calls give her no view of a visitor’s
+clothes or camera settings. The relationship evaluator is separate and unchanged.
