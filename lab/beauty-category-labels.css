@@ -129,3 +129,29 @@ html:has(#beauty-reference-dialog[open]) {overflow:hidden}
 .beauty-reference-frame[data-category=hair] {background-size:cover;background-position:center top}
 .beauty-reference-frame[data-category=hair] #beauty-reference-image {object-fit:cover;object-position:center top}
 #beauty-reference-image.loading-reference {opacity:0}
+
+.expanded-browse {display:none}
+.expanded-reference-kind {position:absolute;top:39px;left:15px;color:white;font-size:12px;text-shadow:0 1px 3px black}
+@media(max-width:650px){
+ .beauty-customize {touch-action:manipulation}
+ .expanded-gallery {overscroll-behavior-x:contain;touch-action:pan-x pinch-zoom}
+ .expanded-browse {display:flex;align-items:center;justify-content:space-between;font-size:12px;color:#c9cac6}
+ .expanded-browse button {width:44px;height:40px;padding:0;border:0;background:transparent;font-size:24px;line-height:1}
+ .expanded-browse button:disabled {opacity:.25}
+ .expanded-control span {color:#b4b5b1;font-size:11px}
+ .expanded-control select {font-size:16px;line-height:1.25;font-weight:550;min-height:32px}
+ .expanded-control + .expanded-control {border-left:1px solid #ffffff24}
+ #expanded-shade-control {--shade:transparent}
+ #expanded-shade-control[data-shade=silver] {--shade:#bfc1c4}
+ #expanded-shade-control[data-shade=rich-copper] {--shade:#b56743}
+ #expanded-shade-control[data-shade=honey-blonde] {--shade:#c6a06a}
+ #expanded-shade-control[data-shade=jet-black] {--shade:#201d1c}
+ #expanded-shade-control[data-shade=platinum-blonde] {--shade:#e8dfc7}
+ #expanded-shade-control[data-shade=dusty-pink] {--shade:#bf8b9b}
+ #expanded-shade-control span::before {content:'';display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;border:1px solid #ffffff55;background:var(--shade);vertical-align:-1px}
+ .expanded-reference-kind {top:30px;left:10px}
+ .beauty-reference-frame[data-category=hair] {--hair-focus:45%;background-position:center var(--hair-focus)}
+ .beauty-reference-frame[data-category=hair][data-preset=silver] {--hair-focus:95%}
+ .beauty-reference-frame[data-category=hair][data-preset=blunt-bob] {--hair-focus:78%}
+ .beauty-reference-frame[data-category=hair] #beauty-reference-image {object-position:center var(--hair-focus)}
+}

@@ -331,6 +331,16 @@ try{
   const makeupScroll=await readScroll(dialog.locator('#expanded-gallery-makeup'));
   await tab('Hair').click();await card('hair','natural-afro').click();
   await image.evaluate(img=>img.decode());assert.ok(await image.evaluate(img=>img.naturalWidth>=1024));
+  if(width<651){
+   await card('hair','silver').tap();
+   assert.equal(await dialog.locator('.expanded-reference-kind').innerText(),'Color reference');
+   await dialog.getByRole('button',{name:'Next reference'}).tap();
+   assert.equal(await dialog.locator('#beauty-reference-title').innerText(),'Blunt Bob');
+   assert.equal(await dialog.locator('.expanded-reference-kind').innerText(),'Style reference');
+   assert.equal(await dialog.locator('#expanded-shade-control select').inputValue(),'silver');
+   assert.ok(await dialog.locator('#expanded-option-control select').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
+   assert.equal(await page.evaluate(()=>visualViewport.scale),1);
+  }
   await card('hair','finger-waves').click();
   await dialog.locator('#expanded-shade-control select').selectOption('rich-copper');
   await tab('Makeup').click();
