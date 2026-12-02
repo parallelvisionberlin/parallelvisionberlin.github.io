@@ -14,10 +14,6 @@ wrangler secret put NINA_OWNER_ENROLLMENT_TOKEN
 wrangler secret put NINA_OWNER_SIGNING_SECRET
 wrangler secret put STRIPE_SECRET_KEY
 wrangler secret put STRIPE_WEBHOOK_SECRET
-wrangler secret put STRIPE_PRICE_SIGNAL_60
-wrangler secret put STRIPE_PRICE_SIGNAL_150
-wrangler secret put STRIPE_PRICE_SIGNAL_300
-wrangler secret put STRIPE_PRICE_SIGNAL_600
 wrangler d1 migrations apply nina-fok-memory --remote
 wrangler deploy
 ```
@@ -81,27 +77,24 @@ VALUES
 
 Run SQL through `wrangler d1 execute nina-fok-memory --remote --command "..."` from this directory, or use the D1 console. Never edit `balance` directly; ledger inserts are the source of truth.
 
-## Stripe Checkout for Signal Credits (Phase 2A)
+## Signal Credits and Daily Signal
 
-Phase 2A introduced one-time Stripe Checkout purchases. The website now exposes those existing packs through the authenticated Signal Credits interface.
+The Worker returns the catalog with the authenticated balance. The client sends only a pack ID. The Worker verifies the configured Stripe Price before checkout. Fulfillment compares the paid session to the immutable D1 purchase quote, including orders for a retired or repriced pack.
 
-The server-side catalog contains four enabled packs. The browser submits only the stable pack ID; credit quantities, prices, currency, Stripe Price IDs and user IDs are never accepted from it.
-
-| Pack ID | Signal Credits | Live Nina time | Price |
+| Pack | Live minutes | Credits | EUR |
 | --- | ---: | ---: | ---: |
-| `signal_60` | 60 | 6 min | €3.50 |
-| `signal_150` | 150 | 15 min | €9 |
-| `signal_300` | 300 | 30 min | €17 |
-| `signal_600` | 600 | 60 min | €30 |
+| signal_200 | 20 | 200 | 11.99 |
+| signal_300 (featured) | 30 | 300 | 15.99 |
+| signal_600 | 60 | 600 | 27.99 |
+| signal_1200 | 120 | 1,200 | 49.99 |
+| signal_3000 | 300 | 3,000 | 99.99 |
+| daily_signal (monthly) | 10 each UTC day | 100 each UTC day | 79.99 |
 
-Create one Stripe product with four one-time EUR prices, then configure their test-mode or live-mode Price IDs in the matching Worker environment bindings:
+Set `NINA_ENABLED_PACKS` to the comma-separated verified pack IDs. The default retains the previously active 30- and 60-minute options. Test keys use environment-specific `STRIPE_PRICE_SIGNAL_<credits>` bindings. Keep test keys, test webhook secrets and test D1 isolated from production. Existing balances need no conversion. The verified welcome trial remains 30 wallet credits.
 
-- `STRIPE_PRICE_SIGNAL_60`
-- `STRIPE_PRICE_SIGNAL_150`
-- `STRIPE_PRICE_SIGNAL_300`
-- `STRIPE_PRICE_SIGNAL_600`
+Apply the additive `20261202_daily_signal.sql` before setting `NINA_DAILY_SCHEMA=true`. Set `NINA_DAILY_PORTAL_CONFIG` to a same-mode configuration with end-of-period cancellation. Sandbox subscriptions also need `STRIPE_PRICE_DAILY_SIGNAL`. `NINA_DAILY_SALES=true` enables new subscriptions only after all release checks pass. Disabling new sales leaves purchased entitlements available. Portal configuration and signing secrets must remain available after a sales pause.
 
-This project stores the Price IDs with `wrangler secret put` so production configuration stays out of the repository, although Stripe Price IDs are not credentials. Configure `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET` as Worker secrets as well. Never put `sk_...` or `whsec_...` values in source control.
+A unique checkout attempt holds an account through signup. Only a retrieved, paid EUR 79.99 monthly invoice records an entitlement period. Renewal adds a period and failed invoices grant none. UTC date and internal user ID determine the daily allowance. Daily calls reserve up to ten minutes, including available wallet credit after the daily portion. Provider-confirmed duration settles reservations. Missing end reports retain the hold for retry. A returning caller or balance refresh reconciles the provider record. Existing non-subscriber metering and owner bypass use their original paths.
 
 ### Checkout endpoint
 
@@ -129,12 +122,14 @@ Subscribe it to:
 - `checkout.session.async_payment_succeeded`
 - `checkout.session.async_payment_failed`
 - `checkout.session.expired`
+- `invoice.paid`, `invoice.payment_failed`
+- `customer.subscription.created`, `customer.subscription.updated`, `customer.subscription.deleted`
 
-The webhook intentionally accepts requests without a browser `Origin`. It reads the untouched request body and uses the official Stripe package with Web Crypto to verify `Stripe-Signature`. Successful fulfillment retrieves the Checkout Session and verifies its payment state, one-time mode, line-item Price ID, quantity, EUR amount, metadata, purchase record, authenticated user and canonical pack before adding credits.
+The webhook intentionally accepts requests without a browser `Origin`. It reads the untouched request body and uses the official Stripe package with Web Crypto to verify `Stripe-Signature`. Successful fulfillment retrieves the Checkout Session and verifies its payment state, one-time mode, line-item Price ID, quantity, EUR amount, metadata, purchase record, authenticated user and original server quote before adding credits.
 
 Stripe may deliver the same event more than once. The ledger uses the Checkout Session ID as `reference_id` with source `stripe_checkout`; the existing unique `(user_id, reference_id)` index makes replayed fulfillment idempotent. The purchase row is also updated idempotently. The ledger remains authoritative for balances, while `signal_credit_purchases` supports reconciliation and future refund handling.
 
-Refunds, reversals and subscriptions remain outside this integration.
+Refunds and disputes require separate reconciliation.
 
 ## Live Nina usage (Phase 3)
 

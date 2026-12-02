@@ -103,7 +103,8 @@ const ninaAccountNewsletter = byId("ninaAccountNewsletter");
 const ninaSignalCredits = byId("ninaSignalCredits");
 const ninaLiveTime = byId("ninaLiveTime");
 const ninaAccountSignOut = byId("ninaAccountSignOut");
-const SIGNAL_CREDIT_PACK_IDS = new Set(["signal_60", "signal_150", "signal_300", "signal_600"]);
+let ninaCommerce = null;
+let ninaCommerceRefresh;
 const NINA_CREDIT_CHECKOUT_STATE_KEY = "nina_signal_credit_checkout_v1";
 const NINA_CREDIT_SNAPSHOT_KEY = "nina_signal_credit_snapshot_v1";
 const NINA_CREDIT_SNAPSHOT_TTL_MS = 10 * 60 * 1000;
@@ -365,6 +366,7 @@ async function submitCapturedReferral(clerk, account, token) {
 captureReferralCode();
 
 function syncAccountLanguage(language = document.documentElement.lang) {
+  renderNinaCommerce(language);
   const german = language === "de";
   const explanation = ninaAccountLoggedOut?.querySelector(".nina-account-explanation");
   if (explanation) explanation.textContent = german ? "Melde dich an, um Erinnerungen zu speichern, Signal Credits zu verwalten und deine Geschichte mit Nina fortzusetzen." : "Sign in to save memory, manage Signal Credits and continue your history with Nina.";
@@ -378,8 +380,8 @@ function syncAccountLanguage(language = document.documentElement.lang) {
   if (creditLabels?.[1]) creditLabels[1].textContent = german ? "Live Nina Zeit" : "Live Nina Time";
   const about = ninaCreditsPurchaseModal?.querySelector(".nina-credits-about-copy");
   if (about) about.innerHTML = german
-    ? "<p>Signal Credits halten Live Nina am Laufen.</p><p data-nina-trial-offer hidden>Jedes neue verifizierte Konto beginnt mit 3 kostenlosen Minuten.</p><p>Danach kannst du jederzeit mehr Live-Zeit hinzufügen, wenn du das Signal erneut öffnen möchtest.</p><p>Textgespräche verwenden keine Signal Credits.</p><p>Live Nina nutzt Echtzeit-Sprach-, Sprachmodell- und visuelle Systeme, solange die Verbindung aktiv ist.</p><p>Verfügbare Pakete beginnen bei 6 Minuten für €3.50.</p><p>Wenn das Signal endet, bleibt deine Geschichte mit Nina erhalten.</p>"
-    : "<p>Signal Credits keep Live Nina running.</p><p data-nina-trial-offer hidden>Every new verified account begins with 3 minutes free.</p><p>After that, you can add more live time whenever you want to open the signal again.</p><p>Text conversations do not use Signal Credits.</p><p>Live Nina uses real-time voice, language and visual systems while the connection is active.</p><p>Available packs start at 6 minutes for €3.50.</p><p>When the signal ends, your history with Nina remains.</p>";
+    ? "<p>Signal Credits halten Live Nina am Laufen.</p><p data-nina-trial-offer hidden>Jedes neue verifizierte Konto beginnt mit 3 kostenlosen Minuten.</p><p>Danach kannst du jederzeit mehr Live-Zeit hinzufügen, wenn du das Signal erneut öffnen möchtest.</p><p>Textgespräche verwenden keine Signal Credits.</p><p>Live Nina nutzt Echtzeit-Sprach-, Sprachmodell- und visuelle Systeme, solange die Verbindung aktiv ist.</p><p>Wenn das Signal endet, bleibt deine Geschichte mit Nina erhalten.</p>"
+    : "<p>Signal Credits keep Live Nina running.</p><p data-nina-trial-offer hidden>Every new verified account begins with 3 minutes free.</p><p>After that, you can add more live time whenever you want to open the signal again.</p><p>Text conversations do not use Signal Credits.</p><p>Live Nina uses real-time voice, language and visual systems while the connection is active.</p><p>When the signal ends, your history with Nina remains.</p>";
 }
 
 function syncNinaFullscreen() {
@@ -525,6 +527,8 @@ function updateNinaAccountControls(clerk = ninaClerk) {
     ninaAccountLookup = null;
     ninaCreditsRequest += 1;
     ninaCreditsLoadPromise = null;
+    ninaCommerce = null;
+    renderNinaCommerce();
     ninaCreditsBalance = null;
     ninaOwnerBypass = false;
     if (ninaOverlay?.classList.contains("is-open") && !ninaConnecting && !ninaClient) {
@@ -538,6 +542,8 @@ function updateNinaAccountControls(clerk = ninaClerk) {
   else {
     ninaCreditsUserId = "";
     ninaCreditsRequest += 1;
+    ninaCommerce = null;
+    renderNinaCommerce();
     ninaCreditsBalance = null;
     ninaCreditsLoadPromise = null;
     ninaCreditsLoadUserId = "";
@@ -630,6 +636,8 @@ function loadSignalCreditBalance(clerk = ninaClerk, force = false) {
   if (!force && ninaCreditsUserId === userId && Number.isSafeInteger(ninaCreditsBalance)) return Promise.resolve(ninaCreditsBalance);
   const userChanged = Boolean(ninaCreditsUserId && ninaCreditsUserId !== userId);
   if (userChanged) {
+    ninaCommerce = null;
+    renderNinaCommerce();
     ninaCreditsBalance = null;
     ninaOwnerBypass = false;
     syncNinaAccountCreditActions(null);
@@ -651,14 +659,24 @@ function loadSignalCreditBalance(clerk = ninaClerk, force = false) {
       if (!Number.isSafeInteger(data?.balance) || data.balance < 0) throw new Error("Invalid Signal Credit balance");
       if (requestId !== ninaCreditsRequest) return null;
       ninaTrialPromotion.observeUsage(clerk.user, data);
+      clearTimeout(ninaCommerceRefresh);
+      if (data.daily?.paidUntil) {
+        const boundary = Math.min(data.daily.paidUntil*1000,Date.parse(data.daily.nextReset));
+        ninaCommerceRefresh = setTimeout(()=>{ if (ninaCreditsUserId===userId) void loadSignalCreditBalance(clerk,true); },
+          Math.max(1000,boundary-Date.now()+250));
+      }
+      ninaCommerce = data;
+      renderNinaCommerce();
       ninaCreditsBalance = data.balance;
       ninaOwnerBypass = data.ownerBypass === true;
       syncNinaAccountCreditActions(data.balance);
-      renderSignalCreditDisplay(data.balance, data.remainingSeconds);
-      writeSignalCreditSnapshot(userId, data.balance, data.remainingSeconds);
+      renderSignalCreditDisplay(data.walletBalance ?? data.balance, data.remainingSeconds);
+      writeSignalCreditSnapshot(userId, data.walletBalance ?? data.balance, data.remainingSeconds);
       return data.balance;
     } catch (error) {
       if (requestId !== ninaCreditsRequest) return null;
+      ninaCommerce = null;
+      renderNinaCommerce();
       ninaCreditsBalance = null;
       ninaOwnerBypass = false;
       syncNinaAccountCreditActions(null);
@@ -771,6 +789,63 @@ async function authenticationHeaders() {
   return clerk ? { "Content-Type": "application/json" } : legacyOwnerMemoryHeaders();
 }
 
+function renderNinaCommerce(language = document.documentElement.lang) {
+  const list = ninaCreditsPackList;
+  if (!list) return;
+  const de = language === "de";
+  const offers = list.querySelector(".nina-commerce-offers");
+  const summary = list.querySelector(".nina-commerce-summary");
+  const data = ninaCommerce;
+  if (!data) {
+    summary.textContent = de ? "Zum Kaufen anmelden." : "Sign in to see available live time.";
+    offers.replaceChildren();
+    ninaCreditsPackButtons = [];
+    return;
+  }
+  const money = cents => new Intl.NumberFormat(de ? "de-DE" : "en-IE",{style:"currency",currency:"EUR"}).format(cents/100);
+  const daily = data.daily;
+  const names = de ? {none:"Kein Abo",active:"Aktiv",canceling:"Gekündigt",past_due:"Zahlung ausstehend",pending:"Ausstehend",canceled:"Beendet"}
+    : {none:"No subscription",active:"Active",canceling:"Ends after paid period",past_due:"Payment overdue",pending:"Pending",canceled:"Ended"};
+  summary.textContent = [
+    (de ? "Guthaben" : "Credit balance") + " · " + (data.walletBalance ?? data.balance),
+    (de ? "Live-Zeit" : "Live time") + " · " + formatLiveTime(data.remainingSeconds),
+    daily && "Daily Signal · " + (names[daily.status] || (de ? "Zahlung prüfen" : "Check payment status")),
+    daily?.paidUntil && (de ? "Heute verfügbar" : "Available today") + " · " + formatLiveTime(daily.remaining*6),
+    daily?.paidUntil && (de ? "Täglicher Neustart" : "Next reset") + " · " + daily.nextReset.slice(0,10) + " 00:00 UTC"
+  ].filter(Boolean).join("\n");
+  const buttons = [];
+  function offer(id,title,detail,price,featured,enabled) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "nina-credits-pack" + (featured ? " nina-credits-pack-featured" : "");
+    button.dataset.packId = id;
+    button.dataset.available = String(enabled);
+    button.disabled = !enabled || ninaCreditsPurchasePending;
+    const copy = document.createElement("span");
+    copy.className = "nina-credits-pack-copy";
+    const name = document.createElement("span");
+    name.className = "nina-credits-pack-time";
+    name.textContent = title;
+    const description = document.createElement("span");
+    description.className = "nina-credits-pack-title";
+    description.textContent = detail;
+    const amount = document.createElement("strong");
+    amount.textContent = price;
+    copy.append(name,description);
+    button.append(copy,amount);
+    button.addEventListener("click",()=>startSignalCreditCheckout(id));
+    buttons.push(button);
+  }
+  for (const pack of [...(data.packs || [])].sort((a,b)=>Number(b.packId==="signal_300")-Number(a.packId==="signal_300"))) {
+    offer(pack.packId,(pack.credits/10)+" MIN",pack.credits+" Signal Credits",money(pack.amountEurCents),pack.packId==="signal_300",pack.enabled);
+  }
+  if (daily?.manageable) offer("daily_portal","Daily Signal",de ? "Abonnement verwalten" : "Manage subscription","",false,true);
+  else if (daily) offer("daily_signal","Daily Signal",de ? "10 Min. pro UTC-Tag · ohne Übertrag" : "10 min per UTC day · no rollover",
+    money(daily.amountEurCents)+(de ? " / Monat" : " / month"),false,daily.available && !daily.paidUntil);
+  offers.replaceChildren(...buttons);
+  ninaCreditsPackButtons = buttons;
+}
+
 function initializeSignalCreditPurchaseUI() {
   if (!ninaAccountPanel || !ninaAccountSignOut || ninaCreditsPurchaseModal) return;
   ninaCreditsPurchaseTrigger = document.createElement("button");
@@ -791,10 +866,8 @@ function initializeSignalCreditPurchaseUI() {
       <h2 class="nina-credits-purchase-title" id="ninaCreditsPurchaseTitle">Signal Credits</h2>
       <p class="nina-credits-purchase-lead" id="ninaCreditsPurchaseLead" style="font-size:1.06em">Access Nina's live transmissions.</p>
       <div class="nina-credits-pack-list">
-        <button class="nina-credits-pack nina-credits-pack-featured" type="button" data-pack-id="signal_300"><span class="nina-credits-pack-copy"><span class="nina-credits-pack-label">Time to settle in</span><span class="nina-credits-pack-time">30 MIN</span><span class="nina-credits-pack-title">300 Signal Credits</span><span class="nina-credits-pack-description">Stay a little longer. Explore her world.</span></span><strong>€15.99</strong></button>
-        <button class="nina-credits-pack" type="button" data-pack-id="signal_60"><span class="nina-credits-pack-copy"><span class="nina-credits-pack-time">6 MIN</span><span class="nina-credits-pack-title">60 Signal Credits</span><span class="nina-credits-pack-description">A short live signal with Nina.</span></span><strong>€3.50</strong></button>
-        <button class="nina-credits-pack" type="button" data-pack-id="signal_150"><span class="nina-credits-pack-copy"><span class="nina-credits-pack-time">15 MIN</span><span class="nina-credits-pack-title">150 Signal Credits</span><span class="nina-credits-pack-description">More time to stay in the conversation.</span></span><strong>€8.99</strong></button>
-        <button class="nina-credits-pack" type="button" data-pack-id="signal_600"><span class="nina-credits-pack-copy"><span class="nina-credits-pack-time">60 MIN</span><span class="nina-credits-pack-title">600 Signal Credits</span><span class="nina-credits-pack-description">For returning conversations.</span></span><strong>€27.99</strong></button>
+        <p class="nina-commerce-summary" aria-live="polite"></p>
+        <div class="nina-commerce-offers"></div>
       </div>
       <details class="nina-credits-about">
         <summary><span class="nina-credits-about-closed">About Signal Credits +</span><span class="nina-credits-about-open">About Signal Credits −</span></summary>
@@ -803,7 +876,7 @@ function initializeSignalCreditPurchaseUI() {
           <p data-nina-trial-offer hidden>Every new verified account begins with 3 minutes free.</p>
           <p>After that, you can add more live time whenever you want to open the signal again.</p>
           <p>Live Nina uses real-time voice, language and visual systems while the connection is active.</p>
-          <p>Available packs start at 6 minutes for €3.50.</p>
+
           <p>When the signal ends, your history with Nina remains.</p>
         </div>
       </details>
@@ -846,7 +919,7 @@ function initializeSignalCreditPurchaseUI() {
       first.focus();
     }
   });
-  ninaCreditsPackButtons.forEach(button => button.addEventListener("click", () => startSignalCreditCheckout(button.dataset.packId)));
+  renderNinaCommerce();
 }
 
 function addNinaPurchaseReturn(verified) {
@@ -879,6 +952,7 @@ function setSignalCreditPurchaseView({ title, lead, status = "", packsVisible = 
 
 function openSignalCreditPurchase(view = null) {
   if (!ninaCreditsPurchaseModal) return;
+  void loadSignalCreditBalance(ninaClerk,true);
   ninaCreditsReturnFocus = document.activeElement;
   const inCall = ninaOverlay.classList.contains("is-open");
   // Keep the dialog inside native/fallback fullscreen without touching the stream.
@@ -944,7 +1018,7 @@ function syncNinaLiveCountdown() {
 
 function setCheckoutPending(pending) {
   ninaCreditsPurchasePending = pending;
-  ninaCreditsPackButtons.forEach(button => { button.disabled = pending; });
+  ninaCreditsPackButtons.forEach(button => { button.disabled = pending || button.dataset.available !== "true"; });
   if (ninaCreditsPurchaseClose) ninaCreditsPurchaseClose.disabled = pending;
 }
 
@@ -979,7 +1053,7 @@ function clearSignalCreditCheckoutState() {
 }
 
 async function startSignalCreditCheckout(packId) {
-  if (ninaCreditsPurchasePending || !SIGNAL_CREDIT_PACK_IDS.has(packId)) return;
+  if (ninaCreditsPurchasePending || !ninaCreditsPackButtons.some(button => button.dataset.packId === packId && !button.disabled)) return;
   setCheckoutPending(true);
   ninaCreditsPurchaseStatus.textContent = "Preparing checkout...";
   const checkoutEndpoint = `${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}/api/nina/credits/checkout`;
@@ -1019,6 +1093,11 @@ async function startSignalCreditCheckout(packId) {
     let checkoutUrl = null;
     try { checkoutUrl = new URL(data?.url || ""); } catch { /* Invalid responses are handled below. */ }
     const checkoutSessionId = typeof data?.sessionId === "string" ? data.sessionId.trim() : "";
+    if (packId === "daily_portal" && checkoutUrl?.origin === "https://billing.stripe.com") {
+      if (clerk.session !== ninaObservedSession) throw new Error("Account changed");
+      window.location.assign(checkoutUrl.href);
+      return;
+    }
     if (!checkoutUrl || checkoutUrl.protocol !== "https:" || checkoutUrl.hostname !== "checkout.stripe.com" || !checkoutSessionId.startsWith("cs_")) {
       console.warn("Signal Credit checkout returned an invalid destination.", {
         status: response.status,
@@ -1029,7 +1108,7 @@ async function startSignalCreditCheckout(packId) {
       });
       throw new Error("Invalid checkout response");
     }
-    rememberSignalCreditCheckout(checkoutSessionId, packId);
+    if (packId !== "daily_signal") rememberSignalCreditCheckout(checkoutSessionId, packId);
     if (ninaClient || ninaUsageSessionId) await stopNinaSession("checkout");
     window.location.assign(checkoutUrl.href);
   } catch (error) {
@@ -1080,6 +1159,11 @@ async function handleSignalCreditReturn() {
 
 async function confirmSignalCreditReturn() {
   const params = new URLSearchParams(window.location.search);
+  if (params.has("ninaDaily") || params.get("credits")==="1") {
+    initializeSignalCreditPurchaseUI();
+    openSignalCreditPurchase();
+    return;
+  }
   const returnState = params.get("ninaCredits");
   if (returnState !== "success" && returnState !== "cancel") return;
   initializeSignalCreditPurchaseUI();
