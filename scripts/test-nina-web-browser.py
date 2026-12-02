@@ -46,7 +46,7 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
  if(String(url).includes('/session-token'))data={sessionToken:'t',conversationId:'22222222-2222-4222-8222-222222222222',usageSessionId:'33333333-3333-4333-8333-333333333333',balance:30,remainingSeconds:180,settlementSeconds:30,trialActivationPending:true};
  else if(String(url).includes('/credits/checkout/status'))data={status:window.paymentVerified?'paid':'open',paymentStatus:window.paymentVerified?'paid':'unpaid',sessionId:'cs_test_return',balance:window.paymentVerified?90:30};
  else if(String(url).includes('/credits/checkout'))return new Response(JSON.stringify({error:'Synthetic provider failure'}),{status:502});
- else if(String(url).includes('/credits'))data={balance:window.unrelatedCredits||window.paymentVerified?90:30,remainingSeconds:180,ownerBypass:false};
+ else if(String(url).includes('/credits'))data={balance:window.unrelatedCredits||window.paymentVerified?90:30,remainingSeconds:180,ownerBypass:false,...window.testCatalog};
  else if(String(url).includes('/live/ready'))data={trialActivationPending:true};
  else if(String(url).includes('/live/activate'))data={remainingSeconds:180,settlementSeconds:30,status:'active'};
  else if(String(url).includes('/live/end'))data={remainingSeconds:180,balance:30,status:'ended'};
@@ -55,7 +55,7 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
 };
 '''
 # Make lexical helpers testable without touching production exports.
-end='''window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};'''
+end='''window.testRefreshBalance=()=>loadSignalCreditBalance(window.testClerk,true);window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};'''
 # Inspect the real pre-call pages with local styles/assets and scripts disabled.
 # No authentication, microphone access, payments or Anam sessions.
 def verify_precall_composition(browser):
@@ -223,9 +223,24 @@ with sync_playwright() as p:
   page.locator('#ninaScrimButton').click();page.wait_for_timeout(200)
   expect(page.locator('.nina-credits-purchase')).to_be_visible()
   assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==0
-  page.locator('[data-pack-id="signal_300"]').click();page.wait_for_timeout(200)
+  featured=page.locator('.nina-credits-pack-featured[data-pack-id="signal_300"]')
+  expect(featured).to_contain_text('30 MIN')
+  expect(featured).to_contain_text('See price at checkout')
+  expect(page.locator('.nina-commerce-offers button')).to_have_count(2)
+  def refresh_catalog(catalog):
+   page.evaluate("catalog => { window.testCatalog = catalog; return window.testRefreshBalance(); }",catalog)
+  refresh_catalog({'packs':[]})
+  expect(page.locator('.nina-commerce-summary')).to_contain_text('No offers are available')
+  expect(page.locator('.nina-commerce-offers button')).to_have_count(0)
+  refresh_catalog({'packs':[{'packId':'signal_200','credits':200,'amountEurCents':1199,'enabled':False},
+                            {'packId':'signal_300','credits':300,'amountEurCents':1599,'enabled':True}]})
+  expect(featured).to_contain_text('15.99')
+  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_300')
+  expect(page.locator('[data-pack-id="signal_200"]')).to_be_disabled()
+  if width == 390: refresh_catalog({})
+  featured.click();page.wait_for_timeout(200)
   checkout=page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).at(-1)")
-  assert checkout and json.loads(checkout['body'])['packId']=='signal_300'
+  assert checkout and json.loads(checkout['body'])=={'packId':'signal_300'}
   assert page.locator('.nina-credits-purchase-status').text_content()=='Checkout unavailable. Please try again.'
   # Pure auth resume uses the real production listener and stored return intent.
   page.evaluate("testLocation.search=''; document.getElementById('ninaOverlay').classList.remove('is-open');testStoreAuth('signal');testClerk.listener()")

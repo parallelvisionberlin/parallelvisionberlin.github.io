@@ -836,12 +836,28 @@ function renderNinaCommerce(language = document.documentElement.lang) {
     button.addEventListener("click",()=>startSignalCreditCheckout(id));
     buttons.push(button);
   }
-  for (const pack of [...(data.packs || [])].sort((a,b)=>Number(b.packId==="signal_300")-Number(a.packId==="signal_300"))) {
-    offer(pack.packId,(pack.credits/10)+" MIN",pack.credits+" Signal Credits",money(pack.amountEurCents),pack.packId==="signal_300",pack.enabled);
+  if (!Object.hasOwn(data, "packs")) {
+    // Both Worker versions accept these IDs. Stripe displays the server's quote.
+    for (const minutes of [30, 60]) {
+      offer("signal_" + minutes * 10, minutes + " MIN", minutes * 10 + " Signal Credits",
+        de ? "Preis im Checkout" : "See price at checkout", minutes === 30, true);
+    }
+  } else if (Array.isArray(data.packs)) {
+    const packs = data.packs.filter(pack => pack && typeof pack.packId === "string" &&
+      /^signal_[0-9]+$/.test(pack.packId) && Number.isSafeInteger(pack.credits) && pack.credits > 0 &&
+      Number.isSafeInteger(pack.amountEurCents) && pack.amountEurCents > 0);
+    packs.sort((a, b) => Number(b.packId === "signal_300") - Number(a.packId === "signal_300"));
+    for (const pack of packs) {
+      offer(pack.packId, pack.credits / 10 + " MIN", pack.credits + " Signal Credits",
+        money(pack.amountEurCents), pack.packId === "signal_300", pack.enabled === true);
+    }
   }
   if (daily?.manageable) offer("daily_portal","Daily Signal",de ? "Abonnement verwalten" : "Manage subscription","",false,true);
   else if (daily) offer("daily_signal","Daily Signal",de ? "10 Min. pro UTC-Tag · ohne Übertrag" : "10 min per UTC day · no rollover",
     money(daily.amountEurCents)+(de ? " / Monat" : " / month"),false,daily.available && !daily.paidUntil);
+  if (!buttons.some(button => button.dataset.available === "true")) {
+    summary.textContent += "\n" + (de ? "Zurzeit sind keine Angebote verfügbar." : "No offers are available right now.");
+  }
   offers.replaceChildren(...buttons);
   ninaCreditsPackButtons = buttons;
 }
