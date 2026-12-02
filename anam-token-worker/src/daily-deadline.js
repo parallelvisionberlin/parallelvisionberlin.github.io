@@ -47,12 +47,13 @@ export class DailyDeadline {
     }
     const now = Date.now();
     const dailyMs = Math.min(job.daily * 6000, Math.max(0, cutoff * 1000 - now));
-    const seconds = Math.floor((dailyMs + job.wallet * 6000) / 1000);
+    const fundedMs = dailyMs + job.wallet * 6000;
+    const seconds = Math.ceil(fundedMs / 1000);
     if (seconds < 1 || now >= job.expires) {
       await this.releaseUnused(job);
       return error("Start a new call", 409);
     }
-    const deadline = now + seconds * 1000;
+    const deadline = now + fundedMs;
     const response = await fetch(API + "/engine/session", {
       method: "POST",
       headers: { Authorization: "Bearer " + this.env.ANAM_API_KEY, "Content-Type": "application/json" },

@@ -354,3 +354,24 @@ test("signed webhook, failed renewal, paid recovery and replay settle against th
   assert.equal(queryCall(sql, call.id).wallet_used, 0);
   assert.equal(sql.prepare("SELECT COUNT(*) n FROM nina_daily_periods").get().n, 2);
 });
+
+test("the deployment entrypoint exposes only workerd handlers and the deadline class", async () => {
+  const worker = await import("../src/worker/index.js");
+  assert.deepEqual(Object.keys(worker).sort(), ["DailyDeadline", "default"]);
+  assert.equal(worker.DailyDeadline, DailyDeadline);
+  assert.equal(typeof worker.default.fetch, "function");
+  assert.equal(typeof worker.default.scheduled, "function");
+});
+
+test("a fractional final second is admitted and the alarm retains the exact expiry", async t => {
+  const { env, sql } = setup();
+  const { invoice, stripe } = fixtures(sql);
+  await processDailyEvent(env, event("invoice.paid", invoice), stripe);
+  const engine = engineFixture(t, env, expiry - 1);
+  const reservation = await reserveDailyCall(env, "alice", expiry - 1);
+  const token = await prepareGate(engine.gate, reservation);
+  engine.clock.now = expiry * 1000 - 500;
+  assert.equal((await redeem(engine.gate, token)).status, 200);
+  assert.equal(JSON.parse(engine.requests[0].options.body).personaConfig.maxSessionLengthSeconds, 1);
+  assert.equal(engine.values.get("alarm"), expiry * 1000);
+});
