@@ -96,6 +96,8 @@ Apply the additive `20261202_daily_signal.sql` before setting `NINA_DAILY_SCHEMA
 
 A unique checkout attempt holds an account through signup. Only a retrieved, paid EUR 79.99 monthly invoice records an entitlement period. Renewal adds a period and failed invoices grant none. UTC date and internal user ID determine the daily allowance. Daily calls reserve up to ten minutes, including available wallet credit after the daily portion. Provider-confirmed duration settles reservations. Missing end reports retain the hold for retry. A returning caller or balance refresh reconciles the provider record. Existing non-subscriber metering and owner bypass use their original paths.
 
+Near a paid period boundary, the Worker issues a single-use ticket for the SDK to redeem through the `NINA_DEADLINES` Durable Object. At redemption the Worker checks confirmed invoice coverage and caps the Anam engine duration. A server alarm requests termination at the deadline. Settlement uses provider timestamps to allocate time before expiry to the daily allowance and time after expiry to the reserved wallet. The Worker deployment introduces the SQLite-backed Durable Object class in addition to the additive D1 migration.
+
 ### Checkout endpoint
 
 `POST /api/nina/credits/checkout` requires a verified Clerk session and an allowed browser origin. Its JSON request contains only a pack ID:

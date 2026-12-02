@@ -164,6 +164,23 @@ export async function processDailyEvent(env, event, stripe) {
   return { handled: true };
 }
 
+// Walk adjoining paid invoices. A failed or missing renewal creates no interval.
+export async function paidThrough(db, userId, at) {
+  const row = await db
+    .prepare(
+      `WITH RECURSIVE periods AS (
+    SELECT p.starts,p.ends FROM nina_daily_periods p JOIN nina_daily_checkouts c ON c.id=p.checkout_id
+    WHERE c.user_id=?
+  ), covered(ends) AS (
+    SELECT ends FROM periods WHERE starts<=? AND ends>?
+    UNION SELECT p.ends FROM periods p JOIN covered c ON p.starts<=c.ends AND p.ends>c.ends
+  ) SELECT MAX(ends) AS cutoff FROM covered`,
+    )
+    .bind(userId, at, at)
+    .first();
+  return row?.cutoff || 0;
+}
+
 export async function dailyState(env, userId, now = nowSeconds()) {
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const db = env.NINA_MEMORY_DB;
@@ -185,6 +202,8 @@ export async function dailyState(env, userId, now = nowSeconds()) {
         .bind(userId, day, day, userId, day, day)
         .first()
     : null;
+  const paidUntil = row?.paid_until ? await paidThrough(db, userId, now) : 0;
+  const remaining = paidUntil ? Math.max(0,100-usage.consumed) : 0;
   return {
     amountEurCents: DAILY_EUR_CENTS,
     status: row?.paid_until
@@ -194,8 +213,9 @@ export async function dailyState(env, userId, now = nowSeconds()) {
       : row?.status === "active"
         ? "awaiting_payment"
         : row?.status || "none",
-    paidUntil: row?.paid_until || 0,
-    remaining: row?.paid_until ? Math.max(0, 100 - usage.consumed) : 0,
+    paidUntil,
+    remaining,
+    remainingSeconds: Math.min(remaining * 6, Math.max(0, paidUntil - now)),
     nextReset: new Date((Math.floor(now / 86400) + 1) * 86400000).toISOString(),
     manageable: Boolean(row?.customer_id && !row.closed),
     available: dailyAvailable(env),

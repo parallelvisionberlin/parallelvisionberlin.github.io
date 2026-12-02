@@ -1,5 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
+import Stripe from "stripe";
+import { DailyDeadline } from "../src/daily-deadline.js";
+import { verifyAndProcessStripeWebhook } from "../src/stripe.js";
 import { DatabaseSync } from "node:sqlite";
 import { readFileSync } from "node:fs";
 import { dailyCheckout, dailyPortal, dailyState, processDailyEvent } from "../src/daily-signal.js";
@@ -216,4 +219,138 @@ test("a call straddling midnight posts real usage to both UTC dates", async () =
   await finalizeDailyCall(env, call, start + 90, provider(call, start, 15));
   assert.equal((await dailyState(env, "alice", start + 90)).remaining, 90);
   assert.equal(sql.prepare("SELECT credits FROM nina_daily_usage WHERE day='2026-12-01'").get().credits, 5);
+});
+
+const expiry = day + 31 * 86400;
+function engineFixture(t, env, start) {
+  const values = new Map();
+  const storage = {
+    get: (key) => values.get(key),
+    put: (key, value) => values.set(key, value),
+    delete: (key) => values.delete(key),
+    transaction: (fn) => fn(storage),
+    setAlarm: (deadline) => values.set("alarm", deadline),
+  };
+  const gate = new DailyDeadline({ storage, blockConcurrencyWhile: (fn) => fn() }, env);
+  const clock = { now: start * 1000 };
+  t.mock.method(Date, "now", () => clock.now);
+  const requests = [];
+  t.mock.method(globalThis, "fetch", async (url, options) => {
+    requests.push({ url, options });
+    return Response.json({ sessionId: "engine-owned" });
+  });
+  return { gate, clock, requests, values };
+}
+async function prepareGate(gate, reservation) {
+  const result = await gate.fetch(
+    new Request("https://internal/prepare", {
+      method: "POST",
+      body: JSON.stringify({ ...reservation.deadline, personaConfig: { name: "Nina" } }),
+    }),
+  );
+  return (await result.json()).sessionToken;
+}
+function redeem(gate, ticket) {
+  return gate.fetch(
+    new Request("https://internal/start", { method: "POST", headers: { Authorization: "Bearer " + ticket } }),
+  );
+}
+
+for (const lead of [121, 119, 30, 6]) {
+  for (const purchased of [0, 10]) {
+    test(`engine admission ${lead}s before expiry, ${purchased} purchased credits`, async (t) => {
+      const { env, sql } = setup();
+      const { invoice, stripe } = fixtures(sql);
+      await processDailyEvent(env, event("invoice.paid", invoice), stripe);
+      if (purchased)
+        await creditSignalCredits(env, "alice", purchased, {
+          source: "stripe_checkout",
+          referenceId: "wallet",
+        });
+      const start = expiry - lead;
+      const engine = engineFixture(t, env, start);
+      const reservation = await reserveDailyCall(env, "alice", start);
+      const token = await prepareGate(engine.gate, reservation);
+      assert.equal((await redeem(engine.gate, "another-ticket")).status, 401);
+      assert.equal((await redeem(engine.gate, token)).status, 200);
+      assert.equal((await redeem(engine.gate, token)).status, 401);
+      const permitted = lead + purchased * 6;
+      const startBody = JSON.parse(engine.requests[0].options.body);
+      assert.equal(startBody.personaConfig.maxSessionLengthSeconds, permitted);
+      assert.equal(startBody.clientLabel, "nina-daily-" + reservation.sessionId);
+      assert.equal(engine.values.get("alarm"), (start + permitted) * 1000);
+      await dailyCallAction(env, "alice", reservation.sessionId, "activate", start);
+      engine.clock.now = expiry * 1000;
+      assert.equal(
+        (await dailyCallAction(env, "alice", reservation.sessionId, "tick", expiry)).remainingSeconds,
+        purchased * 6,
+      );
+      await engine.gate.alarm();
+      assert.equal(engine.requests.length, purchased ? 1 : 2);
+      engine.clock.now = (start + permitted) * 1000;
+      await engine.gate.alarm();
+      assert.ok(engine.requests[1].url.endsWith("/sessions/engine-owned/stop"));
+      const call = queryCall(sql, reservation.sessionId);
+      await finalizeDailyCall(env, call, start + permitted, provider(call, start, permitted / 6));
+      assert.equal(queryCall(sql, call.id).wallet_used, purchased);
+      assert.equal(sql.prepare("SELECT SUM(credits) n FROM nina_daily_usage").get().n, Math.ceil(lead / 6));
+      assert.equal((await getSignalCreditBalance(env, "alice")).balance, 0);
+      assert.equal(await reserveDailyCall(env, "alice", expiry + 61), null);
+    });
+  }
+}
+test("an unclaimed ticket returns the wallet hold; a late redemption cannot open an unfunded call", async (t) => {
+  const { env, sql } = setup(),
+    { invoice, stripe } = fixtures(sql);
+  await processDailyEvent(env, event("invoice.paid", invoice), stripe);
+  const engine = engineFixture(t, env, expiry - 6);
+  let r = await reserveDailyCall(env, "alice", expiry - 6);
+  let ticket = await prepareGate(engine.gate, r);
+  engine.clock.now = expiry * 1000;
+  assert.equal((await redeem(engine.gate, ticket)).status, 409);
+  assert.equal(queryCall(sql, r.sessionId).used, 0);
+  await creditSignalCredits(env, "alice", 10, { source: "stripe_checkout", referenceId: "wallet" });
+  r = await reserveDailyCall(env, "alice", expiry - 5);
+  ticket = await prepareGate(engine.gate, r);
+  engine.clock.now = (expiry + 115) * 1000;
+  await engine.gate.alarm();
+  assert.equal((await getSignalCreditBalance(env, "alice")).balance, 10);
+  assert.equal((await redeem(engine.gate, ticket)).status, 401);
+  assert.equal(engine.requests.length, 0);
+});
+
+test("signed webhook, failed renewal, paid recovery and replay settle against the right UTC dates", async (t) => {
+  const { env, sql } = setup(),
+    { invoice, stripe, sub } = fixtures(sql);
+  Object.assign(env, { NINA_DAILY_SCHEMA: "true", STRIPE_WEBHOOK_SECRET: "whsec_local_fixture" });
+  const sdk = new Stripe(env.STRIPE_SECRET_KEY);
+  stripe.webhooks = sdk.webhooks;
+  const deliver = async (type, object, tamper = false) => {
+    const payload = JSON.stringify({ id: "evt_" + object.id, type, livemode: false, data: { object } });
+    const signature = sdk.webhooks.generateTestHeaderString({ payload, secret: env.STRIPE_WEBHOOK_SECRET });
+    return verifyAndProcessStripeWebhook(env, tamper ? payload + " " : payload, signature, stripe);
+  };
+  await assert.rejects(deliver("invoice.paid", invoice, true), /signature/);
+  await deliver("invoice.paid", invoice);
+  const start = expiry - 6,
+    engine = engineFixture(t, env, start);
+  const r = await reserveDailyCall(env, "alice", start);
+  const token = await prepareGate(engine.gate, r);
+  invoice.id = "in_renew";
+  invoice.billing_reason = "subscription_cycle";
+  invoice.lines.data[0].period = { start: expiry, end: expiry + 31 * 86400 };
+  sub.status = "past_due";
+  await deliver("invoice.payment_failed", invoice);
+  assert.equal((await dailyState(env, "alice", expiry)).remaining, 0);
+  sub.status = "active";
+  await deliver("invoice.paid", invoice);
+  await deliver("invoice.paid", invoice);
+  await deliver("invoice.payment_failed", invoice);
+  assert.equal((await redeem(engine.gate, token)).status, 200);
+  assert.equal(JSON.parse(engine.requests[0].options.body).personaConfig.maxSessionLengthSeconds, 600);
+  const call = queryCall(sql, r.sessionId);
+  await finalizeDailyCall(env, call, start + 36, provider(call, start, 6));
+  assert.equal((await dailyState(env, "alice", expiry + 30)).remaining, 95);
+  assert.equal(queryCall(sql, call.id).wallet_used, 0);
+  assert.equal(sql.prepare("SELECT COUNT(*) n FROM nina_daily_periods").get().n, 2);
 });

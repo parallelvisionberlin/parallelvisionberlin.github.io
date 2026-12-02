@@ -1,3 +1,4 @@
+export { DailyDeadline } from "./daily-deadline.js";
 import { cancelDailyForDeletion, dailyCheckout, dailyPortal, dailyState } from "./daily-signal.js";
 import { refreshDailyReservation, reserveDailyCall, dailyCallAction } from "./daily-calls.js";
 import { signalCreditCatalog } from "./stripe.js";
@@ -579,7 +580,13 @@ async function handleSessionToken(request, env, origin) {
   if (usage.dailyToken) personaConfig.maxSessionLengthSeconds = usage.maxSessionLengthSeconds;
   let anamResponse;
   try {
-    anamResponse = await timing.measure("anamToken", () => fetch("https://api.anam.ai/v1/auth/session-token", {
+    if (usage.deadline) {
+      const gate = env.NINA_DEADLINES.get(env.NINA_DEADLINES.idFromName(usage.sessionId));
+      anamResponse = await gate.fetch("https://internal/prepare", {
+        method: "POST",
+        body: JSON.stringify({ ...usage.deadline, personaConfig })
+      });
+    } else anamResponse = await timing.measure("anamToken", () => fetch("https://api.anam.ai/v1/auth/session-token", {
       method: "POST",
       headers: { "Authorization": `Bearer ${env.ANAM_API_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ personaConfig, ...usage.dailyToken })
@@ -608,6 +615,7 @@ async function handleSessionToken(request, env, origin) {
   console.log("nina_session_startup", JSON.stringify({ ...startupDiagnostics, serverTimingsMs }));
   return jsonResponse({
     sessionToken: data.sessionToken,
+    ...(usage.deadline ? {dailyEngine:true} : {}),
     conversationDiagnosticsEnabled: workspaceEnabled(env),
     ...(conversationId ? { conversationId } : {}),
     usageSessionId: usage.sessionId,
@@ -771,7 +779,7 @@ async function handleSignalCredits(request, env, origin) {
     const daily = env.NINA_DAILY_SCHEMA === "true" ? await dailyState(env,identity.user.id) : null;
     const balance = account.balance + (daily?.remaining || 0);
     const packs = Object.values(signalCreditCatalog(env)).map(({packId,credits,amountEurCents,enabled}) => ({packId,credits,amountEurCents,enabled}));
-    return jsonResponse({ ...account, balance, walletBalance:account.balance, daily, packs, remainingSeconds: creditsToSeconds(balance), ownerBypass: identity.user.role === "owner" }, 200, origin);
+    return jsonResponse({ ...account, balance, walletBalance:account.balance, daily, packs, remainingSeconds: creditsToSeconds(account.balance) + (daily?.remainingSeconds || 0), ownerBypass: identity.user.role === "owner" }, 200, origin);
   } catch (error) {
     if (error instanceof ClerkVerificationError) {
       return jsonResponse({ error: "Unable to confirm email verification.", code: error.code }, 503, origin);
@@ -1061,6 +1069,15 @@ export default {
     if (!isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
     try {
+      const engine = /^\/api\/nina\/daily-engine\/([0-9a-f-]{36})\/v1\/engine\/session$/.exec(url.pathname);
+      if (engine && request.method === "POST") {
+        const gate = env.NINA_DEADLINES.get(env.NINA_DEADLINES.idFromName(engine[1]));
+        const reply = await gate.fetch("https://internal/start", {
+          method: "POST",
+          headers: { Authorization: request.headers.get("Authorization") || "" }
+        });
+        return jsonResponse(await reply.json(), reply.status, origin);
+      }
       if(['/api/nina/memory-workspace','/api/nina/journal','/api/nina/catalog','/api/nina/conversation-events','/api/nina/conversation-diagnostics','/api/nina/relationship-reassess'].includes(url.pathname))return await handleMemoryWorkspaceRequest(request,env,origin,url);
       if (url.pathname === "/api/nina/runtime-version" && request.method === "GET") return jsonResponse({ runtimeRevision: RUNTIME_REVISION }, 200, origin);
       if (url.pathname === "/api/nina/runtime-diagnostic" && request.method === "GET") return await handleRuntimeDiagnostic(request, env, origin);

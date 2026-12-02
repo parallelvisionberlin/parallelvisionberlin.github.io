@@ -1,4 +1,4 @@
-import { dailyState } from "./daily-signal.js";
+import { dailyState, paidThrough } from "./daily-signal.js";
 import { getSignalCreditBalance, SignalCreditError } from "./credits.js";
 
 const openCall = (db, userId) =>
@@ -31,10 +31,20 @@ export async function finalizeDailyCall(env, call, now = seconds(), fetcher = fe
   const midnight = Date.parse(call.day + "T00:00:00Z") + 86400000;
   // Attribute each six-second unit to the day in which it began. The single open
   // reservation excludes concurrent spending on either side of the boundary.
-  const before = Math.min(used, Math.max(0, Math.ceil((midnight - start) / 6000)));
-  const firstDaily = Math.min(before, call.daily);
-  const nextDaily = used - before;
-  const walletUsed = before - firstDaily;
+  const cutoff = (await paidThrough(db, call.user_id, call.issued)) * 1000;
+  const end = start + (match?.sessionLengthMs || 0);
+  const intersect = (a, b) => Math.max(0, Math.min(end, b) - Math.max(start, a));
+  const budget = await db
+    .prepare(
+      "SELECT 100-COALESCE(SUM(credits),0) AS remaining FROM nina_daily_usage WHERE user_id=? AND day=? AND call_id<>?",
+    )
+    .bind(call.user_id, call.day, call.id)
+    .first();
+  const firstMs = Math.min(budget.remaining * 6000, intersect(-Infinity, Math.min(midnight, cutoff)));
+  const nextMs = Math.min(600000, intersect(midnight, cutoff));
+  const firstDaily = Math.ceil(firstMs / 6000);
+  const nextDaily = Math.ceil(nextMs / 6000);
+  const walletUsed = Math.min(call.wallet, Math.ceil(Math.max(0, end - start - firstMs - nextMs) / 6000));
   const nextDay = new Date(midnight).toISOString().slice(0, 10);
   const posting = (day, credits) =>
     db
@@ -78,13 +88,10 @@ export async function reserveDailyCall(env, userId, now = seconds()) {
   const state = await dailyState(env, userId, now);
   if (!state.paidUntil) return null;
   const wallet = await getSignalCreditBalance(env, userId);
-  // Provider tokens have a two-minute minimum lifetime. Bound provider access to the paid period.
-  const capacity = Math.min(100, Math.floor((state.paidUntil - now - 121) / 6));
-  if (capacity < 1)
-    throw new SignalCreditError(
-      "daily_reset",
-      "Your paid period is ending. Please reopen the signal after renewal",
-    );
+  const paidUntil = state.paidUntil;
+  const secondsLeft = paidUntil - now;
+  if (secondsLeft <= 0) return null;
+  const dailyLimit = Math.min(100, Math.ceil(secondsLeft / 6));
   const day = new Date(now * 1000).toISOString().slice(0, 10);
   const sessionId = crypto.randomUUID();
   const insert = await db
@@ -93,26 +100,40 @@ export async function reserveDailyCall(env, userId, now = seconds()) {
       SELECT MAX(0,100-COALESCE(SUM(credits),0)) AS available
       FROM nina_daily_usage WHERE user_id=? AND day=?
     ), amounts AS (
-      SELECT MIN(?,available) AS daily, MIN(balance, MAX(0,?-available)) AS wallet
+      SELECT MIN(?,available) AS daily, MIN(balance, 100-MIN(?,available)) AS wallet
       FROM budget, signal_credit_accounts WHERE user_id=?
     )
     INSERT OR IGNORE INTO nina_daily_calls(id,user_id,day,issued,daily,wallet)
     SELECT ?,?,?,?,daily,wallet FROM amounts WHERE daily+wallet>0`,
     )
-    .bind(userId, day, capacity, capacity, userId, sessionId, userId, day, now)
+    .bind(userId, day, dailyLimit, dailyLimit, userId, sessionId, userId, day, now)
     .run();
   if (!insert.meta.changes) {
     if (await openCall(db, userId)) busy();
     throw new SignalCreditError("insufficient_credits", "No live time remaining");
   }
   const call = await db.prepare("SELECT * FROM nina_daily_calls WHERE id=?").bind(sessionId).first();
-  const duration = (call.daily + call.wallet) * 6;
+  const duration = Math.min(call.daily * 6, secondsLeft) + call.wallet * 6;
+  const deadline =
+    secondsLeft <= 120 + 600 + 30
+      ? {
+          paidUntil,
+          issued: now,
+          day,
+          userId,
+          sessionId,
+          daily: call.daily,
+          wallet: call.wallet,
+          clientLabel: label(sessionId),
+        }
+      : null;
   return {
     sessionId,
     bypass: false,
     balance: wallet.balance + state.remaining,
     remainingSeconds: duration,
     settlementSeconds: 30,
+    deadline,
     dailyToken: { maxSessions: 1, expiresInSeconds: 120, clientLabel: label(sessionId) },
     maxSessionLengthSeconds: duration,
   };
@@ -135,7 +156,11 @@ export async function dailyCallAction(env, userId, sessionId, action, now = seco
     await refreshDailyReservation(env, userId, now);
   }
   const elapsed = Math.max(0, now - (call.activated ?? now));
-  const remainingSeconds = Math.max(0, (call.daily + call.wallet) * 6 - elapsed);
+  const cutoff = await paidThrough(db, userId, call.issued);
+  const remainingSeconds = Math.max(
+    0,
+    Math.min((call.daily + call.wallet) * 6 - elapsed, cutoff + call.wallet * 6 - now),
+  );
   const status =
     action === "end" || call.used !== null
       ? "ended"

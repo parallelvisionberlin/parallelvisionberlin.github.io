@@ -810,7 +810,7 @@ function renderNinaCommerce(language = document.documentElement.lang) {
     (de ? "Guthaben" : "Credit balance") + " · " + (data.walletBalance ?? data.balance),
     (de ? "Live-Zeit" : "Live time") + " · " + formatLiveTime(data.remainingSeconds),
     daily && "Daily Signal · " + (names[daily.status] || (de ? "Zahlung prüfen" : "Check payment status")),
-    daily?.paidUntil && (de ? "Heute verfügbar" : "Available today") + " · " + formatLiveTime(daily.remaining*6),
+    daily?.paidUntil && (de ? "Heute verfügbar" : "Available today") + " · " + formatLiveTime(daily.remainingSeconds ?? daily.remaining*6),
     daily?.paidUntil && (de ? "Täglicher Neustart" : "Next reset") + " · " + daily.nextReset.slice(0,10) + " 00:00 UTC"
   ].filter(Boolean).join("\n");
   const buttons = [];
@@ -2404,6 +2404,7 @@ async function requestSessionToken(signal, history) {
   if (typeof data.sessionToken !== "string" || !data.sessionToken) throw new Error("Token endpoint did not return a session token.");
   return {
     sessionToken: data.sessionToken,
+    dailyEngine: data.dailyEngine === true,
     conversationDiagnosticsEnabled: data.conversationDiagnosticsEnabled === true,
     conversationId: typeof data.conversationId === "string" ? data.conversationId : "",
     usageSessionId: typeof data.usageSessionId === "string" ? data.usageSessionId : "",
@@ -2539,7 +2540,11 @@ async function connectNina() {
     ninaUsageRemainingSeconds = session.remainingSeconds;
     ninaUsageSettlementSeconds = session.settlementSeconds;
     connectionPhase = "avatar";
-    const client = createClient(session.sessionToken);
+    const client = session.dailyEngine
+      ? createClient(session.sessionToken, {
+          api: { baseUrl: new URL("/api/nina/daily-engine/" + encodeURIComponent(session.usageSessionId), ANAM_SESSION_TOKEN_ENDPOINT).href }
+        })
+      : createClient(session.sessionToken);
     ninaClient = client;
     ninaVideoReady = false;
     setupNinaWebSession(attempt, client);

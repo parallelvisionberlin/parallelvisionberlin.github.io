@@ -8,6 +8,7 @@ crons = ["*/5 * * * *"]
 
 [vars]
 NINA_DAILY_SCHEMA = "true"
+NINA_DAILY_SALES = "false"
 NINA_DAILY_PORTAL_CONFIG = "bpc_1UiIk75JckUXomBnGGOdgUxz"
 NINA_CONTINUITY_ENABLED = "true"
 NINA_WORKSPACE_ENABLED = "true"
@@ -31,3 +32,11 @@ migrations_dir = "migrations"
 
 [ai]
 binding = "AI"
+
+[[durable_objects.bindings]]
+name = "NINA_DEADLINES"
+class_name = "DailyDeadline"
+
+[[migrations]]
+tag = "nina-daily-deadline-v1"
+new_sqlite_classes = ["DailyDeadline"]
