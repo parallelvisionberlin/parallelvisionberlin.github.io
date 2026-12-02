@@ -8,6 +8,7 @@
   if (location.protocol === "http:" && ["parallelvisionlabel.com", "www.parallelvisionlabel.com"].includes(location.hostname)) {
     const secure = new URL(location.href);
     secure.protocol = "https:";
+    secure.host = "parallelvisionlabel.com";
     location.replace(secure.href);
   }
 </script>
