@@ -100,9 +100,76 @@ def verify_precall_composition(browser):
    page.close()
    print('PASS pre-call composition',filename,width,height,flush=True)
 
+# Exercise the actual pre-call controls with a signed-in session and isolated
+# dependencies. A retry or network recovery must never start a billable call.
+def verify_access_recovery(browser):
+ scenarios = {
+  'owner': 'OWNER SIGNAL · UNMETERED', 'funded': '30 CREDITS', 'empty': '0 CREDITS',
+  'guest': 'SIGN IN', 'expired': 'SIGN IN', 'refreshed': '30 CREDITS',
+  'unverified': 'Confirm your email', 'credits': 'Try again', 'body': 'Try again',
+  'token': 'Try again', 'auth': 'Try again', 'interrupted': 'Try again'
+ }
+ for mode, expected in scenarios.items():
+  page = browser.new_page(viewport={'width':390, 'height':844}, has_touch=True, is_mobile=True)
+  errors = []
+  page.on('pageerror', lambda error: errors.append(str(error)))
+  page.set_content(html, wait_until='domcontentloaded')
+  instrumentation = r"""
+    window.scenario = MODE;
+    const pending = () => new Promise(() => {});
+    const originalTimeout = window.setTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...args) => originalTimeout(fn, [8000,15000].includes(ms) ? 250 : ms, ...args);
+    testClerk.isSignedIn = scenario !== 'guest';
+    testClerk.session.id = 'controlled-session';
+    testClerk.signOut = async options => {
+      if (options.sessionId !== testClerk.session.id) throw new Error('Wrong session');
+      testClerk.isSignedIn = false;
+    };
+    testClerk.openSignIn = async () => { window.promptedSignIn = true; };
+    testClerk.load = async () => { if (scenario === 'auth') await pending(); };
+    testClerk.session.getToken = async options => scenario === 'token' ? pending() : options?.skipCache ? 'fresh' : 'token';
+    const originalFetch = window.fetch;
+    window.fetch = async (url, options={}) => {
+      const account = url.endsWith('/api/account'), credits = url.endsWith('/api/nina/credits');
+      if (!account && !credits) return originalFetch(url, options);
+      requests.push({url});
+      if (scenario === 'expired' || (scenario === 'refreshed' && options.headers.Authorization !== 'Bearer fresh'))
+        return new Response('{}', {status:401});
+      if (account) return new Response(JSON.stringify({role:scenario === 'owner' ? 'owner' : 'user'}));
+      if (scenario === 'owner' || scenario === 'credits') return pending();
+      if (scenario === 'body') return {ok:true, json:pending};
+      if (scenario === 'interrupted') throw new TypeError('Network interrupted');
+      if (scenario === 'unverified') return new Response(JSON.stringify({code:'email_verification_required'}),{status:403});
+      const balance = scenario === 'empty' ? 0 : 30;
+      return new Response(JSON.stringify({balance, remainingSeconds:balance*6}));
+    };
+  """.replace('MODE', json.dumps(mode))
+  page.evaluate('\n'.join([setup,instrumentation,trialmodule,helper,audiohelper,mediahelper,source,end]))
+  page.locator('[data-nina-open]').first.dispatch_event('click')
+  if mode == 'guest':
+   expect(page.locator('#ninaAccess')).to_have_class(re.compile('is-open'))
+  else:
+   expect(page.locator('#ninaEligibilityStatus')).to_contain_text(expected)
+   expect(page.locator('#startNina')).to_be_enabled()
+  if mode == 'expired':
+   page.locator('#startNina').dispatch_event('click')
+   page.wait_for_function('window.promptedSignIn && !testClerk.isSignedIn')
+  if mode in ('credits','body','token','auth','interrupted'):
+   page.evaluate("window.scenario='funded'")
+   if mode == 'interrupted':
+    page.evaluate("window.dispatchEvent(new Event('online'))")
+   else:
+    page.locator('#startNina').dispatch_event('click')
+   expect(page.locator('#ninaEligibilityStatus')).to_contain_text('30 CREDITS')
+  assert not page.evaluate(r"requests.some(r=>/session-token$|checkout|live\//.test(r.url))"), mode
+  assert not errors, (mode, errors)
+  page.close()
+ print('PASS 12 mobile eligibility scenarios', flush=True)
+
 results=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox'])
+ verify_access_recovery(browser)
  verify_precall_composition(browser)
  for width,height in [(390,844),(1280,900)]:
   page=browser.new_page(viewport={'width':width,'height':height});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))

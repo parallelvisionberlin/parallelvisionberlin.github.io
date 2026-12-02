@@ -4,6 +4,13 @@
 <head>
 
 <meta charset="UTF-8">
+<script>
+  if (location.protocol === "http:" && ["parallelvisionlabel.com", "www.parallelvisionlabel.com"].includes(location.hostname)) {
+    const secure = new URL(location.href);
+    secure.protocol = "https:";
+    location.replace(secure.href);
+  }
+</script>
 <meta name="p:domain_verify" content="204ba8a29448c44f44f2669c5dee76d7"/>
 
 <script id="home-mobile-entry-position">
@@ -2427,7 +2434,7 @@ body.pv-home #berlin.berlin-entry .berlin-entry-content { position:relative; z-i
 
   <script src="./js/home.js?v=20260905-hero-final" defer></script>
 
-<script type="module" src="./js/nina-access.js?v=20261018-owner-agency1"></script>
+<script type="module" src="./js/nina-access.js?v=20261201-nina-access-recovery"></script>
 
 
 </body>
