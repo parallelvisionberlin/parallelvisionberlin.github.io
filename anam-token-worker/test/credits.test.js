@@ -341,7 +341,7 @@ test("account panels request the server balance while usage debits remain server
 test("Signal Credit purchase UI submits only canonical pack IDs with Clerk authentication", async () => {
   const frontend = await readFile(new URL("../../js/nina-access.js", import.meta.url), "utf8");
   assert.match(frontend, /data.packs/);
-  assert.match(frontend, /pack.packId==="signal_300"/);
+  assert.match(frontend, /pack\.packId\s*===\s*"signal_300"/);
   assert.match(frontend, /pack.amountEurCents/);
   assert.match(frontend, /daily_portal/);
   assert.doesNotMatch(frontend, /"signal_(?:60|150)"/);
