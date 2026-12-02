@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<script>
+  if (location.protocol === "http:" && ["parallelvisionlabel.com", "www.parallelvisionlabel.com"].includes(location.hostname)) {
+    const secure = new URL(location.href);
+    secure.protocol = "https:";
+    secure.host = "parallelvisionlabel.com";
+    location.replace(secure.href);
+  }
+</script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <!-- Prevent a fallback-to-webfont flash in the oversized NINA FOK hero heading. -->
   <script>document.documentElement.classList.add('nina-hero-font-loading');</script>
@@ -811,6 +819,6 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
       });
     })();
   </script>
-<script type="module" src="./js/nina-access.js?v=20261018-owner-agency1"></script>
+<script type="module" src="./js/nina-access.js?v=20261201-nina-access-recovery"></script>
 </body>
 </html>
