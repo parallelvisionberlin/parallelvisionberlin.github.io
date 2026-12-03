@@ -272,8 +272,8 @@ try{
 
 
       await show('#owner-customers-section');
-      assert.equal(await page.locator('.owner-customer-open').count(),3,'Each customer has a private activity action');
-      for(const action of await page.locator('.owner-customer-open').all())
+      assert.equal(await page.locator('#owner-customers .owner-customer-open').count(),3,'Each customer has a private activity action');
+      for(const action of await page.locator('#owner-customers .owner-customer-open').all())
         assert.equal(await action.innerText(),'View activity','The generated-content entry point remains clearly named');
       if(width===390||width===1792){
         await page.evaluate(async()=>{
@@ -321,7 +321,7 @@ try{
             };
           };
         });
-        await page.locator('.owner-customer-open').nth(1).click();
+        await page.locator('#owner-customers .owner-customer-open').nth(1).click();
         await page.locator('#owner-customer-dialog[open]').waitFor();
         await page.locator('#owner-customer-dialog').getByRole('heading',{name:'Generation quality review',exact:true}).waitFor();
         await page.locator('#owner-customer-dialog-body').getByText('seedream-v5',{exact:true}).waitFor();
@@ -679,6 +679,29 @@ try{
         assert.deepEqual(await customerRows.locator('td:nth-child(5)').allTextContents(),['17','23'],'Fresh lifetime data is joined by exact customer ID');
         assert.equal(await page.evaluate(()=>window.__customerRefreshReads.at(-1)),'/api/admin/acquisition?days=7&page=1','Details performs a fresh bounded lifetime read');
       }
+      // A receipt can belong to a customer outside the current directory page.
+      await page.evaluate(()=>{
+        const customer={id:'user_receiptBuyer',email:'buyer@example.com'};
+        const payment={customerId:customer.id,email:customer.email,kind:'purchase',credits:300};
+        const directory=customers=>({customers,pagination:{page:1,total:customers.length,pageSize:20},payments:[payment]});
+        profile={owner:true};
+        render(directory([]));
+        call=async path=>{
+          if(path==='/api/admin/overview?page=1&search=user_receiptBuyer')return directory([customer]);
+          if(path==='/api/admin/customers/activity?customerId=user_receiptBuyer')return {customer};
+          if(path.startsWith('/api/admin/customers/inspect?')&&new URL(path,location.origin).searchParams.get('customerId')===customer.id)
+            return {items:[],total:0,filters:{}};
+          throw Error('Unexpected receipt lookup: '+path);
+        };
+        customerPage=2;
+      });
+      await show('#owner-payments-section');
+      await page.locator('#owner-payments').getByRole('button',{name:'View activity and generated content for buyer@example.com'}).click();
+      await page.locator('#owner-customer-dialog[open]').getByRole('heading',{name:'Generation quality review',exact:true}).waitFor();
+      assert.match(await page.locator('#owner-customer-dialog-identity').innerText(),/user_receiptBuyer/);
+      await page.locator('#owner-customer-dialog-close').click();
+      assert.equal(await page.locator('#owner-search').inputValue(),'user_receiptBuyer');
+      assert.equal(await page.locator('#owner-customers strong').first().innerText(),'buyer@example.com');
     }catch(error){
       await page.screenshot({path:artifactDir+'/failure-'+width+'.png',fullPage:false}).catch(()=>{});
       throw error;

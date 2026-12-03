@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-01T23:23:53Z",
+  "updatedAt": "2026-12-03T18:12:00Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1094,12 +1094,12 @@
       "id": "owner-operational-workspace",
       "title": "Owner dashboard",
       "component": "Owner workspace",
-      "status": "deployed",
-      "summary": "Published: clear View activity access to existing generated-content review, restored manual Customers Refresh and improved Recent purchases spacing. Approved simplified navigation and existing functions retained.",
-      "nextAction": "Use Customers → View activity for images/videos, prompts and costs. Continue from this verified source; compare relevant main changes before investigating again.",
-      "baselineSha": "e2cd02bce742b157d12308b76908cbacea34b604",
-      "reviewedSha": "01362b3073f7d997d98d7ebd2830ad586d244d77",
-      "branch": "fix/owner-activity-access-20261106",
+      "status": "needs_verification",
+      "summary": "Sales payment rows open the private activity and generated-content dialog by receipt customer ID. Customers retains the corresponding filtered directory when the dialog closes.",
+      "nextAction": "Confirm production publication and a signed-in receipt lookup.",
+      "baselineSha": "38f3dce903a2bba49f5eb7e5d87f01944d6b5640",
+      "reviewedSha": null,
+      "branch": "fix/owner-payment-customer-activity",
       "files": [
         "lab/owner.html",
         "lab/owner.css",
@@ -1121,28 +1121,16 @@
       ],
       "tests": [
         {
-          "label": "Owner browser and private review CI",
+          "label": "Owner regression and approved Image contract",
           "result": "passed",
-          "scope": "45 scoped Node checks plus all seven browser widths320/375/390/430/768/1280/1792. Actual View activity click opens original gallery; private image/video/filter/role controls retained. Actual Refresh preserves search/page, invalidates usage and reads fresh exact-ID Details. Recent purchases geometry passes.",
-          "observedAt": "2026-11-06T14:43:33.901Z",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42235770446"
-        },
-        {
-          "label": "Local affected and promotion checks",
-          "result": "passed",
-          "scope": "78 local checks: affected Owner, private QA/auth/providers/operations/memory/Image contract and all28 promotions checks. Updated obsolete duplicate-table pagination assertion to current bounded one-list contract; no security test removed.",
-          "observedAt": "2026-11-06T14:43:33.901Z"
+          "scope": "57 Node checks plus the real dashboard browser fixture at seven widths. A buyer outside the initial directory opens by receipt ID and remains in Customers after closing activity."
         }
       ],
       "deployment": {
-        "state": "verified",
-        "sourceSha": "5612ae77f49370890d330fc266d2b335788fb11a",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-06T14:43:33.901Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/95372e5f-6897-4adc-b43d-d76f5270a40f",
+        "state": "pending",
+        "environment": "Cloudflare Pages / pvlab.studio",
         "limitations": [
-          "Production asset publication and mocked browser interactions are verified separately; no real signed-in production interaction was independently observed.",
-          "Frontend-only. Worker, authorization, billing, models, campaigns and customer media remain unchanged."
+          "Signed-in customer-specific activity has not been independently observed."
         ]
       },
       "evidence": [
@@ -1200,7 +1188,7 @@
         "Use direct destinations and one customer list. Keep detailed finance and IDs expandable, notifications in the header, and body text at least14px.",
         "No Worker or billing change is needed for this presentation revision."
       ],
-      "updatedAt": "2026-11-06T14:43:33.901Z"
+      "updatedAt": "2026-12-03T18:12:00Z"
     },
     {
       "id": "worker-release-policy",

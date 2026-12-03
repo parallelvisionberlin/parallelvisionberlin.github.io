@@ -37,7 +37,8 @@ function rowInto(tbody,items,values,emptyMessage='Nothing to show yet.'){
     for(const cell of values){
       const td=document.createElement('td');
       const data=cell(item);
-      if(typeof data==='string'||typeof data==='number')td.textContent=String(data);
+      if(data instanceof Node)td.append(data);
+      else if(typeof data==='string'||typeof data==='number')td.textContent=String(data);
       else if(data&&typeof data==='object'){
         const strong=document.createElement('strong');strong.textContent=data.primary||'—';td.append(strong);
         if(data.secondary){const small=document.createElement('small');small.textContent=data.secondary;td.append(small);}
@@ -484,6 +485,29 @@ function paintRecentActivity(){
     emphasis:'+'+formatNumber(payment.credits)+' credits',at:payment.paidAt
   }));
 }
+function paymentCustomerCell(payment){
+  if(!payment.customerId)return payment.email||'—';
+  const identity=document.createDocumentFragment();
+  const name=activityElement('strong','',payment.email||payment.customerId);
+  identity.append(name);
+  if(payment.email)identity.append(activityElement('small','',payment.customerId));
+  const button=activityElement('button','owner-customer-open','View activity');
+  button.type='button';
+  button.setAttribute('aria-label','View activity and generated content for '+name.textContent);
+  button.addEventListener('click',()=>{
+    if(!profile?.owner)return;
+    clearTimeout(searchTimer);
+    customerPage=1;
+    $('owner-search').value=payment.customerId;
+    const hash='#owner-customers-section';
+    if(location.hash!==hash)history.pushState(null,'',hash);
+    workspace.route(hash,{scroll:true});
+    void refreshDashboard();
+    void openCustomerActivity({id:payment.customerId,email:payment.email});
+  });
+  identity.append(button);
+  return identity;
+}
 function render(data){
   const s=data.summary||{};
   $('owner-total-accounts').textContent=formatNumber(s.accounts);
@@ -508,7 +532,7 @@ function render(data){
     onPage:next=>{customerPage=next;void refreshDashboard({scrollCustomers:true});}
   });
   rowInto($('owner-payments'),data.payments||[],[
-    p=>({primary:p.email||p.customerId,secondary:p.email?p.customerId:''}),
+    paymentCustomerCell,
     p=>p.kind==='subscription'?'Subscription invoice':'One-time purchase',
     p=>'+'+formatNumber(p.credits),
     p=>formatDate(p.paidAt),
