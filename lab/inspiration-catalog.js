@@ -27,7 +27,7 @@ function photo(item){
 // Only photographs from the curated owner archive. A missing second
 // shot is intentionally left static rather than substituted with another mood.
 const originalHoverFrames=Object.freeze({
-  '90s-cinema':'./mood-previews/90s-cinema-record-shop-20261010.webp',
+  '90s-cinema':'./mood-previews/90s-cinema-kitchen.webp',
   'fisheye-2000':'./mood-references/fisheye-2000/02-fisheye-flash.webp',
   'hong-kong-nights':'./mood-references/hong-kong-nights/plaza-grill.webp',
   'dreamcore':'./mood-previews/dreamcore-pool-card-20261122.webp',
@@ -37,20 +37,21 @@ const originalHoverFrames=Object.freeze({
 function installHoverPreview(button,cover){
   if(!cover||!window.matchMedia('(hover:hover) and (pointer:fine)').matches)return;
   button.dataset.hoverFrame=cover;
-  // Load only when a visitor first explores the card, avoiding a second
-  // background image request for every item on the landing surface.
-  button.addEventListener('pointerenter',()=>{
+  const preload=(button.dataset.guestMood||button.dataset.welcomeMood)==='90s-cinema';
+  function loadOverlay(){
     const overlay=document.createElement('img');
     overlay.className='pv-inspiration-hover-shot';
     overlay.alt='';
     overlay.setAttribute('aria-hidden','true');
-    overlay.loading='lazy';
+    overlay.loading=preload?'eager':'lazy';
     overlay.decoding='async';
     overlay.addEventListener('load',()=>overlay.classList.add('is-ready'));
     overlay.addEventListener('error',()=>overlay.remove());
     button.insertBefore(overlay,button.querySelector('span,strong'));
     overlay.src=button.dataset.hoverFrame;
-  },{once:true});
+  }
+  if(preload)loadOverlay();
+  else button.addEventListener('pointerenter',loadOverlay,{once:true});
 }
 const selectedExamples=new Map();
 function select(item){
@@ -131,10 +132,12 @@ function openAll(){
         const button=document.createElement('button');button.type='button';
         button.className='pv-inspiration-catalog-card';button.setAttribute('aria-label','Select '+item.title);
         if(!item.original){button.dataset.inspirationConcept=item.id;button.setAttribute('aria-pressed','false');}
-        button.append(photo(item));
+        const cover=item.id==='night-flash'?'./mood-previews/night-flash-elevator-expanded.webp':item.cover;
+        button.append(photo({...item,cover}));
         const name=document.createElement('strong');name.textContent=item.title;
         const sub=document.createElement('small');sub.textContent=inspirationCategories(item)[0];
         button.append(name,sub);
+        if(item.id==='desert-sculptures')installHoverPreview(button,item.examples[1].cover);
         button.onclick=()=>{
           if(item.original){
             const owner=!!document.querySelector('#app.image-studio-active:not([hidden]) #lab-welcome-start:not([hidden])');
@@ -201,7 +204,14 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
     const item=sorted.find(scene=>scene.id===button.dataset.inspirationConcept);
     const cover=item?.examples?.length>1?item.examples[1].cover:
       originalHoverFrames[button.dataset.guestMood||button.dataset.welcomeMood];
-    installHoverPreview(button,cover);
+    if((button.dataset.guestMood||button.dataset.welcomeMood)==='hong-kong-nights'){
+      const image=button.querySelector('img');
+      const previousCover=image.getAttribute('src');
+      image.src=cover;
+      installHoverPreview(button,previousCover);
+    }else{
+      installHoverPreview(button,cover);
+    }
   }
   // Family filters belong in the full Explore all gallery, not as a floating
   // overlay over the Image Studio hero carousel. Featured cards stay intact.
