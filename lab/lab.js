@@ -4791,7 +4791,8 @@ function reviewingCharacterPortrait(){
   return characterPortraitReview&&characterPortraitReview.epoch===epoch&&
     characterPortraitReview.sessionId===clerk?.session?.id;
 }
-$('image-detail-approve-character').onclick=()=>{
+const approveCharacterPortrait=$('image-detail-character-template').content.firstElementChild;
+approveCharacterPortrait.onclick=()=>{
   const job=imageDetailJob;
   if(!reviewingCharacterPortrait()||!job||!hasResult(job))return;
   try{returnWithCharacterPortrait(job.outputId,characterPortraitReview.sessionId,characterPortraitReview.fromIdentity);}
@@ -5037,9 +5038,10 @@ function fillDetailExtraActions(job,kind){
 }
 function showImageDetail(job,hasOutput,loading=false){
   if(!job||!owner)return;
-  const approvePortrait=$('image-detail-approve-character');
-  approvePortrait.hidden=!(reviewingCharacterPortrait()&&hasResult(job));
-  approvePortrait.disabled=loading||!hasOutput;
+  if(reviewingCharacterPortrait()&&hasResult(job)){
+    if(!approveCharacterPortrait.isConnected)$('image-detail-character-template').after(approveCharacterPortrait);
+    approveCharacterPortrait.disabled=loading||!hasOutput;
+  }else if(approveCharacterPortrait.isConnected)approveCharacterPortrait.remove();
   const changed=imageDetailJob?.id!==job.id;
   imageDetailJob=job;
   const params=job.settings||{},dialog=$('image-lightbox'),stage=$('image-lightbox-stage');
