@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-11-30-reference-recovery';
+export const VERSION='pv-lab-2026-12-03-spicy-model-availability';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -240,9 +240,18 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',
   let result=null;
   try{result=raw?JSON.parse(raw):null;}catch{}
   if(!r.ok || !result || Number(result.code)!==200){
-    const code=Number(result?.code), definite=(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
+    const code=Number(result?.code);
+    const quote=path==='/jobs/quote', submission=path==='/jobs/createTask';
+    // Only the documented refusal proves a paid task was never accepted.
+    // The legacy message is also safe to explain on a non-billable quote.
+    const unavailable=(quote||submission)&&!result?.data?.taskId&&!result?.taskId&&
+      (code===50301||(quote&&/^model is currently unavailable[.!]?$/i.test(result?.msg||'')));
+    const definite=unavailable||(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
     let message;
-    if(code===40901)message='Provider quote expired or changed. Review a new price before generating.';
+    if(unavailable){
+      const label=data?.model===SEEDREAM55_EDIT?'Seedream 5.5 image editing':data?.model===SEEDREAM55_TEXT?'Seedream 5.5':'The selected model';
+      message=label+' is currently unavailable. '+(quote?'No generation was submitted.':'The provider declined this generation.')+' No credits were spent on this request. Try again later.';
+    }else if(code===40901)message='Provider quote expired or changed. Review a new price before generating.';
     else if(code===40201)message='SpicyAPI [40201]: insufficient available provider balance for this request. Check Billing, including funds held for pending jobs. '+cleanProviderDetail(result?.msg)+' This is separate from your Lab daily budget. No new generation was submitted.';
     else if(code===40202)message='SpicyAPI [40202]: a provider spending limit was reached. '+cleanProviderDetail(result?.msg)+' Check the named limit in API Keys or Team; a platform limit can only reset. This is separate from your Lab daily budget. No new generation was submitted.';
     else if(code===40301)message='This API key is not allowed to use the selected model. Enable that model route in your provider API-key settings.';
@@ -252,7 +261,7 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',
     else if(code===403||r.status===403)message='SpicyAPI refused the API request. Check email verification, key restrictions and provider account status.';
     else if(!result)message='SpicyAPI returned an unexpected response (HTTP '+r.status+'). Check the request status before retrying.';
     else message=typeof result.msg==='string'&&result.msg?('SpicyAPI: '+result.msg):'Provider rejected the request. Check its console for details.';
-    const e=new HttpError(definite?422:502,message);e.definite=definite;
+    const e=new HttpError(unavailable?503:definite?422:502,message);e.definite=definite;
     if(referenceOperation){e.referenceHttpStatus=r.status;e.referenceRetryable=!definite&&[408,500,502,503,504].includes(r.status);e.referenceFailure='http';}
     throw e;
   }

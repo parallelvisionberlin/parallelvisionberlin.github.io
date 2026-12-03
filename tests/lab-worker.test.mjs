@@ -1707,6 +1707,52 @@ test('Stored image dimension parser supports JPEG orientation and WebP headers, 
   assert.deepEqual(storedImageDimensions(webp,'image/webp'),{width:1024,height:512});
   assert.throws(()=>storedImageDimensions(webp.subarray(0,29),'image/webp'),/Truncated/);assert.throws(()=>storedImageDimensions(jpeg.subarray(0,20),'image/jpeg'),/Invalid JPEG segment/);
 });
+test('Unavailable Seedream 5.5 reference edit preserves credits and never replays a paid submission',async()=>{
+  const {env,owner,authToken}=await archiveAccount(true),db=env.LAB_DB.db;
+  const refs=[];
+  for(const marker of [11,12]){
+    const bytes=pngDimensions(512,512);bytes[bytes.length-1]=marker;
+    const upload=await req(env,'/api/uploads',{method:'POST',authToken,raw:bytes,headers:{'Content-Type':'image/png'}});
+    assert.equal(upload.status,201);refs.push((await upload.json()).id);
+  }
+  const settings={...imageSettings,engine:'seedream55',resolution:'1.5k',aspectRatio:'16:9',referenceMode:'references',referenceRoles:refs.map(()=>({role:'identity'}))};
+  const getQuote=()=>req(env,'/api/quotes',{method:'POST',authToken,data:{settings,referenceSourceIds:refs}});
+  const submit=id=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:id,confirm:true}});
+  const balance=()=>db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(owner).balance_credits;
+  const before=balance(),original=globalThis.fetch,price=maxPrice;
+  let stage='quote',paid=0,quotes=0;
+  globalThis.fetch=async(url,options)=>{
+    const path=new URL(url).pathname;
+    if(path.endsWith('/jobs/quote')||path.endsWith('/jobs/createTask')){
+      const payload=JSON.parse(options.body);
+      assert.equal(payload.model,'bytedance/seedream-5.5/edit');
+      assert.equal(payload.input.image_urls.length,2);
+      assert.equal(payload.input.aspect_ratio,'16:9');
+      assert.equal(payload.input.resolution,'1.5k');
+      if(path.endsWith('/jobs/quote'))quotes++;else paid++;
+      if(path.endsWith('/jobs/createTask')||stage==='quote'){
+        return Response.json({code:50301,msg:'Model is currently unavailable',data:null},{status:503});
+      }
+    }
+    return original(url,options);
+  };
+  try{
+    maxPrice='0.036';
+    const unavailable=await getQuote();
+    assert.equal(unavailable.status,503,await unavailable.clone().text());
+    assert.match((await unavailable.json()).error,/Seedream 5.5 image editing.*No generation was submitted/);
+    assert.equal(quotes,1);assert.equal(paid,0);assert.equal(balance(),before);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n,0);
+    stage='submit';
+    const priced=await getQuote();assert.equal(priced.status,200,await priced.clone().text());
+    const quote=await priced.json(),job=(await (await submit(quote.id)).json()).job;
+    assert.equal(job.status,'failed');assert.match(job.error,/provider declined/);
+    assert.equal((await (await submit(quote.id)).json()).job.id,job.id);
+    assert.equal(paid,1);assert.equal(quotes,2);assert.equal(balance(),before);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(job.id).n,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM lab_credit_entries WHERE customer_id=? AND kind='refund'").get(owner).n,1);
+  }finally{globalThis.fetch=original;maxPrice=price;}
+});
 test('Definite SpicyAPI submission rejection releases the local budget for image and upscale retries',async()=>{
   const oldPrice=maxPrice;maxPrice='0.093000';providerState='queued';
   try{

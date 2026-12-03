@@ -6558,6 +6558,15 @@
           "limitations": [
             "Actual signed-in production customer journey and paid output not verified."
           ]
+        },
+        {
+          "kind": "documented",
+          "summary": "December 3 incident: provider catalog listed bytedance/seedream-5.5/edit as paused and non-callable (catalog update 18:18:33 UTC). The 18:25 screenshot shows Could not prepare, the pre-dispatch branch; reference failures use a different mandatory prefix. A separate submission handling defect can leave an explicit 50301 refusal uncertain.",
+          "scope": "Public catalog, screenshot and deployed source; see incident branch for release and financial audit.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/fix/seedream55-provider-unavailable-20261203",
+          "limitations": [
+            "The November deployment fields describe PR #1264. The screenshot does not record an upstream HTTP status, response body or customer ledger."
+          ]
         }
       ],
       "blockers": [],
