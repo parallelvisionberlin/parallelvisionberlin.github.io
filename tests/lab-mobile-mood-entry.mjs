@@ -190,6 +190,35 @@ try{
       assert.ok(resting.headerHeight>=76&&resting.headerHeight<=80,'Guest masthead stays stable: '+JSON.stringify(resting));
       await page.mouse.wheel(0,950);
       assert.equal(await page.evaluate(()=>window.scrollY),0,'A swipe cannot reveal blank space');
+      // A loaded local photo must never unlock the page behind the fixed
+      // guest Image dock, even when its upload control retains focus.
+      await page.locator('#pv-guest-image-file').setInputFiles({
+        name:'attached-photo.png',mimeType:'image/png',
+        buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+/tN8AAAAASUVORK5CYII=','base64')
+      });
+      await page.waitForFunction(()=>!document.getElementById('pv-guest-attachments').hidden &&
+        document.getElementById('pv-guest-composer').classList.contains('pv-deck-expanded'));
+      await page.locator('#pv-guest-add').focus();
+      const attached=await page.evaluate(()=>{
+        const deck=document.getElementById('pv-guest-composer');
+        return {rootOverflow:getComputedStyle(document.documentElement).overflowY,
+          bodyOverflow:getComputedStyle(document.body).overflowY,
+          dockPosition:getComputedStyle(deck).position,
+          dockBottom:deck.getBoundingClientRect().bottom,
+          generateBottom:document.getElementById('pv-guest-generate').getBoundingClientRect().bottom};
+      });
+      assert.equal(attached.rootOverflow,'hidden','Loaded guest photo must retain root scroll lock');
+      assert.equal(attached.bodyOverflow,'hidden','Loaded guest photo cannot rubber-band the body');
+      assert.equal(attached.dockPosition,'fixed','Image dock stays fixed with loaded photo');
+      assert.ok(attached.dockBottom<=height+2&&attached.generateBottom<=height+2,
+        'Generate stays inside viewport with photo: '+JSON.stringify(attached));
+      await page.mouse.wheel(0,950);
+      assert.equal(await page.evaluate(()=>window.scrollY),0,'Swiping with loaded photo cannot reveal blank space');
+      await page.locator('#pv-guest-attachments .pv-guest-photo-remove').last().evaluate(el=>el.click());
+      await page.waitForFunction(()=>document.getElementById('pv-guest-attachments').hidden);
+      assert.equal(await page.evaluate(()=>getComputedStyle(document.body).overflowY),'hidden',
+        'Removing attached photo restores locked compact deck');
+
       for(const tool of before.tools){
         assert.ok(Math.abs(tool.y-before.tools[0].y)<2,'All five primary controls share one row: '+JSON.stringify(before));
         assert.ok(tool.width>0&&tool.right<=before.deck.right,'Every primary tool is visible');
