@@ -253,6 +253,9 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
 }
 
 @media (max-width:760px) {
+ body.pv-nina-project .nx-thesis p.nx-thesis-intro {max-width:40ch;text-align:center;text-wrap:pretty;}
+ body.pv-nina-project .nx-memory-question {display:block;margin-top:.4em;text-wrap:balance;}
+ body.pv-nina-project .nx-hero-bottom .nx-index {display:inline-flex;align-items:center;}
  body.pv-nina-project .n-shell,body.pv-nina-project .nx-container {width:calc(100% - 36px);}
  body.pv-nina-project .n-nav {height:66px;min-height:66px;grid-template-columns:1fr auto;gap:11px;}
  body.pv-nina-project .n-nav .nx-brand-wordmark {width:125px;height:auto;}
