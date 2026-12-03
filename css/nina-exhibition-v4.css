@@ -244,7 +244,8 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
  body.pv-nina-project .nx-memory-content {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
 }
 @media (min-width:1001px) {
- body.pv-nina-project .nx-presence-layout {width:88%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:6vw;padding:56px 0;}
+ body.pv-nina-project .nx-presence {padding-top:52px;}
+ body.pv-nina-project .nx-presence-layout {width:88%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:6vw;padding-bottom:56px;}
  body.pv-nina-project .nx-presence-copy {display:block;max-width:55ch;padding:0;}
  body.pv-nina-project .nx-presence-copy h2 {font-size:42px;margin-bottom:24px;}
  body.pv-nina-project .nx-presence-lede {font-size:clamp(18px,1.4vw,22px);line-height:1.55;}
