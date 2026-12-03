@@ -8,6 +8,8 @@ const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).hr
 const root=resolve('.'),image=readFileSync('lab/visuals/character-casting/copper-inertia.webp');
 let quotes=0,jobs=0,writes=0,packReads=0,roleReads=0,uploads=0,saves=0,analyses=0,failSave=false,loseReceipt=false;
 const saved=new Map(),assets=new Map();
+const boundQuotes=new Map();
+let allowMockGeneration=false,reviewJob=null;
 const initial={id:'pack-a',name:'PVSCENE1|characters|Private Test Actor',refs:[{id:'front',characterView:'face-front'},{id:'profile',characterView:'face-side'},{id:'body',characterView:'body-front'},{id:'rear',characterView:'body-back'}]};
 const account=`const first=window.characterTestCustomer?'account-customer':'account-a';const clerk={isSignedIn:true,user:{id:first},session:{id:first,getToken:async()=>'synthetic'},addListener(fn){this.listener=fn;fn();}};window.changeTestAccount=id=>{clerk.isSignedIn=!!id;clerk.user=id?{id}:null;clerk.session=id?{id,getToken:async()=>'synthetic'}:null;clerk.listener?.();};export const isNativeLab=()=>false,accountBootstrapMessage=()=>'';export async function loadLabAccount(){return clerk;}`;
 const server=http.createServer(async(req,res)=>{
@@ -44,9 +46,23 @@ const server=http.createServer(async(req,res)=>{
  if(/^\/api\/elements\/.+\/analyze$/.test(url.pathname)){analyses++;return json({profile:{summary:'Mock portrait'}});}
  if(url.pathname==='/api/quotes'&&req.method==='POST'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);const {settings}=JSON.parse(Buffer.concat(chunks));quotes++;
-  return json({id:crypto.randomUUID(),provider:'SpicyAPI',settings,creditCost:37,maxUsd:.04,estimatedUsd:.04,expiresAt:Date.now()+180000});
+  const quote={id:crypto.randomUUID(),provider:'SpicyAPI',settings,creditCost:37,maxUsd:.04,estimatedUsd:.04,expiresAt:Date.now()+180000};
+  boundQuotes.set(quote.id,{id,settings});return json(quote);
  }
- if(url.pathname==='/api/jobs'&&req.method==='POST'){jobs++;return json({error:'Unexpected generation'},400);}
+ if(url.pathname==='/api/jobs'&&req.method==='POST'){
+  jobs++;
+  const chunks=[];for await(const chunk of req)chunks.push(chunk);
+  const {quoteId,confirm}=JSON.parse(Buffer.concat(chunks)),bound=boundQuotes.get(quoteId);
+  if(!allowMockGeneration||!confirm||bound?.id!==id)return json({error:'Unexpected generation'},400);
+  allowMockGeneration=false;
+  reviewJob={id:'review-job',outputId:'review-result',status:'completed',createdAt:Date.now(),settings:bound.settings};
+  assets.set(reviewJob.outputId,id);
+  return json({job:reviewJob},202);
+ }
+ if(reviewJob&&id===assets.get(reviewJob.outputId)){
+  if(url.pathname==='/api/jobs')return json({jobs:[reviewJob],activeJobs:[],next:null});
+  if(url.pathname==='/api/jobs/'+reviewJob.id)return json({job:reviewJob});
+ }
  if(url.pathname.startsWith('/api/')){
   if(req.method!=='GET')return json({error:'Unexpected write'},400);
   return json({jobs:[],items:[],boards:[],assets:[],packs:[]});
@@ -144,6 +160,13 @@ try{
   await page.waitForFunction(()=>!document.getElementById('cs-upload-fields').disabled);
   assert.equal(await page.locator('#scene-character-angles button[data-angle]').count(),4);
   assert.equal(await page.locator('#scene-library-dialog,#scene-category').count(),0);
+  for(const size of width===1440?[1440,1920,1440]:[width]){
+   await page.setViewportSize({width:size,height:900});
+   const cards=await page.locator('#scene-character-angles .scene-angle-pick').evaluateAll(nodes=>nodes.map(el=>{
+    const r=el.getBoundingClientRect();return {width:r.width,height:r.height,right:r.right};
+   }));
+   assert.ok(cards.every(card=>Math.abs(card.width/card.height-.75)<.012&&card.right<=size),'Each upload slot stays a visible 3:4 portrait at '+size);
+  }
   await page.screenshot({animations:'disabled',fullPage:true,path:'test-results/character-studio/create-'+width+'.png'});
   await page.getByRole('tab',{name:'Describe'}).click();
   await page.screenshot({animations:'disabled',path:'test-results/character-studio/describe-'+width+'.png'});
@@ -194,6 +217,14 @@ try{
  const page=await context.newPage();page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(16000);
  const otherTab=await context.newPage();await otherTab.goto(base+'/lab/character-studio.html?view=mine');
  await otherTab.getByRole('button',{name:'Private Test Actor'}).waitFor();
+ const openPickers=await Promise.all(['image','video'].map(async tool=>{
+  const receiver=await context.newPage();
+  await receiver.goto(base+'/lab/studio.html?tool='+tool);
+  if(tool==='image')await receiver.locator('#image-composer-prompt').click();
+  await receiver.locator(tool==='image'?'#scene-characters-open':'#scene-video-open').click();
+  await receiver.locator('#scene-library-dialog[open]').getByText('Private Test Actor',{exact:true}).first().waitFor();
+  return receiver;
+ }));
  const errors=[];page.on('pageerror',error=>errors.push(error.message));
  const fixture=name=>({name,mimeType:'image/webp',buffer:image});
  async function angle(ui,key,name){
@@ -227,6 +258,10 @@ try{
  await page.locator('#cs-profile:not([hidden])').waitFor();assert.equal(await page.locator('#cs-name').textContent(),'Workspace Actor');
  assert.equal(uploads,4);assert.equal(saves,1);assert.equal(analyses,0);
  await otherTab.getByRole('button',{name:'Workspace Actor'}).waitFor();await otherTab.close();
+ for(const receiver of openPickers){
+  await receiver.locator('#scene-library-dialog[open]').getByText('Workspace Actor',{exact:true}).first().waitFor();
+  await receiver.close();
+ }
  const pack=saved.get('account-a')[0];assert.deepEqual(pack.refs.map(r=>r.characterView),['face-front','face-side','body-front','body-back']);
  assert.equal(pack.refs[0].name,'front-final.webp');assert.ok(pack.refs.every(r=>r.role==='custom'&&r.note.includes('Keep the freckles.')));
  await page.goto(base+'/lab/character-studio.html?view=mine');await page.getByRole('button',{name:'Workspace Actor'}).click();
@@ -238,19 +273,27 @@ try{
   await group.waitFor({state:'attached'});assert.match(await group.textContent(),/4 attached \/ 4 saved photos/);
  }
  await page.goto(base+'/lab/full-editorial.html?start=1');
- await page.locator('[data-sample-label="Bronze portrait"]').click();
+ await page.locator('#model-files').setInputFiles(fixture('temporary-editorial-cast.webp'));
  await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
  const priorCast=await page.locator('#model-thumbs').textContent();
+ const temporaryCover=await page.locator('#model-thumbs .editorial-model-cover img').getAttribute('src');
  await page.locator('.editorial-cast-pinned [data-create-character]').click();
  const frame=page.frameLocator('#editorial-character-frame iframe');await frame.locator('#cs-upload-fields:not([disabled])').waitFor();
  await frame.locator('#scene-name').fill('Editorial Actor');await angle(frame,'face-front','editorial.webp');await frame.locator('#scene-consent').check();
  await frame.locator('#scene-save').click();await frame.getByText('Character saved. Visual profile ready.').waitFor();assert.equal(analyses,1);
  await frame.locator('#cs-editorial').click();await page.locator('#saved-character-gallery').getByRole('button',{name:'Editorial Actor'}).waitFor();
  assert.equal(await page.locator('#model-thumbs').textContent(),priorCast,'Returning preserves the original cast');
+ assert.equal(await page.locator('#model-thumbs .editorial-model-cover img').getAttribute('src'),temporaryCover);
+ assert.equal(await page.evaluate(async url=>(await (await fetch(url)).blob()).size,temporaryCover),image.length);
  assert.equal(await page.locator('#saved-character-gallery [aria-pressed=true]').count(),0,'New character remains available for explicit selection');
  assert.equal(saves,2,'Temporary editorial casting does not write a private pack');
  await page.locator('#saved-character-gallery').getByRole('button',{name:'Editorial Actor'}).click();
  assert.equal(await page.locator('#model-thumbs .editorial-model-card').count(),2);
+ await page.locator('.editorial-cast-pinned [data-create-character]').click();
+ await frame.locator('#scene-name').fill('Unsubmitted private name');
+ await page.evaluate(()=>window.changeTestAccount('account-b'));
+ await page.waitForFunction(()=>!document.getElementById('editorial-character-workspace').open);
+ assert.equal(await page.locator('#editorial-character-frame iframe,#saved-character-gallery .editorial-saved-cast,#model-thumbs .editorial-model-card').count(),0);
  // Switch accounts with an upload in flight. Late responses may never save or revive an old draft.
  await creator();await page.locator('#scene-name').fill('Stale draft');await angle(page,'face-front','stale.webp');await page.locator('#scene-consent').check();
  let began,release;const begun=new Promise(r=>began=r),uploadHeld=new Promise(r=>release=r);
@@ -270,5 +313,31 @@ try{
  await customer.locator('#cs-prompt').fill('A portrait with brown eyes.');await customer.getByRole('button',{name:'Continue in Image'}).click();
  await customer.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.offsetWidth>0&&/37/.test(b.getAttribute('data-credits')||b.getAttribute('aria-label')||'')),null,{timeout:15000});
  assert.ok(quotes>0);assert.equal(jobs,0,'Displaying the confirmed quote never submits generation');
- await customer.close();console.log('PASS legacy URL and customer Describe handoff display the bound 37-credit mock quote before any submission');
+ await customer.screenshot({path:'test-results/character-studio/quoted-portrait.png',animations:'disabled'});
+ const beforeReview={uploads,saves};
+ allowMockGeneration=true;await customer.locator('#image-composer-generate').click();
+ const result=customer.locator('#history [data-job="review-job"]');
+ await result.waitFor({state:'attached'});
+ if(!await customer.locator('#image-lightbox').isVisible())await result.click();
+ await customer.locator('#image-detail-approve-character:enabled').waitFor();
+ await customer.screenshot({path:'test-results/character-studio/approve-portrait.png',animations:'disabled'});
+ await customer.getByRole('button',{name:'Use this portrait in Character Studio'}).click();
+ await customer.locator('#cs-upload-fields:not([disabled])').waitFor();
+ await customer.getByLabel('Assign angle to selected photograph 1').selectOption('face-front');
+ assert.deepEqual({uploads,saves},beforeReview,'Approving the preview neither uploads nor saves it');
+ await customer.locator('#scene-name').fill('Reviewed portrait');
+ await customer.locator('#scene-smart-analyze').uncheck();
+ await customer.locator('#scene-consent').check();await customer.locator('#scene-save').click();
+ await customer.getByRole('heading',{name:'Reviewed portrait'}).waitFor();
+ assert.equal(jobs,1);assert.equal(uploads,beforeReview.uploads);assert.equal(saves,beforeReview.saves+1);
+ const approved=saved.get('account-customer').find(pack=>pack.name.endsWith('|Reviewed portrait'));
+ assert.deepEqual(approved.refs.map(ref=>[ref.id,ref.characterView]),[['review-result','face-front']]);
+ await customer.evaluate(()=>{
+  sessionStorage.setItem('pv-approved-character-portrait-v1',JSON.stringify({assetId:'front',sessionId:'account-a',at:Date.now()}));
+ });
+ await customer.goto(base+'/lab/character-studio.html?view=create&reviewPortrait=1');
+ await customer.locator('#cs-upload-fields:not([disabled])').waitFor();
+ assert.equal(await customer.locator('#scene-photo-count').textContent(),'0 / 8 images');
+ assert.equal(await customer.evaluate(()=>sessionStorage.getItem('pv-approved-character-portrait-v1')),null);
+ await customer.close();console.log('PASS legacy entry, server-priced manual mock generation, portrait approval and explicit private save with the original asset ID');
 }finally{await browser.close();server.close()}

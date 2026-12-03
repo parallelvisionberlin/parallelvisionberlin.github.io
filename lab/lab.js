@@ -1,4 +1,5 @@
 import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
+import {returnWithCharacterPortrait} from './character-portrait-handoff.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-soul2-unified-ratio1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
@@ -4785,6 +4786,17 @@ function resultFormat(blob){
 
 /* Image detail: full viewport artwork plus a persistent metadata inspector. */
 let imageDetailJob=null;
+let characterPortraitReview=null;
+function reviewingCharacterPortrait(){
+  return characterPortraitReview&&characterPortraitReview.epoch===epoch&&
+    characterPortraitReview.sessionId===clerk?.session?.id;
+}
+$('image-detail-approve-character').onclick=()=>{
+  const job=imageDetailJob;
+  if(!reviewingCharacterPortrait()||!job||!hasResult(job))return;
+  try{returnWithCharacterPortrait(job.outputId,characterPortraitReview.sessionId,characterPortraitReview.fromIdentity);}
+  catch{notify('Could not return this portrait to Character Studio. Reopen it and try again.',true);}
+};
 $('image-detail-scene-save').onclick=()=>{const job=imageDetailJob;if(!job||!hasResult(job)){notify('Choose a completed Gallery image first.',true);return;}closeImageDetail();void sceneLibrary.fromGallery(job);};
 const imageDetailFavoritePending=new Set();
 function paintImageDetailFavorite(){
@@ -5025,6 +5037,9 @@ function fillDetailExtraActions(job,kind){
 }
 function showImageDetail(job,hasOutput,loading=false){
   if(!job||!owner)return;
+  const approvePortrait=$('image-detail-approve-character');
+  approvePortrait.hidden=!(reviewingCharacterPortrait()&&hasResult(job));
+  approvePortrait.disabled=loading||!hasOutput;
   const changed=imageDetailJob?.id!==job.id;
   imageDetailJob=job;
   const params=job.settings||{},dialog=$('image-lightbox'),stage=$('image-lightbox-stage');
@@ -6406,6 +6421,7 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
         if(!data||(data.sessionId&&data.sessionId!==clerk?.session?.id)||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
         const prompt=data.prompt.trim()+'\nPhotorealistic studio casting portrait, head and shoulders, neutral expression, natural skin texture, neutral background.';
         clearMedia();imageEngine=config.seedream55Enabled===true?'seedream55':'seedream';$('image-engine').value=imageEngine;setTool('image');moodUI.restore({moodId:'none'},true);$('image-count').value='1';
+        characterPortraitReview={epoch,sessionId:clerk.session.id,fromIdentity:data.fromIdentity===true};
         $('prompt').value=prompt;update();
       }catch(error){notify(error.message,true);}
       finally{const clean=new URL(location.href);clean.searchParams.delete('characterDescription');history.replaceState(history.state,'',clean);}

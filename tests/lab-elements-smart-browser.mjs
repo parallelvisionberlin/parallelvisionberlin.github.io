@@ -41,12 +41,17 @@ const nina={id:id(2),name:'PVSCENE1|characters|Nina FOK',created_at:Date.now(),
     signature:'Preserve the facial geometry, hairline, eye spacing and distinctive facial structure.',
     landmarks:['dark hair'],shots:[0,1,2,3,4,5,6,7].map(i=>({index:i,description:'portrait angle',keywords:['portrait']}))}
 };
-let media=readFileSync('lab/scene-hero-art/locations.webp');
 const savedPacks=[room,nina];
 let nextUpload=20000,saveCount=0;
 const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1440,height:900}});
 const page=await context.newPage();
+// One valid test photograph per asset ID for all studios, including cached originals.
+const media=Buffer.from(await page.evaluate(()=>{
+    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640;
+    const context=canvas.getContext('2d');context.fillStyle='#777';context.fillRect(0,0,512,640);
+    return canvas.toDataURL('image/webp').split(',')[1];
+  }),'base64');
 const errors=[];
 page.on('pageerror',err=>errors.push(err.message));
 await page.route('https://**/*',async route=>{
@@ -221,7 +226,13 @@ try{
     assert.ok(compiled.includes(ref.note),'Compiled provider prompt includes note '+i);
   });
   assert.match(await page.locator('#reference-list .reference-element-item').last().innerText(),/8 attached \/ 8 saved photos/);
-  await page.locator('.composer-element-tile').first().locator('.composer-reference-remove').click();
+  // The desktop deck reveals each remove control on tile hover or keyboard focus.
+  async function removeFirstTile(selector){
+    const tile=page.locator(selector).first();
+    await tile.hover();
+    await tile.locator('.composer-reference-remove').click();
+  }
+  await removeFirstTile('.composer-element-tile');
   await page.waitForFunction(()=>document.querySelectorAll('.composer-element-tile').length===1);
   assert.match(await page.locator('.composer-element-tile').first().innerText(),/@Nina FOK/);
   // Exercise the real empty-direction assembly and Base controls at both widths.
@@ -236,7 +247,7 @@ try{
     const firstBase=await page.evaluate(()=>window.__elementInputs());
     assert.equal(firstBase.roles[0].role,'base');
     assert.ok(firstBase.roles.slice(1).every(ref=>ref.role==='identity'));
-    await page.locator('#image-composer-references .composer-reference-tile:not(.composer-element-tile) .composer-reference-remove').first().click();
+    await removeFirstTile('#image-composer-references .composer-reference-tile:not(.composer-element-tile)');
     const withoutBase=await page.evaluate(()=>window.__elementInputs());
     assert.equal(withoutBase.roles.length,8);
     assert.ok(withoutBase.roles.every(ref=>ref.role==='identity'),'Removing Base must never turn a Character photo into Base');
@@ -263,8 +274,8 @@ try{
     nina.refs.forEach((ref,i)=>assert.equal(replacedBase.roles.filter(ref=>ref.elementId===nina.id)[i].note,ref.note));
     assert.ok((await page.locator('#reference-guidance-text').textContent()).length<=5000);
     assert.equal(await page.locator('#image-composer-generate').isEnabled(),true);
-    await page.locator('#image-composer-references .composer-reference-tile:not(.composer-element-tile) .composer-reference-remove').first().click();
-    await page.locator('#image-composer-references .composer-reference-tile:not(.composer-element-tile) .composer-reference-remove').first().click();
+    await removeFirstTile('#image-composer-references .composer-reference-tile:not(.composer-element-tile)');
+    await removeFirstTile('#image-composer-references .composer-reference-tile:not(.composer-element-tile)');
     console.log('PASS '+width+'px Base replacement and empty direction preserve all eight full Character notes');
   }
   await page.setViewportSize({width:1440,height:900});
@@ -408,13 +419,6 @@ try{
 
   // Configure the existing Video handlers directly in this mock-only fixture.
   // Model-menu presentation is covered by the independent Video browser suite.
-  // The existing location banner is 6:1, outside Seedance's real input limits.
-  // Use a deterministic 512x640 WebP fixture for Video; keep validation enabled.
-  media=Buffer.from(await page.evaluate(()=>{
-    const canvas=document.createElement('canvas');canvas.width=512;canvas.height=640;
-    const context=canvas.getContext('2d');context.fillStyle='#777';context.fillRect(0,0,512,640);
-    return canvas.toDataURL('image/webp').split(',')[1];
-  }),'base64');
   await page.evaluate(()=>window.__elementVideo());
   await page.locator('#scene-grid [aria-label="Preview Nina FOK"]').click();
   await page.locator('#scene-feature [data-scene-use]').click();

@@ -1,5 +1,6 @@
 import {notifyCharacterLibraryChanged,watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
-import {mountCharacterCreator} from './character-studio-create.js?v=20261203-identity1';
+import {takeCharacterPortrait} from './character-portrait-handoff.js?v=20261203-1';
+import {mountCharacterCreator} from './character-studio-create.js?v=20261203-identity2';
 import {saveModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
 import {loadLabAccount} from './native-account.js?v=20261103-browser-bootstrap1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createSessionRequest} from './session-request.js?v=20261203-character-studio1';
@@ -15,6 +16,7 @@ mobile?.addEventListener('click',()=>{const next=mobile.getAttribute('aria-expan
 let clerk,epoch=0,sessionId='',activePack=null,view='discover',controller=null;
 let libraryLoad=null,sessionListener=false,pageActive=true,allPacks=[],creator=null;
 const createPage=query.get('view')==='create'||query.get('createCharacter')==='1';
+let portraitPending=createPage&&query.get('reviewPortrait')==='1',approvedPortrait=null;
 const inEditorial=query.get('from')==='identity'&&window.parent!==window;
 function tellEditorial(type){if(inEditorial)window.parent.postMessage({type},location.origin);}
 function signIn(){if(clerk)openLabSignIn(clerk,{forceRedirectUrl:location.href,signInForceRedirectUrl:location.href,signUpForceRedirectUrl:location.href});}
@@ -25,7 +27,7 @@ function releaseImages(container){
 }
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
 function clearPrivate(){
- epoch++;controller?.abort();controller=null;libraryLoad=null;allPacks=[];creator?.reset();
+ epoch++;controller?.abort();controller=null;libraryLoad=null;allPacks=[];approvedPortrait=null;creator?.reset();
  $('cs-analyze-retry').hidden=true;$('cs-analyze-retry').onclick=null;
  $('cs-private-status').textContent='';$('cs-signin').hidden=true;
  for(const url of urls)URL.revokeObjectURL(url);urls.clear();
@@ -117,7 +119,25 @@ async function loadLibrary(version){
  const revision=++libraryRevision,data=await readPacks();
  if(!current(version,id))return;
  if(revision===libraryRevision)renderPacks(data,version,id);
- creator?.account('ready');
+ if(!portraitPending){creator?.account('ready');return;}
+ approvedPortrait??=takeCharacterPortrait(id);
+ let message='Reopen the portrait in Image Studio to use it here, or upload photos below.';
+ if(approvedPortrait){
+  const signal=AbortSignal.any([controller.signal,AbortSignal.timeout(20000)]);
+  const response=await request('/api/assets/'+encodeURIComponent(approvedPortrait)+'/thumbnail',{signal});
+  if(!response.ok&&response.status!==404)throw Error('Could not load your selected portrait. Retry loading.');
+  if(response.ok){
+   const preview=await response.blob();
+   if(!current(version,id))return;
+   if(!preview.size||!preview.type.startsWith('image/'))throw Error('Could not read the portrait preview. Retry loading.');
+   creator.addApprovedPortrait(approvedPortrait,preview);
+   message='Portrait added. Choose its angle if known, enter a name and confirm to save.';
+  }
+ }
+ if(!current(version,id))return;
+ portraitPending=false;approvedPortrait=null;
+ const url=new URL(location.href);url.searchParams.delete('reviewPortrait');history.replaceState(history.state,'',url);
+ creator.account('ready',message);
 }
 async function readPacks(){
  const version=epoch,id=sessionId;

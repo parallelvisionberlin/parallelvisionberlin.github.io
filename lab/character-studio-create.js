@@ -42,7 +42,8 @@ export function mountCharacterCreator({getSession,readPacks,request,onSaved,onSi
   $('cs-describe').onsubmit=event=>{
     event.preventDefault();const prompt=$('cs-prompt').value.trim();if(!prompt)return;
     try{
-      sessionStorage.setItem('pv-character-description-v1',JSON.stringify({prompt,at:Date.now(),sessionId:getSession()}));
+      const fromIdentity=window.parent!==window&&new URLSearchParams(location.search).get('from')==='identity';
+      sessionStorage.setItem('pv-character-description-v1',JSON.stringify({prompt,at:Date.now(),sessionId:getSession(),fromIdentity}));
       location.assign('./studio.html?tool=image&characterDescription=1');
     }catch{$('cs-describe-status').textContent='Could not transfer your description. Copy it into Image Studio instead.';}
   };
@@ -83,5 +84,9 @@ export function mountCharacterCreator({getSession,readPacks,request,onSaved,onSi
     }catch(error){if(version===revision)status(error.message||'Could not save your character. Try again.',true);}
     finally{if(version===revision){working=false;fields.disabled=!ready;$('cs-describe-tab').disabled=false;}}
   };
-  reset();tab(false);return {reset,account};
+  function addApprovedPortrait(id,preview){
+    const file=new File([preview],'Selected portrait',{type:preview.type});
+    photoEditor.appendPhotos([{id,file}]);
+  }
+  reset();tab(false);return {reset,account,addApprovedPortrait};
 }

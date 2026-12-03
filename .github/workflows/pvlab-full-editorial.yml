@@ -12,6 +12,7 @@ on:
       - 'lab/studios-menu.js'
       - 'lab/character-studio*'
       - 'lab/character-library-events.js'
+      - 'lab/character-portrait-handoff.js'
       - 'lab/scene-library.js'
       - 'tests/lab-character-studio*'
       - 'lab/studio.html'
