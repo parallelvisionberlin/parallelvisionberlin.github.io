@@ -37,20 +37,21 @@ const originalHoverFrames=Object.freeze({
 function installHoverPreview(button,cover){
   if(!cover||!window.matchMedia('(hover:hover) and (pointer:fine)').matches)return;
   button.dataset.hoverFrame=cover;
-  // Load only when a visitor first explores the card, avoiding a second
-  // background image request for every item on the landing surface.
-  button.addEventListener('pointerenter',()=>{
+  const preload=(button.dataset.guestMood||button.dataset.welcomeMood)==='90s-cinema';
+  function loadOverlay(){
     const overlay=document.createElement('img');
     overlay.className='pv-inspiration-hover-shot';
     overlay.alt='';
     overlay.setAttribute('aria-hidden','true');
-    overlay.loading='lazy';
+    overlay.loading=preload?'eager':'lazy';
     overlay.decoding='async';
     overlay.addEventListener('load',()=>overlay.classList.add('is-ready'));
     overlay.addEventListener('error',()=>overlay.remove());
     button.insertBefore(overlay,button.querySelector('span,strong'));
     overlay.src=button.dataset.hoverFrame;
-  },{once:true});
+  }
+  if(preload)loadOverlay();
+  else button.addEventListener('pointerenter',loadOverlay,{once:true});
 }
 const selectedExamples=new Map();
 function select(item){
