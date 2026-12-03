@@ -205,7 +205,6 @@ try{
   await page.keyboard.press('Enter');
   assert.match(await page.locator('#beauty-direction').inputValue(),/natural light/i,'Enter applies the focused look');
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
-  await page.locator('#beauty-reference-dialog button[value=apply]').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'bold','Makeup card changes the generation setting');
   await page.locator('#beauty-reset-look').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'keep','Reset returns editing settings to defaults');
@@ -221,7 +220,7 @@ try{
   await s.context.close();
  }
 
- // Reference inspection is independent of selection, pricing and job submission.
+ // Compact selection is immediate; explicit Expand opens a reversible reference inspection.
  for(const width of [1440,390,320]){
   const s=await scenario({role:'customer',width,height:900}),{page}=s;
   const panel=page.locator('#beauty-panel-makeup'),grid=panel.locator('.beauty-choice-list');
@@ -235,6 +234,10 @@ try{
   const scrollTop=await grid.evaluate(el=>el.scrollTop);
   assert.equal(scrollTop,initialScroll);
   const dialog=page.locator('#beauty-reference-dialog');
+  assert.equal(await selection.inputValue(),'pin-up');
+  assert.equal(await tile.getAttribute('aria-pressed'),'true');
+  assert.equal(await dialog.evaluate(el=>el.open),false,'Compact makeup selection must not open the expanded deck');
+  await open.click();
   assert.equal(await dialog.evaluate(el=>el.open),true);
   assert.equal(await dialog.locator('img').getAttribute('src'),expected);
   await dialog.locator('img').evaluate(img=>img.decode());
@@ -255,14 +258,17 @@ try{
   await dialog.screenshot({path:'test-results/beauty-customize-'+width+'.png'});
   if(width===320)await dialog.getByRole('button',{name:'Cancel',exact:true}).click();else await page.keyboard.press('Escape');
   await open.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
-  assert.equal(await selection.inputValue(),'keep');
+  assert.equal(await selection.inputValue(),'pin-up','Cancel preserves the compact selection');
   assert.equal(await page.locator('#beauty-lip-color').inputValue(),'keep');
   assert.equal(await grid.evaluate(el=>el.scrollTop),scrollTop);
-  assert.equal(await tile.evaluate(el=>document.activeElement===el),true);
+  assert.equal(await open.evaluate(el=>document.activeElement===el),true);
   assert.equal(s.calls.length,requestCount);
   await open.click();await page.keyboard.press('Escape');
   assert.equal(await open.evaluate(el=>document.activeElement===el),true);
   await grid.locator('[data-value="graphic"]').click();
+  assert.equal(await selection.inputValue(),'graphic');
+  assert.equal(await dialog.evaluate(el=>el.open),false);
+  await open.click();
   const preview=dialog.getByRole('img',{name:'Graphic liner makeup preview'});
   await preview.evaluate(img=>img.decode());
   assert.equal(await preview.evaluate(img=>img.naturalWidth),896);
@@ -398,11 +404,11 @@ try{
   const n=s.quotes.length;
   await open.click();await apply.click();await page.waitForTimeout(240);assert.equal(s.quotes.length,n);
   const tile=page.locator('[data-beauty-choice="beauty-makeup"][data-value="old-hollywood"]');
-  await tile.click();await openColor();assert.equal(await color.getByRole('radio',{name:'Original'}).isChecked(),true);
+  await tile.click();await open.click();await openColor();assert.equal(await color.getByRole('radio',{name:'Original'}).isChecked(),true);
   await openFinish();await finish.getByRole('radio',{name:'Gloss',exact:true}).check();await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.match(s.quotes.at(-1).settings.prompt,/Preserve the lip colour from Reference 2/);
-  await tile.click();await openFinish();assert.equal(await finish.getByRole('radio',{name:'Gloss'}).isChecked(),true);
+  await tile.click();await open.click();await openFinish();assert.equal(await finish.getByRole('radio',{name:'Gloss'}).isChecked(),true);
   await openColor();await color.getByRole('radio',{name:'Nude',exact:true}).check();await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.deepEqual(s.quotes.at(-1).settings.referenceSourceIds,['photo-1','photo-2']);
@@ -552,7 +558,7 @@ try{
     assert.equal(await control.locator('.beauty-choice-name').evaluate(el=>getComputedStyle(el).opacity),'1','Labels stay readable without hover');
     const before=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     await control.click();
-    if(category==='makeup')await page.locator('#beauty-reference-dialog button[value=apply]').click();
+    assert.equal(await page.locator('#beauty-reference-dialog').evaluate(el=>el.open),false,'Compact selection must not expand the deck');
     const after=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     assert.equal(after[category],option.id);
     for(const other of Object.keys(before))if(other!==category)assert.equal(after[other],before[other],'A category never changes another category');
@@ -604,7 +610,7 @@ try{
   for(const [tab,value] of [['makeup','metallic'],['hair','wet-look'],['skin','matte'],['light','flash'],['color','warm']]){
    await page.locator('#beauty-tab-'+tab).click();
    await page.locator(`[data-beauty-choice="beauty-${tab}"][data-value="${value}"]`).click();
-   if(tab==='makeup')await page.locator('#beauty-reference-dialog button[value=apply]').click();
+   assert.equal(await page.locator('#beauty-reference-dialog').evaluate(el=>el.open),false,'Compact selection must not expand the deck');
   }
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   assert.deepEqual(await defaults(),{makeup:'metallic',hair:'wet-look',skin:'matte',light:'flash',color:'warm',strength:'50'});
@@ -806,7 +812,6 @@ try{
   await page.locator('#beauty-photo').setInputFiles(input);
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('23 credits'));
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
-  await page.locator('#beauty-reference-dialog button[value=apply]').click();
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   const q=s.quotes.at(-1),references=q.settings.referenceSourceIds;
   assert.deepEqual(references,['photo-1','photo-2'],'One uploaded person and one auto-staged makeup reference');
