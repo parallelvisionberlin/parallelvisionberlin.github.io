@@ -137,6 +137,7 @@ function openAll(){
         const name=document.createElement('strong');name.textContent=item.title;
         const sub=document.createElement('small');sub.textContent=inspirationCategories(item)[0];
         button.append(name,sub);
+        if(item.id==='desert-sculptures')installHoverPreview(button,item.examples[1].cover);
         button.onclick=()=>{
           if(item.original){
             const owner=!!document.querySelector('#app.image-studio-active:not([hidden]) #lab-welcome-start:not([hidden])');
