@@ -1060,6 +1060,37 @@ test('Image role-only edits compile automatically; invalid mappings and oversize
   }
 });
 
+test('Seedream 5.5 quotes the same recovered References-only prompt as the deck and preserves its authored settings',async()=>{
+  const {env}=fixture();await setup(env);
+  const labels=[{name:'scene.png',role:'none',note:'Keep these exact metal reflections.'},
+    {name:'identity.png',role:'identity',note:'Retain the small scar on the left cheek.'}];
+  const ids=[await seedreamTestReference(env,'scene.png',11),await seedreamTestReference(env,'identity.png',12)];
+  const options={...imageSettings,type:'image',mode:'image',engine:'seedream55',referenceMode:'references',
+    resolution:'1.5k',aspectRatio:'16:9',referenceCount:2,exactPrompt:true};
+  const recipe=direction=>prepareMoodPrompt(direction,'midnight-reverie',77,options);
+  const sample=recipe('X');
+  const fixed=compileImagePrompt(sample.prompt,labels,{...options,...sample.metadata}).length-1;
+  const original='Keep the face.\nUse the palette #8b7761, #a99884. '.padEnd(5652-fixed,'.');
+  const mood=recipe(original);assert.equal(mood.error,'');
+  const settings={...options,...mood.metadata,prompt:mood.prompt,referenceRoles:labels};
+  const preview=compileImagePrompt(mood.prompt,labels,settings);
+  assert.ok(preview.includes(mood.prompt)&&preview.length<=5000);
+  const before=calls.length;
+  const response=await req(env,'/api/quotes',{method:'POST',data:{referenceSourceIds:ids,settings}});
+  assert.equal(response.status,200,await response.clone().text());
+  const quote=await response.json();
+  assert.equal(quotedRequest.input.prompt,preview);
+  assert.equal(quote.settings.prompt,mood.prompt);
+  assert.equal(quote.settings.moodOriginalPrompt,original);
+  assert.equal(quote.settings.moodId,'midnight-reverie');
+  assert.equal(quote.settings.moodIntensity,77);
+  assert.deepEqual(quote.settings.referenceSourceIds,ids);
+  assert.deepEqual(quote.settings.referenceRoles,labels);
+  const jobRoutes=calls.slice(before).map(c=>new URL(c.url).pathname).filter(path=>/\/jobs\//.test(path));
+  assert.equal(jobRoutes.length,1);
+  assert.ok(jobRoutes[0].endsWith('/jobs/quote'));
+});
+
 test('Reference uploads retry a transient storage error once with identical bytes and never retry a paid job',async()=>{
   const {env}=fixture();await setup(env);const id=await uploadGuidanceReference(env,'base.png',42);
   const prior=globalThis.fetch;let attempts=[],statuses=[];

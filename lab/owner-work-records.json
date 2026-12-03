@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T18:47:36Z",
+  "updatedAt": "2026-12-03T19:24:32Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6849,6 +6849,75 @@
           "No paid generation or signed-in visual comparison."
         ]
       }
+    },
+    {
+      "id": "image-reference-budget-recovery",
+      "title": "Image Deck automatic reference prompt compaction",
+      "component": "Image Deck and Worker prompt compiler",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-03T19:24:32Z",
+      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "reviewedSha": null,
+      "branch": "fix/image-reference-prompt-budget",
+      "summary": "Try the existing concise reference map only on overflow. When needed, state repeated automatic role rules once and retain each indexed photo, role, target and note. Keep the existing Mood and other instructions fixed. The same compiler prepares the browser preview and Worker quote.",
+      "nextAction": "Release the reviewed browser compiler and Worker together after checking the pull request. Confirm both production versions.",
+      "files": [
+        "lab/reference-guidance.js",
+        "lab/mood-references.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-reference-mode.test.mjs",
+        "tests/lab-worker.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Image Deck handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-PROMPT-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Reference and Worker regression suites",
+          "scope": "172 passing tests across reference modes, preflight, exact prompts, reviewed replacements, approved Image UI and the full mock Worker suite. A real Mood recipe and synthetic photos exercise Seedream 5.5 quote and preview parity.",
+          "result": "passed",
+          "source": "tests/lab-worker.test.mjs"
+        },
+        {
+          "label": "Already-valid prompt compatibility",
+          "scope": "2,132 previously valid outputs were byte-identical across the local comparison matrix of roles, Moods, engines, modes and prompt sizes.",
+          "result": "passed",
+          "source": "lab/reference-guidance.js"
+        },
+        {
+          "label": "Separate baseline failures",
+          "scope": "The additional Mood catalog/Z-Image assertions and three broad browser suites (prompt font, Generate position and dock track) also fail on unchanged main. The checks were retained.",
+          "result": "failed",
+          "source": "tests/lab-moods.test.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "sourceSha": null,
+        "limitations": [
+          "A source commit alone does not publish the shared Worker module."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "fixture",
+          "summary": "The desktop Image Deck reproduced a 5,652-character compiled prompt with two synthetic references. The same typed text, roles and notes now produce 4,991 characters and enable Generate. At 5,001, Generate remains disabled. No generation submitted.",
+          "scope": "Chromium, local owner fixture, Seedream 5.5 and References only",
+          "source": "lab/reference-guidance.js",
+          "limitations": [
+            "Original private draft is unavailable from the screenshot. No paid output or live customer session was used."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not trim authored content or generate a paid image to test the counter."
+      ]
     }
   ]
 }
