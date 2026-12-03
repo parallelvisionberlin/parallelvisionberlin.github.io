@@ -201,7 +201,14 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
     const item=sorted.find(scene=>scene.id===button.dataset.inspirationConcept);
     const cover=item?.examples?.length>1?item.examples[1].cover:
       originalHoverFrames[button.dataset.guestMood||button.dataset.welcomeMood];
-    installHoverPreview(button,cover);
+    if((button.dataset.guestMood||button.dataset.welcomeMood)==='hong-kong-nights'){
+      const image=button.querySelector('img');
+      const previousCover=image.getAttribute('src');
+      image.src=cover;
+      installHoverPreview(button,previousCover);
+    }else{
+      installHoverPreview(button,cover);
+    }
   }
   // Family filters belong in the full Explore all gallery, not as a floating
   // overlay over the Image Studio hero carousel. Featured cards stay intact.
