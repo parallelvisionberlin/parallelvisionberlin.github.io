@@ -27,7 +27,7 @@ function photo(item){
 // Only photographs from the curated owner archive. A missing second
 // shot is intentionally left static rather than substituted with another mood.
 const originalHoverFrames=Object.freeze({
-  '90s-cinema':'./mood-previews/90s-cinema-record-shop-20261010.webp',
+  '90s-cinema':'./mood-previews/90s-cinema-kitchen.webp',
   'fisheye-2000':'./mood-references/fisheye-2000/02-fisheye-flash.webp',
   'hong-kong-nights':'./mood-references/hong-kong-nights/plaza-grill.webp',
   'dreamcore':'./mood-previews/dreamcore-pool-card-20261122.webp',
