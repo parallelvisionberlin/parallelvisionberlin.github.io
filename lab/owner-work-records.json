@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T18:12:00Z",
+  "updatedAt": "2026-12-03T18:47:36Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6786,6 +6786,69 @@
         "Keep existing Retouch tool operational."
       ],
       "updatedAt": "2026-12-01T23:23:53Z"
+    },
+    {
+      "id": "fallen-angel-portrait-fidelity",
+      "title": "Fallen Angel photographic identity and reference light",
+      "component": "Moods",
+      "status": "deployed",
+      "summary": "The uploaded photo leads identity, skin texture, pose and camera. At every strength the two existing style references supply the skyline, small sun, amber and olive palette, and feather construction.",
+      "nextAction": "Evaluate skin and facial likeness on the next authorized customer render.",
+      "baselineSha": "8601b1dc944246a50b2f5edb22e61952eee0792b",
+      "reviewedSha": "279269cfd4c56fa430c7316eb3b01975e89e38e7",
+      "files": [
+        "lab/moods.js",
+        "lab/mood-references.js",
+        "tests/lab-fallen-angel.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1326"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Fallen Angel recipe and reference contract",
+          "result": "passed",
+          "scope": "5 tests; eight supported engines"
+        },
+        {
+          "label": "Shared Mood handoff, reference and recovery tests",
+          "result": "passed",
+          "scope": "20 tests"
+        },
+        {
+          "label": "Compiled prompts",
+          "result": "passed",
+          "scope": "8 engines at 5 intensity values; source pose, skin, palette, sun, wing roles, user direction and model length limits"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "source": "https://pvlab.studio/moods",
+          "scope": "Followed live Mood Atlas imports to both generation modules.",
+          "summary": "Cloudflare deployment 78369a37-757c-4c03-b45e-d80753aa25f1 succeeded. Both live SHA-256 values match the reviewed files.",
+          "limitations": [
+            "Confirms deployed prompt and references only."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "No paid generation was needed for prompt validation."
+      ],
+      "updatedAt": "2026-12-03T18:47:36Z",
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Pages pvlab-studio",
+        "sourceSha": "ef4de49b221973ad47c64116259be09fde421b28",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144505240729",
+        "limitations": [
+          "No paid generation or signed-in visual comparison."
+        ]
+      }
     }
   ]
 }
