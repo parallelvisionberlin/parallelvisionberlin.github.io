@@ -132,7 +132,8 @@ function openAll(){
         const button=document.createElement('button');button.type='button';
         button.className='pv-inspiration-catalog-card';button.setAttribute('aria-label','Select '+item.title);
         if(!item.original){button.dataset.inspirationConcept=item.id;button.setAttribute('aria-pressed','false');}
-        button.append(photo(item));
+        const cover=item.id==='night-flash'?'./mood-previews/night-flash-elevator-expanded.webp':item.cover;
+        button.append(photo({...item,cover}));
         const name=document.createElement('strong');name.textContent=item.title;
         const sub=document.createElement('small');sub.textContent=inspirationCategories(item)[0];
         button.append(name,sub);
