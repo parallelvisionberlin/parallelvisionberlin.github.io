@@ -1,6 +1,13 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#090a0b"><title>Character Studio | PV LAB</title><link rel="icon" href="./branding/pv-mark.png"><link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1"><link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1"><link rel="stylesheet" href="./character-studio-catalog.css?v=20261201-cobalt-hero1"></head>
-<body class="character-studio"><a class="skip" href="#character-main">Skip to content</a><header class="editorial-header landing-header">
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="referrer" content="no-referrer"><meta name="theme-color" content="#090a0b"><title>Character Studio | PV LAB</title><link rel="icon" href="./branding/pv-mark.png"><link rel="preload" href="./fonts/dm-sans-latin-v17.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1">
+<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261130-location-deck2">
+<link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2">
+<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1&amp;characterStudio=20261201-1">
+<link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261123-world-compact-desktop-mobile1">
+<link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
+<link rel="stylesheet" href="./character-studio-catalog.css?v=20261203-identity1"></head>
+<body class="character-studio editorial-web"><a class="skip" href="#character-main">Skip to content</a><header class="editorial-header landing-header">
   <a class="editorial-brand" href="./" aria-label="PV LAB home"><img src="./branding/pvlab-wordmark-bold.svg?v=20261022-bold1" alt="PV LAB"></a>
   <nav id="editorial-primary-nav" aria-label="Main navigation">
    <a href="./studio.html?tool=image">Image</a><a href="./studio.html?tool=video">Video</a>
@@ -12,8 +19,97 @@
   <div class="editorial-account"><a href="./account.html#balance" aria-label="Credits and billing" class="credits-link">Credits <span>+</span></a><a class="editorial-avatar" href="./account.html" aria-label="My account">○</a></div>
 </header>
 <main id="character-main" class="cs-main">
-<section id="cs-discover"><div class="cs-hero"><img src="./visuals/character-casting/copper-inertia.webp" alt=""><div class="cs-hero-copy"><p>PV LAB / CREATIVE STUDIOS</p><h1>CHARACTER STUDIO</h1><p>Create someone who doesn't exist.</p></div></div>
-<div class="cs-tabs"><button id="cs-discover-tab" type="button" aria-current="page">Discover characters</button><button id="cs-mine-tab" type="button">My characters</button></div>
-<div class="cs-gallery" id="cs-public-gallery"><a class="cs-create" href="./character-studio.html?view=create"><span aria-hidden="true">+</span><strong>Create character</strong><small>Upload your photos</small></a><div class="cs-track" tabindex="0" aria-label="Casting references"><a href="?character=slate" class="cs-card"><img src="./visuals/character-casting/slate-cast-20261111.jpg" alt="SLATE" loading="lazy"><span>SLATE</span></a><a href="?character=cobalt" class="cs-card"><img src="./visuals/character-casting/cobalt-cast-20261111.jpg" alt="COBALT" loading="lazy"><span>COBALT</span></a><a href="?character=pearl" class="cs-card"><img src="./visuals/character-casting/pearl-cast-20261111.jpg" alt="PEARL" loading="lazy"><span>PEARL</span></a><a href="?character=acid" class="cs-card"><img src="./visuals/character-casting/acid-cast-20261111.jpg" alt="ACID" loading="lazy"><span>ACID</span></a><a href="?character=blossom" class="cs-card"><img src="./visuals/character-casting/blossom-cast-20261111.jpg" alt="BLOSSOM" loading="lazy"><span>BLOSSOM</span></a><a href="?character=silver" class="cs-card"><img src="./visuals/character-casting/plum-cast03.webp" alt="SILVER" loading="lazy"><span>SILVER</span></a><a href="?character=bronze" class="cs-card"><img src="./visuals/character-casting/bronze-cast03.webp" alt="BRONZE" loading="lazy"><span>BRONZE</span></a><a href="?character=copper" class="cs-card"><img src="./visuals/character-casting/copper-inertia.webp" alt="COPPER" loading="lazy"><span>COPPER</span></a><a href="?character=ivory" class="cs-card"><img src="./visuals/character-casting/ivory-cast03.webp" alt="IVORY" loading="lazy"><span>IVORY</span></a><a href="?character=night" class="cs-card"><img src="./visuals/character-casting/night-cast03.webp" alt="NIGHT" loading="lazy"><span>NIGHT</span></a></div></div><div id="cs-private-gallery" hidden><p id="cs-private-status" role="status"></p><button id="cs-signin" type="button" hidden>Sign in</button><div id="cs-private-track" class="cs-track"></div></div></section>
-<section id="cs-create-view" hidden><a href="./character-studio.html" class="cs-back">Character Studio</a><div class="cs-hero"><img src="./visuals/character-casting/cobalt-cast-20261111.jpg" alt=""><div class="cs-hero-copy"><p>PV LAB / CREATIVE STUDIOS</p><h1>CREATE CHARACTER</h1><p>Build a reusable creative identity.</p></div></div><div class="cs-tabs"><span>Describe</span><a href="./studio.html?tool=image&amp;createCharacter=1">Upload photos</a></div><form id="cs-describe" class="cs-describe"><label for="cs-prompt">Describe your character</label><textarea id="cs-prompt" maxlength="1500" required placeholder="An adult woman with copper-red hair, green eyes, freckles, natural skin texture…"></textarea><p>Create a portrait, then save your chosen result to Characters.</p><button type="submit">Continue in Image</button><p id="cs-describe-status" role="status"></p></form></section><section id="cs-profile" hidden><a href="./character-studio.html" class="cs-back">Character Studio</a><div class="cs-profile-hero"><img id="cs-portrait" alt=""><div class="cs-profile-copy"><p id="cs-profile-label">PV LAB / CASTING REFERENCE</p><h1 id="cs-name"></h1><p>Explore a creative identity.</p><button id="cs-editorial" type="button">Use in Full Editorial</button><div id="cs-private-actions" hidden><a id="cs-image" href="./studio.html?tool=image">Image</a><a id="cs-video" href="./studio.html?tool=video">Video</a><a id="cs-train" hidden>Train LoRA</a></div><p id="cs-status" role="status"></p></div></div><div class="cs-tabs"><span>Identity</span></div><div class="cs-reference" id="cs-public-reference"><img id="cs-reference" alt=""><p>Original casting reference. Additional canonical angles are not available for this character yet.</p></div><div id="cs-identity" class="cs-track" hidden></div></section>
-</main><script src="./studios-menu.js?v=20261124-character-studio1" defer></script><script type="module" src="./character-studio.js?v=20261201-library-preload1"></script></body></html>
+ <div id="editorial-flow" class="editorial-flow"><div class="flow-main">
+  <section id="panel-model" class="step-panel" data-model-mode="casting" aria-labelledby="model-heading">
+   <div class="stage-visual stage-visual--identity cs-hero">
+    <img id="cs-cover" src="./visuals/character-casting/copper-inertia.webp" alt="" decoding="async" fetchpriority="high">
+    <div class="stage-copy"><span class="stage-index">PV LAB / CREATIVE STUDIOS</span><h2 id="model-heading" aria-level="1">Character Studio</h2><p id="cs-tagline">Create someone who doesn't exist.</p></div>
+    <a id="cs-create-back" class="cs-back" href="./character-studio.html" hidden>Back to Character Studio</a>
+   </div>
+   <div class="atelier-workspace">
+    <div class="atelier-section-top editorial-casting-top cs-mobile-heading"><h3 id="cs-mobile-title">Character Studio</h3></div>
+    <div id="cs-discover">
+     <div class="atelier-source-tabs editorial-casting-tabs" aria-label="Character library">
+      <button class="atelier-tab is-selected" id="cs-discover-tab" type="button" aria-pressed="true">Discover Characters</button>
+      <button class="atelier-tab" id="cs-mine-tab" type="button" aria-pressed="false">My Characters</button>
+     </div>
+     <div id="casting-reference-gallery" class="atelier-cast-gallery editorial-casting-carousel">
+      <a class="editorial-cast-pinned cs-create" href="./character-studio.html?view=create"><span class="editorial-create-character"><span class="editorial-create-symbol" aria-hidden="true">+</span><strong>Create character</strong></span><span id="model-drop" class="editorial-own-cast editorial-cast-upload cs-create-hint">Upload your photos</span></a>
+          <div id="cs-public-gallery" class="editorial-cast-rail">
+            <button type="button" class="editorial-cast-arrow is-previous" aria-controls="editorial-cast-track" aria-label="Previous casting portraits" disabled><span aria-hidden="true">‹</span></button>
+            <div class="editorial-cast-track" id="editorial-cast-track" tabindex="0" role="region" aria-label="Casting portraits">
+              <a href="?character=slate" class="cs-card atelier-reference"><img src="./visuals/character-casting/slate-cast-20261111.jpg" alt="SLATE" loading="lazy" decoding="async"><span>SLATE</span></a>
+              <a href="?character=cobalt" class="cs-card atelier-reference"><img src="./visuals/character-casting/cobalt-cast-20261111.jpg" alt="COBALT" loading="lazy" decoding="async"><span>COBALT</span></a>
+              <a href="?character=pearl" class="cs-card atelier-reference"><img src="./visuals/character-casting/pearl-cast-20261111.jpg" alt="PEARL" loading="lazy" decoding="async"><span>PEARL</span></a>
+              <a href="?character=acid" class="cs-card atelier-reference"><img src="./visuals/character-casting/acid-cast-20261111.jpg" alt="ACID" loading="lazy" decoding="async"><span>ACID</span></a>
+              <a href="?character=blossom" class="cs-card atelier-reference"><img src="./visuals/character-casting/blossom-cast-20261111.jpg" alt="BLOSSOM" loading="lazy" decoding="async"><span>BLOSSOM</span></a>
+              <a href="?character=silver" class="cs-card atelier-reference"><img src="./visuals/character-casting/plum-cast03.webp" alt="SILVER" loading="lazy" decoding="async"><span>SILVER</span></a>
+              <a href="?character=bronze" class="cs-card atelier-reference"><img src="./visuals/character-casting/bronze-cast03.webp" alt="BRONZE" loading="lazy" decoding="async"><span>BRONZE</span></a>
+              <a href="?character=copper" class="cs-card atelier-reference"><img src="./visuals/character-casting/copper-inertia.webp" alt="COPPER" loading="lazy" decoding="async"><span>COPPER</span></a>
+              <a href="?character=ivory" class="cs-card atelier-reference"><img src="./visuals/character-casting/ivory-cast03.webp" alt="IVORY" loading="lazy" decoding="async"><span>IVORY</span></a>
+              <a href="?character=night" class="cs-card atelier-reference"><img src="./visuals/character-casting/night-cast03.webp" alt="NIGHT" loading="lazy" decoding="async"><span>NIGHT</span></a>
+            </div>
+            <button type="button" class="editorial-cast-arrow is-next" aria-controls="editorial-cast-track" aria-label="Next casting portraits" disabled><span aria-hidden="true">›</span></button>
+          </div>
+          <div id="cs-private-gallery" class="editorial-cast-rail" hidden>
+            <button type="button" class="editorial-cast-arrow is-previous" aria-controls="cs-private-track" aria-label="Previous saved characters" disabled><span aria-hidden="true">‹</span></button>
+            <div class="editorial-cast-track" id="cs-private-track" tabindex="0" role="region" aria-label="Saved characters"></div>
+            <button type="button" class="editorial-cast-arrow is-next" aria-controls="cs-private-track" aria-label="Next saved characters" disabled><span aria-hidden="true">›</span></button>
+          </div>
+     </div>
+     <div id="cs-private-message" hidden><p id="cs-private-status" role="status"></p><button id="cs-signin" type="button" hidden>Sign in</button></div>
+    </div>
+    <section id="cs-create-view" hidden>
+     <div class="atelier-source-tabs editorial-casting-tabs" role="tablist" aria-label="Create character">
+      <button type="button" class="atelier-tab is-selected" id="cs-upload-tab" role="tab" aria-selected="true" aria-controls="cs-upload">Upload Photos</button>
+      <button type="button" class="atelier-tab" id="cs-describe-tab" role="tab" aria-selected="false" aria-controls="cs-description" tabindex="-1">Describe</button>
+     </div>
+     <div id="cs-upload" role="tabpanel" aria-labelledby="cs-upload-tab">
+      <form id="cs-create-form" novalidate><fieldset id="cs-upload-fields" disabled>
+       <label class="scene-field"><span>Character name</span><input id="scene-name" type="text" maxlength="70" autocomplete="off" required></label>
+   <p id="scene-create-description" class="scene-form-note">Save reusable photographs for future scenes.</p>
+   <div id="scene-character-angles" class="scene-character-angles" aria-label="Optional character angles"></div>
+   <input id="scene-angle-file" type="file" accept="image/*" hidden>
+   <div class="scene-photo-source">
+    <strong id="scene-extras-label" hidden>Extras</strong>
+    <label class="scene-upload-label"><span id="scene-upload-label">+ Upload photos</span><input id="scene-files" type="file" accept="image/*" multiple></label>
+    <span id="scene-photo-count">0 / 8 images</span>
+   </div>
+   <div id="scene-photos" aria-label="Images to save"></div>
+   <p id="scene-photo-hint">Select 1 to 8 images. For a character, different views of the same person work best.</p>
+   <div id="scene-identity-options" class="scene-identity-options">
+    <label><input type="radio" name="scene-appearance" id="scene-appearance" value="identity" checked><span><strong>Identity only</strong><small>Face and recognizable features, not the original outfit or setting.</small></span></label>
+    <label><input type="radio" name="scene-appearance" value="full"><span><strong>Full appearance</strong><small>Ask the model to reuse the person, hair and outfit.</small></span></label>
+   </div>
+   <div class="scene-field scene-note-field">
+    <div class="scene-note-heading">
+     <label for="scene-note">Notes <span>(optional)</span></label>
+     <button type="button" id="scene-note-suggest" class="scene-note-suggest" aria-controls="scene-note">Suggest note</button>
+    </div>
+    <textarea id="scene-note" maxlength="120" rows="2" aria-describedby="scene-note-help scene-note-count" placeholder="Details you want the model to keep"></textarea>
+    <div class="scene-note-meta">
+     <p id="scene-note-help">Added to generation prompts when you use this Element with a compatible model.</p>
+     <small id="scene-note-count" aria-live="polite">0 / 120</small>
+    </div>
+   </div>
+   <label class="scene-smart-profile"><input id="scene-smart-analyze" type="checkbox" checked><span>Build a visual profile once <small>Optional. Google Gemini analyzes reduced previews; only reduced previews are sent. Up to 6 successful analyses per day. No generation credits used.</small></span></label>
+    <label id="scene-consent-wrap" class="scene-consent"><input id="scene-consent" type="checkbox">I confirm I have the rights or permission to use these character photographs.</label>
+       <button id="scene-save" class="cs-primary" type="submit">Save Character</button>
+      </fieldset></form>
+      <p class="cs-feedback" id="cs-upload-status" role="status" aria-live="polite">Loading your workspace…</p>
+      <button type="button" id="cs-create-signin" hidden>Sign in</button>
+      <button type="button" id="cs-create-retry" hidden>Retry loading</button>
+     </div>
+     <div id="cs-description" role="tabpanel" aria-labelledby="cs-describe-tab" hidden>
+      <form id="cs-describe" class="cs-describe"><label for="cs-prompt">Describe your character</label><textarea id="cs-prompt" maxlength="1500" required placeholder="An adult woman with copper-red hair, green eyes, freckles, natural skin texture…"></textarea><p>Review the price in Image Studio, generate a portrait, then save the result you choose to Characters.</p><button class="cs-primary" type="submit">Continue in Image</button><p id="cs-describe-status" role="status"></p></form>
+     </div>
+    </section>
+   </div>
+  </section>
+ </div></div>
+<section id="cs-profile" hidden><a href="./character-studio.html" class="cs-back">Character Studio</a><div class="cs-profile-hero"><img id="cs-portrait" alt=""><div class="cs-profile-copy"><p id="cs-profile-label">PV LAB / CASTING REFERENCE</p><h1 id="cs-name" tabindex="-1"></h1><p>Explore a creative identity.</p><button id="cs-editorial" type="button">Use in Full Editorial</button><div id="cs-private-actions" hidden><a id="cs-image" href="./studio.html?tool=image">Image</a><a id="cs-video" href="./studio.html?tool=video">Video</a><a id="cs-train" hidden>Train LoRA</a></div><p id="cs-status" role="status"></p><button id="cs-analyze-retry" type="button" hidden>Retry visual profile</button></div></div><h2 class="cs-section-title">Identity</h2><div class="cs-reference" id="cs-public-reference"><img id="cs-reference" alt=""><p>Original casting reference. Additional canonical angles are not available for this character yet.</p></div><div id="cs-identity" class="cs-track" hidden></div></section>
+
+</main>
+<script src="./studios-menu.js?v=20261124-character-studio1" defer></script>
+<script type="module" src="./character-studio.js?v=20261203-identity1"></script>
+</body></html>

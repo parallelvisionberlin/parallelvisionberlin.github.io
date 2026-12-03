@@ -6,31 +6,62 @@ import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.'),image=readFileSync('lab/visuals/character-casting/copper-inertia.webp');
-let writes=0,packReads=0,roleReads=0;
-const account=`const clerk={isSignedIn:true,session:{id:'account-a'},addListener(fn){this.listener=fn;fn();}};window.changeTestAccount=id=>{clerk.isSignedIn=!!id;clerk.session=id?{id}:null;clerk.listener?.();};export async function loadLabAccount(){return clerk;}`;
-const server=http.createServer((req,res)=>{
- const url=new URL(req.url,'http://localhost');
+let quotes=0,jobs=0,writes=0,packReads=0,roleReads=0,uploads=0,saves=0,analyses=0,failSave=false,loseReceipt=false;
+const saved=new Map(),assets=new Map();
+const initial={id:'pack-a',name:'PVSCENE1|characters|Private Test Actor',refs:[{id:'front',characterView:'face-front'},{id:'profile',characterView:'face-side'},{id:'body',characterView:'body-front'},{id:'rear',characterView:'body-back'}]};
+const account=`const first=window.characterTestCustomer?'account-customer':'account-a';const clerk={isSignedIn:true,user:{id:first},session:{id:first,getToken:async()=>'synthetic'},addListener(fn){this.listener=fn;fn();}};window.changeTestAccount=id=>{clerk.isSignedIn=!!id;clerk.user=id?{id}:null;clerk.session=id?{id,getToken:async()=>'synthetic'}:null;clerk.listener?.();};export const isNativeLab=()=>false,accountBootstrapMessage=()=>'';export async function loadLabAccount(){return clerk;}`;
+const server=http.createServer(async(req,res)=>{
+ const url=new URL(req.url,'http://localhost'),id=req.headers['x-test-account'];
  const send=(body,type='text/javascript')=>{res.setHeader('Content-Type',type);res.end(body)};
+ const json=(body,code=200)=>{res.statusCode=code;send(JSON.stringify(body),'application/json')};
  if(req.method!=='GET')writes++;
  if(url.pathname==='/lab/native-account.js')return send(account);
- if(url.pathname==='/lab/session-request.js')return send(`export function createSessionRequest({getSession}){return (path,init={})=>fetch(path,{...init,headers:{'X-Test-Account':getSession()?.id||''}});}`);
+ if(url.pathname==='/lab/session-request.js')return send(`export function createSessionRequest({getSession}){return (path,init={})=>fetch(path,{...init,headers:{...init.headers,'X-Test-Account':getSession()?.id||''}});}`);
+ if(url.pathname.startsWith('/api/')&&!id)return json({error:'Sign in'},401);
  if(url.pathname==='/api/session'){
-  roleReads++;
-  const owner=req.headers['x-test-account']==='account-a';
-  return send(JSON.stringify({owner,customer:!owner,config:{soulTrainingEnabled:true}}),'application/json');
+  roleReads++;const owner=id==='account-a';return json({owner,ownerId:id,customer:!owner,generationReady:true,balanceCredits:100,
+    credits:{balance:100},config:{enabled:true,configured:true,soulTrainingEnabled:true,seedream55Enabled:true,concurrency:{image:4,video:1}}});
+ }
+ if(url.pathname==='/api/uploads'&&req.method==='POST'){
+  for await(const chunk of req){}const key='upload-'+(++uploads);assets.set(key,id);return json({id:key},201);
+ }
+ if(url.pathname==='/api/packs'&&req.method==='POST'){
+  const chunks=[];for await(const chunk of req)chunks.push(chunk);const body=JSON.parse(Buffer.concat(chunks));
+  if(body.referenceSourceIds.some(key=>assets.get(key)!==id))return json({error:'Source image not found'},404);
+  if(failSave){failSave=false;return json({error:'Mock interrupted save. Try again.'},503);}
+  const pack={id:'saved-'+(++saves),name:body.name,refs:body.referenceRoles.map((ref,i)=>({...ref,id:body.referenceSourceIds[i]}))};
+  saved.set(id,[...(saved.get(id)||[]),pack]);
+  if(loseReceipt){loseReceipt=false;return json({error:'Gateway lost the save acknowledgment.'},502);}return json(pack,201);
  }
  if(url.pathname==='/api/packs'){
- packReads++;
- const customer=req.headers['x-test-account']==='account-customer';
- if(customer)return send(JSON.stringify({packs:[{id:'pack-c',name:'PVSCENE1|characters|Customer Actor',refs:[{id:'customer-front',characterView:'face-front'}]}]}),'application/json');
- const a=req.headers['x-test-account']==='account-a';
- return send(JSON.stringify({packs:a?[{id:'pack-a',name:'PVSCENE1|characters|Private Test Actor',refs:[{id:'front',characterView:'face-front'},{id:'profile',characterView:'face-side'},{id:'body',characterView:'body-front'},{id:'rear',characterView:'body-back'}]}]:[]}), 'application/json');
+  packReads++;const original=id==='account-a'?[initial]:id==='account-customer'?[{id:'pack-c',name:'PVSCENE1|characters|Customer Actor',refs:[{id:'customer-front',characterView:'face-front'}]}]:[];
+  return json({packs:[...original,...saved.get(id)||[]]});
  }
- if(url.pathname.startsWith('/api/assets/'))return send(image,'image/webp');
- if(url.pathname==='/lab/studio.html')return send('<h1>Existing Image Studio</h1>','text/html');
- const path=resolve(root,'.'+url.pathname);
+ if(url.pathname.startsWith('/api/assets/')){
+  const key=url.pathname.split('/')[3],owner=assets.get(key)||(key==='customer-front'?'account-customer':'account-a');
+  if(owner!==id)return json({error:'Not found'},404);return send(image,'image/webp');
+ }
+ if(/^\/api\/elements\/.+\/analyze$/.test(url.pathname)){analyses++;return json({profile:{summary:'Mock portrait'}});}
+ if(url.pathname==='/api/quotes'&&req.method==='POST'){
+  const chunks=[];for await(const chunk of req)chunks.push(chunk);const {settings}=JSON.parse(Buffer.concat(chunks));quotes++;
+  return json({id:crypto.randomUUID(),provider:'SpicyAPI',settings,creditCost:37,maxUsd:.04,estimatedUsd:.04,expiresAt:Date.now()+180000});
+ }
+ if(url.pathname==='/api/jobs'&&req.method==='POST'){jobs++;return json({error:'Unexpected generation'},400);}
+ if(url.pathname.startsWith('/api/')){
+  if(req.method!=='GET')return json({error:'Unexpected write'},400);
+  return json({jobs:[],items:[],boards:[],assets:[],packs:[]});
+ }
+ // The receiving tests exercise the real page, Lab controller and private media. Independent
+ // promotional scripts are outside this fixture and have their own visual regressions.
+ if(url.pathname==='/lab/studio.html'){
+  const html=readFileSync('lab/studio.html','utf8').replace(/<script\b[^>]*\bsrc="([^"]+)"[^>]*><\/script>/gi,(tag,src)=>
+    src.startsWith('./lab.js?')?tag:'');
+  return send(html,'text/html');
+ }
+ const path=resolve(root,'.'+url.pathname+(url.pathname.endsWith('/')?'index.html':''));
+ if(path.startsWith(root+'/')&&!existsSync(path)&&/\.(?:avif|webp|jpe?g|png)$/i.test(path))return send(image,'image/webp');
  if(!path.startsWith(root+'/')||!existsSync(path)){res.statusCode=404;return res.end()}
- send(readFileSync(path),({'.html':'text/html','.js':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream');
+ send(readFileSync(path),({'.html':'text/html','.js':'text/javascript','.mjs':'text/javascript','.css':'text/css','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml','.woff2':'font/woff2'})[extname(path)]||'application/octet-stream');
 });
 await new Promise(ok=>server.listen(0,'127.0.0.1',ok));
 const base='http://127.0.0.1:'+server.address().port;
@@ -39,12 +70,40 @@ mkdirSync('test-results/character-studio',{recursive:true});
 try{
  for(const width of [390,1440]){
   const page=await browser.newPage({viewport:{width,height:900}}),errors=[];
-  page.on('pageerror',error=>errors.push(error.message));
-  await page.route('https://**/*',route=>route.abort());
+  page.on('requestfailed',r=>{if(/\.(?:m?js)(?:\?|$)/.test(r.url())&&r.url().startsWith(base))console.error('Module failed',new URL(r.url()).pathname,r.failure());});
+  page.on('pageerror',error=>{errors.push(error.message);console.error(error.message);});
+  page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(16000);
+ await page.route('https://**/*',route=>route.abort());
   const readsBefore=packReads,rolesBefore=roleReads;
   await page.goto(base+'/lab/character-studio.html');
   assert.equal(await page.locator('#cs-public-gallery .cs-card').count(),10);
-  assert.ok(await page.locator('#cs-public-gallery .cs-card img').evaluateAll(images=>images.every(img=>getComputedStyle(img).objectPosition==='50% 0%')));
+  assert.equal(roleReads,rolesBefore,'Discovery does not request owner training capabilities');
+  const reference=await browser.newPage({viewport:{width,height:900}});
+  await reference.route('https://**/*',route=>route.abort());
+  await reference.goto(base+'/lab/full-editorial.html?start=1');
+  await reference.locator('body.editorial-web #panel-model:visible').waitFor();
+  const measure=page=>page.evaluate(async()=>{
+   await document.fonts.ready;
+   const images=[...document.querySelectorAll('#editorial-cast-track img')].filter(el=>el.getBoundingClientRect().left<innerWidth);
+   await Promise.all(images.map(img=>{img.loading='eager';img.decoding='sync';return img.decode();}));
+   await new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve)));
+   await new Promise(resolve=>setTimeout(resolve,300));
+   const box=el=>{const r=el.getBoundingClientRect();return [r.x,r.y,r.width,r.height].map(Math.round);};
+   const selectors=['.editorial-header','.stage-visual','.editorial-casting-tabs','.editorial-cast-pinned','#editorial-cast-track .atelier-reference'];
+   const hero=getComputedStyle(document.querySelector('.stage-copy h2'));
+   const photo=getComputedStyle(document.querySelector('#editorial-cast-track img'));
+   return {boxes:selectors.map(s=>box(document.querySelector(s))),font:[hero.fontFamily,hero.fontSize,hero.fontWeight,hero.transform],photo:[photo.objectFit,photo.objectPosition]};
+  });
+  const actual=await measure(page),canonical=await measure(reference);
+  console.log('Geometry',width,JSON.stringify({actual,canonical}));
+  await reference.screenshot({animations:'disabled',path:'test-results/character-studio/identity-'+width+'.png'});
+  await reference.close();const afterReference=roleReads;await page.screenshot({animations:'disabled',path:'test-results/character-studio/discover-'+width+'.png'});
+  const pinned=await page.locator('.editorial-cast-pinned').boundingBox();
+  await page.locator('#cs-public-gallery .is-next').click();await page.waitForFunction(()=>document.querySelector('#editorial-cast-track').scrollLeft>8);
+  assert.deepEqual(await page.locator('.editorial-cast-pinned').boundingBox(),pinned);
+  await page.locator('#cs-public-gallery .is-previous').click();
+  assert.deepEqual(actual.font,canonical.font);assert.deepEqual(actual.photo,canonical.photo);
+  assert.deepEqual(actual.boxes,canonical.boxes,'Shared header, rail and card dimensions');
   await page.waitForFunction(()=>document.querySelector('#cs-private-track img')?.naturalWidth>0);
   assert.equal(await page.locator('#cs-private-gallery').isVisible(),false);
   assert.equal(packReads-readsBefore,1,'Private library and cover preloaded before the first click');
@@ -53,7 +112,7 @@ try{
   await page.locator('#cs-discover-tab').click();
   await page.locator('#cs-mine-tab').click();
   const actor=page.getByRole('button',{name:'Private Test Actor'});await actor.waitFor();
-  assert.equal(roleReads,rolesBefore,'Saved cards render before the optional owner action is checked');
+  assert.equal(roleReads,afterReference,'Saved cards render before the optional owner action is checked');
   await actor.click();
   assert.equal(await page.locator('#cs-name').textContent(),'Private Test Actor');
   assert.equal(packReads-readsBefore,1,'The initial Clerk session notification loads the library once');
@@ -64,7 +123,7 @@ try{
   assert.match(page.url(),/view=mine&character=pack-a$/);
   const geometry=await page.evaluate(()=>({client:document.documentElement.clientWidth,scroll:document.documentElement.scrollWidth}));
   assert.ok(geometry.scroll<=geometry.client+1,'Private identity stays within mobile width');
-  await page.screenshot({path:'test-results/character-studio/profile-'+width+'.png'});
+  await page.screenshot({animations:'disabled',path:'test-results/character-studio/profile-'+width+'.png'});
   await page.reload();await page.locator('#cs-profile:not([hidden])').waitFor();
   assert.equal(await page.locator('#cs-name').textContent(),'Private Test Actor','Profile deep link restores only the authenticated pack');
   await page.evaluate(()=>window.changeTestAccount('account-b'));
@@ -81,12 +140,18 @@ try{
   await page.locator('#cs-signin').waitFor();
   assert.equal(await page.locator('#cs-private-track .cs-card').count(),0);
   await page.goto(base+'/lab/character-studio.html?view=create');
-  assert.match(await page.getByRole('link',{name:'Upload photos',exact:true}).getAttribute('href'),/tool=image&createCharacter=1$/);
+  assert.equal(await page.getByRole('tab',{name:'Upload Photos'}).getAttribute('aria-selected'),'true');
+  await page.waitForFunction(()=>!document.getElementById('cs-upload-fields').disabled);
+  assert.equal(await page.locator('#scene-character-angles button[data-angle]').count(),4);
+  assert.equal(await page.locator('#scene-library-dialog,#scene-category').count(),0);
+  await page.screenshot({animations:'disabled',fullPage:true,path:'test-results/character-studio/create-'+width+'.png'});
+  await page.getByRole('tab',{name:'Describe'}).click();
+  await page.screenshot({animations:'disabled',path:'test-results/character-studio/describe-'+width+'.png'});
   await page.locator('#cs-prompt').fill('An adult character with copper hair and freckles');
   await page.getByRole('button',{name:'Continue in Image'}).click();
-  assert.match(page.url(),/tool=image&characterDescription=1$/);
-  const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-character-description-v1')));
-  assert.equal(draft.prompt,'An adult character with copper hair and freckles');assert.ok(Number.isFinite(draft.at));
+  await page.waitForURL(/studio\.html\?tool=image/,{waitUntil:'commit'});
+  await page.waitForFunction(()=>document.getElementById('prompt')?.value.includes('copper hair and freckles'),null,{timeout:13000});
+  assert.equal(await page.evaluate(()=>sessionStorage.getItem('pv-character-description-v1')),null);
   assert.deepEqual(errors,[]);await page.close();
   console.log('PASS Character Studio '+width+': profiles, identity views, account isolation/logout, description and existing photo/training handoffs');
  }
@@ -122,4 +187,88 @@ try{
  await slow.close();
  console.log('PASS slow background load, tab re-entry, account replacement and logout');
  assert.equal(writes,0,'Browsing and preparing handoffs never submits jobs, uploads or training');
+
+ // Run genuine entry pages against one account-bound in-memory pack store.
+ const context=await browser.newContext({viewport:{width:1440,height:900}});
+ await context.route('https://**/*',route=>route.abort());
+ const page=await context.newPage();page.setDefaultTimeout(10000);page.setDefaultNavigationTimeout(16000);
+ const otherTab=await context.newPage();await otherTab.goto(base+'/lab/character-studio.html?view=mine');
+ await otherTab.getByRole('button',{name:'Private Test Actor'}).waitFor();
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const fixture=name=>({name,mimeType:'image/webp',buffer:image});
+ async function angle(ui,key,name){
+  const picker=ui.locator('[data-angle="'+key+'"]').first();
+  const chooser=page.waitForEvent('filechooser');await picker.click();await (await chooser).setFiles(fixture(name));
+ }
+ async function creator(){await page.goto(base+'/lab/character-studio.html?view=create');await page.locator('#cs-upload-fields:not([disabled])').waitFor();}
+ await creator();
+ await page.locator('#scene-name').fill('Workspace Actor');
+ await page.locator('#scene-save').click();await page.getByText('Choose at least one photograph.',{exact:true}).waitFor();
+ await angle(page,'face-front','front-old.webp');await angle(page,'face-front','front-final.webp');
+ await angle(page,'face-side','profile.webp');await angle(page,'body-front','full.webp');await angle(page,'body-back','rear.webp');
+ await page.locator('#scene-files').setInputFiles(Array.from({length:4},(_,i)=>fixture('extra-'+i+'.webp')));
+ assert.equal(await page.locator('#scene-photo-count').textContent(),'8 / 8 images');
+ await page.locator('#scene-files').setInputFiles(fixture('extra-over-limit.webp'));
+ await page.getByText('Choose up to eight images per saved item.',{exact:true}).waitFor();
+ for(let i=8;i>=5;i--)await page.getByRole('button',{name:'Remove selected photograph '+i,exact:true}).click();
+ await page.getByRole('button',{name:'Move Face profile photo to Extras'}).click();
+ await page.getByLabel('Assign angle to selected photograph 2').selectOption('face-side');
+ await page.locator('#scene-save').click();await page.getByText(/Confirm that you are authorized/).waitFor();
+ assert.equal(uploads,0);await page.locator('#scene-consent').check();
+ await page.locator('#scene-name').fill('private test actor');await page.locator('#scene-save').click();
+ await page.getByText(/You already saved/).waitFor();assert.equal(uploads,0);
+ await page.locator('#scene-name').fill('Workspace Actor');await page.getByLabel(/Full appearance/).check();
+ await page.locator('#scene-note').fill('Keep the freckles.');await page.locator('#scene-smart-analyze').uncheck();
+ failSave=true;await page.locator('#scene-save').click();await page.getByText('Mock interrupted save. Try again.').waitFor();
+ assert.equal(uploads,4);assert.equal(saves,0);
+ loseReceipt=true;await page.locator('#scene-save').click();await page.waitForFunction(()=>document.querySelector('#cs-upload-status.is-error'));
+ assert.equal(uploads,4);assert.equal(saves,1);
+ await page.locator('#cs-create-form').evaluate(form=>{form.requestSubmit();form.requestSubmit()});
+ await page.locator('#cs-profile:not([hidden])').waitFor();assert.equal(await page.locator('#cs-name').textContent(),'Workspace Actor');
+ assert.equal(uploads,4);assert.equal(saves,1);assert.equal(analyses,0);
+ await otherTab.getByRole('button',{name:'Workspace Actor'}).waitFor();await otherTab.close();
+ const pack=saved.get('account-a')[0];assert.deepEqual(pack.refs.map(r=>r.characterView),['face-front','face-side','body-front','body-back']);
+ assert.equal(pack.refs[0].name,'front-final.webp');assert.ok(pack.refs.every(r=>r.role==='custom'&&r.note.includes('Keep the freckles.')));
+ await page.goto(base+'/lab/character-studio.html?view=mine');await page.getByRole('button',{name:'Workspace Actor'}).click();
+ // Image and Video execute their normal signed-in pack handoffs on the real pages.
+ for(const tool of ['image','video']){
+  await page.goto(base+'/lab/studio.html?tool='+tool+'&useCharacter='+pack.id);
+  await page.waitForFunction(()=>!new URLSearchParams(location.search).has('useCharacter'),null,{timeout:15000});
+  const group=page.locator('#reference-list [data-element-name="Workspace Actor"]');
+  await group.waitFor({state:'attached'});assert.match(await group.textContent(),/4 attached \/ 4 saved photos/);
+ }
+ await page.goto(base+'/lab/full-editorial.html?start=1');
+ await page.locator('[data-sample-label="Bronze portrait"]').click();
+ await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
+ const priorCast=await page.locator('#model-thumbs').textContent();
+ await page.locator('.editorial-cast-pinned [data-create-character]').click();
+ const frame=page.frameLocator('#editorial-character-frame iframe');await frame.locator('#cs-upload-fields:not([disabled])').waitFor();
+ await frame.locator('#scene-name').fill('Editorial Actor');await angle(frame,'face-front','editorial.webp');await frame.locator('#scene-consent').check();
+ await frame.locator('#scene-save').click();await frame.getByText('Character saved. Visual profile ready.').waitFor();assert.equal(analyses,1);
+ await frame.locator('#cs-editorial').click();await page.locator('#saved-character-gallery').getByRole('button',{name:'Editorial Actor'}).waitFor();
+ assert.equal(await page.locator('#model-thumbs').textContent(),priorCast,'Returning preserves the original cast');
+ assert.equal(await page.locator('#saved-character-gallery [aria-pressed=true]').count(),0,'New character remains available for explicit selection');
+ assert.equal(saves,2,'Temporary editorial casting does not write a private pack');
+ await page.locator('#saved-character-gallery').getByRole('button',{name:'Editorial Actor'}).click();
+ assert.equal(await page.locator('#model-thumbs .editorial-model-card').count(),2);
+ // Switch accounts with an upload in flight. Late responses may never save or revive an old draft.
+ await creator();await page.locator('#scene-name').fill('Stale draft');await angle(page,'face-front','stale.webp');await page.locator('#scene-consent').check();
+ let began,release;const begun=new Promise(r=>began=r),uploadHeld=new Promise(r=>release=r);
+ await page.route('**/api/uploads',async route=>{began();await uploadHeld;await route.fulfill({json:{id:'stale-upload'}}).catch(()=>{});});
+ await page.locator('#scene-save').click();await begun;await page.evaluate(()=>window.changeTestAccount('account-customer'));release();
+ await page.locator('#cs-upload-fields:not([disabled])').waitFor();assert.equal(await page.locator('#scene-name').inputValue(),'');
+ assert.equal(await page.locator('#scene-photo-count').textContent(),'0 / 8 images');assert.equal(await page.locator('#scene-consent').isChecked(),false);
+ assert.equal(saves,2);await page.evaluate(()=>window.changeTestAccount(''));await page.locator('#cs-create-signin').waitFor();
+ assert.equal(await page.locator('#scene-save').isDisabled(),true);assert.deepEqual(errors,[]);
+ await context.close();console.log('PASS photo validation, replacement, limits, consent, duplicate names, retries, lost acknowledgment, cross-studio receiving, draft return and stale upload');
+ const customer=await browser.newPage({viewport:{width:1440,height:900}});
+ await customer.addInitScript(()=>{window.characterTestCustomer=true;});
+ await customer.route('https://**/*',route=>route.abort());
+ await customer.goto(base+'/lab/studio.html?tool=image&createCharacter=1');
+ await customer.waitForURL(/character-studio\.html\?view=create/);
+ await customer.locator('#cs-upload-fields:not([disabled])').waitFor();await customer.getByRole('tab',{name:'Describe'}).click();
+ await customer.locator('#cs-prompt').fill('A portrait with brown eyes.');await customer.getByRole('button',{name:'Continue in Image'}).click();
+ await customer.waitForFunction(()=>[...document.querySelectorAll('button')].some(b=>b.offsetWidth>0&&/37/.test(b.getAttribute('data-credits')||b.getAttribute('aria-label')||'')),null,{timeout:15000});
+ assert.ok(quotes>0);assert.equal(jobs,0,'Displaying the confirmed quote never submits generation');
+ await customer.close();console.log('PASS legacy URL and customer Describe handoff display the bound 37-credit mock quote before any submission');
 }finally{await browser.close();server.close()}

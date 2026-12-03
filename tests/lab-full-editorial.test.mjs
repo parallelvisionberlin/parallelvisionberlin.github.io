@@ -257,7 +257,7 @@ test('Identity carousel retains saved character, uploading and multi-cast contro
   assert.ok(html.includes('data-sample-src="./visuals/character-casting/'+id+'-cast-20261111.jpg"'),'New card '+id+' must have a selectable reference');
   assert.ok(existsSync(new URL('../lab/visuals/character-casting/'+id+'-cast-20261111.jpg',import.meta.url)),'Image asset must be present for '+id);
  }
- assert.match(html,/createCharacter=1/,'Create Character deep link remains genuine');
+ assert.match(html,/character-studio\.html\?view=create(?:&amp;|&)from=identity/,'Create Character deep link remains genuine');
  assert.match(js,/function moveCastCarousel/);
  assert.match(js,/document\.addEventListener\('keydown'/);
  assert.match(html,/id="editorial-saved-prev"/);

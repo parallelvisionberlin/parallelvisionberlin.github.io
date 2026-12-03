@@ -169,7 +169,7 @@ try{
   for(const label of ['Bronze portrait','Copper portrait'])assert.equal(await page.locator('[data-sample-label="'+label+'"]').getAttribute('aria-pressed'),'false');
   const castTrack=page.locator('#editorial-cast-track');
   assert.equal(await page.locator('#panel-model .editorial-cast-pinned').count(),1,'One pinned Create Character and upload card');
-  assert.match(await page.locator('#panel-model .editorial-create-character').getAttribute('href'),/createCharacter=1/);
+  assert.match(await page.locator('#panel-model .editorial-create-character').getAttribute('href'),/character-studio\.html\?view=create(?:&amp;|&)from=identity/);
   const carouselState=await castTrack.evaluate(el=>({width:el.clientWidth,full:el.scrollWidth,count:el.querySelectorAll('.atelier-reference').length}));
   assert.equal(carouselState.count,10,'All ten casting references remain available');
   if(width<=800){

@@ -1,3 +1,4 @@
+import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-soul2-unified-ratio1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
@@ -10,7 +11,7 @@ import {createToolPromptDrafts} from './tool-prompt-drafts.js?v=20261122-1';
 import {styleVideoHistoryCard} from './video-history-cards.js?v=20261104-refined1';
 import {createStudioPublicPreview} from './studio-public-preview.js?v=20261023-1&upscaleModelCards=pr486final1';
 import {createAccountMenu} from './account-menu.js?v=20261027-partners1';
-import {createSceneLibrary,isSceneLibraryPack} from './scene-library.js?v=20261027-compact-f1&characterAllViews=20261103v1&extendCharacter=20261031-1&deckReturn=20261018v1&aboutElements=20261018v1&draftNavigation=20261018v1&geminiRepair=20261020v1&characterEditor=20261108-v1&elementsCustomerUX=20261120v1';
+import {createSceneLibrary,isSceneLibraryPack,uploadReferenceAsset} from './scene-library.js?v=20261027-compact-f1&characterAllViews=20261103v1&extendCharacter=20261031-1&deckReturn=20261018v1&aboutElements=20261018v1&draftNavigation=20261018v1&geminiRepair=20261020v1&characterEditor=20261108-v1&elementsCustomerUX=20261120v1&characterWorkspace=20261203-1';
 import {normalizeImageReferenceOrder,assignImageBase} from './reference-order.js?v=20261103-base-replacement1';
 const studioAccount=createAccountMenu(document.getElementById('studio-account-menu'));
 import {createFilmFinishControls,HONG_KONG_FILM_FINISH,FILM_FINISH_OFF,EIGHTIES_100_FILM_FINISH,eightiesBaseFinish,FILM_FINISH_RENDER_REVISION} from './film-finish.js?v=20261013-green-preserving-v3&hkPhoto=20261018v1&hkRestore=20261018v1&hkFilmV8=20261019&hkLight=20261021v10&eightiesFinish=20261024v1&hkCinema=20261025v1&seedream55=1';
@@ -4288,7 +4289,7 @@ const mediaRefs=createMediaReferences({element:$,owner:()=>owner,busy:()=>busy,e
     quoteDuration:()=>Number($('duration').value),
     referenceTag:(kind,i)=>engine==='magi2'?'@'+(kind==='video'?'video_':'audio_')+(i+1):'@'+(kind==='video'?'Video':'Audio')+(i+1),
    upload:async snapshot=>(await api('/api/reference-uploads',{method:'POST',headers:{'Content-Type':snapshot.type,'X-Filename':encodeURIComponent(snapshot.name||'reference')},body:snapshot})).id,assetFile});
-async function uploadAsset(snapshot,{replacementJobId=null}={}){const data=await api('/api/uploads',{method:'POST',headers:{'Content-Type':snapshot.type,'X-Filename':encodeURIComponent(snapshot.name||'source.png'),...(replacementJobId?{'X-Replacement-Job-Id':replacementJobId}:{})},body:snapshot});return data.id;}
+function uploadAsset(snapshot,options){return uploadReferenceAsset(api,snapshot,options);}
 async function ensureSource(){if(sourceId)return sourceId;const snapshot=file,rev=imageRevision,session=epoch,selectedTool=tool;if(!snapshot)throw new Error(tool==='upscale'?'Choose an image to upscale first.':'Choose a start frame first.');const id=await uploadAsset(snapshot);if(!owner||epoch!==session||tool!==selectedTool||file!==snapshot||rev!==imageRevision)throw new Error('Image or Studio changed during upload. Please try again.');sourceId=id;return id;}
 async function ensureLast(){
   if(!lastFile)return null;
@@ -5727,6 +5728,7 @@ async function refineInSeedream(job,preset='full'){
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
+watchCharacterLibrary(()=>{if(owner)void loadPacks().catch(()=>{});});
 async function loadPacks(){const data=await api('/api/packs');sceneLibrary?.sync(data.packs);packs=data.packs.filter(p=>!isSceneLibraryPack(p));$('pack-select').replaceChildren(new Option('Choose a saved pack',''),...packs.map(p=>new Option(p.name,p.id)));if($('soul-pro-pack-select'))$('soul-pro-pack-select').replaceChildren(new Option('Choose a saved pack',''),...packs.filter(p=>p.refs?.length>=1).map(p=>new Option(p.name+' · '+p.refs.length+' ref'+(p.refs.length===1?'':'s'),p.id)));composerLibraryKey='';syncImageComposer();packStudio.refresh();}
 $('pack-save').onclick=()=>action(async()=>{if(!references.length)throw new Error('Add reference images first.');const name=window.prompt('Name this reference pack, for example Nina FOK / Editorial');if(!name?.trim())return;const ids=await ensureReferences();await api('/api/packs',{method:'POST',body:{name:name.trim(),engine:tool==='video'?engine:'wan',referenceSourceIds:ids,referenceRoles:referenceRoles()}});await loadPacks();notify('Reference pack saved privately. No generation charge.');});
 $('pack-load').onclick=()=>action(async()=>{
@@ -6395,21 +6397,13 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
     restoreGuestImageDraft();
     window.__pvLabBootStage?.('Workspace ready');
     finishLabBoot();
-    // Character landing intent opens the existing authenticated Elements dialog.
-    // No provider call, upload, or paid generation happens on navigation.
-    if(owner&&tool==='image'&&requestedRoute==='image'&&
-      new URLSearchParams(location.search).get('createCharacter')==='1'){
-      sceneLibrary.open('characters');
-      const createCharacterButton=$('scene-new');
-      if(createCharacterButton&&!createCharacterButton.disabled)createCharacterButton.click();
-    }
     // One-use text-only entry; let the existing Image composer and quote flow handle generation.
     if(requestedRoute==='image'&&tool==='image'&&new URLSearchParams(location.search).get('characterDescription')==='1'){
       try{
         const raw=sessionStorage.getItem('pv-character-description-v1');
         sessionStorage.removeItem('pv-character-description-v1');
         const data=JSON.parse(raw||'null');
-        if(!data||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
+        if(!data||(data.sessionId&&data.sessionId!==clerk?.session?.id)||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
         const prompt=data.prompt.trim()+'\nPhotorealistic studio casting portrait, head and shoulders, neutral expression, natural skin texture, neutral background.';
         clearMedia();imageEngine=config.seedream55Enabled===true?'seedream55':'seedream';$('image-engine').value=imageEngine;setTool('image');moodUI.restore({moodId:'none'},true);$('image-count').value='1';
         $('prompt').value=prompt;update();

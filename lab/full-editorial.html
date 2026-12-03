@@ -14,7 +14,7 @@
 <link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1">
 <link rel="stylesheet" href="./full-editorial-atelier.css?v=20261130-location-deck2">
 <link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2">
-<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1&amp;characterStudio=20261201-1">
+<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1&amp;characterStudio=20261203-1">
 <link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261123-world-compact-desktop-mobile1">
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
 <!-- FULL_EDITORIAL_PINCH_GUARD_20261119: keep the editor at its layout scale on touch devices.
@@ -97,10 +97,10 @@
          <button type="button" id="editorial-mobile-search" class="editorial-mobile-control" aria-label="Search casting" aria-expanded="false" aria-controls="editorial-cast-search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="7"></circle><path d="m16 16 5 5"></path></svg></button>
          <label class="editorial-cast-search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg><input type="search" id="editorial-cast-search" placeholder="Search models or characters..." autocomplete="off" aria-label="Search models or saved characters"></label>
        </div>
-       <div class="atelier-source-tabs editorial-casting-tabs" aria-label="Model source"><button type="button" class="atelier-tab is-selected" data-source-view="casting" aria-pressed="true"><span class="editorial-casting-desktop-label">Casting references</span><span class="editorial-casting-mobile-label">Casting</span></button><button type="button" class="atelier-tab" id="saved-character" data-source-view="saved" aria-pressed="false">My characters</button><a class="atelier-tab" href="./studio.html?tool=image&amp;createCharacter=1">Create new <span aria-hidden="true">↗</span></a></div>
+       <div class="atelier-source-tabs editorial-casting-tabs" aria-label="Model source"><button type="button" class="atelier-tab is-selected" data-source-view="casting" aria-pressed="true"><span class="editorial-casting-desktop-label">Casting references</span><span class="editorial-casting-mobile-label">Casting</span></button><button type="button" class="atelier-tab" id="saved-character" data-source-view="saved" aria-pressed="false">My characters</button><a class="atelier-tab editorial-create-link" href="./character-studio.html?view=create&amp;from=identity" data-create-character target="_blank" rel="noopener">Create new <span aria-hidden="true">↗</span></a></div>
        <div id="casting-reference-gallery" class="atelier-cast-gallery editorial-casting-carousel" aria-label="PV LAB example character references">
          <div class="editorial-cast-pinned">
-           <a class="editorial-create-character" href="./studio.html?tool=image&amp;createCharacter=1" aria-label="Create a new character in PV LAB"><span class="editorial-create-symbol" aria-hidden="true">+</span><strong>Create character</strong></a>
+           <a class="editorial-create-character" href="./character-studio.html?view=create&amp;from=identity" data-create-character target="_blank" rel="noopener" aria-label="Create a new character in PV LAB"><span class="editorial-create-symbol" aria-hidden="true">+</span><strong>Create character</strong></a>
            <button type="button" id="model-drop" class="editorial-own-cast editorial-cast-upload" aria-label="Upload or drop your own model photographs">Upload your photos</button>
          </div>
          <div class="editorial-cast-rail">
@@ -258,6 +258,10 @@
 </main>
 <dialog id="saved-elements-dialog" aria-labelledby="saved-elements-heading"><div class="confirm-inner"><span class="eyebrow">PV LAB / ELEMENTS</span><h2 id="saved-elements-heading">Saved Elements</h2><p>Use existing private reference images from your Elements library.</p><div id="saved-elements-list" class="saved-elements-list"></div><button type="button" class="secondary" id="saved-elements-close">Close</button></div></dialog>
 <script src="./studios-menu.js?v=20261124-character-studio1" defer></script>
-<script type="module" src="./full-editorial.js?v=20261130-location-deck1&characterStudio=20261201-1"></script>
+<dialog id="editorial-character-workspace" aria-label="Character Studio">
+ <button id="editorial-return-identity" type="button">Return to Identity</button>
+ <div id="editorial-character-frame"></div>
+</dialog>
+<script type="module" src="./full-editorial.js?v=20261130-location-deck1&characterStudio=20261203-1"></script>
 </body>
 </html>

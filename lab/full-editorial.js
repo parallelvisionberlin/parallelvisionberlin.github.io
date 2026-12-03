@@ -1,3 +1,4 @@
+import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 // Browser-only casting presentation; native app keeps its existing layout.
 if(!window.__PV_LAB_NATIVE__)document.body.classList.add('editorial-web');
@@ -622,6 +623,33 @@ async function uploadReferences(){
  return ids;
 }
 
+// The editor owns the files and unsaved cast in memory. Keep that document alive
+// and read the private list again when the customer returns from Character Studio.
+const characterWorkspace=$('editorial-character-workspace');
+watchCharacterLibrary(()=>{if(profile&&step===1&&!characterWorkspace.open&&$('panel-model').dataset.modelMode==='saved')void showSavedCharacters();});
+let characterFrame=null,characterSaved=false;
+for(const link of document.querySelectorAll('[data-create-character]')){
+ link.addEventListener('click',event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();if(characterWorkspace.open)return;
+  characterSaved=false;characterFrame=document.createElement('iframe');
+  characterFrame.title='Create a character';characterFrame.src=link.href;
+  $('editorial-character-frame').replaceChildren(characterFrame);characterWorkspace.showModal();
+ });
+}
+window.addEventListener('message',event=>{
+ if(!characterWorkspace.open||!characterFrame||event.source!==characterFrame.contentWindow||event.origin!==location.origin)return;
+ if(event.data?.type==='pv-character-saved')characterSaved=true;
+ if(event.data?.type==='pv-character-return'){characterSaved=true;characterWorkspace.close();}
+});
+$('editorial-return-identity').onclick=()=>characterWorkspace.close();
+characterWorkspace.addEventListener('close',()=>{
+ let imageHandoff=false;
+ try{imageHandoff=/\/studio(?:\.html)?$/.test(characterFrame?.contentWindow.location.pathname||'');}catch{}
+ $('editorial-character-frame').replaceChildren();characterFrame=null;
+ if(step===1&&(characterSaved||imageHandoff||$('panel-model').dataset.modelMode==='saved'))setIdentitySource('saved');
+ characterSaved=false;
+});
 function setIdentitySource(source){
  const saved=source==='saved';
  // Browser Identity keeps one locked casting frame. My Characters swaps the

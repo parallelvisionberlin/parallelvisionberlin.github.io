@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T18:47:36Z",
+  "updatedAt": "2026-12-03T19:14:44Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6674,22 +6674,25 @@
     },
     {
       "id": "character-studio-catalog-20261124",
-      "title": "Character Studio / approved Studios menu entry",
+      "title": "Character Studio and Full Editorial Identity",
       "component": "PV LAB Character Studio",
       "status": "needs_verification",
-      "summary": "Discover prepares the authenticated character library and its covers on entry. My Characters reuses pending or completed work. Logout, account switch and page exit discard private data and cancel obsolete work. Create Character uses the approved Cobalt portrait with responsive framing.",
-      "nextAction": "Verify the live Create Character banner on desktop and mobile. Signed-in production library verification requires an existing session.",
-      "baselineSha": "272cf1a52d184182464cb6f045d491b09f6f2cab",
-      "reviewedSha": "94fe01711b8a99b7e215bb0163f7b0a44a3f1c08",
-      "branch": "fix/create-character-cobalt-hero",
+      "summary": "The standalone discovery and private catalogue use the approved Identity geometry and portraits. Upload Photos saves through the shared authenticated character pack flow. Describe uses the existing Image Studio quote, review and manual generation flow. Full Editorial keeps its draft mounted during character creation.",
+      "nextAction": "Resolve the existing release gates in their respective workflows, rerun Character Studio and Full Editorial on the integrated commit, then verify both the deployed Worker and Pages site and the real signed-in flow.",
+      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "reviewedSha": null,
+      "branch": "feat/character-studio-identity-workspace",
       "files": [
         "lab/character-studio.html",
         "lab/character-studio.js",
         "lab/character-studio-catalog.css",
-        "lab/studios-menu.js",
+        "lab/character-studio-create.js",
+        "lab/character-library-events.js",
+        "lab/scene-library.js",
         "lab/lab.js",
         "lab/full-editorial.js",
-        "tests/lab-studios-menu-ui.mjs"
+        "lab-worker/worker.mjs",
+        "tests/lab-character-studio-browser.mjs"
       ],
       "links": [
         {
@@ -6699,74 +6702,51 @@
         {
           "label": "Canonical release PR #1248",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1248"
+        },
+        {
+          "label": "Character Studio follow-up #1310",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1310"
+        },
+        {
+          "label": "Character Studio follow-up #1314",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1314"
+        },
+        {
+          "label": "Character Studio follow-up #1316",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1316"
         }
       ],
       "tests": [
         {
-          "label": "Previous verified candidate",
+          "label": "Private packs, auth, photo validation, profiles, Soul, approved Image and Full Editorial unit contracts",
           "result": "passed",
-          "scope": "193 relevant tests on the prior integrated candidate."
+          "scope": "227 tests, including competing character saves, identical retry IDs, foreign source ownership and storage limits."
         },
         {
-          "label": "Current private packs, Worker, customer protections, account and Soul checks",
+          "label": "Character Studio at 390 and 1440 px",
           "result": "passed",
-          "scope": "182 distinct local tests with mocked providers, including a 4-test rerun after script version integration."
+          "scope": "Matched the rendered Identity header, title typography, tab bar, pinned tile, card geometry and framing. Both creation tabs, optional analysis, duplicate/rejected/retried saves, retained references, account switches, logout, deep links, Image and Video receiving, and Full Editorial draft return passed with synthetic accounts. The existing Image controller displayed the server-supplied test quote before any submission."
         },
         {
-          "label": "Browser handoffs and role boundaries",
+          "label": "Owner and customer extended character handoffs",
           "result": "passed",
-          "scope": "390px and 1440px Character Studio; nine receiving scenarios across Image, Video, Full Editorial, denied foreign packs, text draft and local fixture photo save. No live paid activity."
+          "scope": "Four existing browser cases covering desktop and phone owner/customer Video reference switching."
         },
         {
-          "label": "Navigation and internal Retouch",
-          "result": "passed",
-          "scope": "Six shared navigation entry points at 390px and 1440px. Four menu breakpoints. Guest sign-in on five routes at three widths. Both internal Retouch navigation checks and six signed-in Retouch geometry scenarios passed."
-        },
-        {
-          "label": "Static build, owner index, Image contract and Full Editorial",
-          "result": "passed",
-          "scope": "Static build, JS syntax, 22 release/auth/Soul checks and 38 editorial unit/handoff/mobile checks. Verified exactly one Create Character on both viewport sizes."
-        },
-        {
-          "label": "Legacy visual assertions",
+          "label": "Full Editorial and Image release gates",
           "result": "failed",
-          "scope": "Pre-existing desktop Styling/Identity size difference on current main. Public guest Image screenshots are byte-identical on current main and the candidate, but differ from the historical fixture. Assertions retained."
-        },
-        {
-          "label": "Discovery framing and session loading follow-up",
-          "result": "passed",
-          "scope": "390 and 1440 px browser checks, private profiles, owner/customer isolation, zero writes, and 8 approved Image contract tests."
-        },
-        {
-          "label": "Automatic library preload and session changes",
-          "result": "passed",
-          "scope": "Browser at 390px/1440px: cover ready before first click, no second list read on tab switches, immediate click on a held request, account change during that request, guest and profile checks. Eight approved UI contract tests."
+          "scope": "Untouched main and the candidate both show a 368 px Styling pin against the 307 px Identity pin, a reference image intercepting its remove control, and a 17 px offset between first-time and guest Image Generate buttons."
         }
       ],
       "deployment": {
-        "state": "not_started",
+        "state": "blocked",
         "sourceSha": null,
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "environment": "Cloudflare Pages pvlab-studio and PV LAB Worker",
         "limitations": [
-          "Await merged production deployment and live inspection."
+          "Unreleased candidate. Underlying approved workflow checks are red on main and the candidate."
         ]
       },
       "evidence": [
-        {
-          "kind": "source",
-          "summary": "Integrated branch commit; GitHub comparison showed zero commits behind main.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/ff8f45b844431c6056045eebfc4c45fa561acae8",
-          "scope": "Prior Character Studio integration against Nov 26 main",
-          "limitations": []
-        },
-        {
-          "kind": "automated_test",
-          "summary": "Character Studio browser exercised discovery, private profiles, session changes and no paid writes. The public route and synthetic tests were run on the integrated tree.",
-          "scope": "Local browser and scoped fixtures",
-          "limitations": [
-            "Synthetic account. Live credentials and paid provider calls were not used."
-          ]
-        },
         {
           "kind": "deployment",
           "summary": "Previous release #1248 verified live on pvlab.studio.",
@@ -6775,17 +6755,27 @@
           "limitations": [
             "Real signed-in production library not observed."
           ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "Compared Character Studio with the actual Identity page side by side and exercised private character creation, receiving studios and server quote handling.",
+          "scope": "Local Chromium at 390 and 1440 px, authenticated fixture APIs, real UI controllers.",
+          "limitations": [
+            "Mock uploads and quotes; no live generation, visual-analysis charge or training job.",
+            "The temporary Describe handoff uses Image Studio for pricing, generation and review."
+          ]
         }
       ],
       "blockers": [
-        "Real signed-in production session has not been observed."
+        "Full Editorial Styling and the two Image regressions reproduce on the unmodified baseline.",
+        "A signed-in production journey can only be verified once the reviewed code is deployed."
       ],
       "doNotRepeat": [
         "Do not publish private identity assets in public repository.",
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-12-01T23:23:53Z"
+      "updatedAt": "2026-12-03T19:14:44Z"
     },
     {
       "id": "fallen-angel-portrait-fidelity",
