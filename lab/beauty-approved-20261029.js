@@ -121,14 +121,10 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
   }
  };
  for(const btn of buttonRows){
-  if(btn.dataset.beautyChoice===makeup.id){
-   btn.setAttribute('aria-haspopup','dialog');
-   btn.setAttribute('aria-controls',previewDialog.id);
-  }
+  // Compact cards apply native settings; only the dedicated Expand control opens the dialog.
   btn.addEventListener('click',()=>{
    const select=$(btn.dataset.beautyChoice);
    if(!select||select.disabled)return;
-   if(select===makeup){editor.open(btn);return;}
    if(select.value!==btn.dataset.value){
     select.value=btn.dataset.value;
     select.dispatchEvent(new Event('change',{bubbles:true}));
