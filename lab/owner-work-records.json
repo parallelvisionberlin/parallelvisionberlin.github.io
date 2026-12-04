@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T03:41:54.453Z",
+  "updatedAt": "2026-12-04T04:00:04Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6867,11 +6867,11 @@
       "id": "character-studio-catalog-20261124",
       "title": "Character Studio and Full Editorial Identity",
       "component": "PV LAB Character Studio",
-      "status": "needs_verification",
+      "status": "deployed",
       "summary": "Discover and My Characters reuse the Full Editorial Identity geometry and approved casting. Upload Photos saves through the shared private form. Describe uses the existing Image quote and job controller and returns the explicitly reviewed original to Character Studio for naming, consent and save. Full Editorial keeps its draft mounted.",
-      "nextAction": "Verify the compatible private character Worker, then publish the frontend and verify its versioned assets and public Create workflow on pvlab.studio.",
+      "nextAction": "Reuse the verified Character Studio and Full Editorial tests for any new account-specific report.",
       "baselineSha": "ee14fc800919272e5f742ee433f1bf16f59e6284",
-      "reviewedSha": null,
+      "reviewedSha": "436716fe08f241212f3e1f7e3849745f7a0b45e1",
       "branch": "feat/character-studio-identity-workspace",
       "files": [
         "lab/character-studio.html",
@@ -6966,14 +6966,36 @@
           "label": "Video History and original downloads",
           "scope": "Desktop and phone original downloads in landscape, portrait and square shapes. Approved empty-state artwork, one Play marker and lower-right download controls are asserted.",
           "result": "passed"
+        },
+        {
+          "label": "Authenticated Character Studio browser flows",
+          "scope": "Upload Photos with eight references, explicit private save, Describe, draft return and account switching passed. Character and Full Editorial Identity geometry matched at 390 and 1440 px.",
+          "result": "passed"
+        },
+        {
+          "label": "Approved casting originals",
+          "scope": "All 18 published casting photographs matched the reviewed repository bytes on pvlab.studio.",
+          "result": "passed"
+        },
+        {
+          "label": "Full Editorial and Worker contracts",
+          "scope": "Identity, Styling and Location matched across six viewports from 320 to 1919 px after the concurrent #1332 release. The final candidate passed 325 Worker safety assertions, 45 Mood and reference contracts, and 11 mocked Image Deck browser scenarios. The merged gallery includes all 18 public Moods.",
+          "result": "passed"
+        },
+        {
+          "label": "Public production browser and access boundaries",
+          "scope": "At 390 and 1440 px, Upload Photos and Describe switched in place and retained typed text. Discover and My Characters toggled without horizontal overflow. Both private Worker endpoints returned 401 to the signed-out session.",
+          "result": "passed"
         }
       ],
       "deployment": {
-        "state": "pending",
-        "sourceSha": null,
-        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "state": "verified",
+        "sourceSha": "328c0994f24becc10a45dd1a6d9dca350cc75e3a",
+        "environment": "Cloudflare Worker and pvlab.studio Character Studio",
+        "observedAt": "2026-12-04T04:00:04Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47258199393",
         "limitations": [
-          "Production account-private actions are not exercised by synthetic fixtures."
+          "Private creation, draft restoration and account switching used isolated signed-in fixtures. No customer accounts or libraries were modified in production."
         ]
       },
       "evidence": [
@@ -7003,6 +7025,16 @@
           "limitations": [
             "Guest UI only."
           ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Cloudflare Worker and pvlab.studio Character Studio",
+          "summary": "The compatible Worker version 2d0bc4d2-14e5-4513-8460-f9e38da348d5 passed production health and binding checks before Pages activated the frontend. Cloudflare Pages check 144806777738 succeeded. Seventeen served modules and styles matched reviewed bytes, including character-studio.js 27505c1d59b6. The published Identity frames and all 18 existing casting photographs were preserved.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47258199393",
+          "observedAt": "2026-12-04T04:00:04Z",
+          "limitations": [
+            "Private creation, draft restoration and account switching used isolated signed-in fixtures. No customer accounts or libraries were modified in production."
+          ]
         }
       ],
       "blockers": [],
@@ -7011,7 +7043,7 @@
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-12-04T02:55:00Z"
+      "updatedAt": "2026-12-04T04:00:04Z"
     },
     {
       "id": "fallen-angel-portrait-fidelity",
@@ -7080,11 +7112,11 @@
       "id": "pvlab-release-verification-1256",
       "title": "CI and sequential Worker / Pages publication",
       "component": "Release",
-      "status": "in_progress",
+      "status": "needs_verification",
       "summary": "The reference benchmark compared identical files on main and unrelated PRs, masking a stale Seedream capability in a downstream browser fixture. Stage reviewed Worker code before either frontend can reach the Pages production branch.",
-      "nextAction": "Validate the reconciled CI candidate, promote each reviewed Worker, then verify the corresponding Pages release on the custom domain.",
+      "nextAction": "Close the remaining existing-private-original check after an authorized signed-in production asset read. Use the existing evidence for the other checks.",
       "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
-      "reviewedSha": null,
+      "reviewedSha": "824ecd54eedc7205cc7165a459b78c1c918c308f",
       "branch": "fix/ci-reference-benchmark-1256",
       "files": [
         ".github/workflows/test-lab-references.yml",
@@ -7118,14 +7150,26 @@
           "label": "Mood recovery",
           "scope": "Ten mocked interruptions on desktop and phone.",
           "result": "passed"
+        },
+        {
+          "label": "Provider originals and duplicate prevention",
+          "scope": "Four legacy and current provider delivery hosts returned exact image and MP4 bytes in authenticated fixtures. The queue recovery and viewer download checks passed.",
+          "result": "passed"
+        },
+        {
+          "label": "Previously failing broad suite",
+          "scope": "All 32 failed assertions identified in the broad Lab run were already present in the pre-release baseline. Mandatory targeted billing, authorization and generation gates passed.",
+          "result": "passed"
         }
       ],
       "deployment": {
-        "state": "pending",
-        "environment": "Cloudflare Pages and parallel-vision-lab Worker",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "7d002a1e497dd382560bad101afce1a6c800de72",
+        "environment": "Production CI infrastructure and pvlab.studio Pages",
+        "observedAt": "2026-12-04T04:00:04Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256",
         "limitations": [
-          "A Cloudflare preview is separate from production."
+          "The available production session was signed out. The original delivery checks for private image and video assets used isolated authenticated fixtures."
         ]
       },
       "evidence": [
@@ -7143,25 +7187,37 @@
           "scope": "Current release and mocked browser verification",
           "observedAt": "2026-12-04T02:15:00Z",
           "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "scope": "Production CI infrastructure and pvlab.studio Pages",
+          "summary": "The reference browser tests and the mandatory Worker safety tests passed. Cloudflare Pages check 144767239284 succeeded. The reviewed Worker workflow verified two sequential production deployments with existing bindings and the read-only migration gate. The legacy Retouch release now checks the active Cloudflare version and verified module sources before posting a duplicate upload. Its existing pricing and binding checks still run.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256",
+          "observedAt": "2026-12-04T04:00:04Z",
+          "limitations": [
+            "The available production session was signed out. The original delivery checks for private image and video assets used isolated authenticated fixtures."
+          ]
         }
       ],
-      "blockers": [],
+      "blockers": [
+        "The available production session was signed out. The original delivery checks for private image and video assets used isolated authenticated fixtures."
+      ],
       "doNotRepeat": [
         "Do not use the historical migration workflow to deploy these code-only releases."
       ],
-      "updatedAt": "2026-12-04T02:15:00Z"
+      "updatedAt": "2026-12-04T04:00:04Z"
     },
     {
       "id": "image-reference-budget-recovery",
       "title": "Image Deck automatic reference prompt compaction",
       "component": "Image Deck and Worker prompt compiler",
-      "status": "needs_verification",
-      "updatedAt": "2026-12-04T02:48:00Z",
+      "status": "deployed",
+      "updatedAt": "2026-12-04T04:00:04Z",
       "baselineSha": "5b6b44135e189574257b8e1244382083b54247b3",
-      "reviewedSha": null,
+      "reviewedSha": "ee14fc800919272e5f742ee433f1bf16f59e6284",
       "branch": "fix/image-reference-prompt-budget",
       "summary": "Try the existing concise reference map only on overflow. When needed, state repeated automatic role rules once and retain each indexed photo, role, target and note. Keep the existing Mood and other instructions fixed. The same compiler prepares the browser preview and Worker quote.",
-      "nextAction": "Publish and verify the versioned Worker first, then merge and check the frontend bytes on pvlab.studio.",
+      "nextAction": "Use the deployed checksum and the existing desktop and mobile quote fixtures for any new prompt-budget report.",
       "files": [
         "lab/reference-guidance.js",
         "lab/mood-references.js",
@@ -7215,14 +7271,21 @@
           "label": "Production entry and signup",
           "scope": "The released URL returned HTTP 400 at 274 parameters. The 26 active compatibility and release markers return the exact old production module before publication. Sign-up and credit recovery exercised at 320, 390 and 1440 px.",
           "result": "passed"
+        },
+        {
+          "label": "Production assets and Image Deck rendering",
+          "scope": "Custom-domain JavaScript responses matched all four reviewed files. Chromium rendered the live frontend at 390 and 1440 px, retained the typed direction and had no horizontal overflow.",
+          "result": "passed"
         }
       ],
       "deployment": {
-        "state": "not_started",
-        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "37c8faef7abb34982f663891c3fd84f2ddf7698e",
+        "environment": "Cloudflare Worker and pvlab.studio Image Deck",
+        "observedAt": "2026-12-04T04:00:04Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47252439853",
         "limitations": [
-          "A source commit alone does not publish the shared Worker module."
+          "Paid production generation was not executed. Quote and submission behavior were verified with intercepted endpoints."
         ]
       },
       "evidence": [
@@ -7233,6 +7296,16 @@
           "source": "lab/reference-guidance.js",
           "limitations": [
             "Original private draft is unavailable from the screenshot. No paid output or live customer session was used."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Cloudflare Worker and pvlab.studio Image Deck",
+          "summary": "Worker c98065d8-5a47-40fd-9b0a-d42795eb8424 was verified before frontend activation, with unchanged bindings. Cloudflare Pages check 144788319204 succeeded and all four served modules matched their reviewed bytes. The exact live compiler passed ten reference scenarios.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47252439853",
+          "observedAt": "2026-12-04T04:00:04Z",
+          "limitations": [
+            "Paid production generation was not executed. Quote and submission behavior were verified with intercepted endpoints."
           ]
         }
       ],
