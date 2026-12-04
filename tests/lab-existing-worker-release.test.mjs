@@ -4,9 +4,17 @@ import {execFileSync} from 'node:child_process';
 import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join} from 'node:path';
-import {activeVersion,reviewedSource,sameWorkerSource} from '../.github/scripts/pvlab-existing-worker.mjs';
+import {activeVersion,reviewedSource} from '../.github/scripts/pvlab-existing-worker.mjs';
 
 const sha='a'.repeat(40),base='b'.repeat(40),version='tested-version',marker='pv-lab-test';
+const helper=new URL('../.github/scripts/pvlab-existing-worker.mjs',import.meta.url).href;
+function verifyBuildInputs(sha,dir){
+  // The broad suite runs plain Node. Exercise the exact module-parser flag
+  // used in the production workflow without changing flags for any other test.
+  execFileSync(process.execPath,['--experimental-vm-modules','--input-type=module','-e',
+    'const {sameWorkerSource}=await import(process.argv[1]);sameWorkerSource(process.argv[2],process.argv[3]);',
+    helper,sha,dir],{stdio:['ignore','pipe','pipe']});
+}
 const deployed=versions=>({deployments:[{versions}]});
 const log=[
   'Verified PR 1327 at '+sha+' against main '+base,
@@ -40,9 +48,9 @@ test('test and frontend entry changes can reuse the Worker, changed dependencies
   file('lab/shared-input.js');file('lab-worker/wrangler.toml');
   git('add','.');git('commit','-qm','Initial Worker');const before=git('rev-parse','HEAD');
   for(const path of ['tests/case.mjs','lab/studio.html','lab/character-studio.html','lab/character-studio-catalog.css','lab/full-editorial.html','lab/full-editorial.js','lab/full-editorial-atelier.css','lab/owner-work-records.json','.github/workflow-fixture'])file(path);
-  git('add','.');git('commit','-qm','Frontend and verification');sameWorkerSource(before,dir);
+  git('add','.');git('commit','-qm','Frontend and verification');verifyBuildInputs(before,dir);
   for(const path of ['lab/shared-input.js','lab/reference-guidance.js','lab-worker/worker.mjs','lab-worker/wrangler.toml','package-lock.json']){
     const previous=git('rev-parse','HEAD');writeFileSync(join(dir,path),'updated\n');
-    git('add','.');git('commit','-qm','Runtime change');assert.throws(()=>sameWorkerSource(previous,dir));
+    git('add','.');git('commit','-qm','Runtime change');assert.throws(()=>verifyBuildInputs(previous,dir));
   }
 });
