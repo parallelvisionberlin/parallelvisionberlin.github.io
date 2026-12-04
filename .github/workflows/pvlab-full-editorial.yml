@@ -11,6 +11,9 @@ on:
       - 'lab/full-editorial-mobile-casting.css'
       - 'lab/studios-menu.js'
       - 'lab/character-studio*'
+      - 'lab/character-library-events.js'
+      - 'lab/character-portrait-handoff.js'
+      - 'lab/scene-library.js'
       - 'tests/lab-character-studio*'
       - 'lab/studio.html'
       - 'lab/visuals/editorial-directions/**'
@@ -34,6 +37,7 @@ jobs:
             /lab/*.html
             /lab/*.css
             /lab/*.js
+            /lab/*.mjs
             /lab/branding/
             /lab/fonts/
             /lab/visuals/character-casting/

@@ -2,10 +2,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import path from 'node:path';
+import {runInNewContext} from 'node:vm';
 const root=process.cwd();
 const home=readFileSync(path.join(root,'lab/index.html'),'utf8');
 const studio=readFileSync(path.join(root,'lab/studio.html'),'utf8');
-const js=readFileSync(path.join(root,'lab/lab.js'),'utf8');
 const css=readFileSync(path.join(root,'lab/character-home.css'),'utf8');
 
 test('character invitation follows Studio cards and precedes pricing',()=>{
@@ -45,10 +45,17 @@ test('casting invitation uses separate local portraits, loaded fonts and a conta
   }
   assert.doesNotMatch(css,/#studio-header|\.mc-home|\.pv-showcase/);
 });
-test('no billing or generation is performed by deep link',()=>{
-  const logic=js.slice(js.indexOf('Character landing intent'),js.indexOf('Character landing intent')+640);
-  assert.doesNotMatch(logic,/fetch\(|\/api\b|generate|\bquote\b|\bbuy\b/);
-  assert.match(logic,/sceneLibrary\.open/);
+test('legacy character creation navigates to the dedicated form without billing or generation',()=>{
+  const script=[...studio.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match=>match[1])
+    .find(source=>source.includes("get('createCharacter')"));
+  assert.ok(script,'The legacy creation URL must still have a handler');
+  for(const [search,redirects] of [['?createCharacter=1',true],['?tool=image&createCharacter=1',true],
+    ['?tool=video&createCharacter=1',false],['?tool=image',false]]){
+    const calls=[];
+    runInNewContext(script,{URLSearchParams,URL,location:{search,href:'https://pvlab.studio/studio'+search,
+      replace:url=>calls.push(String(url))}});
+    assert.deepEqual(calls,redirects?['https://pvlab.studio/character-studio.html?view=create']:[]);
+  }
 });
 
 test('character CTA follows the owner-approved text-only action design',()=>{

@@ -1,3 +1,4 @@
+import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 // Browser-only casting presentation; native app keeps its existing layout.
 if(!window.__PV_LAB_NATIVE__)document.body.classList.add('editorial-web');
@@ -662,10 +663,19 @@ function editorialShotPlan(index,total,references,base){
 async function signIn(){if(!clerk)clerk=await loadLabAccount();const href=location.href;openLabSignIn(clerk,{forceRedirectUrl:href,signInForceRedirectUrl:href,signUpForceRedirectUrl:href})}
 async function sync(){
  const prev=sessionKey;const next=clerk?.session?.id||'';
- if(prev&&prev!==next){epoch++;uploaded.clear();quote=null;uncertain=false;submitting=false;wipeResults();resetAll();}
+ if(prev&&prev!==next){
+  epoch++;profile=null;characterSaved=false;$('editorial-balance').textContent='';
+  if(characterWorkspace.open){
+   characterWorkspace.close();
+   characterFrame?.remove();characterFrame=null;
+  }
+  $('saved-character-gallery').replaceChildren();
+  uploaded.clear();quote=null;uncertain=false;submitting=false;resetAll();
+ }
  sessionKey=next;
  if(!clerk?.isSignedIn||!next){profile=null;$('editorial-signin').hidden=false;$('editorial-balance').textContent='';return;}
- try{profile=await api('/api/session');$('editorial-signin').hidden=true;const characterId=new URLSearchParams(location.search).get('useCharacter');if(characterId){const currentEpoch=epoch;try{const response=await api('/api/packs');if(currentEpoch!==epoch)return;const pack=(response.packs||[]).find(p=>p.id===characterId&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length);if(!pack)throw Error('Character not available in your account.');go(1);setIdentitySource('saved');addSavedCharacter(pack,pack.refs.filter(r=>typeof r.id==='string'&&r.id));const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);}catch(error){if(currentEpoch===epoch)status(error.message,true);}}if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){profile=null;status('Your account could not be checked: '+error.message,true);}
+ const version=epoch;
+ try{profile=await api('/api/session');$('editorial-signin').hidden=true;const characterId=new URLSearchParams(location.search).get('useCharacter');if(characterId){const currentEpoch=epoch;try{const response=await api('/api/packs');if(currentEpoch!==epoch)return;const pack=(response.packs||[]).find(p=>p.id===characterId&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length);if(!pack)throw Error('Character not available in your account.');go(1);setIdentitySource('saved');addSavedCharacter(pack,pack.refs.filter(r=>typeof r.id==='string'&&r.id));const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);}catch(error){if(currentEpoch===epoch)status(error.message,true);}}if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){if(version!==epoch)return;profile=null;status('Your account could not be checked: '+error.message,true);}
 }
 async function uploadReferences(platformFile){
  const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...locationFiles().map(file=>({file,role:'room'}))];
@@ -681,6 +691,34 @@ async function uploadReferences(platformFile){
  return ids;
 }
 
+// The editor owns the files and unsaved cast in memory. Keep that document alive
+// and read the private list again when the customer returns from Character Studio.
+const characterWorkspace=$('editorial-character-workspace');
+watchCharacterLibrary(()=>{if(profile&&step===1&&!characterWorkspace.open&&$('panel-model').dataset.modelMode==='saved')void showSavedCharacters();});
+let characterFrame=null,characterSaved=false;
+for(const link of document.querySelectorAll('[data-create-character]')){
+ link.addEventListener('click',event=>{
+  if(event.button!==0||event.ctrlKey||event.metaKey||event.shiftKey||event.altKey)return;
+  event.preventDefault();if(characterWorkspace.open)return;
+  characterSaved=false;characterFrame=document.createElement('iframe');
+  characterFrame.title='Create a character';characterFrame.src=link.href;
+  $('editorial-character-frame').replaceChildren(characterFrame);characterWorkspace.showModal();
+ });
+}
+window.addEventListener('message',event=>{
+ if(!characterWorkspace.open||!characterFrame||event.source!==characterFrame.contentWindow||event.origin!==location.origin)return;
+ if(event.data?.type==='pv-character-saved')characterSaved=true;
+ if(event.data?.type==='pv-character-return'){characterSaved=true;characterWorkspace.close();}
+});
+$('editorial-return-identity').onclick=()=>characterWorkspace.close();
+characterWorkspace.addEventListener('close',()=>{
+ if(characterWorkspace.open)return;
+ let imageHandoff=false;
+ try{imageHandoff=/\/studio(?:\.html)?$/.test(characterFrame?.contentWindow.location.pathname||'');}catch{}
+ $('editorial-character-frame').replaceChildren();characterFrame=null;
+ if(step===1&&(characterSaved||imageHandoff||$('panel-model').dataset.modelMode==='saved'))setIdentitySource('saved');
+ characterSaved=false;
+});
 function setIdentitySource(source){
  const saved=source==='saved';
  // Browser Identity keeps one locked casting frame. My Characters swaps the

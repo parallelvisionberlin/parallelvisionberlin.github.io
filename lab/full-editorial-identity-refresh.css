@@ -269,7 +269,7 @@ body.editorial-web .flow-main:has(#panel-model:not([hidden])) #step-next:focus-v
  body.editorial-web #panel-model .editorial-cast-arrow{transition:none}
 }
 /* Pinned tile already contains Create Character; avoid a duplicate action. */
-body.editorial-web #panel-model[data-model-mode="casting"] .editorial-casting-tabs>a[href*="createCharacter"]{display:none!important}
+body.editorial-web #panel-model[data-model-mode="casting"] .editorial-casting-tabs>a[data-create-character]{display:none!important}
 /* My Characters does not display the pinned tile: keep its original mobile upload. */
 @media(max-width:600px){
  body.editorial-web #panel-model[data-model-mode="saved"] #editorial-mobile-upload{
@@ -774,7 +774,7 @@ body.editorial-web #panel-model[data-model-mode="saved"] #casting-reference-gall
   border:0!important;gap:30px!important;height:40px;
   margin-bottom:17px!important;
  }
- body.editorial-web #panel-model .editorial-casting-tabs>a[href*="createCharacter"]{
+ body.editorial-web #panel-model .editorial-casting-tabs>a[data-create-character]{
   display:none!important;
  }
 }
@@ -901,3 +901,8 @@ body.editorial-web .flow-main > #editorial-casting-controls .editorial-compositi
   z-index:7;
  }
 }
+
+/* Keep the editorial draft mounted while the authenticated character workspace is open. */
+#editorial-character-workspace[open]{display:flex;flex-direction:column;position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;box-sizing:border-box;padding:0;margin:0;background:#090a0b;color:#f2f0ec;border:0}
+#editorial-return-identity{flex:none;align-self:flex-start;border:0;background:transparent;color:inherit;padding:12px clamp(16px,3.8vw,72px);font:600 13px DM,Arial,sans-serif;cursor:pointer}
+#editorial-character-frame{flex:1;min-height:0}#editorial-character-frame iframe{display:block;width:100%;height:100%;border:0}

@@ -214,7 +214,7 @@ try{
   for(const label of ['Bronze portrait','Copper portrait'])assert.equal(await page.locator('[data-sample-label="'+label+'"]').getAttribute('aria-pressed'),'false');
   const castTrack=page.locator('#editorial-cast-track');
   assert.equal(await page.locator('#panel-model .editorial-cast-pinned').count(),1,'One pinned Create Character and upload card');
-  assert.match(await page.locator('#panel-model .editorial-create-character').getAttribute('href'),/createCharacter=1/);
+  assert.match(await page.locator('#panel-model .editorial-create-character').getAttribute('href'),/character-studio\.html\?view=create(?:&amp;|&)from=identity/);
   const carouselState=await castTrack.evaluate(el=>({width:el.clientWidth,full:el.scrollWidth,count:el.querySelectorAll('.atelier-reference').length}));
   assert.equal(carouselState.count,10,'All ten casting references remain available');
   if(width<=800){
@@ -270,11 +270,13 @@ try{
    await page.locator('#panel-model .editorial-cast-pinned').hover();
    const pinnedBefore=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    await page.mouse.wheel(0,100);
-   await page.waitForFunction(()=>document.getElementById('editorial-cast-track').scrollLeft>=80);
+   const afterInput=await (await page.waitForFunction(()=>{
+    const offset=document.getElementById('editorial-cast-track').scrollLeft;
+    return offset>=80?offset:false;
+   })).jsonValue();
    const pinnedAfter=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    assert.ok(Math.abs(pinnedAfter.x-pinnedBefore.x)<1&&Math.abs(pinnedAfter.y-pinnedBefore.y)<1,'The Create Character tile remains fixed when wheel is over it');
    assert.equal(await page.locator('#casting-reference-gallery .atelier-reference[aria-pressed="true"]').count(),0,'Wheel does not select any model');
-   const afterInput=await castTrack.evaluate(el=>el.scrollLeft);
    await page.waitForTimeout(150);
    const duringCoast=await castTrack.evaluate(el=>el.scrollLeft);
    assert.ok(duringCoast>afterInput+8,'Wheel continues easing after the last input: '+JSON.stringify({afterInput,duringCoast}));
@@ -589,20 +591,23 @@ try{
    }));
    assert.ok(fit.last<=fit.right+2,'All four selected thumbnails fit without clipping: '+JSON.stringify(fit));
   }
-  // Resolve the pointer position before measuring. A second locator click can
-  // scroll the page again to center the card, independently of the cast limit.
+  // The phone browser can finish scrolling the rail into view before pointerdown.
+  // Measure from the real press so the invariant covers changes caused by selecting the fifth portrait.
   const fifthPortrait=page.locator('#casting-reference-gallery .atelier-reference').nth(4);
-  await fifthPortrait.click({trial:true});
-  const fifthPoint=await fifthPortrait.evaluate(card=>{
-   const rect=card.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
-   if(!card.contains(document.elementFromPoint(x,y)))throw Error('The fifth portrait must receive the pointer');
-   return {x,y};
+  await fifthPortrait.evaluate(button=>button.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+  await fifthPortrait.evaluate(button=>button.addEventListener('pointerdown',()=>{
+   window.__castBeforeFifth={scrollY,documentHeight:document.documentElement.scrollHeight,
+    footerTop:document.getElementById('step-footer').getBoundingClientRect().top,
+    compositionTop:document.getElementById('editorial-casting-controls').getBoundingClientRect().top};
+  },{once:true,capture:true}));
+  const point=await fifthPortrait.evaluate(button=>{
+   const rect=button.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+   return {x,y,visible:button.contains(document.elementFromPoint(x,y))};
   });
-  // Four is a silent selection limit, not an error that expands the page.
-  const beforeFifth=await page.evaluate(()=>({scrollY,documentHeight:document.documentElement.scrollHeight,
-   footerTop:document.getElementById('step-footer').getBoundingClientRect().top,
-   compositionTop:document.getElementById('editorial-casting-controls').getBoundingClientRect().top}));
-  await page.mouse.click(fifthPoint.x,fifthPoint.y);
+  assert.ok(point.visible,'The real fifth portrait is the pointer target');
+  await page.mouse.click(point.x,point.y);
+  const beforeFifth=await page.evaluate(()=>window.__castBeforeFifth);
+  assert.ok(beforeFifth,'Measure the actual fifth-portrait press');
   assert.equal(await page.locator('#model-thumbs .editorial-model-card').count(),4,'Fifth distinct model is blocked');
   assert.equal(await page.locator('#editorial-status').textContent(),'','Four-character limit never creates a page-level error');
   await page.waitForFunction(()=>document.querySelector('.editorial-cast-limit-toast')?.classList.contains('is-visible'));
@@ -711,6 +716,8 @@ try{
     const main=rect('#editorial-outfit-pinned-upload');
     return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
       ctaW:cta.width,ctaH:cta.height,hintH:hint.height,
+      ctaMinW:getComputedStyle(document.getElementById('step-next')).minWidth,
+      ctaFits:document.getElementById('step-next').scrollWidth<=document.getElementById('step-next').clientWidth+1,
       plusFont:parseFloat(getComputedStyle(document.querySelector('#editorial-outfit-pinned-upload .editorial-create-symbol')).fontSize),
       pinnedBorder:getComputedStyle(document.querySelector('.editorial-outfit-pinned')).borderTopWidth,
       hintBorderTop:getComputedStyle(document.querySelector('#editorial-outfit-upload-action')).borderTopWidth,
@@ -721,6 +728,9 @@ try{
     assert.ok(Math.abs(parity[key]-identityCanon[key])<3,
       'Styling must reuse Identity '+key+' rather than drift: '+JSON.stringify({identityCanon,parity}));
    }
+   assert.equal(parity.ctaMinW,'235px','Both Continue labels use the approved minimum width');
+   assert.ok(parity.ctaW>=235&&parity.ctaFits,'The longer Location label fits the auto-width button');
+   assert.ok(Math.abs(identityCanon.pinnedH-307)<3&&Math.abs(identityCanon.cardH-307)<3,'Identity keeps its 307px desktop rail');
    assert.equal(parity.mainDoesNotBlockUpload,true,'Main garment action respects the same 8px layered edge as Identity upload');
    assert.equal(parity.uploadVisible,true,'Styling retains a functional separate upload photo button');
    assert.ok(Math.abs(parity.plusFont-identityCanon.plusFont)<.5,'Styling plus symbol must match FINAL Identity sizing, not old 34px');

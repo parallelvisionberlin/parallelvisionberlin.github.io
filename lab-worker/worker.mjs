@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-04-reference-budget';
+export const VERSION='pv-lab-2026-12-04-character-studio';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -1833,6 +1833,19 @@ async function route(request,env,ctx,mcpIdentity=null) {
   if(path==='/api/packs'&&method==='POST'){
     const data=await body(request),name=String(data.name||'').trim().slice(0,100);
     if(!name)fail(400,'Give the pack a name.');
+    if(elementCategoryFromName(name)?.category==='characters'){
+      const refs=await packReferences(env,owner,data,name),serialized=JSON.stringify(refs),id=crypto.randomUUID();
+      // Competing tabs or a lost response must not create another private identity.
+      // SQLite evaluates both guards in the insert, so separate requests cannot race the checks.
+      const inserted=await run(env,`INSERT INTO packs(id,owner_id,name,refs,created_at)
+        SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM packs WHERE owner_id=? AND name=? COLLATE NOCASE)
+        AND (SELECT COUNT(*) FROM packs WHERE owner_id=?)<40`,id,owner,name,serialized,now(),owner,name,owner);
+      if(inserted.meta.changes)return json({id,name,refs},201);
+      const existing=await first(env,'SELECT id,name,refs FROM packs WHERE owner_id=? AND name=? COLLATE NOCASE ORDER BY created_at,id LIMIT 1',owner,name);
+      if(existing?.name===name&&existing.refs===serialized)return json({id:existing.id,name,refs});
+      if(existing)fail(409,'You already saved a Character with this name. Choose another name.');
+      fail(409,'Keep up to 40 reference packs.');
+    }
     if((await first(env,'SELECT COUNT(*) AS n FROM packs WHERE owner_id=?',owner)).n>=40)fail(409,'Keep up to 40 reference packs.');
     const refs=await packReferences(env,owner,data,name);
     const id=crypto.randomUUID();await run(env,'INSERT INTO packs(id,owner_id,name,refs,created_at) VALUES(?,?,?,?,?)',id,owner,name,JSON.stringify(refs),now());
