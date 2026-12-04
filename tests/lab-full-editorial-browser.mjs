@@ -55,11 +55,21 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(ok=>server.listen(4179,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 mkdirSync('test-results/editorial',{recursive:true});
+
+async function assertStylingFooterClearsCards(page){
+ const clearance=await page.locator('#editorial-outfit-rail').evaluate(rail=>{
+  const cards=rail.querySelectorAll('.editorial-outfit-pinned, .atelier-look');
+  const bottom=Math.max(...Array.from(cards,card=>card.getBoundingClientRect().bottom));
+  return document.getElementById('step-footer').getBoundingClientRect().top-bottom;
+ });
+ assert.ok(clearance>=0,`Styling footer covers ${-clearance}px of the garment row`);
+}
+
 try{
  await verifyPlatformCampaign(browser,platformUploads);
  // Focused Location deck smoke runs first so an unrelated legacy casting
  // assertion cannot prevent the owner-requested visual evidence.
- for(const width of [1440,390]){
+ for(const width of [1919,1440,390]){
   const page=await browser.newPage({viewport:{width,height:900}});
   try{
    await page.goto('http://127.0.0.1:4179/lab/full-editorial.html?start=1',{waitUntil:'domcontentloaded'});
@@ -68,8 +78,10 @@ try{
    await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
    await page.locator('#step-next').click();
    await page.locator('#panel-style').waitFor({state:'visible'});
+   await assertStylingFooterClearsCards(page);
    await page.locator('#outfit-gallery .atelier-look').first().click();
    await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
+   await assertStylingFooterClearsCards(page);
    const styling=await page.locator('#panel-style').evaluate(panel=>({
     hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
     card:panel.querySelector('.atelier-look').getBoundingClientRect().height
