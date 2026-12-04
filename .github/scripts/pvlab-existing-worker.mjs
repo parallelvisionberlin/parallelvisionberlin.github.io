@@ -1,5 +1,5 @@
 import {execFileSync} from 'node:child_process';
-import {appendFileSync,readFileSync} from 'node:fs';
+import {appendFileSync,readFileSync,writeFileSync} from 'node:fs';
 import {dirname,join,normalize} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import vm from 'node:vm';
@@ -9,20 +9,29 @@ export function activeVersion(deployments){
   return versions?.length===1&&versions[0].percentage===100?versions[0].version_id:null;
 }
 
-export function reviewedSource(log,active,marker){
-  if(!active||!marker)return null;
-  const records=log.split(/\r?\n/).map(line=>line.replace(/^\d{4}-\d\d-\d\dT[\d:.]+Z /,''));
-  if(!records.includes('after deployment version '+active)||
-     !records.includes('Verified production '+marker+' and unchanged bindings'))return null;
-  const proof=records.map(line=>line.match(/^Verified PR [1-9]\d* at ([0-9a-f]{40}) against main [0-9a-f]{40}$/)).find(Boolean);
-  return proof?.[1]??null;
+const shaPattern=/^[a-f0-9]{40}$/;
+const uuidPattern=/^[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12}$/;
+const prefix='verified-pvlab-worker-';
+export function receiptSource(artifacts,version){
+  if(!uuidPattern.test(version))return null;
+  for(const artifact of artifacts){
+    if(artifact.expired||!artifact.name.startsWith(prefix)||!artifact.name.endsWith('-'+version))continue;
+    const source=artifact.name.slice(prefix.length,-(version.length+1));
+    if(shaPattern.test(source))return source;
+  }
+  return null;
+}
+export function writeReceipt(source,version){
+  if(!shaPattern.test(source)||!uuidPattern.test(version))throw Error('Missing verified release identifiers.');
+  writeFileSync(join(process.env.RUNNER_TEMP,'pvlab-worker-receipt.json'),JSON.stringify({source,version})+'\n');
+  appendFileSync(process.env.GITHUB_OUTPUT,'receipt='+prefix+source+'-'+version+'\n');
 }
 
 const git=(...args)=>execFileSync('git',args,{stdio:['ignore','pipe','pipe']});
 export function sameWorkerSource(sha,repo=process.cwd()){
   const paths=(...args)=>git('-C',repo,...args).toString().split('\0').filter(Boolean);
   const changes=new Set(paths('diff','--no-renames','--name-only','-z',sha,'HEAD'));
-  if([...changes].some(path=>! /^(lab|tests|\.github)\//.test(path)))
+  if([...changes].some(path=>!/^(lab|tests|\.github)\//.test(path)))
     throw Error('Worker source, build configuration or another deployment input changed.');
   const config=readFileSync(join(repo,'lab-worker/wrangler.toml'),'utf8');
   if(/^\s*\[+\s*(assets|site|build|rules)\b|^\s*(find_additional_modules|no_bundle|assets)\s*=/m.test(config))
@@ -49,6 +58,23 @@ export function sameWorkerSource(sha,repo=process.cwd()){
   }
 }
 
+function fetchCommit(sha){
+  if(!shaPattern.test(sha))throw Error('Invalid source commit.');
+  try{git('cat-file','-e',sha+'^{commit}');}
+  catch{
+    try{git('fetch','--quiet','--no-tags','--depth=1','origin',sha);}
+    catch{throw Error('The verified source commit could not be fetched.');}
+  }
+}
+export function onlyControlFiles(files){
+  return files.every(path=>path.startsWith('.github/')||path.startsWith('tests/')||path==='lab/owner-work-records.json');
+}
+async function actions(path){
+  const response=await fetch('https://api.github.com/repos/'+process.env.GITHUB_REPOSITORY+'/actions/'+path,
+    {headers:{Authorization:'Bearer '+process.env.GH_TOKEN,Accept:'application/vnd.github+json'},signal:AbortSignal.timeout(20000)});
+  if(!response.ok)throw Error('GitHub Actions metadata returned HTTP '+response.status+'.');
+  return response.json();
+}
 async function findVerifiedDeployment(){
   const env=process.env,health=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/health',
     {cache:'no-store',signal:AbortSignal.timeout(15000)});
@@ -58,26 +84,35 @@ async function findVerifiedDeployment(){
   if(!live.ok||!marker||live.version!==marker)return null;
   const active=activeVersion(JSON.parse(readFileSync(join(env.RUNNER_TEMP,'retouch-previous-deployment.json'),'utf8')));
   if(!active)return null;
-  const api=path=>execFileSync('gh',['api','repos/'+env.GITHUB_REPOSITORY+'/actions/'+path],
-    {encoding:'utf8',stdio:['ignore','pipe','pipe'],maxBuffer:12*1024*1024,timeout:25000});
-  const runs=JSON.parse(api('workflows/pvlab-reviewed-worker.yml/runs?branch=main&event=workflow_run&status=success&per_page=5')).workflow_runs;
-  for(const run of runs){
-    const jobs=JSON.parse(api('runs/'+run.id+'/jobs?filter=latest')).jobs;
-    const promotion=jobs.find(job=>job.name==='release'&&job.conclusion==='success');
-    if(!promotion)continue;
-    const proof=reviewedSource(api('jobs/'+promotion.id+'/logs'),active,marker);
-    if(!proof)continue;
-    git('fetch','--no-tags','--depth=1','origin',proof);
-    sameWorkerSource(proof);
-    return {sha:proof,version:active,run:run.id};
+  // Run 47262862403 published this immutable version immediately before native receipts existed.
+  const bootstrap={sha:'328c0994f24becc10a45dd1a6d9dca350cc75e3a',version:'368dc07a-18ff-4e66-8800-f68cc4ddda8d',run:47262862403};
+  let proof=null;
+  const workflows=[['pvlab-reviewed-worker.yml','workflow_run'],['release-masked-retouch-worker.yml','push'],['release-masked-retouch-worker.yml','workflow_dispatch']];
+  if(active===bootstrap.version&&marker==='pv-lab-2026-12-04-character-studio')proof=bootstrap;
+  else for(const [workflow,event] of workflows){
+    const runs=await actions('workflows/'+workflow+'/runs?branch=main&event='+event+'&status=success&per_page=5');
+    for(const run of runs.workflow_runs){
+      const {artifacts}=await actions('runs/'+run.id+'/artifacts');
+      const sha=receiptSource(artifacts,active);
+      if(sha){proof={sha,version:active,run:run.id};break;}
+    }
+    if(proof)break;
   }
-  return null;
+  if(proof){fetchCommit(proof.sha);sameWorkerSource(proof.sha);}
+  return proof;
 }
 
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
+  fetchCommit(process.env.PUSH_BEFORE);
+  const files=git('diff','--no-renames','--name-only','-z',process.env.PUSH_BEFORE,'HEAD').toString().split('\0').filter(Boolean);
+  const controlsOnly=onlyControlFiles(files);
   let proof=null;
   try{proof=await findVerifiedDeployment();}
-  catch{console.log('Could not establish an identical reviewed deployment. The existing release path will run.');}
+  catch(error){
+    const reason=/^(The verified source commit|Worker source, build configuration|Custom build or asset inputs|Missing Worker modules|A deployed module|Dynamic build inputs|Unresolved build input|GitHub Actions metadata returned HTTP)/.test(error.message)?error.message:'Release metadata or module graph unavailable.';
+    console.log('The previous deployment could not be matched. '+reason);
+  }
   if(proof)console.log('Verified active Worker '+proof.version+' from '+proof.sha+' in trusted run '+proof.run+'.');
-  appendFileSync(process.env.GITHUB_OUTPUT,'matches='+Boolean(proof)+'\n');
+  if(controlsOnly)console.log('The push only changed release controls, tests or release records.');
+  appendFileSync(process.env.GITHUB_OUTPUT,'matches='+Boolean(proof)+'\ncontrols_only='+controlsOnly+'\n');
 }

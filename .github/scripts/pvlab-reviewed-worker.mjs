@@ -6,6 +6,7 @@ import {createHash} from 'node:crypto';
 import {appendFileSync,readFileSync,writeFileSync} from 'node:fs';
 import {join} from 'node:path';
 import {setTimeout as delay} from 'node:timers/promises';
+import {writeReceipt} from './pvlab-existing-worker.mjs';
 
 const env=process.env;
 const healthUrl='https://parallel-vision-lab.parallelvision.workers.dev/health';
@@ -42,7 +43,7 @@ async function candidate(){
   assert.equal(comparison.merge_base_commit.sha,base,'Integrate current main before staging the Worker');
   assert.equal(comparison.status,'ahead');
   assert.ok(comparison.files.length<300,'Cannot establish the complete release delta');
-  const trusted=path=>path.startsWith('.github/scripts/pvlab-reviewed-worker')||
+  const trusted=path=>path.startsWith('.github/scripts/pvlab-reviewed-worker')||path==='.github/scripts/pvlab-existing-worker.mjs'||
     path==='.github/workflows/pvlab-reviewed-worker.yml'||
     (path.startsWith('lab-worker/')&&path!==workerPath);
   assert.ok(!comparison.files.some(f=>trusted(f.filename)||(f.previous_filename&&trusted(f.previous_filename))),
@@ -97,7 +98,11 @@ async function cloudflare(phase){
   assert.equal(digest,before.digest,'Bindings or variables changed');
   assert.notEqual(versions[0].version_id,before.id,'Expected a new deployed version');
   for(let i=0;i<8;i++){
-    if(await readHealth()===expected){console.log('Verified production '+expected+' and unchanged bindings');return;}
+    if(await readHealth()===expected){
+      console.log('Verified production '+expected+' and unchanged bindings');
+      writeReceipt(env.RELEASE_SHA,versions[0].version_id);
+      return;
+    }
     if(i<7)await delay(4000);
   }
   throw Error('New health version did not propagate');
