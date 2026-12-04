@@ -97,6 +97,7 @@ jobs:
           NODE
       - uses: actions/upload-artifact@v4
         with:
-          name: pvlab-stability-readonly-proof
+          name: pvlab-stability-readonly-proof-${{ github.run_attempt }}
+          overwrite: true
           path: ${{ runner.temp }}/pvlab-stability-readonly-proof.json
           if-no-files-found: error
