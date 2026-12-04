@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T02:48:00Z",
+  "updatedAt": "2026-12-04T03:02:47.755Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5483,11 +5483,11 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Styling/Identity desktop differences persisted. PR #1206 corrects a concrete source mismatch overlooked by prior patches: Identity's final portrait rules at <=1550 and >=1551 widths and its latest 235px minimum/50px minimum Continue, instead of Styling's blanket 211–254px cards and forced 260×52px button. Identity itself and paid generation remain untouched.",
-      "nextAction": "Review actual browser CI for PR #1206 (1440 and >=1551px if available), verify desktop Styling vs Identity pinned/card/CTA/underlined upload, merge only scoped CSS after static verification, verify exact main SHA Cloudflare deploy, then visually inspect fresh screenshot. Prior 23:35 screenshot predates 00:08 release and is not a post-release comparison.",
-      "baselineSha": "530f5519b8a3332f71af62814c176fb9d0c2dc03",
-      "reviewedSha": "fab7918d255b8b64e6ee9edccf22e5d6b3e72ff2",
-      "branch": "fix/full-editorial-styling-responsive-canon-20261124",
+      "summary": "The desktop Styling garment count and Continue action sit 8 px below the entire wardrobe row. At 1919 px the 420 px photographs, their labels and the upload tile remain fully visible. The same overlap was reproduced on the main commit immediately before Platform. PR #1330 corrects the row height while retaining the existing photograph dimensions.",
+      "nextAction": "The reported wardrobe overlap is resolved. The earlier Identity and Styling parity investigation remains open: at 1440 × 900 their pinned tiles measure 307 and 368 px. The approved Styling and Location photographs both measure 366 px. Retain the verified footer clearance when addressing that separate comparison.",
+      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
+      "reviewedSha": "ecb1f47018ad70476422522ad7ea905173a4fb5d",
+      "branch": "fix/styling-card-footer-flow",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5528,6 +5528,10 @@
         {
           "label": "Late responsive canonical Styling correction PR #1206",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
+        },
+        {
+          "label": "Styling garment row / action bar fix and regression",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
         }
       ],
       "tests": [
@@ -5578,16 +5582,28 @@
           "result": "documented",
           "scope": "Manual static tests passed; browser CI queued",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
+        },
+        {
+          "label": "Wardrobe action bar clearance and responsive handoff",
+          "result": "passed",
+          "scope": "50 source and handoff tests; seven local widths (390–1919 px), zero and one garment. Five desktop sizes retain 8 px clearance. Character Studio desktop, phone and account isolation mock checks also passed.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
+        },
+        {
+          "label": "Existing Identity and Styling pinned heights",
+          "result": "failed",
+          "scope": "Same 307 px and 368 px before Platform and after this fix. The early garment footer checks pass at 1919, 1440 and 390. Three separate Image Deck browser checks reproduced the same assertions on the unchanged source.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
         }
       ],
       "deployment": {
-        "state": "not_started",
-        "sourceSha": null,
-        "environment": "Cloudflare Pages / pvlab.studio",
+        "state": "verified",
+        "sourceSha": "5b6b44135e189574257b8e1244382083b54247b3",
+        "environment": "Cloudflare Pages / pvlab-studio / pvlab.studio",
+        "observedAt": "2026-12-04T03:02:47.755Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144783248127",
         "limitations": [
-          "Await exact merged main SHA deployment confirmation.",
-          "Actual rendered browser geometry not yet measured.",
-          "No paid generation used."
+          "Guest browsing verified. This CSS change requires no paid generation or signed-in data."
         ]
       },
       "evidence": [
@@ -5673,6 +5689,22 @@
           "limitations": [
             "Browser tests queued and no production screenshot."
           ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Full Editorial production HTML loads the versioned Styling stylesheet. Its exact bytes match the reviewed CSS, SHA-256 42f5246f2d82e32e2c752b7b2fc9f4b53a2a14824c7817d0f0e8a5bc80b284e7.",
+          "scope": "Styling footer spacing",
+          "source": "https://pvlab.studio/full-editorial?start=1",
+          "observedAt": "2026-12-04T03:02:47.755Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "Six wardrobe photographs decoded. At 1919 px the footer cleared the row by 8 px with zero, one and three garments and after clearing. At 1440 px and on the 1366 px Chrome Desert editing path the clearance was also 8 px. At 390 px the phone footer cleared the cards and Continue advanced.",
+          "scope": "Public Styling selection and navigation",
+          "source": "https://pvlab.studio/full-editorial?start=1",
+          "observedAt": "2026-12-04T03:02:47.755Z",
+          "limitations": []
         }
       ],
       "blockers": [],
@@ -5681,7 +5713,7 @@
         "Do not change pricing/credit quote, provider, form IDs, selected references or reset behavior.",
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
-      "updatedAt": "2026-11-24"
+      "updatedAt": "2026-12-04T03:02:47.755Z"
     },
     {
       "id": "full-editorial-platform-location",
