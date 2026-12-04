@@ -3,6 +3,7 @@ import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 if(!window.__PV_LAB_NATIVE__)document.body.classList.add('editorial-web');
 import {takeModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
 import {resolveEditorialWorld,nextEditorialStep,previousEditorialStep,needsStylingChoice} from './editorial-world-presets.js?v=20261111-chrome-desert1';
+import {platformLocation} from './visuals/editorial-directions/platform/catalog.js?v=20261204-1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
 
@@ -35,12 +36,15 @@ const directionSets={
 directionSets.location=[
  {id:'studio-set',name:'Studio',image:sceneAtlas,atlasFrame:0,prompt:'Fashion studio, controlled natural-light set, neutral architecture and believable shadows.'},
  {id:'brutalist',name:'Brutalist',image:sceneAtlas,atlasFrame:1,prompt:'Monumental concrete architecture, real spatial depth, weathered surfaces and directional light.'},
+ platformLocation,
  {id:'desert',name:'Desert',image:sceneAtlas,atlasFrame:2,prompt:'Natural desert terrain, sculptural architectural intervention, warm dust and photographic sunlight.'},
  {id:'industrial-interior',name:'Interior',image:sceneAtlas,atlasFrame:3,prompt:'Industrial interior with plausible structural concrete, quiet shadows and real atmospheric scale.'},
  {id:'abstract-space',name:'Abstract',image:sceneAtlas,atlasFrame:4,prompt:'Minimal abstract installation of tangible sculptural materials in a grounded photographic environment.'},
  {id:'urban',name:'Urban',image:sceneAtlas,atlasFrame:5,prompt:'Contemporary urban environment with natural perspective, lived-in details and credible architectural light.'}
 ];
 const curatedWorld=resolveEditorialWorld(location.search);
+const featuredScenery=new WeakSet();
+let platformCampaign=null;
 let worldLoadPromise=null,worldLoadError=null,worldLoadVersion=0;
 if(curatedWorld)document.body.classList.add('editorial-world-active');
 function applyWorldDefaults(){
@@ -272,8 +276,53 @@ function groupCover(group){
 const status=(text='',error=false)=>{$('editorial-status').textContent=text;$('editorial-status').classList.toggle('error',error)};
 function preview(file){if(!objectUrls.has(file))objectUrls.set(file,URL.createObjectURL(file));return objectUrls.get(file);}
 function pruneFile(file){const url=objectUrls.get(file);if(url){URL.revokeObjectURL(url);objectUrls.delete(file)} uploaded.delete(file);}
+function platformSelected(){return selectedDirections.location===platformLocation.id}
+function locationFiles(locationId=selectedDirections.location){
+ return locationId===platformLocation.id?files.location.filter(file=>!featuredScenery.has(file)):files.location;
+}
+function referenceCount(kind,locationId=selectedDirections.location){
+ if(kind==='location')return locationFiles(locationId).length+savedRefs.location.length+Number(locationId===platformLocation.id);
+ return files[kind].length+savedRefs[kind].length;
+}
+function totalReferences(locationId=selectedDirections.location){
+ return referenceCount('model')+referenceCount('outfit')+referenceCount('location',locationId);
+}
+function setPlatformLighting(active){
+ for(const id of ['editorial-time','editorial-palette']){
+  const control=$(id);
+  if(active){
+   control.dataset.previousValue=control.value;
+   control.add(new Option('Match location photo','reference'));
+   control.value=platformCampaign.lighting[id]||'reference';
+  }else{
+   platformCampaign.lighting[id]=control.value;
+   control.querySelector('option[value="reference"]').remove();
+   control.value=control.dataset.previousValue;delete control.dataset.previousValue;
+  }
+ }
+}
+function selectEnvironment(id){
+ if(id===selectedDirections.location)return true;
+ const entering=id===platformLocation.id;
+ if(entering||platformSelected()){
+  if(referenceCount('location',id)>2||totalReferences(id)>10){
+   status('Remove a reference before changing environments. The limit is two location photos and ten references in total.',true);return false;
+  }
+  if(entering&&!platformCampaign){
+   const photos=platformLocation.photographs;
+   platformCampaign={reference:photos[Math.floor(Math.random()*photos.length)],file:null,lighting:{}};
+  }
+  setPlatformLighting(entering);
+ }
+ selectedDirections.location=id;
+ renderFiles();
+ return true;
+}
 function wipeResults(){for(const r of results)if(r.url)URL.revokeObjectURL(r.url);results=[];activeJobs=[];progressBatchStart=0;progressBatchSize=4;renderResults();}
 function resetAll(){invalidateQuote();clearTimeout(pollTimeout);submitting=false;uncertain=false;wipeResults();
+ if(platformSelected())setPlatformLighting(false);
+ if(platformCampaign?.file)pruneFile(platformCampaign.file);
+ platformCampaign=null;
  for(const collection of Object.values(files))collection.forEach(pruneFile);files={model:[],outfit:[],location:[]};sampleFiles.clear();modelGroups=[];modelUploadTarget=null;charactersLoadSequence++;
  for(const url of savedCharacterThumbnails.values())URL.revokeObjectURL(url);savedCharacterThumbnails.clear();for(const ref of Object.values(savedRefs).flat())if(ref.url)URL.revokeObjectURL(ref.url);savedRefs={model:[],outfit:[],location:[]};
  for(const id of ['styling-direction','location-direction','editorial-prompt'])$(id).value='';
@@ -394,7 +443,7 @@ function renderFiles(){
  renderModelGroups();
  for(const [kind,id] of [['outfit','outfit-thumbs'],['location','location-thumbs']]){
   const box=$(id);box.replaceChildren();
-  for(const file of files[kind]){const item=document.createElement('div');item.className='thumb';
+  for(const file of kind==='location'?locationFiles():files[kind]){const item=document.createElement('div');item.className='thumb';
    const img=document.createElement('img');img.src=preview(file);img.alt=nameFor(file);item.append(img);
    const remove=document.createElement('button');remove.type='button';remove.setAttribute('aria-label','Remove '+nameFor(file));remove.textContent='×';
    remove.addEventListener('click',()=>{if(submitting)return;files[kind]=files[kind].filter(f=>f!==file);pruneFile(file);invalidateQuote();renderFiles()});item.append(remove);box.append(item)}
@@ -416,8 +465,8 @@ function addFiles(kind,list,groupId=null,label=null){
  const incoming=Array.from(list||[]),limit={model:8,outfit:3,location:2}[kind];
  const accept=incoming.filter(file=>['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<=20*1024*1024&&file.size>0);
  if(accept.length!==incoming.length)status('Use JPG, PNG or WebP photographs under 20 MB each.',true);
- const used=Object.values(files).reduce((n,part)=>n+part.length,0)+Object.values(savedRefs).reduce((n,part)=>n+part.length,0);
- const allowed=Math.min(Math.max(0,limit-files[kind].length-savedRefs[kind].length),Math.max(0,10-used));
+ const used=totalReferences();
+ const allowed=Math.min(Math.max(0,limit-referenceCount(kind)),Math.max(0,10-used));
  const accepted=accept.slice(0,allowed);
  if(kind==='model'&&accepted.length){
   const group=groupId?findModelGroup(groupId):createModelGroup(label||'Your model '+(modelGroups.length+1));
@@ -446,8 +495,11 @@ function updateSeriesSummary(){
  showImage('review-outfit-thumb',source('outfit'));
  $('review-outfit-text').textContent=count('outfit')?count('outfit')+' wardrobe reference'+(count('outfit')===1?'':'s'):$('styling-direction').value.trim()?'Described wardrobe':curatedWorld?'Keep subject styling':'No wardrobe selected';
  const picks=Object.entries(selectedDirections).map(([k,id])=>directionSets[k].find(d=>d.id===id)).filter(Boolean);
- showImage('review-location-thumb',curatedWorld?.hero||source('location')||picks[0]?.image||null);
- $('review-location-text').textContent=curatedWorld?'Chrome Desert / '+count('location')+' environment reference'+(count('location')===1?'':'s'):picks.length?picks.map(d=>d.name).join(' / '):count('location')?count('location')+' uploaded location reference'+(count('location')===1?'':'s'):$('location-direction').value.trim()?'Custom location direction':'Unspecified / natural';
+ const featured=curatedWorld&&!platformSelected();
+ $('editorial-world-preset').hidden=!featured;
+ $('editorial-review-world').hidden=!featured;
+ showImage('review-location-thumb',platformSelected()?platformCampaign.reference.src:curatedWorld?.hero||source('location')||picks[0]?.image||null);
+ $('review-location-text').textContent=featured?'Chrome Desert / '+count('location')+' environment reference'+(count('location')===1?'':'s'):picks.length?picks.map(d=>d.name).join(' / '):count('location')?count('location')+' uploaded location reference'+(count('location')===1?'':'s'):$('location-direction').value.trim()?'Custom location direction':'Unspecified / natural';
 }
 function refreshSampleStates(){
  for(const button of document.querySelectorAll('[data-sample-kind]')){
@@ -502,7 +554,11 @@ function renderDirections(){
   }
   const name=document.createElement('span');name.textContent=dir.name;
   card.append(name);
-  card.addEventListener('click',()=>{selectedDirections[directionTab]=selected&&directionTab!=='location'?null:dir.id;invalidateQuote();renderDirections()});
+  card.addEventListener('click',()=>{
+   if(directionTab==='location'){if(!selectEnvironment(dir.id))return}
+   else selectedDirections[directionTab]=selected?null:dir.id;
+   invalidateQuote();renderDirections();status('');
+  });
   container.append(card);
  }
  for(const tab of document.querySelectorAll('[data-direction-tab]')){
@@ -518,24 +574,27 @@ function renderDirections(){
 function validateStep(){if(step===1&&modelGroups.length<1){status('Add at least one photograph of your model.',true);$('model-drop').focus();return false;}
  if(step===2&&needsStylingChoice(Boolean(curatedWorld),files.outfit.length+savedRefs.outfit.length,$('styling-direction').value)){status('Add a garment image or describe your styling.',true);$('styling-direction').focus();return false;}
  return true;}
-// Curated scenery-only files were cropped from owner originals at publish time.
-async function worldReferenceFile(reference){
+async function worldReferenceFile(reference,worldName='Chrome Desert'){
  const response=await fetch(reference.src,{cache:'force-cache'});
- if(!response.ok)throw new Error('Chrome Desert environment could not load.');
+ if(!response.ok)throw new Error(worldName+' environment could not load.');
  const blob=await response.blob();
- if(blob.type!=='image/jpeg'||blob.size===0||blob.size>20*1024*1024)throw new Error('Chrome Desert scenery file is invalid.');
- return new File([blob],reference.name,{type:'image/jpeg'});
+ if(blob.type!==(reference.type||'image/jpeg')||blob.size===0||blob.size>20*1024*1024)throw new Error(worldName+' scenery file is invalid.');
+ return new File([blob],reference.name,{type:blob.type});
 }
 async function loadWorldReferences(){
  if(!curatedWorld)return;
  if(worldLoadPromise)return worldLoadPromise;
  const token=++worldLoadVersion;worldLoadError=null;
  worldLoadPromise=(async()=>{
-  const references=await Promise.all(curatedWorld.environments.map(worldReferenceFile));
+  const references=await Promise.all(curatedWorld.environments.map(ref=>worldReferenceFile(ref)));
   if(token!==worldLoadVersion)return;
-  if(files.location.length===0)addFiles('location',references);
+  if(files.location.length===0){
+   references.forEach(file=>featuredScenery.add(file));
+   if(platformSelected())files.location.push(...references);
+   else addFiles('location',references);
+  }
  })().catch(error=>{
-  if(token===worldLoadVersion){worldLoadError=error;status(error.message||'Chrome Desert could not load.',true)}
+  if(token===worldLoadVersion){worldLoadError=error;if(!platformSelected())status(error.message||'Chrome Desert could not load.',true)}
  });
  return worldLoadPromise;
 }
@@ -550,9 +609,9 @@ async function api(path,{method='GET',body,headers={}}={}){
 async function fetchBlob(path){const version=epoch;const response=await request(path);if(!response.ok)throw Error('Could not load the saved image.');const blob=await response.blob();if(version!==epoch)throw Error('Account changed');return blob;}
 function getSettings(){
  const moodText=Object.entries(selectedDirections).map(([kind,id])=>directionSets[kind].find(d=>d.id===id)?.prompt||'').filter(Boolean).join(' ');
- const lighting={natural:'Natural daylight with plausible exposure.',golden:'Golden hour, long shadows and warm natural light.',overcast:'Overcast daylight, diffuse shadows.',blue:'Blue hour, believable mixed twilight.',night:'Night, physically plausible practical illumination.'}[$('editorial-time').value]||'';
+ const lighting={reference:'Match the direction, softness and exposure of the light in the Platform photograph.',natural:'Natural daylight with plausible exposure.',golden:'Golden hour, long shadows and warm natural light.',overcast:'Overcast daylight, diffuse shadows.',blue:'Blue hour, believable mixed twilight.',night:'Night, physically plausible practical illumination.'}[$('editorial-time').value]||'';
  const atmosphere={cinematic:'Cinematic contrast without artificial oversharpening.',analogue:'Analogue photographic texture, subtle organic grain.',soft:'Soft diffused contrast and restrained halation.',contrast:'Strong directional contrast, preserved shadow detail.'}[$('editorial-atmosphere').value]||'';
- const palette={natural:'Natural desaturated tonal palette.',mono:'Monochrome photographic palette.',warm:'Warm earthy color relationships.',cool:'Cool mineral color relationships.'}[$('editorial-palette').value]||'';
+ const palette={reference:'Keep the location photograph’s color palette throughout the series.',natural:'Natural desaturated tonal palette.',mono:'Monochrome photographic palette.',warm:'Warm earthy color relationships.',cool:'Cool mineral color relationships.'}[$('editorial-palette').value]||'';
  const identity=80,emphasis=Number($('garment-guide').value),mood=Number($('mood-guide').value);
  const parts=[
   'PV LAB Full Editorial series. Photorealistic high-fashion campaign photography, grounded natural skin texture, convincing fabric and plausible anatomy. Cohesive visual direction across the series, realistic lighting, non-plastic skin and restrained retouching.',
@@ -560,9 +619,9 @@ function getSettings(){
   curatedWorld&&!files.outfit.length&&!savedRefs.outfit.length&&!$('styling-direction').value.trim()
    ?"Keep the chosen subject's own clothing where possible. Do not copy any clothing, face or pose from curated-world scenery photographs."
    :'Translate garment references onto the selected person or cast without copying the original reference wearer. Prioritize believable cloth fit and material detail. Garment importance '+emphasis+' percent as creative guidance.',
-  'Editorial art direction: '+(curatedWorld?curatedWorld.prompt+' ':'')+moodText+' '+lighting+' '+atmosphere+' '+palette+' Mood importance '+mood+' percent as creative guidance.',
+  'Editorial art direction: '+(curatedWorld&&!platformSelected()?curatedWorld.prompt+' ':'')+moodText+' '+lighting+' '+atmosphere+' '+palette+' Mood importance '+mood+' percent as creative guidance.',
   $('styling-direction').value.trim(),$('location-direction').value.trim(),$('editorial-prompt').value.trim(),
-  'Frame one standalone photograph with a considered editorial pose. Maintain the same selected identity or cast, palette, materials and location language across the series; vary framing and body posture naturally between distinct images.'
+  platformSelected()?'Vary the pose and camera angle within the centered, full-length composition.':'Frame one standalone photograph with a considered editorial pose. Maintain the same selected identity or cast, palette, materials and location language across the series; vary framing and body posture naturally between distinct images.'
  ];
  const prompt=parts.filter(Boolean).join('\n');
  if(prompt.length>($('editorial-model').value==='seedreamlite'?2250:3850))throw Error('The editorial direction is too long for distinct shot briefs. Shorten your custom text.');
@@ -597,9 +656,10 @@ function editorialShotPlan(index,total,references,base){
   :'Exactly one adult model appears using all selected views of the same person. No second figure or blended facial features.')
   :'Exactly one adult model appears. All identity photographs are reference views of that same person, not separate people.';
  const shotReferences=[...selected,...other];
- const prompt=base.prompt+'\nCAMPAIGN SHOT '+(index+1)+' OF '+total+': '+editorialShots[index%editorialShots.length]+' '+personInstruction+' Keep the same creative world, wardrobe, location, palette, lighting and photographic treatment across this series. One photograph only, never a collage or contact sheet.';
+ const shots=platformSelected()?platformLocation.shots:editorialShots;
+ const prompt=base.prompt+'\nCAMPAIGN SHOT '+(index+1)+' OF '+total+': '+shots[index%shots.length]+' '+personInstruction+' Keep the same creative world, wardrobe, location, palette, lighting and photographic treatment across this series. One photograph only, never a collage or contact sheet.';
  if(prompt.length>(base.engine==='seedreamlite'?3000:5000))throw Error('The combined shot brief exceeds the selected model prompt limit. Shorten the creative text.');
- return {references:shotReferences,settings:{...base,prompt,referenceRoles:shotReferences.map(({file,role})=>({role,name:nameFor(file),note:''}))}};
+ return {references:shotReferences,settings:{...base,prompt,referenceRoles:shotReferences.map(({file,role,note=''})=>({role,name:nameFor(file),note}))}};
 }
 async function signIn(){if(!clerk)clerk=await loadLabAccount();const href=location.href;openLabSignIn(clerk,{forceRedirectUrl:href,signInForceRedirectUrl:href,signUpForceRedirectUrl:href})}
 async function sync(){
@@ -609,14 +669,15 @@ async function sync(){
  if(!clerk?.isSignedIn||!next){profile=null;$('editorial-signin').hidden=false;$('editorial-balance').textContent='';return;}
  try{profile=await api('/api/session');$('editorial-signin').hidden=true;const characterId=new URLSearchParams(location.search).get('useCharacter');if(characterId){const currentEpoch=epoch;try{const response=await api('/api/packs');if(currentEpoch!==epoch)return;const pack=(response.packs||[]).find(p=>p.id===characterId&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length);if(!pack)throw Error('Character not available in your account.');go(1);setIdentitySource('saved');addSavedCharacter(pack,pack.refs.filter(r=>typeof r.id==='string'&&r.id));const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);}catch(error){if(currentEpoch===epoch)status(error.message,true);}}if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){profile=null;status('Your account could not be checked: '+error.message,true);}
 }
-async function uploadReferences(){
- const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...files.location.map(file=>({file,role:'room'}))];
+async function uploadReferences(platformFile){
+ const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...locationFiles().map(file=>({file,role:'room'}))];
+ if(platformFile)selected.push({file:platformFile,role:'room',note:'Primary location for every campaign shot. Preserve this platform and its surroundings.'});
  const ids=[];
  for(const item of selected){
   let id=uploaded.get(item.file);
   if(!id){const response=await api('/api/uploads',{method:'POST',body:item.file,headers:{'Content-Type':item.file.type,'X-Filename':encodeURIComponent(item.file.name)}});
    if(!response?.id)throw Error('PV LAB did not confirm the uploaded photograph.');id=response.id;uploaded.set(item.file,id);}
-  ids.push({id,role:item.role,groupId:item.groupId||null,file:item.file});
+  ids.push({...item,id});
  }
  for(const [kind,role] of [['model','identity'],['outfit','outfit'],['location','room']])for(const ref of savedRefs[kind])ids.push({id:ref.id,role,groupId:kind==='model'?modelGroups.find(g=>g.saved.includes(ref))?.id||null:null,file:{name:ref.name}});
  return ids;
@@ -710,7 +771,7 @@ function addSavedCharacter(pack,refs){
  if(modelGroups.some(group=>group.origin===pack.name)){status('That character is already in your cast. Use Add reference for another photo.',true);return}
  if(modelGroups.length>=MAX_EDITORIAL_CHARACTERS){showCastLimitNotice();return;}
  const available=4-files.model.length-savedRefs.model.length;
- const used=Object.values(files).reduce((n,part)=>n+part.length,0)+Object.values(savedRefs).reduce((n,part)=>n+part.length,0);
+ const used=totalReferences();
  if(Math.min(available,10-used)<=0){status('Four model reference photos maximum. Remove one before adding another model.',true);return}
  const count=Math.min(available,10-used,2);
  const selected=refs.filter(ref=>!Object.values(savedRefs).flat().some(x=>x.id===ref.id)).slice(0,count);
@@ -742,8 +803,8 @@ async function openSaved(kind){
    row.append(name,detail);container.append(row);
    row.addEventListener('click',async()=>{
     const max={model:8,outfit:3,location:2}[kind];
-    const existing=files[kind].length+savedRefs[kind].length;
-    const used=Object.values(files).reduce((n,part)=>n+part.length,0)+Object.values(savedRefs).reduce((n,part)=>n+part.length,0);
+    const existing=referenceCount(kind);
+    const used=totalReferences();
     const allowed=Math.min(max-existing,10-used,2);
     if(allowed<=0){status('This category already has its maximum reference images.',true);dlg.close();return}
     const refs=pack.refs.filter(r=>typeof r.id==='string'&&r.id&&!Object.values(savedRefs).flat().some(e=>e.id===r.id)).slice(0,allowed);
@@ -778,8 +839,11 @@ async function prepareBatch(){
  if(!remain){go(6);return}
  const revisionId=revision;quoteBusy=true;quoteError=false;syncGenerateAction();
  try{
-  if(curatedWorld){await loadWorldReferences();if(worldLoadError)throw worldLoadError;if(revisionId!==revision)return;}
-  const settings=getSettings();const references=await uploadReferences();if(revisionId!==revision)return;
+  const campaign=platformSelected()?platformCampaign:null;
+  if(campaign&&!campaign.file)campaign.file=await worldReferenceFile(campaign.reference,'Platform');
+  else if(curatedWorld&&!campaign){await loadWorldReferences();if(worldLoadError)throw worldLoadError;}
+  if(revisionId!==revision)return;
+  const settings=getSettings();const references=await uploadReferences(campaign?.file);if(revisionId!==revision)return;
   const plans=Array.from({length:Math.min(4,remain)},(_,i)=>editorialShotPlan(results.length+i,chosenCount,references,settings));
   // Preflight is non-billable. No paid job is submitted until the user presses Generate.
   const quotes=await Promise.all(plans.map(async plan=>{
