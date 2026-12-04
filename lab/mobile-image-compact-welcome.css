@@ -388,3 +388,31 @@
     height:var(--pv-phone-inspiration-card-height)!important;
   }
 }
+
+/* Reopened Inspiration retains its archive DOM. Elevate the parent stacking
+   context, not only the History button, and let the carousel receive taps
+   everywhere outside the actual return control. */
+html:not(.pv-native-lab):not(.pv-image-previews-hidden) #app.image-studio-active.pv-moods-discovery-open
+  .image-gallery-shell:has(> #image-gallery-empty:not([hidden])) > .image-gallery-host{
+  position:relative;z-index:7!important;pointer-events:none;
+}
+html:not(.pv-native-lab):not(.pv-image-previews-hidden) #app.image-studio-active.pv-moods-discovery-open
+  .image-gallery-host #history-moods-toggle{
+  pointer-events:auto;touch-action:manipulation;
+}
+@media(max-width:680px){
+  /* Reserve the History control's own row above the title, including when
+     the expanded fixed composer needs to lift the welcome content. */
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open:not([hidden])
+    .image-gallery-shell:has(> #image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))
+    > #image-gallery-empty{
+    padding-top:54px!important;
+  }
+  /* Use the same approved photographic backdrop as the guest entrance. */
+  html:not(.pv-native-lab):not(.pv-image-previews-hidden)
+    #app.image-studio-active.pv-moods-discovery-open:not([hidden])
+    .image-gallery-shell:has(> #image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))::before{
+    background:url("./visuals/image-hero-chrome-editorial-20261031.jpg") 60% top/cover no-repeat!important;
+    opacity:1!important;filter:none!important;transform:none!important;
+  }
+}

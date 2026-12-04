@@ -203,11 +203,12 @@ try{
       assert.equal(await page.locator('#scene-characters-open').isVisible(),false,'Returning to PV Still restores the single tile');
       if(viewport.width<=899&&!await page.locator('#image-composer-more').isVisible())await page.locator('#image-composer-mobile-more').click();
       await page.locator('#image-composer-more').click();
-      await page.locator('#hf-strength').press('Home');
-      await page.locator('#hf-strength').press('ArrowRight');
+      assert.equal(await page.locator('#hf-strength').count(),0,'Soul 2 has no identity strength slider');
+      assert.equal(await page.locator('#composer-options .composer-panel-head strong').textContent(),'Soul 2 settings');
+      assert.equal(await page.locator('#image-composer-more .composer-more-label').textContent(),'Soul ID');
       await page.locator('#composer-options-close').click();
       state=await page.evaluate(()=>window.__nightFlashRead());
-      assert.equal(state.settings.characterId,characterId);assert.equal(state.settings.identityStrength,.05);
+      assert.equal(state.settings.characterId,characterId);assert.equal(state.settings.identityStrength,1);
       const geometry=await page.evaluate(()=>{
         const ids=['image-composer','image-composer-generate','image-composer-prompt'];
         return {width:innerWidth,height:innerHeight,overflow:document.documentElement.scrollWidth>innerWidth+1,boxes:ids.map(id=>({id,...document.getElementById(id).getBoundingClientRect().toJSON()}))};
@@ -239,13 +240,13 @@ try{
       const selectedQuote=[...quotes.values()].at(-1);
       assert.equal(selectedQuote.settings.moodId,'night-flash');assert.ok(selectedQuote.sourceId);
       assert.equal(selectedQuote.settings.moodOriginalPrompt,'Keep the expression.');
-      assert.equal(selectedQuote.settings.characterId,characterId);assert.equal(selectedQuote.settings.identityStrength,.05);
+      assert.equal(selectedQuote.settings.characterId,characterId);assert.equal(selectedQuote.settings.identityStrength,1);
       assert.equal(requests.filter(r=>r.path==='/api/higgsfield/characters'&&r.method==='POST').length,0,'No training');
       const job=[...jobs.values()].at(-1);
       const legacyJob={...job,settings:{...job.settings,moodIntensity:50}};
       await page.evaluate(job=>window.__nightFlashReuse(job),legacyJob);
       state=await page.evaluate(()=>window.__nightFlashRead());
-      assert.equal(state.settings.characterId,characterId);assert.equal(state.settings.identityStrength,.05);
+      assert.equal(state.settings.characterId,characterId);assert.equal(state.settings.identityStrength,1);
       assert.equal(state.settings.moodIntensity,100,'Reuse adopts the preset for the next generation');assert.equal(state.settings.moodOriginalPrompt,'Keep the expression.');
       const seedreamJob={...job,sourceId:null,settings:{type:'image',engine:'seedream',mode:'image',resolution:'1k',aspectRatio:'16:9',
         moodId:'night-flash',moodIntensity:100,moodOriginalPrompt:'',referenceMode:'base',

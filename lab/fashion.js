@@ -1,7 +1,7 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
 import {loadLabAccount} from './native-account.js?v=20261014-custom-domain1&studioAuth=20261015-1';
-import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261121-window1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 export function createFashionStudio(root=document,{sessionClient=null,onNavigate=null,publicPreview=()=>false}={}){
 const API='https://parallel-vision-lab.parallelvision.workers.dev';
 const $=id=>root.getElementById(id);

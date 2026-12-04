@@ -19,29 +19,26 @@ class DB {
  }
  async batch(statements){this.db.exec('BEGIN');try{const a=[];for(const s of statements)a.push(await s.run());this.db.exec('COMMIT');return a;}catch(e){this.db.exec('ROLLBACK');throw e;}}
 }
-function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',LAB_MEDIA:{async put(k,value){objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k){if(!objects.has(k))return null;const v=objects.get(k);return{body:new Response(v).body,size:v.length};},async delete(k){objects.delete(k);}}};return{env,objects};}
+function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',LAB_MEDIA:{async put(k,value){objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k,{range}={}){if(!objects.has(k))return null;const v=objects.get(k),part=range?v.slice(range.offset,range.offset+range.length):v;return{body:new Response(part).body,size:v.length,arrayBuffer:async()=>part.slice().buffer};},async delete(k){objects.delete(k);}}};return{env,objects};}
 let calls=[],quotedRequest=null,createCount=0,providerState='queued',createMode='ok',maxPrice='2.700000';
 let providerSettlementCost='2.7';
-let uploadedReference=null,hfQuotedRequest=null,hfCreates=0,hfEstimate='1.35',hfCreateMode='ok';
+let uploadedReference=null,lastVendorQuotePrice=maxPrice,extendQuoteOverride=null;
 globalThis.fetch=async (url,options={})=>{const u=new URL(url);calls.push({url:String(url),options});if(u.pathname==='/.well-known/jwks.json')return Response.json({keys:[jwk]});if(u.hostname==='cdn.spicyapi.ai'){assert.ok(!options.headers?.Authorization);if(u.pathname.endsWith('.png'))return new Response(new Uint8Array([137,80,78,71,13,10,26,10,0]),{headers:{'content-type':'image/png'}});return new Response(new Uint8Array([0,0,0,24,102,116,121,112,109,112,52,50]),{headers:{'content-type':'video/mp4'}});}
  if(u.hostname==='test.r2.cloudflarestorage.com'){assert.equal(options.method,'PUT');assert.equal(new Headers(options.headers).get('authorization'),null);uploadedReference=new Uint8Array(options.body);return new Response(null,{status:200});}
- if(u.hostname==='api.higgsfield.ai'){
-  assert.equal(options.headers.Authorization,'Key synthetic:extend');
-  if(u.pathname.startsWith('/estimate/')){hfQuotedRequest=JSON.parse(options.body);return Response.json({usd:hfEstimate});}
-  if(u.pathname==='/bytedance/seedance-2.5/video-extend'){
-   hfCreates++;assert.deepEqual(JSON.parse(options.body),hfQuotedRequest);
-   if(hfCreateMode==='timeout')throw new Error('Simulated uncertain submission');
-   if(hfCreateMode==='reject')return new Response('Rejected',{status:422});
-   return Response.json({request_id:'40000000-0000-4000-8000-000000000001',status_url:'https://api.higgsfield.ai/requests/40000000-0000-4000-8000-000000000001/status'});
-  }
-  throw new Error('Unmocked Higgsfield request '+u.pathname);
- }
- assert.equal(u.hostname,'api.spicyapi.ai');assert.equal(options.headers.Authorization,'Bearer '+KEY);
+ if(u.hostname==='api.higgsfield.ai')throw new Error('Seedance Extend must not reach Higgsfield');
+  assert.equal(u.hostname,'api.spicyapi.ai');assert.equal(options.headers.Authorization,'Bearer '+KEY);
  if(u.pathname.endsWith('/chat/credit'))return Response.json({code:200,data:{available:'10',held:'0',total:'10'}});
  if(u.pathname.endsWith('/common/upload-url')){const input=JSON.parse(options.body);return Response.json({code:200,data:{fileId:'fil_synthetic_reference',uploadUrl:'https://test.r2.cloudflarestorage.com/reference',method:'PUT',headers:{'Content-Type':input.contentType,'Content-Length':String(input.bytes)},maxBytes:10485760,expiresAt:new Date(Date.now()+1200000).toISOString()}});}
  if(u.pathname.endsWith('/files/fil_synthetic_reference/commit')){assert.equal(options.method,'POST');return Response.json({code:200,data:{fileId:'fil_synthetic_reference',status:'ready',bytes:uploadedReference.length,contentType:'image/png',sha256:Buffer.from(await crypto.subtle.digest('SHA-256',uploadedReference)).toString('hex'),uri:'spicy://f/fil_synthetic_reference',expiresAt:new Date(Date.now()+86400000).toISOString()}});}
- if(u.pathname.endsWith('/jobs/quote')){quotedRequest=JSON.parse(options.body);return Response.json({code:200,data:{quoteId:'synthetic-quote',estimatedCost:maxPrice,maxCharge:maxPrice,currency:'USD',expiresAt:new Date(Date.now()+300000).toISOString()}});}
- if(u.pathname.endsWith('/jobs/createTask')){createCount++;const payload=JSON.parse(options.body);assert.deepEqual({model:payload.model,input:payload.input},quotedRequest);assert.equal(payload.quoteId,'synthetic-quote');assert.equal(payload.expectedCost,maxPrice);assert.match(options.headers['Idempotency-Key'],/^[a-f0-9-]{36}$/);if(createMode==='timeout')throw new Error('simulated interrupted network');if(createMode==='pricechange')return Response.json({code:40901,msg:'quote changed',data:null},{status:409});return Response.json({code:200,data:{taskId:'job_synthetic',state:'queued'}},{status:202});}
+ if(u.pathname.endsWith('/jobs/quote')){
+   quotedRequest=JSON.parse(options.body);
+   const input=quotedRequest.input||{},rate={'480p':73800,'720p':165900,'1080p':408200}[input.resolution];
+   lastVendorQuotePrice=quotedRequest.model==='bytedance/seedance-2.5/video-extend'
+     ?(extendQuoteOverride||(((30+input.duration_seconds)*rate)/1000000).toFixed(6))
+     :maxPrice;
+   return Response.json({code:200,data:{quoteId:'synthetic-quote',estimatedCost:lastVendorQuotePrice,maxCharge:lastVendorQuotePrice,currency:'USD',expiresAt:new Date(Date.now()+300000).toISOString()}});
+  }
+ if(u.pathname.endsWith('/jobs/createTask')){createCount++;const payload=JSON.parse(options.body);assert.deepEqual({model:payload.model,input:payload.input},quotedRequest);assert.equal(payload.quoteId,'synthetic-quote');assert.equal(payload.expectedCost,lastVendorQuotePrice);assert.match(options.headers['Idempotency-Key'],/^[a-f0-9-]{36}$/);if(createMode==='timeout')throw new Error('simulated interrupted network');if(createMode==='pricechange')return Response.json({code:40901,msg:'quote changed',data:null},{status:409});return Response.json({code:200,data:{taskId:'job_synthetic',state:'queued'}},{status:202});}
  if(u.pathname.endsWith('/jobs/recordInfo'))return Response.json({code:200,data:{taskId:'job_synthetic',state:providerState,settled:providerState==='succeeded',cost:providerSettlementCost,output:{assets:[(quotedRequest?.model?.includes('seedream')||quotedRequest?.model?.includes('image-upscaler'))?{mime:'image/png',url:'https://cdn.spicyapi.ai/test.png'}:{mime:'video/mp4',url:'https://cdn.spicyapi.ai/test.mp4'}]}}});
  throw new Error('Unmocked network request: '+url);
 };
@@ -118,6 +115,44 @@ test('Reference media survive shared drafts and are removed only when unreferenc
  assert.equal((await req(env,'/api/jobs/'+j1.id,{method:'DELETE'})).status,200);assert.equal((await req(env,'/api/assets/'+a)).status,200);
  assert.equal((await req(env,'/api/jobs/'+j2.id,{method:'DELETE'})).status,200);assert.equal((await req(env,'/api/assets/'+a)).status,404);
 });
+// Construct a real indexed MP4 header with video track timing. This does
+// not decode or generate media; it proves the Worker uses stored file bytes.
+function indexedMp4(seconds=5){
+ const ascii=t=>new Uint8Array([...t].map(c=>c.charCodeAt(0)));
+ const u32=n=>new Uint8Array([(n>>>24)&255,(n>>>16)&255,(n>>>8)&255,n&255]);
+ const join=(...v)=>{const a=new Uint8Array(v.reduce((n,b)=>n+b.length,0));let p=0;for(const b of v){a.set(b,p);p+=b.length;}return a;};
+ const box=(name,...contents)=>{const body=join(...contents);return join(u32(body.length+8),ascii(name),body);};
+ const frames=seconds*30,mdhd=box('mdhd',new Uint8Array(12),u32(30000),u32(frames*1000),new Uint8Array(4));
+ const hdlr=box('hdlr',new Uint8Array(8),ascii('vide'),new Uint8Array(8));
+ const stts=box('stts',u32(0),u32(1),u32(frames),u32(1000));
+ const stbl=box('stbl',stts),minf=box('minf',stbl),mdia=box('mdia',mdhd,hdlr,minf);
+ const tkhd=box('tkhd',new Uint8Array(76),u32(640*65536),u32(360*65536));
+ return join(box('ftyp',ascii('isom'),u32(0),ascii('isom')),box('moov',box('trak',tkhd,mdia)));
+}
+test('Extend owner estimate uses private MP4 duration, not editable browser seconds or supplier hold',async()=>{
+ const {env}=fixture();await setup(env);
+ const videoUpload=await req(env,'/api/reference-uploads',{method:'POST',
+   raw:indexedMp4(5),headers:{'Content-Type':'video/mp4','X-Filename':'source-5s.mp4'}});
+ assert.equal(videoUpload.status,201,await videoUpload.clone().text());
+ const video=(await videoUpload.json()).id;
+ const base={sourceId:video,referenceVideoIds:[video],settings:{
+   ...sd('extend'),prompt:'Continue the same camera movement.',
+   duration:5,resolution:'480p',referenceVideos:[{seconds:5,name:'source-5s.mp4'}]}};
+ const before=createCount;
+ const response=await req(env,'/api/quotes',{method:'POST',data:base});
+ assert.equal(response.status,200,await response.clone().text());
+ const q=await response.json();
+ assert.equal(q.maxUsd,2.583,'Provider still reserves full amount');
+ assert.equal(q.creditCost,414,'Customer retail unchanged by this owner estimate');
+ assert.equal(q.settings.extendVerifiedSourceSeconds,5);
+ assert.equal(q.settings.extendBillableSourceSeconds,5);
+ assert.equal(q.settings.extendEstimateVersion,'source-context-20261122-v1');
+ assert.equal(createCount,before,'Price review never generates paid work');
+ assert.deepEqual(quotedRequest.input.reference_image_urls,undefined);
+ const mismatch=await req(env,'/api/quotes',{method:'POST',data:{
+   ...base,settings:{...base.settings,referenceVideos:[{seconds:12,name:'fake-duration.mp4'}]}}});
+ assert.equal(mismatch.status,409,'Falsified UI duration cannot change expected cost');
+});
 test('Seedance Extend uses the SpicyAPI bound quote and preserves one source video through completion',async()=>{
  const {env}=fixture(),image=await setup(env),video=await reference(env);
  const settings={...sd('extend'),referenceVideos:[{name:'camera.mp4',seconds:10}]};
@@ -127,6 +162,9 @@ test('Seedance Extend uses the SpicyAPI bound quote and preserves one source vid
  const r=await req(env,'/api/quotes',{method:'POST',data});assert.equal(r.status,200,await r.clone().text());
  const q=await r.json();
  assert.equal(q.provider,'SpicyAPI');assert.equal(q.settings.provider,'spicy');assert.equal(q.settings.mode,'extend');
+ assert.equal(q.settings.extendFixedChargeVersion,undefined);
+ assert.equal(q.maxUsd,5.8065);
+ assert.equal(q.creditCost,930,'Supplier maximum remains the displayed customer price until source billing is verified');
  assert.equal(calls.filter(c=>c.url.endsWith('/jobs/quote')).length,before+1);assert.equal(createCount,0);
  assert.equal(quotedRequest.model,'bytedance/seedance-2.5/video-extend');
  assert.equal(quotedRequest.input.duration_seconds,5);assert.equal(quotedRequest.input.resolution,'720p');
@@ -196,88 +234,127 @@ test('Paid Seedance video completes even when settled provider cost is null, the
     providerSettlementCost='2.7';providerState='queued';createMode='ok';
   }
 });
-test('Customer Extend with photos preserves inputs, quotes without debit and submits exactly once after confirmation',async()=>{
+test('Extend rejects identity photos without contacting Higgsfield or modifying customer credits',async()=>{
  const {env}=fixture(),db=env.LAB_DB.db,customer='user_ExtendReferenceQA';
  for(const migration of ['0006-customers-billing','0007-lab-referrals','0008-soul-id-launch-credits','0011-customer-lifecycle','0015-lab-promotional-credits','0023-welcome-guard','0025-promo-generation-holds','0029-pause-welcome-promotion','0033-owner-voucher-generation'])
   db.exec(readFileSync(new URL('../lab-worker/migrations/'+migration+'.sql',import.meta.url),'utf8'));
- Object.assign(env,{LAB_CUSTOMER_SIGNUPS_ENABLED:'true',LAB_WELCOME_CREDITS_ENABLED:'false',LAB_CHECKOUT_ENABLED:'true',LAB_PUBLIC_GENERATION_ENABLED:'true',LAB_CUSTOMER_SPICY_API_KEY:KEY,LAB_STRIPE_SECRET_KEY:'sk_test_synthetic',LAB_STRIPE_WEBHOOK_SECRET:'whsec_synthetic'});
+ Object.assign(env,{LAB_CUSTOMER_SIGNUPS_ENABLED:'true',LAB_WELCOME_CREDITS_ENABLED:'false',LAB_CHECKOUT_ENABLED:'true',LAB_PUBLIC_GENERATION_ENABLED:'true',
+   LAB_CUSTOMER_SPICY_API_KEY:KEY,LAB_STRIPE_SECRET_KEY:'sk_test_synthetic',LAB_STRIPE_WEBHOOK_SECRET:'whsec_synthetic',
+   HF_CREDENTIALS:'synthetic:extend',LAB_CUSTOMER_HIGGSFIELD_ENABLED:'true'});
  const authToken=await token(customer);
- const session=await req(env,'/api/session',{authToken});assert.equal(session.status,200,await session.clone().text());
+ const session=await req(env,'/api/session',{authToken});assert.equal(session.status,200);
+ assert.equal((await session.json()).config.seedanceExtendReferencesEnabled,false,'No mixed Extend capability is advertised');
  db.prepare('INSERT INTO lab_credit_entries(id,customer_id,delta_credits,kind,reference,created_at) VALUES(?,?,?,?,?,?)')
   .run('funding:'+customer,customer,10000,'purchase','test-funding:'+customer,Date.now());
- const upload=await req(env,'/api/uploads',{method:'POST',authToken,raw:new Uint8Array([137,80,78,71,13,10,26,10,0]),headers:{'Content-Type':'image/png','X-Filename':'identity.png'}});
- assert.equal(upload.status,201,await upload.clone().text());const image=(await upload.json()).id;
+ const upload=await req(env,'/api/uploads',{method:'POST',authToken,raw:new Uint8Array([137,80,78,71,13,10,26,10,0]),
+   headers:{'Content-Type':'image/png','X-Filename':'identity.png'}});
+ assert.equal(upload.status,201);const image=(await upload.json()).id;
  const video=await reference(env,'video',authToken);
- const settings={...sd('extend'),prompt:'The sculpture turns slowly.',duration:7,resolution:'1080p',audio:false,referenceVideos:[{name:'camera.mp4',seconds:3,note:'Keep camera movement.'}]};
+ const settings={...sd('extend'),prompt:'The sculpture turns slowly.',duration:7,resolution:'480p',audio:false,
+  referenceVideos:[{name:'camera.mp4',seconds:3,note:'Keep camera movement.'}]};
  const data={sourceId:video,referenceVideoIds:[video],referenceSourceIds:[image],settings};
- const snapshot=()=>({balance:db.prepare('SELECT balance_credits AS n FROM lab_customers WHERE id=?').get(customer).n,
+ const snapshot=()=>({
+  balance:db.prepare('SELECT balance_credits AS n FROM lab_customers WHERE id=?').get(customer).n,
   ledger:db.prepare('SELECT COUNT(*) AS n FROM lab_credit_entries WHERE customer_id=?').get(customer).n,
   quotes:db.prepare('SELECT COUNT(*) AS n FROM quotes WHERE owner_id=?').get(customer).n,
   jobs:db.prepare('SELECT COUNT(*) AS n FROM jobs WHERE owner_id=?').get(customer).n,
   spend:db.prepare('SELECT COUNT(*) AS n FROM spend WHERE owner_id=?').get(customer).n});
- const initial=snapshot();createCount=0;hfCreates=0;hfEstimate='1.35';hfCreateMode='ok';
- Object.assign(env,{HF_CREDENTIALS:'synthetic:extend',LAB_CUSTOMER_HIGGSFIELD_ENABLED:'true'});
- // Use the deployed debit/quote parity trigger, rather than the superseded launch formula.
- db.exec(readFileSync(new URL('../lab-worker/migrations/0029-pricing-debit-parity.sql',import.meta.url),'utf8'));
- const quotePath=()=>req(env,'/api/quotes',{method:'POST',authToken,data});
- const beforeProvider=calls.length;
- for(const invalid of [{...data,referenceSourceIds:[image,image]}, {...data,referenceVideoIds:[video,video]}, {...data,referenceSourceIds:[video]}, {...data,referenceAudioIds:[video]}, {...data,lastSourceId:image}]){
-  const result=await req(env,'/api/quotes',{method:'POST',authToken,data:invalid});assert.equal(result.status,400,await result.clone().text());
+ const initial=snapshot(),beforeProvider=calls.filter(x=>x.url.includes('/jobs/quote')||x.url.includes('api.higgsfield.ai')).length;
+ for(const invalid of [data,{...data,settings:{...settings,provider:'higgsfield'}},
+   {...data,transferSourceIds:[image]}, {...data,referenceSourceIds:[],settings:{...settings,referenceRoles:[{role:'identity'}]}}]){
+  const result=await req(env,'/api/quotes',{method:'POST',authToken,data:invalid});
+  assert.equal(result.status,400,await result.clone().text());
  }
- assert.equal(calls.length,beforeProvider,'Invalid combinations cannot reach either provider');assert.deepEqual(snapshot(),initial);
- env.LAB_CUSTOMER_HIGGSFIELD_ENABLED='false';
- assert.equal((await quotePath()).status,403);assert.deepEqual(snapshot(),initial);
- env.LAB_CUSTOMER_HIGGSFIELD_ENABLED='true';
- const response=await quotePath();assert.equal(response.status,200,await response.clone().text());const q=await response.json();
- assert.equal(q.settings.provider,'higgsfield');assert.equal(q.settings.mode,'extend');assert.equal(q.provider,'Higgsfield');
- assert.equal(q.priceIsEstimate,true);assert.match(q.notice,/not a bound maximum/);
- assert.deepEqual(q.settings.referenceVideoIds,[video]);assert.deepEqual(q.settings.referenceSourceIds,[image]);
- for(const key of ['prompt','duration','resolution','audio'])assert.equal(q.settings[key],settings[key]);
- assert.equal(hfQuotedRequest.duration,7);assert.equal(hfQuotedRequest.resolution,'1080p');assert.equal(hfQuotedRequest.generate_audio,false);
- assert.equal(hfQuotedRequest.image_urls.length,1);assert.match(hfQuotedRequest.video_url,/\/input\//);
- for(const url of [hfQuotedRequest.video_url,...hfQuotedRequest.image_urls]){
-  const u=new URL(url);assert.equal((await req(env,u.pathname+u.search,{authToken:null,headers:{Origin:''}})).status,200);
- }
- assert.deepEqual(snapshot(),{...initial,quotes:initial.quotes+1});assert.equal(hfCreates,0);assert.equal(createCount,0);
- const draft=await req(env,'/api/drafts',{method:'POST',authToken,data});assert.equal(draft.status,201);
- const saved=(await draft.json()).job;assert.equal(saved.status,'draft');assert.equal(saved.settings.mode,'extend');assert.deepEqual(saved.settings.referenceSourceIds,[image]);
- const confirm=()=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}});
- assert.equal((await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id}})).status,400);
- env.LAB_CUSTOMER_HIGGSFIELD_ENABLED='false';assert.equal((await confirm()).status,403);assert.equal(hfCreates,0);
- env.LAB_CUSTOMER_HIGGSFIELD_ENABLED='true';
- const submitted=await Promise.all([confirm(),confirm()]);for(const result of submitted)assert.ok([200,202].includes(result.status),await result.clone().text());
- assert.equal(hfCreates,1,'Concurrent confirmations submit the exact priced payload once');
- assert.equal(snapshot().balance,initial.balance-q.creditCost);assert.equal(snapshot().ledger,initial.ledger+1);assert.equal(snapshot().spend,1);
- const q2Response=await quotePath();assert.equal(q2Response.status,200);const q2=await q2Response.json();
- hfCreateMode='reject';
- const failed=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q2.id,confirm:true}});assert.equal((await failed.json()).job.status,'failed');
- assert.equal(snapshot().balance,initial.balance-q.creditCost,'Definite provider rejection refunds exactly once');
- assert.equal(snapshot().spend,1);hfCreateMode='ok';
- const q3=await(await quotePath()).json();
- db.prepare('UPDATE quotes SET expires_at=1 WHERE id=?').run(q3.id);
- assert.equal((await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q3.id,confirm:true}})).status,409);
- const available=snapshot().balance;
- db.prepare('UPDATE lab_customers SET balance_credits=1 WHERE id=?').run(customer);
- const cheapWallet=await(await quotePath()).json();
- const insufficient=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:cheapWallet.id,confirm:true}});
- assert.equal(insufficient.status,402);assert.equal(hfCreates,2);assert.equal(snapshot().spend,1);
- db.prepare('UPDATE lab_customers SET balance_credits=? WHERE id=?').run(available,customer);
- hfCreateMode='timeout';
- const uncertain=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:cheapWallet.id,confirm:true}});
- assert.equal((await uncertain.json()).job.status,'uncertain');assert.equal(hfCreates,3);
- const lockQuote=await(await quotePath()).json();
- const locked=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:lockQuote.id,confirm:true}});
- assert.equal(locked.status,409);assert.equal(hfCreates,3,'An uncertain request is never retried or bypassed');
- hfCreateMode='ok';
+ assert.equal(calls.filter(x=>x.url.includes('/jobs/quote')||x.url.includes('api.higgsfield.ai')).length,beforeProvider,
+  'No supplier contacted for incompatible Extend requests');
+ assert.deepEqual(snapshot(),initial,'No customer balance, spending, quote or job changes');
+ const permitted={...data,referenceSourceIds:[],settings:{...settings,provider:'spicy',referenceRoles:[]}};
+ const quoted=await req(env,'/api/quotes',{method:'POST',authToken,data:permitted});
+ assert.equal(quoted.status,200,await quoted.clone().text());const q=await quoted.json();
+ assert.equal(q.provider,'SpicyAPI');assert.equal(q.settings.provider,'spicy');
+ assert.equal(quotedRequest.model,'bytedance/seedance-2.5/video-extend');
+ assert.equal(quotedRequest.input.image_urls,undefined);
+ assert.equal(quotedRequest.input.reference_image_urls,undefined);
+ assert.equal(q.settings.extendFixedChargeVersion,undefined);
+ assert.equal(q.creditCost,437,'7s 480p Extend is conservatively priced at its 37-second supplier maximum');
+ assert.deepEqual(snapshot(),{...initial,quotes:initial.quotes+1});
+ createCount=0;createMode='ok';providerState='queued';
+ const confirmed=await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}});
+ assert.equal(confirmed.status,202,await confirmed.clone().text());
+ assert.equal((await confirmed.json()).job.settings.provider,'spicy');
+ assert.equal(createCount,1);
+ assert.equal(snapshot().ledger,initial.ledger+1);
+ assert.equal(snapshot().spend,initial.spend+1);
+ assert.equal(calls.filter(x=>x.url.includes('api.higgsfield.ai')).length,0);
 });
-test('Extend reference estimates fail closed for invalid prices or the provider safety ceiling',async()=>{
- const {env}=fixture(),image=await setup(env),video=await reference(env);
- env.HF_CREDENTIALS='synthetic:extend';
- const data={sourceId:video,referenceVideoIds:[video],referenceSourceIds:[image],settings:{...sd('extend'),referenceVideos:[{seconds:3,name:'clip.mp4'}]}};
- const before=env.LAB_DB.db.prepare('SELECT COUNT(*) n FROM quotes').get().n,created=hfCreates;
- for(const [price,status] of [['0',502],['NaN',502],['20.000001',409]]){
-  hfEstimate=price;const result=await req(env,'/api/quotes',{method:'POST',data});assert.equal(result.status,status,await result.clone().text());
+test('Extend refuses incorrect live supplier maximum and cannot create a customer quote or job',async()=>{
+ const {env}=fixture(),video=await reference(env);
+ await setup(env);
+ const data={sourceId:video,referenceVideoIds:[video],settings:{...sd('extend'),referenceVideos:[{seconds:3,name:'clip.mp4'}]}};
+ const beforeJobs=createCount;
+ try{
+  extendQuoteOverride='2.700000';
+  const response=await req(env,'/api/quotes',{method:'POST',data});
+  assert.equal(response.status,409,await response.clone().text());
+  assert.match((await response.json()).error,/supplier price changed/i);
+  assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM quotes').get().n,0);
+  assert.equal(createCount,beforeJobs);
+ }finally{extendQuoteOverride=null;}
+});
+test('Old Higgsfield mixed Extend quotes are rejected before submission even when still unexpired',async()=>{
+ const {env}=fixture(),video=await reference(env);
+ await setup(env);
+ const data={sourceId:video,referenceVideoIds:[video],settings:{...sd('extend'),referenceVideos:[{seconds:3,name:'clip.mp4'}]}};
+ const result=await req(env,'/api/quotes',{method:'POST',data});
+ assert.equal(result.status,200,await result.clone().text());const q=await result.json();
+ env.LAB_DB.db.prepare("UPDATE quotes SET vendor_quote_id='higgsfield-video-extend',params=json_set(params,'$.provider','higgsfield') WHERE id=?").run(q.id);
+ const before=createCount;
+ const rejected=await req(env,'/api/jobs',{method:'POST',data:{quoteId:q.id,confirm:true}});
+ assert.equal(rejected.status,409,await rejected.clone().text());
+ assert.equal(createCount,before,'No old mixed Extend quote can cause paid generation');
+});
+
+// MAGI-2 shares the real Worker routes and wallet, with a fully mocked provider.
+const magi=(mode='start',extra={})=>({type:'video',engine:'magi2',mode,prompt:'A ceramic sculpture turns slowly.',duration:5,resolution:'1080p',aspectRatio:mode==='start'?'auto':'9:16',audio:false,referenceRoles:[],referenceVideos:[],referenceAudio:[],...extra});
+test('MAGI-2 routes all modes and private references through exact bound SpicyAPI quotes',async()=>{
+ const {env}=fixture(),image=await setup(env),video=await reference(env),audio=await reference(env,'audio');createCount=0;
+ for(const mode of ['start','text','reference']){
+  const settings=magi(mode,mode==='reference'?{referenceRoles:[{role:'object',note:'Keep shape'}],referenceVideos:[{seconds:3,note:'Slow camera'}],referenceAudio:[{seconds:3,note:'Quiet ambience'}]}:{});
+  const data={settings,...(mode==='start'?{sourceId:image,lastSourceId:image}:mode==='reference'?{sourceId:image,referenceSourceIds:[image],referenceVideoIds:[video],referenceAudioIds:[audio]}:{})};
+  const draft=await req(env,'/api/drafts',{method:'POST',data});assert.equal(draft.status,201,await draft.clone().text());assert.equal((await draft.json()).job.settings.engine,'magi2');
+  const response=await req(env,'/api/quotes',{method:'POST',data});assert.equal(response.status,200,await response.clone().text());
+  const q=await response.json();assert.equal(q.settings.engine,'magi2');assert.equal(q.settings.provider,'spicy');
+  assert.equal(quotedRequest.model,'sand-ai/magi-2/'+({start:'image-to-video',text:'text-to-video',reference:'reference-to-video'})[mode]);
+  assert.equal(quotedRequest.input.duration_seconds,5);assert.equal(quotedRequest.input.generate_audio,false);assert.equal(quotedRequest.input.resolution,undefined);
+  if(mode==='reference'){assert.match(quotedRequest.input.prompt,/@image_1/);assert.match(quotedRequest.input.prompt,/@video_1/);assert.match(quotedRequest.input.prompt,/@audio_1/);}
  }
- assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) n FROM quotes').get().n,before);
- assert.equal(hfCreates,created);hfEstimate='1.35';
+ const audioOnly=await req(env,'/api/quotes',{method:'POST',data:{referenceAudioIds:[audio],settings:magi('reference',{referenceAudio:[{seconds:3}]})}});assert.equal(audioOnly.status,200,await audioOnly.clone().text());
+ assert.equal(createCount,0,'Quotes never generate');
+ const empty=await req(env,'/api/quotes',{method:'POST',data:{sourceId:image,settings:magi('start',{prompt:''})}});assert.equal(empty.status,200,await empty.clone().text());
+ const before=calls.filter(c=>c.url.endsWith('/jobs/quote')).length;
+ for(const data of [{settings:magi('text',{resolution:'720p'})},{settings:magi('text',{model:'unapproved/model'})},{settings:magi('reference',{referenceVideos:[{seconds:3}]})},{settings:magi('text'),sourceId:image}])assert.equal((await req(env,'/api/quotes',{method:'POST',data})).status,400);
+ assert.equal(calls.filter(c=>c.url.endsWith('/jobs/quote')).length,before);
+});
+test('MAGI-2 customer quote debits once, blocks unpaid/expired submissions and refunds failed output once',async()=>{
+ const {env}=fixture(),db=env.LAB_DB.db,customer='user_MagiWalletQA';
+ for(const migration of ['0006-customers-billing','0007-lab-referrals','0008-soul-id-launch-credits','0011-customer-lifecycle','0015-lab-promotional-credits','0023-welcome-guard','0025-promo-generation-holds','0029-pause-welcome-promotion','0033-owner-voucher-generation'])db.exec(readFileSync(new URL('../lab-worker/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+ Object.assign(env,{LAB_CUSTOMER_SIGNUPS_ENABLED:'true',LAB_WELCOME_CREDITS_ENABLED:'false',LAB_CHECKOUT_ENABLED:'true',LAB_PUBLIC_GENERATION_ENABLED:'true',LAB_CUSTOMER_SPICY_API_KEY:KEY,LAB_STRIPE_SECRET_KEY:'sk_test_synthetic',LAB_STRIPE_WEBHOOK_SECRET:'whsec_synthetic'});
+ const authToken=await token(customer),session=await req(env,'/api/session',{authToken});assert.equal(session.status,200);assert.ok((await session.json()).config.videoPreparationEngines.includes('magi2'));
+ const balance=()=>db.prepare('SELECT balance_credits AS n FROM lab_customers WHERE id=?').get(customer).n;
+ const savedPrice=maxPrice;
+ try{
+  maxPrice='0.480000';createCount=0;createMode='ok';providerState='queued';
+  const unfunded=await req(env,'/api/quotes',{method:'POST',authToken,data:{settings:magi('text')}});assert.equal(unfunded.status,403,await unfunded.clone().text());assert.equal(createCount,0);
+  db.prepare('INSERT INTO lab_credit_entries(id,customer_id,delta_credits,kind,reference,created_at) VALUES(?,?,?,?,?,?)').run('funding:'+customer,customer,1000,'purchase','test-funding:'+customer,Date.now());
+  const quoteRes=await req(env,'/api/quotes',{method:'POST',authToken,data:{settings:magi('text')}});assert.equal(quoteRes.status,200,await quoteRes.clone().text());const q=await quoteRes.json();assert.equal(q.creditCost,221);assert.equal(balance(),1000);
+  db.prepare('UPDATE quotes SET expires_at=? WHERE id=?').run(Date.now()-1,q.id);
+  assert.equal((await req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}})).status,409);assert.equal(balance(),1000);assert.equal(createCount,0);
+  db.prepare('UPDATE quotes SET expires_at=? WHERE id=?').run(Date.now()+180000,q.id);
+  const submissions=await Promise.all([1,2].map(()=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:q.id,confirm:true}})));
+  assert.equal(createCount,1);assert.equal(balance(),779);
+  const job=(await submissions[0].json()).job;assert.equal(job.settings.model,'sand-ai/magi-2/text-to-video');
+  providerState='failed';db.prepare('UPDATE jobs SET updated_at=? WHERE id=?').run(Date.now()-60000,job.id);
+  const failed=await req(env,'/api/jobs/'+job.id,{authToken});assert.equal((await failed.json()).job.status,'failed');assert.equal(balance(),1000);
+  await req(env,'/api/jobs/'+job.id,{authToken});assert.equal(balance(),1000);assert.equal(createCount,1);
+ }finally{maxPrice=savedPrice;providerState='queued';createMode='ok';}
 });

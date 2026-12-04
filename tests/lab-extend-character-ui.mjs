@@ -34,7 +34,17 @@ async function workspace({failure='',width=1440,initial=[],quoteDelay=0}={}){
   if(path==='/api/quotes'){
    if(quoteDelay)await new Promise(r=>setTimeout(r,quoteDelay));
    if(failure==='quote')return send({error:'Provider quote unavailable. No generation submitted.'},502);
-   const q={provider:data.settings.provider==='higgsfield'?'Higgsfield':'SpicyAPI',priceIsEstimate:data.settings.provider==='higgsfield',id:id(sequence++),creditCost:222,estimatedUsd:0.036,maxUsd:0.036,expiresAt:Date.now()+(failure==='expired'?-1:180000),settings:{...data.settings,mode:failure==='wrong-model'?(data.settings.mode==='upscale'?'image':'upscale'):data.settings.mode,referenceSourceIds:data.referenceSourceIds||[],referenceVideoIds:data.referenceVideoIds||[],referenceAudioIds:data.referenceAudioIds||[],lastSourceId:data.lastSourceId||null,model:data.settings.engine==='seedance'?'bytedance/seedance-2.5/'+({start:'image-to-video',text:'text-to-video',reference:'reference-to-video',extend:'video-extend'})[data.settings.mode]:'alibaba/wan-3.0/image-to-video',transferNotes:[]}};
+   const isExtend=data.settings.engine==='seedance'&&data.settings.mode==='extend'&&!(data.referenceSourceIds||[]).length;
+   const rate={'480p':73800,'720p':165900,'1080p':408200}[data.settings.resolution]||73800;
+   const usd=isExtend?(30+data.settings.duration)*rate/1000000:0.036;
+   const quotedCredits=isExtend?Math.ceil(usd*160):222;
+   const q={provider:data.settings.provider==='higgsfield'?'Higgsfield':'SpicyAPI',priceIsEstimate:data.settings.provider==='higgsfield',
+     id:id(sequence++),creditCost:quotedCredits,estimatedUsd:usd,maxUsd:usd,expiresAt:Date.now()+(failure==='expired'?-1:180000),
+     settings:{...data.settings,...(isExtend?{extendEstimateVersion:'source-context-20261122-v1',extendVerifiedSourceSeconds:3,extendBillableSourceSeconds:4}:{}),
+       mode:failure==='wrong-model'?(data.settings.mode==='upscale'?'image':'upscale'):data.settings.mode,
+       referenceSourceIds:data.referenceSourceIds||[],referenceVideoIds:data.referenceVideoIds||[],
+       referenceAudioIds:data.referenceAudioIds||[],lastSourceId:data.lastSourceId||null,
+       model:data.settings.engine==='seedance'?'bytedance/seedance-2.5/'+({start:'image-to-video',text:'text-to-video',reference:'reference-to-video',extend:'video-extend'})[data.settings.mode]:'alibaba/wan-3.0/image-to-video',transferNotes:[]}};
    quotes.set(q.id,{q,data});return send(q);
   }
   if(path==='/api/jobs'&&method==='POST'){
@@ -81,8 +91,26 @@ try{
   const clipId=x.requests.find(r=>r.path==='/api/reference-uploads').responseId;
   assert.ok(clipId,'Video-only Extend has a quoted private upload');
   const extendQuote=x.requests.filter(r=>r.path==='/api/quotes').at(-1).data;
-  assert.equal(extendQuote.settings.mode,'extend');assert.deepEqual(extendQuote.referenceVideoIds,[clipId]);
+  assert.equal(extendQuote.settings.mode,'extend');assert.equal(extendQuote.settings.provider,'spicy');assert.deepEqual(extendQuote.referenceVideoIds,[clipId]);
   assert.deepEqual(extendQuote.referenceSourceIds,[]);assert.equal(count(x,'/api/jobs'),0);
+  // Inspect the same owner/customer review panel as the real 5s/480p problem,
+  // without confirming or performing any paid supplier work.
+  await page.click('#generate');
+  await page.locator('#quote-dialog').waitFor({state:'visible'});
+  const price=await page.locator('#quote-price').innerText();
+  const limit=await page.locator('#quote-limit').innerText();
+  if(role==='owner'){
+    assert.equal(price,'~$4.4902','Original 3s clip bills 4s context + 7s output, not the 37s authorization');
+    assert.match(limit,/Estimated final supplier cost: \$4\.4902/);
+    assert.match(limit,/Supplier hold: \$15\.1034/);
+  }else{
+    assert.equal(price,'2,417 PV credits','Customers see the conservative maximum credit charge');
+    assert.match(limit,/Upper-bound PV LAB charge: 2,417 credits/);
+  }
+  assert.equal(x.accepted(),0,'Quote review cannot submit automatically');
+  assert.equal(await page.locator('#video-detail-cost-row').count(),1,'Saved Extend inspector can show supplier settled cost');
+  await page.locator('#quote-dialog [data-close="quote-dialog"]').click();
+  await page.locator('#quote-dialog').waitFor({state:'hidden'});
   await page.click('#scene-video-open');
   await page.locator('#scene-grid .scene-card-select').click();
   await page.locator('.scene-feature-attach').click();
@@ -90,49 +118,30 @@ try{
   assert.equal(await page.locator('#mode-extend').getAttribute('aria-selected'),'true','Character attachment preserves Extend');
   assert.equal(await page.locator('#reference-list .reference-element-item').isVisible(),true);
   await page.fill('#prompt','Alma continues toward the café door. Preserve her face and tattoos.');
-  await page.waitForFunction(()=>!!document.getElementById('generate').dataset.credits);
-  assert.equal(await page.locator('#extend-reference-switch').isVisible(),false,'Supported Extend stays in Extend');
-  assert.equal(await page.locator('#generate').isDisabled(),false);
-  assert.equal(await page.locator('#save').isDisabled(),false,'Compatible Extend draft is allowed');
-  assert.match(await page.locator('#extend-help-description').innerText(),/Continue your original video/);
-  assert.match(await page.locator('#extend-help-description').innerText(),/Higgsfield/);
+  await page.waitForFunction(()=>!document.getElementById('extend-reference-switch').hidden);
+  assert.equal(await page.locator('#mode-extend').getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#generate').isDisabled(),true,'SpicyAPI Extend cannot quote extra identity photos');
+  assert.equal(await page.locator('#save').isDisabled(),true,'An incompatible Extend draft must not mislead');
+  assert.match(await page.locator('#extend-help-description').innerText(),/SpicyAPI Extend accepts only the source video/);
   assert.equal(await page.locator('#video-reference-list video').count(),1);
   assert.equal(await page.locator('#reference-list .reference-element-item').count(),1);
-  assert.equal(await page.locator('#save').isVisible(),false,'Preserve the approved hidden Video Save control');
-  assert.deepEqual(await page.evaluate(()=>Object.fromEntries(['duration','resolution','ratio','seed','audio'].map(id=>{const e=document.getElementById(id);return [id,e.type==='checkbox'?e.checked:e.value];}))),initialSettings,'Output controls and prompt stay in place');
-  assert.equal(count(x,'/api/jobs'),0,'Price previews never generate');assert.equal(x.accepted(),0);
-  await page.click('#generate');await page.locator('#quote-dialog').waitFor({state:'visible'});
-  const request=x.requests.filter(r=>r.path==='/api/quotes').at(-1).data;
-  assert.equal(request.settings.mode,'extend');assert.equal(request.settings.provider,'higgsfield');
-  assert.deepEqual(request.referenceSourceIds,character.refs.map(r=>r.id));
-  assert.deepEqual(request.referenceVideoIds,[clipId],'The exact source clip ID survives');
-  assert.equal(request.settings.duration,7);assert.equal(request.settings.resolution,'1080p');assert.equal(request.settings.audio,false);
-  assert.equal(request.referenceVideoIds.length,1);assert.equal(request.sourceId,clipId,'The original clip remains the primary Extend source');
-  assert.equal(request.settings.referenceRoles.length,character.refs.length);
-  assert.ok(request.settings.referenceRoles.every(r=>r.role==='identity'&&r.elementName==='Alma'));
-  assert.equal(count(x,'/api/jobs'),0,'Review never submits automatically');
-  assert.equal(x.accepted(),0,'Neither switching nor price review submits a job');
-  await page.click('#confirm-generation');await ready(page);
-  assert.equal(x.accepted(),1,'Only explicit confirmation starts one mocked job');
-  await page.locator('#history .card').first().click();await page.click('#video-detail-reuse');await ready(page);
-  await page.waitForFunction(()=>document.querySelector('#reference-list .reference-element-item')?.textContent.includes('Alma'));
-  assert.equal(await page.locator('#mode-extend').getAttribute('aria-selected'),'true');
-  assert.equal(await page.locator('#video-reference-list video').count(),1,'Reuse restores original video');
-  assert.equal(await page.locator('#reference-list .reference-element-item').count(),1,'Reuse restores grouped identity');
-  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await page.screenshot({path:`test-results/extend-character-${role}-${width}.png`,fullPage:true});
-  await page.evaluate(()=>window.__labTest.setExtendAccess(false));
-  assert.equal(await page.locator('#generate').isDisabled(),true,'Unreleased backend or disabled account cannot quote mixed Extend');
-  const quoteCount=count(x,'/api/quotes');await page.waitForTimeout(800);
-  assert.equal(count(x,'/api/quotes'),quoteCount,'Unavailable Extend route never starts another quote');
-  assert.equal(await page.locator('#extend-reference-switch').isVisible(),true);
+  assert.deepEqual(await page.evaluate(()=>Object.fromEntries(['duration','resolution','ratio','seed','audio'].map(id=>{
+    const e=document.getElementById(id);return [id,e.type==='checkbox'?e.checked:e.value];
+  }))),initialSettings,'Output controls are not changed by incompatible attachments');
+  const beforeBlockedQuote=count(x,'/api/quotes');
+  await page.waitForTimeout(550);
+  assert.equal(count(x,'/api/quotes'),beforeBlockedQuote,'No quote or provider switch when photos are attached');
+  assert.equal(x.accepted(),0,'No paid request or automatic provider fallback');
   await page.click('#extend-reference-switch');
   assert.equal(await page.locator('#mode-reference').getAttribute('aria-selected'),'true');
-  assert.equal(await page.locator('#video-reference-list video').count(),1);
-  assert.equal(await page.locator('#reference-list .reference-element-item').count(),1);
+  assert.equal(await page.locator('#video-reference-list video').count(),1,'Source clip is preserved');
+  assert.equal(await page.locator('#reference-list .reference-element-item').count(),1,'Grouped identity is preserved');
   assert.match(await page.locator('#notice').textContent(),/new shot, not an appended extension/);
-  assert.equal(x.accepted(),1,'Fallback does not start another job');
-  assert.deepEqual(x.errors,[]);console.log(`PASS true Extend retains Alma, clip, prompt, quote, History/Reuse and layout for ${role} at ${width}px`);
+  assert.equal(x.accepted(),0,'Switching modes does not submit a job');
+  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
+  await page.screenshot({path:`test-results/extend-character-${role}-${width}.png`,fullPage:true});
+  assert.deepEqual(x.errors,[]);
+  console.log(`PASS SpicyAPI-only Extend blocks photos and preserves clip + Alma when switching to Reference for ${role} at ${width}px`);
   await x.context.close();
  }
 }finally{await browser.close();await new Promise(r=>server.close(r));}

@@ -272,8 +272,8 @@ try{
 
 
       await show('#owner-customers-section');
-      assert.equal(await page.locator('.owner-customer-open').count(),3,'Each customer has a private activity action');
-      for(const action of await page.locator('.owner-customer-open').all())
+      assert.equal(await page.locator('#owner-customers .owner-customer-open').count(),3,'Each customer has a private activity action');
+      for(const action of await page.locator('#owner-customers .owner-customer-open').all())
         assert.equal(await action.innerText(),'View activity','The generated-content entry point remains clearly named');
       if(width===390||width===1792){
         await page.evaluate(async()=>{
@@ -301,7 +301,7 @@ try{
               return {page:Number(q.get('page')||1),pageSize:24,total:q.get('status')==='failed'?1:25,
                 hasMore:!q.get('status')&&q.get('page')==='1',
                 items:q.get('feature')==='Video Studio'?[{...item,jobId:'job_qa_video',feature:'Video Studio',mediaKind:'video',mood:'',settings:{duration:5,seed:123}}]:
-                  q.get('status')==='failed'?[{...item,jobId:'job_qa_failed',state:'failed',hasPreview:false,refundedCredits:40,availability:'no-completed-result'}]:
+                  q.get('status')==='failed'?[{...item,jobId:'job_qa_failed',state:'failed',hasPreview:false,referenceReviewEnabled:true,referenceRoles:['identity','pose'],refundedCredits:40,availability:'no-completed-result'}]:
                   q.get('page')==='2'?[{...item,jobId:'job_qa_deleted',hasPreview:false,availability:'deleted-or-unavailable'}]:[item],
                 filters:{mood:['berlin-rave','night-flash'],feature:['Moods','Image Studio','Video Studio'],model:['exact/seedream-v5'],status:['completed','failed']}};
             }
@@ -321,7 +321,7 @@ try{
             };
           };
         });
-        await page.locator('.owner-customer-open').nth(1).click();
+        await page.locator('#owner-customers .owner-customer-open').nth(1).click();
         await page.locator('#owner-customer-dialog[open]').waitFor();
         await page.locator('#owner-customer-dialog').getByRole('heading',{name:'Generation quality review',exact:true}).waitFor();
         await page.locator('#owner-customer-dialog-body').getByText('seedream-v5',{exact:true}).waitFor();
@@ -339,16 +339,26 @@ try{
         await page.locator('.owner-inspect-media').click();
         await page.locator('.owner-inspect-panel').waitFor();
         assert.match(await page.locator('.owner-inspect-detail-main').innerText(),/Original customer direction/);
-        assert.match(await page.locator('.owner-inspect-detail-main').innerText(),/PV LAB \/ provider composition/);
+        assert.match(await page.locator('.owner-inspect-detail-main').innerText(),/Prompt sent to model/);
         assert.match(await page.locator('.owner-inspect-reference-head').innerText(),/2 images/);
         assert.match(await page.locator('.owner-inspect-single-line').innerText(),/berlin-rave/);
         assert.equal(await page.locator('.owner-inspect-reference-tiles img').count(),0,'Private uploaded references are not exposed as media');
-        assert.match(await page.locator('.owner-inspect-raw-request').innerText(),/View exact saved provider prompt/);
+        assert.match(await page.locator('.owner-inspect-raw-request').innerText(),/Show full prompt sent to model/);
         assert.equal(await page.locator('.owner-inspect-detail-main img').count(),0,'Prompt markup is inert');
         const detailFit=await page.locator('.owner-inspect-panel').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
         assert.ok(detailFit.scroll<=detailFit.client+1,'Generation details must fit without horizontal overflow');
         await page.locator('.owner-inspect-full').waitFor();
         assert.match(await page.locator('.owner-inspect-full').getAttribute('src'),/^blob:/,'Larger media uses an authenticated blob');
+        const imageSrc=await page.locator('.owner-inspect-full').getAttribute('src');
+        await page.getByRole('button',{name:'Expand generated image'}).click();
+        await page.getByRole('dialog',{name:'Full-size generated image'}).waitFor();
+        assert.equal(await page.locator('.owner-inspect-lightbox-image').getAttribute('src'),imageSrc,'Full-size display reuses existing private blob');
+        await page.getByRole('button',{name:'Actual size',exact:true}).click();
+        assert.equal(await page.locator('.owner-inspect-lightbox-stage').evaluate(el=>el.classList.contains('is-actual')),true);
+        await page.getByRole('button',{name:'Fit screen',exact:true}).click();
+        await page.getByRole('button',{name:'Close image',exact:true}).click();
+        assert.equal(await page.locator('.owner-inspect-lightbox').count(),0);
+        assert.equal(await page.locator('.owner-inspect-viewer').isVisible(),true);
         await page.screenshot({path:artifactDir+'/quality-review-'+width+'.png',fullPage:false});
         await page.getByRole('button',{name:'Close preview',exact:true}).click();
         assert.equal(await page.locator('.owner-inspect-viewer').isVisible(),false);
@@ -361,6 +371,14 @@ try{
         assert.match(await page.locator('.owner-inspect-pagination').innerText(),/Page 1 of 1/,'Filter resets page');
         await page.locator('.owner-inspect-detail-open').click();
         assert.match(await page.locator('.owner-inspect-credit-grid').innerText(),/40\s+Refunded/,'Refund breakdown is visible in failed job details');
+        const refButton=page.getByRole('button',{name:'Expand Input reference 1 · Identity',exact:true});
+        await refButton.waitFor();
+        await page.getByRole('button',{name:'Expand Input reference 2 · Pose',exact:true}).waitFor();
+        await refButton.click();
+        await page.getByRole('dialog',{name:'Full-size input reference'}).waitFor();
+        assert.match(await page.locator('.owner-inspect-lightbox-image').getAttribute('src'),/^blob:/);
+        await page.getByRole('button',{name:'Close image',exact:true}).click();
+        assert.equal(await page.locator('.owner-inspect-lightbox').count(),0);
         await page.getByRole('button',{name:'Close preview',exact:true}).click();
         const fit=await page.locator('#owner-customer-dialog').evaluate(el=>({client:el.clientWidth,scroll:el.scrollWidth}));
         assert.ok(fit.scroll<=fit.client+1,'Review filters, prompts and cards must fit activity dialog');
@@ -661,6 +679,29 @@ try{
         assert.deepEqual(await customerRows.locator('td:nth-child(5)').allTextContents(),['17','23'],'Fresh lifetime data is joined by exact customer ID');
         assert.equal(await page.evaluate(()=>window.__customerRefreshReads.at(-1)),'/api/admin/acquisition?days=7&page=1','Details performs a fresh bounded lifetime read');
       }
+      // A receipt can belong to a customer outside the current directory page.
+      await page.evaluate(()=>{
+        const customer={id:'user_receiptBuyer',email:'buyer@example.com'};
+        const payment={customerId:customer.id,email:customer.email,kind:'purchase',credits:300};
+        const directory=customers=>({customers,pagination:{page:1,total:customers.length,pageSize:20},payments:[payment]});
+        profile={owner:true};
+        render(directory([]));
+        call=async path=>{
+          if(path==='/api/admin/overview?page=1&search=user_receiptBuyer')return directory([customer]);
+          if(path==='/api/admin/customers/activity?customerId=user_receiptBuyer')return {customer};
+          if(path.startsWith('/api/admin/customers/inspect?')&&new URL(path,location.origin).searchParams.get('customerId')===customer.id)
+            return {items:[],total:0,filters:{}};
+          throw Error('Unexpected receipt lookup: '+path);
+        };
+        customerPage=2;
+      });
+      await show('#owner-payments-section');
+      await page.locator('#owner-payments').getByRole('button',{name:'View activity and generated content for buyer@example.com'}).click();
+      await page.locator('#owner-customer-dialog[open]').getByRole('heading',{name:'Generation quality review',exact:true}).waitFor();
+      assert.match(await page.locator('#owner-customer-dialog-identity').innerText(),/user_receiptBuyer/);
+      await page.locator('#owner-customer-dialog-close').click();
+      assert.equal(await page.locator('#owner-search').inputValue(),'user_receiptBuyer');
+      assert.equal(await page.locator('#owner-customers strong').first().innerText(),'buyer@example.com');
     }catch(error){
       await page.screenshot({path:artifactDir+'/failure-'+width+'.png',fullPage:false}).catch(()=>{});
       throw error;

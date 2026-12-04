@@ -38,7 +38,7 @@
 #app.image-studio-active.pv-moods-discovery-open #history,
 #app.image-studio-active.pv-moods-discovery-open #history-selection,
 #app.image-studio-active.pv-moods-discovery-open #more{display:none!important}
-#app.image-studio-active.pv-moods-discovery-open
+html:not(.pv-image-previews-hidden) #app.image-studio-active.pv-moods-discovery-open
   .image-gallery-shell>.image-gallery-host:has(.card[data-kind="image"]) + #image-gallery-empty{
   display:flex!important
 }
@@ -169,11 +169,12 @@ html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead{
 html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead>div:last-child{
   flex:1;width:100%;margin-left:0;
 }
-html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead .history-head-actions{
-  width:100%;grid-template-columns:minmax(148px,1fr) 54px 62px 74px 12px 34px;
+html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead .history-head-actions{
+  width:100%;grid-template-columns:minmax(148px,1fr) 54px 62px 74px 34px 12px 34px;
   align-items:center;
 }
-html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #history-preview-toggle{grid-column:6;grid-row:1}
+html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead #history-preview-toggle{grid-column:7;grid-row:1}
+html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #image-gallery-filters{grid-column:5;grid-row:1}
 html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #history-moods-toggle{
   justify-self:start;width:auto;min-width:148px;height:36px;min-height:36px;
   padding:0 16px;gap:8px;border-color:#e1e2dc;border-radius:8px;
@@ -195,8 +196,8 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open .image
   background:#292c29;border-color:#777d74;color:#f0f1e9;
 }
 @media(max-width:700px){
-  html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead .history-head-actions{
-    grid-template-columns:minmax(106px,1fr) 40px 48px 32px 0 30px;gap:4px;
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead .history-head-actions{
+    grid-template-columns:minmax(106px,1fr) 40px 48px 32px 34px 0 30px;gap:4px;
   }
   html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #history-moods-toggle{
     min-width:106px;max-width:148px;height:34px;min-height:34px;padding:0 7px;gap:5px;font-size:12px;
@@ -209,3 +210,101 @@ html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open .image
   html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #image-gallery-view>summary{width:32px}
   html:not(.pv-native-lab) #app.image-studio-active .image-studio .archivehead #image-gallery-view .image-gallery-view-panel{right:-38px}
 }
+
+/* Keep the one-row utilities readable on narrow phones; Inspiration and the
+   privacy eye remain in their original positions. No extra filter row. */
+@media(max-width:360px){
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead .history-head-actions{
+    grid-template-columns:minmax(106px,1fr) 36px 44px 30px 30px 0 30px;gap:3px
+  }
+  html:not(.pv-native-lab) #app.image-studio-active:not(.pv-moods-discovery-open) .image-studio .archivehead #image-gallery-filters>summary{
+    width:30px
+  }
+}
+
+
+/* Inspiration landing switch: anchor independently of prompt/deck dimensions.
+   Preserve the existing toggle and its gallery return behavior. */
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead{
+  position:absolute;
+  top:12px;
+  left:clamp(20px,7.7vw,136px);
+  right:auto;
+  width:auto;
+  min-height:0;
+  margin:0;
+  padding:0;
+  z-index:80;
+  pointer-events:auto;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead>div:last-child{
+  flex:none;
+  width:auto;
+  margin:0;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead .history-head-actions{
+  display:flex;
+  width:auto;
+  grid-template-columns:none;
+  gap:0;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead #history-moods-toggle{
+  display:inline-flex;
+  position:relative;
+  z-index:81;
+  justify-content:center;
+  width:148px;
+  min-width:148px;
+  height:36px;
+  min-height:36px;
+  padding:0 14px;
+  border:1px solid #777d74;
+  border-radius:8px;
+  background:#292c29;
+  color:#f0f1e9;
+  font-size:14px;
+  font-weight:600;
+}
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead :is(#history-select,#refresh,#image-gallery-view,#image-gallery-filters){
+  display:none!important;
+}
+/* Discreet Mode remains in the upper-right without shifting the History switch. */
+html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+  .image-studio .archivehead #history-preview-toggle{
+  position:fixed;
+  top:104px;
+  right:27px;
+  z-index:81;
+  width:34px;
+  min-width:34px;
+}
+@media(max-width:700px){
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+    .image-studio .archivehead{
+    top:10px;
+    left:20px;
+  }
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+    .image-studio .archivehead #history-moods-toggle{
+    width:106px;
+    min-width:106px;
+    height:34px;
+    min-height:34px;
+    padding:0 7px;
+    font-size:12px;
+  }
+  html:not(.pv-native-lab) #app.image-studio-active.pv-moods-discovery-open
+    .image-studio .archivehead #history-preview-toggle{
+    top:104px;
+    right:20px;
+  }
+}
+
+/* Public Inspiration has no private-preview action. Retain the Show control
+   on a concealed canvas so an existing saved preference cannot trap a user. */
+html:not(.pv-native-lab):not(.pv-image-previews-hidden) #app.image-studio-active:is(.pv-moods-discovery-open,:has(#image-gallery-empty:not([hidden]) #lab-welcome-start:not([hidden]))) #history-preview-toggle{display:none!important}

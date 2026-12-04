@@ -10,7 +10,8 @@ test('Cloudflare exception is verified search only, read only, public paths only
   assert.equal(rule.logging.enabled,true);
   assert.match(rule.expression,/cf\.client\.bot/);
   assert.match(rule.expression,/cf\.verified_bot_category eq "Search Engine Crawler"/);
-  assert.match(rule.expression,/http\.host eq "pvlab\.studio"/);
+  assert.match(rule.expression,/http\.host in \{"pvlab\.studio" "www\.pvlab\.studio"\}/);
+  assert.doesNotMatch(rule.expression,/clerk\.pvlab\.studio|api\.pvlab\.studio/);
   assert.match(rule.expression,/http\.request\.method in \{"GET" "HEAD"\}/);
   assert.doesNotMatch(rule.expression,/user_agent|starts_with|contains|\/api\/|\/studio|\/account|\/owner/);
   const paths=rule.expression.split('http.request.uri.path in ')[1];

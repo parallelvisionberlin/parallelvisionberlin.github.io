@@ -98,12 +98,15 @@ export async function waitForGenerationWindow({kind='Generation',current=()=>tru
     progress.style.width=(((duration-remaining)/duration)*100).toFixed(1)+'%';
   }});
   const onLeave=()=>gate.cancel();
+  const onVisibility=()=>{if(doc.hidden)gate.cancel();};
   button.addEventListener('click',onLeave);
   window.addEventListener('pagehide',onLeave,{once:true});
+  doc.addEventListener('visibilitychange',onVisibility);
   try{await gate.promise;}
   finally{
     button.removeEventListener('click',onLeave);
     window.removeEventListener('pagehide',onLeave);
+    doc.removeEventListener('visibilitychange',onVisibility);
     card.remove();
     if(!stack.childElementCount)stack.remove();
   }

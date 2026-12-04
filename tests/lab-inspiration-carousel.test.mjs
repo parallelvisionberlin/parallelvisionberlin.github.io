@@ -5,7 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const read=path=>readFileSync(new URL('../lab/'+path,import.meta.url),'utf8');
 
-test('both Image Inspiration entrances share the approved Chrome Couture and Cloud Spa swap',()=>{
+test('both Image Inspiration entrances share the approved Chrome Couture and Dreamcore placement',()=>{
   const html=read('studio.html');
   assert.equal((html.match(/class="inspiration-carousel-shell/g)||[]).length,2);
   assert.equal((html.match(/data-guest-mood=/g)||[]).length,8);
@@ -18,8 +18,8 @@ test('both Image Inspiration entrances share the approved Chrome Couture and Clo
   assert.equal((html.match(/data-welcome-mood="chrome-couture"/g)||[]).length,1);
   assert.equal((html.match(/data-inspiration-nav="prev"/g)||[]).length,2);
   assert.equal((html.match(/data-inspiration-nav="next"/g)||[]).length,2);
-  assert.match(html,/inspiration-carousel\.css\?v=20261118-mobile-inertia2/);
-  assert.match(html,/inspiration-carousel\.js\?v=20261121-curated1/);
+  assert.match(html,/inspiration-carousel\.css\?v=20261122-touch-audit1/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261122-dreamcore-cover1/);
   assert.match(html,/id="lab-welcome-presets"/);
   const guest=[...html.matchAll(/data-guest-mood="([^"]+)"/g)].map(match=>match[1]);
   const signed=[...html.matchAll(/data-welcome-mood="([^"]+)"/g)].map(match=>match[1]);
@@ -68,7 +68,7 @@ test('both Inspiration rows support mouse-wheel browsing without trapping page s
   assert.doesNotMatch(js,/lastWheelStep|230/);
   assert.match(read('inspiration-carousel.css'),/scroll-snap-type:none/);
   assert.match(js,/\},\{passive:false\}\)/);
-  assert.match(html,/inspiration-carousel\.js\?v=20261121-curated1&inspirationCatalog=20261121-curated1&noNativeTips=20261118v1/);
+  assert.match(html,/inspiration-carousel\.js\?v=20261122-dreamcore-cover1&inspirationCatalog=20261122-dreamcore-cover1&noNativeTips=20261118v1&sceneRef=20261124/);
 });
 test('vertical wheel gestures glide by pixels, accumulate, and release the page at both ends',()=>{
   const code=read('inspiration-carousel.js').replace(/^import [^\n]+\n/,'');
@@ -131,8 +131,8 @@ test('vertical wheel gestures glide by pixels, accumulate, and release the page 
 test('carousel navigation cannot invoke paid jobs or rewrite the current prompt',()=>{
   const code=read('inspiration-carousel.js'),looks=read('inspiration-looks.js');
   assert.doesNotMatch(code,/fetch\(|\/api\/|submit\(|dispatchEvent\(|\.click\(/);
-  assert.match(looks,/A modified example is now a user's own direction/);
-  assert.match(looks,/if\(existing&&!isInspirationExample\(existing\)\)/);
+  assert.match(looks,/if\(existing&&!replace&&!isInspirationExample\(existing\)\)/,'Preserve user-entered text unless explicitly replacing the example');
+  assert.match(looks,/select\(id,currentPrompt='',\{replace=false\}=\{\}\)/,'Inspiration rotation retains opt-in replacement rather than overwriting edits');
   assert.doesNotMatch(read('moods.js'),/"id": "chrome-couture"/);
   assert.match(read('lab.js'),/const underlyingMood=id==='chrome-couture'\?'fashion-editorial':id/);
 });
@@ -162,4 +162,9 @@ test('Phone Image Inspiration preserves kinetic free-scroll for both account sta
  assert.match(m,/scroll-snap-type:none!important/);
  assert.match(m,/scroll-behavior:auto!important/);
  assert.match(m,/-webkit-overflow-scrolling:touch/);
+ assert.match(m,/display:flex!important/,'Mobile rail uses stable flex rather than WebKit implicit grid');
+ assert.match(m,/flex:0 0 calc\(\(100% - var\(--inspire-gap\)\)\/2\)!important/,'Two original-size cards remain visible');
+ assert.match(m,/touch-action:pan-x pinch-zoom/,'Keep native horizontal swipes and pinch');
+ assert.match(read('inspiration-carousel.js'),/window\.addEventListener\('pageshow'/,
+   'Restore the initial carousel position after iOS page-cache reentry');
 });

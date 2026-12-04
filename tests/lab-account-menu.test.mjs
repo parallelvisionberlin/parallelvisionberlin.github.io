@@ -22,3 +22,13 @@ test('Agency stays in the verified owner-only account actions',()=>{
   assert.match(source,/agencyLink\.hidden=profile\?\.owner!==true/);
   assert.match(source,/if\(!signed\).*agencyLink\.hidden=true/);
 });
+
+test('account and owner navigation never use decorative north-east arrows',()=>{
+  const css=readFileSync(new URL('../lab/account-menu.css',import.meta.url),'utf8');
+  const owner=readFileSync(new URL('../lab/owner.html',import.meta.url),'utf8');
+  const providers=readFileSync(new URL('../lab/owner-providers-ui.js',import.meta.url),'utf8');
+  for(const value of [source,css,owner,providers])assert.doesNotMatch(value,/↗|&#8599;|&#x2197;/i);
+  assert.match(source,/agencyLink\.textContent='Agency preview'/);
+  assert.match(owner,/>Open studio<\/a>/);
+  assert.match(owner,/>All customers<\/a>/);
+});

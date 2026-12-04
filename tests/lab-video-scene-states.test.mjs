@@ -20,6 +20,17 @@ test('all four Video modes keep the production inputs and original two-frame int
   assert.match(css,/video-studio-active/,'styles never override Image, Retouch or Upscaler');
 });
 
+test('Video History back control is never visible in Upscaler',()=>{
+  assert.match(html,/<button id="pv-video-history-back"[^>]* hidden /,
+    'the shared header retains its default hidden state');
+  assert.match(css,/#app\.upscale-studio-active #pv-video-history-back\{display:none!important\}/,
+    'Upscaler always suppresses the unrelated Video History action');
+  assert.match(css,/#app\.video-studio-active\.pv-video-history-selected \.pv-video-history-back:not\(\[hidden\]\)/,
+    'Video History keeps its dedicated return action');
+  assert.match(html,/video-scene-states\.css\?v=20261122-upscaler-hide-back1/,
+    'production HTML requests the updated styling');
+});
+
 test('Start and End frame controls use identical accessible upload affordances',()=>{
   const start=html.match(/<div id="start-mode"[\s\S]*?<div id="reference-mode"/)?.[0]||'';
   assert.match(start,/<span class="label" id="start-label">Start frame<\/span><span class="micro">Required<\/span>/);
@@ -63,8 +74,10 @@ test('History opens the newest completed video and respects Clear and manual sel
     'Clear or mode change explicitly restores the editorial landing surface');
   assert.match(app,/clearVideoHistorySelection\(\{suppressAuto:true\}\)/,
     'Back to create explicitly suppresses automatic restoration');
-  assert.match(app,/if\(loadId===historyLoadId\)\{historyLoading=false;updateHistoryPagination\(\);if\(owner&&tool==='video'/,
-    'the final restored result is chosen once loading has finished');
+  const load=app.slice(app.indexOf('async function loadHistory('),app.indexOf('async function syncHistory('));
+  const finish=load.slice(load.lastIndexOf('}finally{'));
+  assert.match(finish,/if\(loadId===historyLoadId\)\{\s*historyLoading=false;[^}]*updateHistoryPagination\(\);if\(owner&&tool==='video'&&!assetLibrary\?\.active\(\)\)restoreLatestVideoSelection\(\);/,
+    'only the current completed History load restores the authenticated Video player outside Assets');
   assert.match(app,/showVideoHistoryRecord\(j,\{play:true,reveal:true\}\)/,
     'clicking another real History result still replaces the main player');
   assert.doesNotMatch(restore,/\/api\/jobs|submitQuotedGeneration|confirm:true/,

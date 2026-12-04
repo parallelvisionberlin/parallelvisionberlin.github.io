@@ -37,9 +37,9 @@ test('rejects unknown states, duplicate records and unsafe sources before writin
   const state=await readWorkState();
   const badStatus=copy(state.records[0]);badStatus.status='all_done';
   assert.throws(()=>validateWorkRecord(badStatus),/status is unknown/);
-  const badUrl=copy(state.records[0]);badUrl.links[0].url='javascript:alert(1)';
+  const badUrl=copy(state.records[0]);badUrl.links=[{label:'Unsafe test URL',url:'javascript:alert(1)'}];
   assert.throws(()=>validateWorkRecord(badUrl),/HTTPS/);
-  const credentials=copy(state.records[0]);credentials.links[0].url='https://secret:password@example.com';
+  const credentials=copy(state.records[0]);credentials.links=[{label:'Credential test URL',url:'https://secret:password@example.com'}];
   assert.throws(()=>validateWorkRecord(credentials),/without credentials/);
   const escape=copy(state.records[0]);escape.files[0]='../private.txt';
   assert.throws(()=>validateWorkRecord(escape),/relative repository path/);

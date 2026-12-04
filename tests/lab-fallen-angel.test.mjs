@@ -31,7 +31,7 @@ test('Fallen Angel is a curated Mood with the approved cinematic cover and mobil
 });
 
 test('user photo controls identity while scene and clothing intentionally transform',()=>{
-  for(const engine of ['seedream','seedreamlite','gemini','gemini21','qwen3','krea3']){
+  for(const engine of ['seedream55','seedream','seedreamlite','gptimage','gemini','gemini21','qwen3','krea3']){
     const recipe=prepareMoodPrompt('Keep the subject recognizable.','fallen-angel',85,{
       engine,referenceCount:1,referenceMode:'base'
     });
@@ -46,7 +46,7 @@ test('user photo controls identity while scene and clothing intentionally transf
 });
 
 test('automatic reference plan adds two internal scene and feather sources after customer Base',()=>{
-  for(const engine of ['seedream','seedreamlite','gemini','gemini21','qwen3','krea3']){
+  for(const engine of ['seedream55','seedream','seedreamlite','gptimage','gemini','gemini21','qwen3','krea3']){
     const settings=settingsFor(engine);
     const original=structuredClone(settings);
     const plan=moodReferencePlan(settings);
@@ -61,6 +61,11 @@ test('automatic reference plan adds two internal scene and feather sources after
     const compiled=compileImagePrompt(plan.settings.prompt,plan.settings.referenceRoles,plan.settings);
     assert.match(compiled,/SCENE AND LIGHT ONLY/);
     assert.match(compiled,/WINGS ONLY/);
+    assert.match(compiled,/under-eye shading and lip highlights/);
+    assert.match(compiled,/pose, crop and camera perspective/);
+    assert.match(compiled,/small off-centre sun/);
+    assert.match(compiled,/muted olive shadows/);
+    assert.doesNotMatch(compiled,/re-stage pose|(?:enormous|immense) (?:red-)?orange/i);
     assert.match(compiled,/not the customer|NOT the red-haired/i);
     assert.ok(compiled.length<=(engine==='seedreamlite'?3000:5000),'prompt budget '+engine);
   }

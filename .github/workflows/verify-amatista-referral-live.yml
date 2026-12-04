@@ -1,0 +1,50 @@
+name: PV LAB Amatista share-link production check
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - lab/_redirects
+      - lab/amatista.html
+      - .github/workflows/verify-amatista-referral-live.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Verify the public 302 and attributed landing
+    runs-on: ubuntu-latest
+    timeout-minutes: 7
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Verify live HTTPS redirect after Cloudflare Pages publishes
+        run: |
+          node --input-type=module <<'NODE'
+          const origin='https://pvlab.studio';
+          const expected='https://pvlab.studio/?ref=56E7D7LG';
+          let found=false,last='';
+          for(let i=0;i<15;i++){
+            try{
+              const response=await fetch(origin+'/amatista',{
+                redirect:'manual',headers:{'Cache-Control':'no-cache'},
+                signal:AbortSignal.timeout(15000)});
+              const location=response.headers.get('location')||'';
+              const resolved=location?new URL(location,origin).href:'';
+              last='HTTP '+response.status+' -> '+resolved;
+              if(response.status===302&&resolved===expected){
+                const home=await fetch(expected,{
+                  redirect:'follow',signal:AbortSignal.timeout(15000)});
+                if(!home.ok)throw Error('Attribution destination returned HTTP '+home.status);
+                found=true;
+                console.log('LIVE_VERIFIED: /amatista returns HTTP 302 to Amatista verified personal referral and PV LAB landing responds successfully.');
+                break;
+              }
+            }catch(error){last=String(error).slice(0,220);}
+            if(i!==14)await new Promise(done=>setTimeout(done,12000));
+          }
+          if(!found)throw Error('Production redirect not verified after deployment: '+last);
+          NODE

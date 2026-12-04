@@ -2,7 +2,7 @@ import {SAM_CANDIDATE_LIMIT,SAM_CLICK_MISS,samClickCandidate,preferSamCandidate,
 import {createSelectionFeedback} from './selection-feedback.js?v=20261108-picker1';
 import {hasDistantMaskRegions} from './retouch-mask-regions.js?v=20261121-anatomy-mask1';
 import {removePromptRequestsRepair} from './retouch-operation-guard.js?v=20261121-safe-remove1';
-import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261121-window1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 /* Precision Edit: large base canvas, SAM 3 point segmentation, mask brushes,
    non-destructive FLUX inpainting and original-pixel client-side compositing. */
 export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,owner,falReady,magicReady=falReady,customer=()=>false,onJob,onExit}){
@@ -664,8 +664,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     setJobFeedback(null);
     setStatus('');
     let dispatched=false;
+    const sourceEpoch=editEpoch,sessionVersion=session;
     try{
-      await waitForGenerationWindow({kind:'Retouch',current:()=>owner()&&isOpen()});
+      await waitForGenerationWindow({kind:'Retouch',current:()=>owner()&&isOpen()&&sourceEpoch===editEpoch&&sessionVersion===session});
       if(Date.now()>=snapshot.expiresAt)throw new Error('The Retouch price expired. Check the price again. Nothing charged.');
       setJobFeedback('submitting',snapshot.operation);
       const spicy=snapshot.operation==='remove'||snapshot.operation==='anatomy';

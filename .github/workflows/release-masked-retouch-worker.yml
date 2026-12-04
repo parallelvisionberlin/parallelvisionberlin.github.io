@@ -10,6 +10,8 @@ on:
       - 'lab/precision-edit.js'
       - 'lab/image-viewer-editor.js'
       - 'tests/lab-spicy-masked-retouch.test.mjs'
+      - '.github/scripts/pvlab-existing-worker.mjs'
+      - 'tests/lab-existing-worker-release.test.mjs'
       - '.github/workflows/release-masked-retouch-worker.yml'
   push:
     branches: [main]
@@ -48,17 +50,23 @@ jobs:
           node --check lab/image-viewer-editor.js
       - name: Test mask contract, quote safety, credits, existing Retouch and gallery
         run: |
+          node --experimental-vm-modules --test tests/lab-existing-worker-release.test.mjs
           node --test tests/lab-spicy-masked-retouch.test.mjs tests/lab-qwen21-masked-retouch.test.mjs tests/lab-precision-edit.test.mjs tests/lab-fal-controlled-pose.test.mjs tests/lab-generation-finance.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-spicy-image-credit-steps.test.mjs tests/lab-image-replacement-backend.test.mjs tests/lab-image-replacement-composite.test.mjs
 
   release:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
     needs: test
+    permissions:
+      contents: read
+      actions: read
     runs-on: ubuntu-latest
     timeout-minutes: 15
     env:
       CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
@@ -89,7 +97,16 @@ jobs:
           writeFileSync(process.env.RUNNER_TEMP+'/retouch-previous-deployment.json',JSON.stringify(deployments));
           console.log('Preflight passed. Existing bindings captured. No database migration required.');
           NODE
+      - name: Check whether this exact Worker already serves all production traffic
+        if: github.event_name == 'push'
+        id: existing
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PUSH_BEFORE: ${{ github.event.before }}
+        run: node --experimental-vm-modules .github/scripts/pvlab-existing-worker.mjs
       - name: Deploy reviewed owner-only masked Retouch Worker, preserve secrets and variables
+        id: upload
+        if: steps.existing.outputs.matches != 'true' && steps.existing.outputs.controls_only != 'true'
         uses: cloudflare/wrangler-action@v4
         with:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
@@ -98,17 +115,24 @@ jobs:
           wranglerVersion: '4'
           command: deploy --keep-vars
       - name: Verify production marker and unchanged bindings
+        id: verified
         env:
           RAW_CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          REUSED_DEPLOYMENT: ${{ steps.existing.outputs.matches }}
+          CONTROLS_ONLY: ${{ steps.existing.outputs.controls_only }}
+          UPLOAD_RESULT: ${{ steps.upload.outcome }}
         run: |
           node --input-type=module <<'NODE'
           import {readFileSync} from 'node:fs';
+          import {activeVersion,writeReceipt} from './.github/scripts/pvlab-existing-worker.mjs';
           const endpoint='https://parallel-vision-lab.parallelvision.workers.dev/health';
+          const expected=readFileSync('lab-worker/worker.mjs','utf8').match(/^export const VERSION='(pv-lab-[a-zA-Z0-9-]+)';$/m)?.[1];
+          if(!expected)throw Error('Missing reviewed Worker version.');
           let ready=false;
           for(let i=0;i<6;i++){
             const r=await fetch(endpoint,{signal:AbortSignal.timeout(20000)});
             const b=await r.json();
-            if(r.ok&&b.ok&&b.maskedRetouchBeta==='20261121-owner-spicy-mask-v1'){ready=true;break;}
+            if(r.ok&&b.ok&&b.version===expected&&b.maskedRetouchBeta==='20261121-owner-spicy-mask-v1'){ready=true;break;}
             await new Promise(resolve=>setTimeout(resolve,5000));
           }
           if(!ready)throw Error('Exact masked Retouch release marker is not available in production.');
@@ -119,6 +143,22 @@ jobs:
           const canonical=bindings=>JSON.stringify(bindings.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
           if(canonical(b.result.bindings)!==readFileSync(process.env.RUNNER_TEMP+'/retouch-bindings.json','utf8'))
             throw Error('Production bindings or secret variables changed unexpectedly.');
-          console.log('PASS: exact owner-only Retouch Worker deployed with preserved production bindings.');
+          const previous=activeVersion(JSON.parse(readFileSync(process.env.RUNNER_TEMP+'/retouch-previous-deployment.json','utf8')));
+          const resp=await fetch(root.replace(/\/settings$/,'/deployments'),{headers:{Authorization:'Bearer '+token},signal:AbortSignal.timeout(30000)});
+          const result=await resp.json(),current=activeVersion(result.result||{});
+          if(!resp.ok||!result.success||!current)throw Error('Could not verify the active Cloudflare version.');
+          if((process.env.REUSED_DEPLOYMENT==='true'||process.env.CONTROLS_ONLY==='true')&&current!==previous)
+            throw Error('The active Worker changed during verification.');
+          if(process.env.UPLOAD_RESULT==='success'&&current===previous)throw Error('Uploaded Worker did not become active.');
+          if(process.env.REUSED_DEPLOYMENT==='true'||process.env.UPLOAD_RESULT==='success')writeReceipt(process.env.GITHUB_SHA,current);
+          console.log('Verified active Cloudflare version '+current+'.');
+          console.log('PASS: verified the owner-only Retouch Worker and its production bindings.');
           console.log('No credits, checkout operations, database migrations or paid generations were executed.');
           NODE
+      - name: Record the verified source and active Cloudflare version
+        if: steps.verified.outputs.receipt != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.verified.outputs.receipt }}
+          path: ${{ runner.temp }}/pvlab-worker-receipt.json
+          if-no-files-found: error

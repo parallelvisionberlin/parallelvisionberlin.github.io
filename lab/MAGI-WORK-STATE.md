@@ -1,0 +1,38 @@
+# MAGI-2 via existing SpicyAPI connection
+
+- Objective: add Sand.ai MAGI-2 to PV LAB Video; preserve other engines and defaults.
+- Updated: 2026-11-27 UTC. Baseline: 7d1bd5cb84d6e6227057a35f8616d599d9650dc0.
+- Branch: feat/pvlab-magi2-spicy-20261127.
+- Current owner record: `magi2-video-spicy` in `owner-work-records.json`.
+- Provider evidence: https://spicyapi.ai/models/magi-2 and /models/magi-2/text-to-video.
+- Use current catalogue `sand-ai/magi-2/*` IDs, not the old `magi/2/*` changelog aliases.
+- Three modes: Text, Start frame with optional closing frame, Reference set.
+- Output: 1080p class, 4–30 whole seconds, six ratios, optional seed and audio.
+- Sound initially off in PV LAB; provider price is unchanged when silent.
+- Images: up to ten private references. Video/audio: five of each, 30 seconds total per type.
+- Shared existing upload limits remain; do not widen unrelated media storage.
+- References use provider tags @image_1, @video_1, @audio_1.
+- Sand.ai enforces strict SFW moderation. Never label this model uncensored.
+- SpicyAPI published price: $0.096/second, $0.48 for 5s, before PV LAB retail pricing.
+- Runtime price comes exclusively from a live bound provider quote, not that fixed rate.
+- Existing 460 credit/USD default, wallet trigger, idempotency, private media and refund rules retained.
+- No new key, database migration, billing rule or fallback provider introduced.
+- Backend: `lab-worker/magi.mjs`; routing/capabilities/health in `lab-worker/worker.mjs`.
+- Frontend: `lab/video-models.js`, `lab/video-model-picker.js`, `lab/media-references.js`.
+- Studio wiring: `lab/lab.js`, `lab/studio.html`; cache marker `20261127-magi2-v1`.
+- Backend health marker: `magi2=20261127-magi2-spicy-v1`.
+- Tests: `tests/lab-magi.test.mjs` plus MAGI-2 real-route cases in `tests/lab-seedance.test.mjs`.
+- Browser: `tests/lab-magi-ui.mjs`, synthetic owner/customer at desktop and phone sizes.
+- Local and hosted scoped integration, media, credit, lifecycle, finance and Image contract tests: 51/51 passed.
+- Local JS syntax and diff whitespace pass.
+- Local browser unavailable: Chromium wrapper has no binary; Playwright download denied HTTP403.
+- Hosted browser passed owner/customer at 1440px and 390px, including parked references on Text switch.
+- Scoped no-migration release: `.github/workflows/release-magi-worker.yml`.
+- Release captures and compares production bindings/variables and checks the exact MAGI-2 marker.
+- PR #1247 merged as a439e02c5e5e40f5522acca9d7a200f3da3cc55f; reviewed code c14cf0833e4bb63a0ac0afa817a451e1a8f58dfb.
+- Production release 45957048314 passed. Worker ea3f4ab3-b57e-44ad-ac92-c005eb8990fd; exact health marker verified.
+- Pages check 140366125054 succeeded. LIVE_VERIFIED lab.js SHA256 3db9c8bbacc05ea3d4cc0289211bc96995879bf7addfb902b36234301b017ad5.
+- video-models.js, video-model-picker.js and media-references.js matched production bytes; settings/bindings preserved.
+- Full candidate 1475 tests: 1433 pass, 42 fail; baseline has the identical 42 named failures. No new failures.
+- No real provider generation, paid quality test or real signed-in customer journey performed.
+- Complete: refresh Video Studio and choose MAGI-2. No additional deployment or setup required.

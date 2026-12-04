@@ -1,15 +1,27 @@
 // Local reference-media preparation. No generation calls and no public media uploads.
-export function createMediaReferences({element,owner,busy,epoch,action,changed,upload,assetFile,videoMax=()=>10,videoMin=()=>2}) {
+export function createMediaReferences({element,owner,busy,epoch,action,changed,upload,assetFile,videoMax=()=>10,audioMax=()=>10,videoMin=()=>2,videoCostEnabled=()=>false,quoteDuration=()=>5,referenceTag=(kind,i)=>'@'+(kind==='video'?'Video':'Audio')+(i+1)}) {
   const groups={video:[],audio:[]};
   const limits={video:20*1048576,audio:15*1048576};
   const types={video:['video/mp4','video/quicktime'],audio:['audio/mpeg','audio/wav','audio/x-wav']};
   const release=item=>{if(item.url)URL.revokeObjectURL(item.url);};
+  const billableHint=document.createElement('p');billableHint.className='pv-motion-billable-hint';billableHint.hidden=true;
+  element('video-reference-list').after(billableHint);
+  function syncBillable(){
+    const enabled=videoCostEnabled()&&groups.video.length>0;billableHint.hidden=!enabled;
+    if(!enabled)return;
+    const sourceSeconds=Math.ceil(groups.video.reduce((seconds,item)=>seconds+item.seconds,0));
+    const outputSeconds=Number(quoteDuration())||5;
+    const disproportionate=sourceSeconds>outputSeconds;
+    billableHint.textContent=sourceSeconds+'s motion reference + '+outputSeconds+'s generated = about '+(sourceSeconds+outputSeconds)+' billable seconds. '+
+      (disproportionate?'The reference is longer than the output and increases the cost. Upload a shorter MP4/MOV before generating.':'The entire reference duration is billable, even when the output is short.');
+    billableHint.classList.toggle('is-expensive',disproportionate);
+  }
   function render(kind){
     const box=element(kind+'-reference-list');box.replaceChildren();
     groups[kind].forEach((item,i)=>{
       const row=document.createElement('div');row.className='reference-media-item';
       const media=document.createElement(kind);media.controls=true;media.preload='metadata';media.src=item.url;if(kind==='video')media.playsInline=true;
-      const label=document.createElement('strong');label.textContent='@'+(kind==='video'?'Video':'Audio')+(i+1)+' / '+item.file.name+' / '+item.seconds.toFixed(2)+'s';
+      const label=document.createElement('strong');label.textContent=referenceTag(kind,i)+' / '+item.file.name+' / '+item.seconds.toFixed(2)+'s';
       const note=document.createElement('input');note.type='text';note.maxLength=300;note.placeholder=kind==='video'?'Motion, camera or pacing guidance':'Music, atmosphere or voice guidance';note.value=item.note;note.setAttribute('aria-label','Note for '+kind+' reference '+(i+1));note.oninput=()=>{item.note=note.value;changed();};
       const controls=document.createElement('div');controls.className='reference-actions';
       for(const [text,fn] of [['Up',()=>{if(i){[groups[kind][i-1],groups[kind][i]]=[item,groups[kind][i-1]];}}],['Remove',()=>{release(item);groups[kind].splice(i,1);}]] ){
@@ -17,7 +29,8 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
       }
       row.append(label,media,note,controls);box.append(row);
     });
-    element(kind+'-ref-count').textContent=groups[kind].length+' / '+(kind==='video'?videoMax():10)+' · '+groups[kind].reduce((n,r)=>n+r.seconds,0).toFixed(1)+' / 30s';
+    element(kind+'-ref-count').textContent=groups[kind].length+' / '+(kind==='video'?videoMax():audioMax())+' · '+groups[kind].reduce((n,r)=>n+r.seconds,0).toFixed(1)+' / 30s';
+    if(kind==='video')syncBillable();
   }
   async function inspect(file,kind){
     if(!types[kind].includes(file.type)||!file.size||file.size>limits[kind])throw new Error(kind==='video'?'Use MP4 or MOV references up to 20 MiB each.':'Use MP3 or WAV references up to 15 MiB each.');
@@ -33,7 +46,7 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
   }
   async function add(files,kind,ids=[],labels=[]){
     const start=epoch(),list=[...files];
-    const maximum=kind==='video'?videoMax():10;
+    const maximum=kind==='video'?videoMax():audioMax();
     if(groups[kind].length+list.length>maximum)throw new Error(kind==='video'&&maximum===1?'This task accepts one source video. Remove the existing video first.':'Use at most '+maximum+' '+kind+' references.');
     for(let i=0;i<list.length;i++){
       const item=await inspect(list[i],kind);
@@ -75,6 +88,8 @@ export function createMediaReferences({element,owner,busy,epoch,action,changed,u
   return {
     identity:()=>['video','audio'].map(kind=>groups[kind].map(r=>r.url)),
     firstVideo:()=>groups.video[0]||null,
+    syncBillable,
+    syncLimits(){render('video');render('audio');},
     // Reuse the normal local video validation for curated owner Effects templates.
     addVideoFiles:files=>add(files,'video'),
     count:()=>groups.video.length+groups.audio.length,
