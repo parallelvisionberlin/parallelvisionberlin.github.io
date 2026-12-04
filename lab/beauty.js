@@ -1,3 +1,4 @@
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
@@ -113,8 +114,12 @@ async function generate(event){
  if(!file){status('Add your photograph first.');$('beauty-photo').click();return;}
  if(!profile){await signIn();return;}
  if(!quote||quote.expiresAt<=Date.now()){await prepareQuote();if(quote)status('The credit price is ready. Press Generate to continue.');return;}
- const frozen=quote,version=epoch;let confirmedJob=null;jobPhase='submitting';submitting=true;clearTimeout(expiryTimer);savePending({quoteId:frozen.id,at:Date.now()});update();status('Sending your beauty edit…');
+ const frozen=quote,version=epoch;let confirmedJob=null,dispatched=false;jobPhase='submitting';submitting=true;clearTimeout(expiryTimer);update();status('');
  try{
+  await waitForGenerationWindow({kind:'Image edit',current:()=>!!profile&&epoch===version});
+  if(frozen.expiresAt<=Date.now())throw Error('The edit price expired. Please check it again. Nothing charged.');
+  savePending({quoteId:frozen.id,at:Date.now()});
+  status('Sending your beauty edit…');dispatched=true;
   const response=await api('/api/jobs',{method:'POST',body:{quoteId:frozen.id,confirm:true}});
   if(version!==epoch)return;
   if(!response.job?.id)throw Error('The server did not confirm a generation.');
@@ -123,8 +128,13 @@ async function generate(event){
   // do not keep the interface in Sending while History or result bytes load.
   submitting=false;update();
   await showJob(response.job);void loadHistory();
- }catch(error){if(version===epoch){clearQuote();if(confirmedJob){activeId=activeStates.has(confirmedJob.status)?confirmedJob.id:'';if(!activeId)savePending(null);status('Your generation was received. '+error.message+' Use Refresh to check its result.',true);}else{uncertain=true;status(error.message+' Check Image history before starting another generation.',true);}}}
- finally{if(version===epoch){submitting=false;update();}}
+ }catch(error){if(version===epoch){clearQuote();
+  if(isPreSubmitCancelled(error)){jobPhase='';status(error.message);scheduleQuote();}
+  else if(!dispatched){jobPhase='';status(error.message,true);scheduleQuote();}
+  else if(confirmedJob){activeId=activeStates.has(confirmedJob.status)?confirmedJob.id:'';if(!activeId)savePending(null);status('Your generation was received. '+error.message+' Use Refresh to check its result.',true);}
+  else{uncertain=true;status(error.message+' Check Image history before starting another generation.',true);}
+ }}
+ finally{if(version===epoch){submitting=false;update();if(!quote&&!uncertain&&!activeId)scheduleQuote();}}
 }
 async function showResult(job){
  if(!job.outputId)return;

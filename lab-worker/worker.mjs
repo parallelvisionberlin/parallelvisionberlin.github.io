@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-04-character-views';
+export const VERSION='pv-lab-2026-12-04-stability';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -1302,15 +1302,22 @@ async function refreshFalJob(env,j,p){
 }
 
 async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
-  if(!['queued','running','saving'].includes(j.state)||!j.provider_id)return;
-  const params=JSON.parse(j.params||'{}');if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
+  if(!j.provider_id||!['queued','running','saving','uncertain'].includes(j.state))return;
+  const params=JSON.parse(j.params||'{}');
+  // Reconcile only an acknowledged task, never submit or infer a refund.
+  // Unknown IDs and every other provider retain their existing review policy.
+  if(j.state==='uncertain'&&!['higgsfield','spicy','spicyapi'].includes(params.provider))return;
+  if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
   if(j.state==='saving'&&j.remote_url){
     const saveLock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(!saveLock.meta.changes)return;
     try{await copyResult(env,j,j.remote_url);}
     catch(e){const detail=String(e?.message||'temporary archive error').replace(/[\r\n]/g,' ').slice(0,220);await run(env,'UPDATE jobs SET error=?,updated_at=? WHERE id=?','Archive retry: '+detail+' The provider result is safe; generation slots are released while saving retries.',now(),j.id);}
     return;
   }
-  if(params.provider==='higgsfield')return refreshHiggsfield(env,j,params,hfDeps());
+  if(params.provider==='higgsfield'){
+    const knownStatus={...params,statusUrl:params.statusUrl||'/requests/'+encodeURIComponent(j.provider_id)+'/status'};
+    return refreshHiggsfield(env,j,knownStatus,hfDeps());
+  }
   if(params.provider==='fal')return refreshFalJob(env,j,params);
   if(params.provider==='fashn')return refreshFashionJob(env,j,{run,stmt,copyResult});
   const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-(forcedByBoundCallback?1000:8000));
@@ -2632,7 +2639,7 @@ async function maintenance(env) {
   // Leave at least a full provider timeout and 60s grace before review.
   const checkedAt=now();
   await run(env,"UPDATE jobs SET state='uncertain',error='Submission was interrupted. No new generation was sent; check provider activity before retrying.',updated_at=? WHERE state='submitting' AND ((COALESCE(json_extract(params,'$.provider'),'')='gemini' AND updated_at<?) OR (COALESCE(json_extract(params,'$.provider'),'')!='gemini' AND updated_at<?))",checkedAt,checkedAt-240000,checkedAt-120000);
-  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') ORDER BY last_poll LIMIT 5");
+  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') OR (state='uncertain' AND provider_id IS NOT NULL AND json_extract(params,'$.provider') IN ('higgsfield','spicy','spicyapi')) ORDER BY last_poll LIMIT 5");
   for(const j of pending){const owner=await env.OWNER_DB.prepare("SELECT id FROM users WHERE id=? AND role='owner' AND auth_provider='clerk'").bind(j.owner_id).first();if(owner||await isLabCustomer(env,j.owner_id))await refreshJob(env,j);}
   await run(env,'DELETE FROM quotes WHERE expires_at<? AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.quote_id=quotes.id)',now());
   const unused=await rows(env,"SELECT * FROM assets WHERE kind='source' AND created_at<? ORDER BY created_at LIMIT 30",now()-86400000);

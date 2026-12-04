@@ -4,7 +4,8 @@ import http from 'node:http';
 import {readFileSync,existsSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
+const runtimes=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
+const chromium=runtimes[process.env.PV_BROWSER_ENGINE||'chromium'];
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
 const start=source.indexOf('try{clerk=await loadLabAccount();');
 const end=source.indexOf('\n',start);
@@ -14,7 +15,7 @@ clerk={isSignedIn:true,user:{id:'welcome-mock'},session:{id:'welcome-session',ge
 const mockRole=new URL(location.href).searchParams.get('mockRole')||'customer';
 const mockBalance=mockRole==='new'?0:200;
 owner=true;ownerAccount=mockRole==='owner';customerMode=!ownerAccount;customerGenerationReady=true;userId='welcome-mock';
-config={enabled:true,configured:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:false,
+config={enabled:true,configured:true,seedream55Enabled:true,gptImageEnabled:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:false,
   concurrency:{image:4,video:1}};
 wallet.connect({customer:customerMode,balanceCredits:mockBalance,billingReady:true,products:[]});
 $('app').hidden=false;$('gate').hidden=true;
@@ -94,7 +95,32 @@ await context.route('https://**/*',async route=>{
   return send({error:'Unmocked '+path},404);
 });
 try{
-  if(process.argv.includes('--inspiration-toggle-only')){
+  if(process.argv.includes('--cancel-window-only')){
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
+    await page.waitForFunction(()=>window.__welcomeMockReady===true);
+    await page.locator('#image-composer-prompt').fill('Editorial portrait in natural daylight.');
+    const generate=page.locator('#image-composer-generate');
+    const hold=page.locator('.pv-pre-submit');
+    for(const cancel of ['button','pagehide']){
+      await generate.click();
+      await hold.waitFor({state:'visible'});
+      assert.equal(submissions,0,'No paid route during the cancellation window');
+      if(cancel==='button')await hold.getByRole('button',{name:'Cancel image before generation',exact:true}).click();
+      else await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      await hold.waitFor({state:'detached'});
+      assert.equal(submissions,0,'Cancellation never submits a job');
+      assert.equal(await page.locator('#image-composer-prompt').inputValue(),'Editorial portrait in natural daylight.');
+    }
+    const accepted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
+    await generate.click();
+    await hold.waitFor({state:'visible'});
+    assert.equal(submissions,0);
+    await accepted;
+    await hold.waitFor({state:'detached'});
+    assert.equal(submissions,1,'One explicit click submits exactly once after five seconds');
+    console.log('PRE_SUBMIT_CANCEL_BROWSER_OK='+ (process.env.PV_BROWSER_ENGINE||'chromium'));
+  }else if(process.argv.includes('--inspiration-toggle-only')){
     // Same signed-in Studio, auth/API mocks and real touch surface as the
     // full regression; isolate navigation from pre-existing layout failures.
     const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
@@ -150,7 +176,12 @@ try{
       await explore.tap();
       await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
       await dlg.waitFor({state:'hidden'});
-      await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      await p.evaluate(()=>{
+        window.__pvLabFinishBoot();
+        document.getElementById('lab-boot').hidden=false;
+        window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      });
+      assert.equal(await p.locator('#lab-boot').isVisible(),false,'A restored completed loader cannot cover the ready Studio');
       assert.equal(await prompt.inputValue(),scenePrompt,'Resume preserves the signed-in prompt');
       await explore.tap();
       await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();

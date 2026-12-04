@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T04:10:12Z",
+  "updatedAt": "2026-12-04T16:42:59Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7093,12 +7093,12 @@
       "id": "pvlab-release-verification-1256",
       "title": "CI and sequential Worker / Pages publication",
       "component": "Release",
-      "status": "needs_verification",
-      "summary": "The reference benchmark compared identical files on main and unrelated PRs, masking a stale Seedream capability in a downstream browser fixture. Stage reviewed Worker code before either frontend can reach the Pages production branch.",
-      "nextAction": "Close the remaining existing-private-original check after an authorized signed-in production asset read. Use the existing evidence for the other checks.",
-      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
-      "reviewedSha": "824ecd54eedc7205cc7165a459b78c1c918c308f",
-      "branch": "fix/ci-reference-benchmark-1256",
+      "status": "in_progress",
+      "summary": "Consolidate production stability in existing PR #1109. Recover five-second cancellation and acknowledged-task recovery, retain same-account History on failed refresh, restore ready Studio on foreground and publish the existing named customer-safety profile. Preserve Character Studio, Identity Transfer, prompt compression, pricing and approved visuals.",
+      "nextAction": "Validate the exact #1109 candidate, promote its compatible Worker through the reviewed release ref before merging Pages, then verify production. Private-original download and physical iPhone Chrome checks remain separate.",
+      "baselineSha": "a61c38077f45a193bdd5f2f913369dc075ce7c3f",
+      "reviewedSha": null,
+      "branch": "feat/pvlab-pre-submit-cancel-window-20261121",
       "files": [
         ".github/workflows/test-lab-references.yml",
         ".github/workflows/pvlab-reviewed-worker.yml",
@@ -7117,6 +7117,14 @@
         {
           "label": "CI repair",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1257"
+        },
+        {
+          "label": "Stability consolidation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1109"
+        },
+        {
+          "label": "Open PR audit",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/.github/PVLAB-PR-AUDIT-20261204.md"
         }
       ],
       "tests": [
@@ -7143,6 +7151,16 @@
         {
           "label": "Broad suite and deployment test runners",
           "scope": "The latest main baseline had 35 failing tests. The feature candidate fixed three and exposed one new Node runner mismatch. The 32 others already failed on main. The deployment proof test now passes with both the broad suite command and the release workflow command.",
+          "result": "passed"
+        },
+        {
+          "label": "Recovered customer-safety profile",
+          "scope": "357 isolated checks including paid-submit cancellation, original acknowledged-task recovery, account/credit/payment protections and History resume. No paid calls.",
+          "result": "passed"
+        },
+        {
+          "label": "Current Soul training photo previews",
+          "scope": "4 current-main assertions pass; no stale cache assertion repair required.",
           "result": "passed"
         }
       ],
@@ -7204,12 +7222,16 @@
         }
       ],
       "blockers": [
-        "The available production session was signed out. The original delivery checks for private image and video assets used isolated authenticated fixtures."
+        "Exact-candidate hosted browser and production release checks are pending.",
+        "The production browser is signed out; successful private-original image/video download remains unverified.",
+        "Physical iPhone Chrome app switching is unavailable; WebKit/Chromium fixtures are not a physical-device observation.",
+        "GitHub rulesets are empty; the safety workflow and checked-in activation payload do not enforce branch protection.",
+        "Seedream 5.5 account-specific free catalog check requires an authenticated provider route; no paid probe is made."
       ],
       "doNotRepeat": [
         "Do not use the historical migration workflow to deploy these code-only releases."
       ],
-      "updatedAt": "2026-12-04T04:10:12Z"
+      "updatedAt": "2026-12-04T16:42:59Z"
     },
     {
       "id": "image-reference-budget-recovery",

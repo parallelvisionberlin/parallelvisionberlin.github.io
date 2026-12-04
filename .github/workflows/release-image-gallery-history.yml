@@ -2,9 +2,6 @@ name: Release Image Gallery History Worker
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: [.github/workflows/release-image-gallery-history.yml]
 
 permissions:
   contents: read
@@ -55,6 +52,17 @@ jobs:
           const expected=['AI','IMAGES','LAB_DB','LAB_MEDIA','OWNER_DB'];
           const resources=settings.bindings.filter(b=>!['plain_text','secret_text'].includes(b.type)).map(b=>b.name).sort();
           if(JSON.stringify(resources)!==JSON.stringify(expected))throw Error('Live resource bindings differ from reviewed configuration; stopping before deployment.');
+          // This workflow deploys the full current Worker. Customer Spicy video-upscale
+          // debits are safe only after migration 0068 replaces the D1 wallet trigger.
+          const labDb=settings.bindings.find(binding=>binding.name==='LAB_DB'&&binding.type==='d1');
+          if(!labDb?.id)throw Error('Cannot identify the production LAB_DB binding; refusing Worker deployment.');
+          const queryUrl='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/'+labDb.id+'/query';
+          const migrationResponse=await fetch(queryUrl,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sql:"SELECT COUNT(*) AS applied FROM lab_migrations WHERE id='0068-spicy-upscale-source-seconds'"}),signal:AbortSignal.timeout(30000)});
+          const migrationBody=await migrationResponse.json();
+          const applied=Number(migrationBody?.result?.[0]?.results?.[0]?.applied||0);
+          if(!migrationResponse.ok||!migrationBody.success||applied!==1)
+            throw Error('Required production migration 0068 is not verified; refusing Worker deployment before customer-credit triggers are compatible.');
+          console.log('PASS: production D1 records migration 0068 before Worker deployment.');
           const canonical=bindings=>JSON.stringify(bindings.map(b=>Object.fromEntries(Object.entries(b).sort())).sort((a,b)=>a.name.localeCompare(b.name)));
           writeFileSync(process.env.RUNNER_TEMP+'/gallery-history-bindings.json',canonical(settings.bindings));
           const deployments=await get('/deployments');

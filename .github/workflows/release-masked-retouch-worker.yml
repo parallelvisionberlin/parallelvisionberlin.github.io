@@ -13,14 +13,6 @@ on:
       - '.github/scripts/pvlab-existing-worker.mjs'
       - 'tests/lab-existing-worker-release.test.mjs'
       - '.github/workflows/release-masked-retouch-worker.yml'
-  push:
-    branches: [main]
-    paths:
-      - 'lab-worker/precision-edit.mjs'
-      - 'lab-worker/object-eraser.mjs'
-      - 'lab-worker/qwen21-masked-retouch.mjs'
-      - 'lab-worker/worker.mjs'
-      - '.github/workflows/release-masked-retouch-worker.yml'
   workflow_dispatch:
 
 permissions:

@@ -1,9 +1,7 @@
 name: Release PV LAB Seedance Reference retail once
 on:
-  push:
-    branches: [main]
-    paths:
-      - lab-worker/migrations/0065-reference-video-source-seconds-retail.sql
+  workflow_dispatch:
+
 permissions:
   contents: read
 concurrency:
@@ -12,7 +10,6 @@ concurrency:
 jobs:
   release:
     # A reviewed, explicitly named squash merge only; other pushes cannot deploy.
-    if: startsWith(github.event.head_commit.message, 'Release Seedance reference duration retail')
     runs-on: ubuntu-24.04
     timeout-minutes: 25
     env:

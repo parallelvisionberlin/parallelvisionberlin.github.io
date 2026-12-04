@@ -259,6 +259,7 @@
   window.addEventListener('pv-guest-photos-changed',sync);
   window.addEventListener('resize',sync,{passive:true});
   window.addEventListener('pageshow',sync);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});
   else sync();
 })();

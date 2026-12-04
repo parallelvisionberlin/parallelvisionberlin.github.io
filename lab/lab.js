@@ -1,3 +1,4 @@
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
 import {returnWithCharacterPortrait} from './character-portrait-handoff.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
@@ -22,7 +23,7 @@ import {visibleImageReferenceIds} from './image-detail-references.js?v=20261016-
 import {createPrivateMediaCache} from './private-media-cache.js?v=20261012-cache1';
 import {loadLabAccount,accountBootstrapMessage} from './native-account.js?v=20261103-browser-bootstrap1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createAssetLibrary} from './assets.js?v=20261021-svg-play1';
-import {createPrecisionEditor} from './precision-edit.js?v=20261121-replace-scan1';
+import {createPrecisionEditor} from './precision-edit.js?v=20261121-replace-scan1&stability=20261204-1';
 import {createImageViewerEditor} from './image-viewer-editor.js?v=20261121-masked-retouch1&charViews=1';
 import {createPricingOverlay} from './pricing-overlay.js?signupResume=20261021-1&v=20261102-local-currency';
 import {createCustomerWallet} from './customer-wallet.js?v=20261017-pricing-overlay1&creditPurchaseFlow=20261104v1&partnerMenu=20261027-bellini1&model-rates=1&metaCheckout=20261015-1&freeTrialPause=20261017-1&creditNotice=20261021-owner1&cookies=20261101-v1&conversionFlow=20261102-1';
@@ -56,7 +57,7 @@ import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSC
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1&gptImage=20261125v1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261124-one-second1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
-import {createVideoUpscaler} from './video-upscale.js?v=20261122-spicy-upscale-duo1';
+import {createVideoUpscaler} from './video-upscale.js?v=20261122-spicy-upscale-duo1&stability=20261204-1';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
 import {createReferencePackStudio} from './reference-pack-studio.js?v=20261018-gallery-create2';
 import {createVideoStartFrameMaker,attachVideoReferenceBrowserDrop,attachVideoReferenceTileDrop} from './video-start-frame-maker.js?v=20261031-reference-tile-drop1';
@@ -354,13 +355,14 @@ async function submitMoodGeneration(generation,moodId){
   const feedback=beginImageFeedback(1,q.settings,ratio>0?ratio:16/9);
   let dispatched=false;
   try{
+    await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
     feedback.phase('Submitting','Starting '+(moodById(moodId)?.name||'your Mood')+'.');
     dispatched=true;
     await submitQuotedGeneration(q,sessionEpoch);
     feedback.finish();
   }catch(error){
-    feedback.fail(error,dispatched);
-    notify(error.message,true);
+    if(isPreSubmitCancelled(error)){feedback.finish();notify(error.message);}
+    else{feedback.fail(error,dispatched);notify(error.message,true);}
   }finally{
     if(epoch===sessionEpoch){imageSubmissionPending=false;imageSubmissionStage='Sending…';update();}
   }
@@ -1481,7 +1483,7 @@ async function openFashionStudio({preview=false}={}){
   try{
     if(!fashionMount){
       host.setAttribute('aria-busy','true');
-      fashionMount=import('./fashion-studio.js?v=20261105-approved-empty2&publicPreview=20261023-1&firstReady=20261015-1&singleFooter=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&fashionDeck=20261028-runway1&fashionArt=20261031-approved1&hoverLooks=20261031-1&looksFluid=20261031-2&singleLookTitle=20261031-3&fashionFocus=20261031-4')
+      fashionMount=import('./fashion-studio.js?v=20261105-approved-empty2&publicPreview=20261023-1&firstReady=20261015-1&singleFooter=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&fashionDeck=20261028-runway1&fashionArt=20261031-approved1&hoverLooks=20261031-1&looksFluid=20261031-2&singleLookTitle=20261031-3&fashionFocus=20261031-4&stability=20261204-1')
         .then(({mountFashionStudio})=>mountFashionStudio(host,{sessionClient,onNavigate:navigateStudioTool,publicPreview:()=>!owner&&$('app').hasAttribute('data-guest-preview')}))
         .then(controller=>{fashionController=controller;return controller;})
         .catch(error=>{fashionMount=null;throw error;});
@@ -3842,7 +3844,7 @@ async function api(path,options={}) {
     if(options.method==='DELETE'||path==='/api/jobs/bulk-delete'){clearAssetCache();void deviceMediaCache.clear();}return value;
   }finally{clearTimeout(timeout);requestControllers.delete(controller);}
 }
-async function action(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){notify(e.name==='AbortError'?'Request interrupted. Refresh history before trying another generation.':e.message,true);}finally{busy=false;update();}}
+async function action(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){if(isPreSubmitCancelled(e))notify(e.message);else notify(e.name==='AbortError'?'Request interrupted. Refresh history before trying another generation.':e.message,true);}finally{busy=false;update();}}
 async function viewMedia(fn){const generation=epoch;try{await fn();}catch(e){if(owner&&generation===epoch)notify(e.message,true);}}
 const soul=createSoulController({api,action,notify,changed:update,owner:()=>owner,modeChanged:()=>setTool('image')});
 const upscaleResultUI=createUpscaleResultUI({
@@ -3855,7 +3857,7 @@ const upscaleResultUI=createUpscaleResultUI({
   loadSource:id=>assetBlob(id)
 });
 videoUpscaler=createVideoUpscaler({api,
-  access:()=>({signedIn:owner,falEnabled:!!config.falEnabled,spicyEnabled:!!config.enabled,generationReady:!customerMode||customerGenerationReady}),
+  access:()=>({signedIn:owner,sessionEpoch:epoch,falEnabled:!!config.falEnabled,spicyEnabled:!!config.enabled,generationReady:!customerMode||customerGenerationReady}),
   onJob:job=>{setActive(job);surfaceHistoryJob(job);refreshHistorySoon();},
   onModeChange:()=>{update();if(owner)void loadHistory().catch(e=>notify(e.message,true));}
 });
@@ -4482,6 +4484,10 @@ $('upscale-check-price').onclick=()=>action(async()=>{
 async function submitQuotedGeneration(q, expectedEpoch=epoch) {
   if(!owner||epoch!==expectedEpoch)throw new Error('Session changed.');
   if(!q||!Number.isFinite(q.expiresAt)||Date.now()>=q.expiresAt)throw new Error('Quote expired. No generation submitted. Please try again.');
+  if(tool==='upscale'&&q.settings?.mode==='upscale'){
+    await waitForGenerationWindow({kind:'Upscale',current:()=>owner&&epoch===expectedEpoch&&tool==='upscale'});
+    if(Date.now()>=q.expiresAt)throw new Error('Upscale quote expired before submission. Nothing charged.');
+  }
   // Retain the same quote ID through the session-safe request helper. Never reprice/retry a paid task here.
   const data=await api(q.provider==='Higgsfield'&&q.settings?.type==='image'?'/api/higgsfield/generate':'/api/jobs',{method:'POST',body:{quoteId:q.id,confirm:true}});
   if(q.settings?.type==='image'&&moodDiscoveryOpen)setMoodDiscoveryOpen(false);
@@ -4630,23 +4636,30 @@ $('confirm-generation').onclick=async()=>{
   if(!$('quote-reference-cost-warning').hidden&&!$('quote-reference-cost-ack').checked)return;
   if(Date.now()>=q.expiresAt){$('quote-notice').textContent='Quote expired. Close and review a new price.';return;}
   $('confirm-generation').disabled=true;
-  const isVideo=q.settings?.type==='video'&&tool==='video';
-  if(isVideo){
-    // Do not briefly re-open a previous result while the new paid job submits.
-    videoHistoryAutoSuppressed=true;
-    autoPreview=null;selectedVideoJob=null;videoStartFrameHandoff=false;
-    if(resultUrl)clearResult();
-    showVideoJobStage({settings:q.settings,status:'submitting'});
-  }
-  let accepted=false;
+  const isVideo=q.settings?.type==='video'&&tool==='video',confirmedTool=tool;
+  if($('quote-dialog').open)$('quote-dialog').close();
+  let accepted=false,cancelled=false,submissionAttempted=false;
   await action(async()=>{
     const sessionEpoch=epoch;
+    try{
+      if(confirmedTool!=='upscale')await waitForGenerationWindow({kind:isVideo?'Video':'Image',current:()=>owner&&epoch===sessionEpoch&&tool===confirmedTool});
+    }catch(error){if(isPreSubmitCancelled(error))cancelled=true;throw error;}
+    if((q.imageQuotes||[q]).some(quote=>!Number.isFinite(quote.expiresAt)||Date.now()>=quote.expiresAt))
+      throw new Error('Price expired during the cancellation window. No generation submitted.');
+    if(isVideo){
+      // Preserve the previous result until the cancellation grace period ends.
+      videoHistoryAutoSuppressed=true;
+      autoPreview=null;selectedVideoJob=null;videoStartFrameHandoff=false;
+      if(resultUrl)clearResult();
+      showVideoJobStage({settings:q.settings,status:'submitting'});
+    }
     for(const quote of q.imageQuotes||[q]){
+      submissionAttempted=true;
       const job=await submitQuotedGeneration(quote,sessionEpoch);accepted=true;
       if(['failed','uncertain','resolved'].includes(job.status))break;
     }
   });
-  if(isVideo&&!accepted&&owner&&tool==='video')
+  if(isVideo&&submissionAttempted&&!accepted&&!cancelled&&owner&&tool==='video')
     showVideoJobStage({settings:q.settings,status:'uncertain'});
 };
 function limitFor(kind){const n=Number(config.concurrency?.[kind]);return Number.isInteger(n)&&n>0?n:1;}
@@ -5402,6 +5415,9 @@ async function stageViewerReplacement(selection){
         if(provider==='spicy'&&activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type==='image'&&jobProvider(j)==='spicy').length>=limitFor('image'))
           throw Error('Your image queue is full. Try once a generation finishes.');
         if(provider==='gemini'&&activeJobs.some(j=>j.status==='uncertain'&&jobProvider(j)==='gemini')&&!confirm('An earlier Nano Banana request is unconfirmed. This is a new paid generation. Continue?'))throw Error('Cancelled. Nothing submitted.');
+        await waitForGenerationWindow({kind:'Retouch',current:()=>owner&&epoch===requestEpoch&&selection.isCurrent()&&selection.selectionCurrent()});
+        check();
+        if(Date.now()>=priced.expiresAt)throw Error('The edit price expired during the cancellation window. Nothing was charged.');
         attempted=true;
         let response;
         try{
@@ -6217,21 +6233,25 @@ function syncImagePreviewAccount(hasHistory){
   window.__pvImagePreviewAccount=detail;
   document.dispatchEvent(new CustomEvent('pv-image-preview-account',{detail}));
 }
+let renderedHistoryScope='';
 function clearRenderedHistory(){
+  renderedHistoryScope='';
+  videoJobCache.clear();imageDetailCache.clear();
   observer.disconnect();galleryPreviewQueue.length=0;
   cardUrls.forEach(release);cardUrls.clear();$('history').replaceChildren();
 }
 async function loadHistory(append=false,incremental=false){
   if(!owner||(append&&(!next||historyLoading)))return;
   assetLibrary?.heading();
-  const retainOld=!append&&!incremental&&keepHistoryDuringFilter&&tool==='image'&&!assetLibrary?.active();
+  const historyScope=JSON.stringify([userId,tool,assetLibrary?.query()?.toString()||'',historyMoodFilter,historyModelFilter,historyCharacterFilter]);
+  const retainOld=!append&&!incremental&&((keepHistoryDuringFilter&&tool==='image'&&!assetLibrary?.active())||renderedHistoryScope===historyScope);
   if(!append&&!incremental){
     // Changing gallery filters leaves the previous page visible (dimmed) until
     // its single metadata-filtered response arrives. No blank flashing gallery.
     const emptyImageGallery=$('image-gallery-empty');
     if(emptyImageGallery&&!moodDiscoveryOpen)emptyImageGallery.hidden=true;
     historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;
-    videoJobCache.clear();imageDetailCache.clear();historyRevision++;
+    historyRevision++;
     if(!retainOld)clearRenderedHistory();
     else $('history').classList.add('is-gallery-filter-pending');
     updateHistorySelectionUi();
@@ -6252,6 +6272,7 @@ async function loadHistory(append=false,incremental=false){
     if(retainOld){clearRenderedHistory();renderPendingImageCards();}
     if(!append&&!incremental&&!assetLibrary?.active()&&!hasGalleryFilters())syncImagePreviewAccount((data.jobs||[]).length>0);
     renderCards(data.jobs,{upsert:incremental});
+    renderedHistoryScope=historyScope;
     void (async()=>{
       for(const job of data.jobs||[]){
         if(!owner||rev!==historyRevision||loadId!==historyLoadId)return;
@@ -6706,7 +6727,13 @@ async function submitImageSnapshot(){
     surfaceHistoryJob(job);refreshHistorySoon();
     if(detached)update();
   };
+  let cancellationWindowPassed=false;
   const send=async(path,body,detail='Waiting for the provider to confirm.')=>{
+    check();
+    if(!cancellationWindowPassed){
+      await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
+      cancellationWindowPassed=true;
+    }
     check();
     feedback?.phase('Submitting',detail);
     dispatched=true;
@@ -6882,7 +6909,10 @@ async function submitImageSnapshot(){
     }
     check();notify(submitted+' image request'+(submitted===1?'':'s')+' recorded. Results appear in History.');
   }catch(e){if(owner&&epoch===sessionEpoch){
-    if(e.code==='PV_LAB_CREDITS_REQUIRED'){
+    if(isPreSubmitCancelled(e)){
+      feedback?.finish();
+      notify(e.message);
+    }else if(e.code==='PV_LAB_CREDITS_REQUIRED'){
       // A definitive wallet rejection did not submit this image. Leave only
       // the purchase window, without inventing a failed/uncertain History job.
       feedback?.finish();clearImageComposerNotice();

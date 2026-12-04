@@ -440,6 +440,60 @@ test('Saving retries the stored provider output directly and never consumes a Sp
 
 const imageSettings={type:'image',prompt:'An architectural model on a white plinth',resolution:'2k',aspectRatio:'4:5',outputFormat:'png'};
 
+test('acknowledged interrupted Spicy and Higgsfield tasks recover without another submission',async()=>{
+  const original=globalThis.fetch;
+  for(const provider of ['spicy','higgsfield']){
+    const {env}=fixture();await setup(env);env.HF_CREDENTIALS='synthetic-key';
+    const id=crypto.randomUUID(),providerId=crypto.randomUUID(),t=Date.now()-20000;
+    const params={...imageSettings,provider,model:provider==='higgsfield'?'higgsfield-ai/soul/v2/image-to-image':'bytedance/seedream-5.5/edit'};
+    env.LAB_DB.db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,estimate_microusd,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?,?)").run(id,'owner-internal',JSON.stringify(params),providerId,20000,t,t);
+    env.LAB_DB.db.prepare('INSERT INTO spend(job_id,owner_id,estimate_microusd,created_at) VALUES(?,?,?,?)').run(id,'owner-internal',20000,t);
+    let lookups=0;const before=createCount;
+    globalThis.fetch=async(url,options={})=>{
+      const u=new URL(url);
+      if(u.hostname==='api.higgsfield.ai'){
+        assert.equal(options.method,'GET');assert.equal(u.pathname,'/requests/'+providerId+'/status');lookups++;
+        return Response.json({status:'completed',images:[{url:'https://cdn.spicyapi.ai/test.png'}]});
+      }
+      if(u.pathname.endsWith('/jobs/recordInfo')){
+        assert.equal(options.method,'GET');assert.equal(u.searchParams.get('taskId'),providerId);lookups++;
+        return Response.json({code:200,data:{taskId:providerId,state:'succeeded',output:{assets:[{mime:'image/png',url:'https://cdn.spicyapi.ai/test.png'}]}}});
+      }
+      return original(url,options);
+    };
+    try{
+      const response=await req(env,'/api/jobs/'+id);assert.equal(response.status,200);
+      const job=(await response.json()).job;assert.equal(job.status,'completed');assert.ok(job.outputId);
+      assert.equal(lookups,1);assert.equal(createCount,before);
+      assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(id).n,1);
+    }finally{globalThis.fetch=original;}
+  }
+});
+
+test('interrupted recovery isolates other providers, missing task IDs and failed lookups',async()=>{
+  const original=globalThis.fetch;
+  try{
+    for(const provider of ['gemini','fal','openrouter','fashn','future-provider','higgsfield','spicy']){
+      const {env}=fixture();env.HF_CREDENTIALS='synthetic-key';await setup(env);
+      const id=crypto.randomUUID(),t=Date.now()-20000;
+      const providerId=provider==='spicy'?null:crypto.randomUUID();
+      const params={...imageSettings,provider,engine:provider==='gemini'?'gemini':'seedream55',processing:'batch'};
+      env.LAB_DB.db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,estimate_microusd,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?,?)").run(id,'owner-internal',JSON.stringify(params),providerId,20000,t,t);
+      env.LAB_DB.db.prepare('INSERT INTO spend(job_id,owner_id,estimate_microusd,created_at) VALUES(?,?,?,?)').run(id,'owner-internal',20000,t);
+      let lookups=0;
+      globalThis.fetch=async(url,options={})=>{
+        if(new URL(url).pathname==='/.well-known/jwks.json')return original(url,options);
+        lookups++;assert.equal(new URL(url).hostname,'api.higgsfield.ai');
+        assert.equal(options.method,'GET');return new Response('Not found',{status:404});
+      };
+      const job=(await (await req(env,'/api/jobs/'+id)).json()).job;
+      assert.equal(job.status,'uncertain',provider);assert.equal(lookups,provider==='higgsfield'?1:0,provider);
+      assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(id).n,1);
+      globalThis.fetch=original;
+    }
+  }finally{globalThis.fetch=original;}
+});
+
 function filmImagesFixture(){
   let renders=0;
   return {get renders(){return renders;},async info(){return {width:64,height:64};},input(){return {
@@ -2492,6 +2546,7 @@ test('maintenance never interrupts a Gemini job before its 180-second provider t
   for(const name of ['0006-customers-billing','0018-anonymous-traffic','0040-agency-enquiries','0045-music-links','0050-music-analytics','0058-music-workspace']){
     db.exec(readFileSync(new URL('../lab-worker/migrations/'+name+'.sql',import.meta.url),'utf8'));
   }
+  await setup(env);
   const make=(provider,age)=>{
     const id=crypto.randomUUID();
     db.prepare("INSERT INTO jobs(id,owner_id,params,state,created_at,updated_at) VALUES(?,?,?,'submitting',?,?)")
@@ -2499,6 +2554,10 @@ test('maintenance never interrupts a Gemini job before its 180-second provider t
     return id;
   };
   const youngNano=make('gemini',181000),oldNano=make('gemini',241000),oldSeedream=make('spicy',121000);
+  const known=crypto.randomUUID(),knownId=crypto.randomUUID();
+  db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?)")
+    .run(known,'owner-internal',JSON.stringify({type:'image',provider:'spicy',engine:'seedream55'}),knownId,t-20000,t-20000);
+  const previousState=providerState;providerState='queued';
   const tasks=[];
   const scheduledTime=Date.UTC(2026,0,1,3,2);
   await worker.scheduled({scheduledTime},env,{waitUntil(task){tasks.push(task);}});
@@ -2506,6 +2565,8 @@ test('maintenance never interrupts a Gemini job before its 180-second provider t
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(youngNano).state,'submitting');
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(oldNano).state,'uncertain');
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(oldSeedream).state,'uncertain');
+  assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(known).state,'queued','Cron reconciles the acknowledged original task');
+  providerState=previousState;
 });
 
 test('Nano Banana 2.1 submits to direct Google Interactions and archives the output in private R2',async()=>{
