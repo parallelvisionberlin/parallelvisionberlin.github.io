@@ -59,16 +59,14 @@ body.pv-nina-project .n-hero {width:100%;padding:0;margin:0;border:0;background:
 body.pv-nina-project .nx-hero-status {display:none;}
 body.pv-nina-project .nx-hero-stage {
  position:relative;width:100%;height:clamp(670px,calc(100svh - 76px),970px);min-height:670px;
- overflow:hidden;isolation:isolate;background:#1c1011 url("../assets/optimized/nina-fok/HDNINACANON.webp") center/118% auto no-repeat;
+ overflow:hidden;isolation:isolate;background:#171512;
 }
-body.pv-nina-project .nx-hero-stage video {
- position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:54% 46%;
- transform:scale(1.18);transform-origin:54% 46%;filter:saturate(.81) brightness(.9);
+body.pv-nina-project .nx-hero-stage > img {
+ position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:65% 50%;
 }
 body.pv-nina-project .nx-hero-stage::after {
  content:"";position:absolute;inset:0;z-index:1;pointer-events:none;
- background:linear-gradient(90deg,rgba(4,4,4,.94) 0%,rgba(4,4,4,.69) 23%,rgba(4,4,4,.18) 55%,rgba(4,4,4,0) 80%),
- linear-gradient(180deg,rgba(4,4,4,.05) 0%,transparent 44%,rgba(4,4,4,.46) 100%);
+ background:linear-gradient(90deg,rgba(4,4,4,.90),rgba(4,4,4,.55) 18%,rgba(4,4,4,.12) 36%,transparent 48%);
 }
 body.pv-nina-project .nx-hero-copy {
  position:absolute;inset:0 auto 0 0;z-index:2;width:min(58%,850px);
@@ -78,7 +76,7 @@ body.pv-nina-project .nx-hero-copy {
 body.pv-nina-project .nx-hero-copy .nx-mono {color:#d8d5d0;}
 body.pv-nina-project .nx-hero-center {margin:auto 0;max-width:760px;}
 body.pv-nina-project .nx-hero-copy h1 {
- margin:0 0 31px;color:#f6f3ee;font:500 clamp(109px,11.55vw,191px)/.89 "Inter Tight",Arial,sans-serif;
+ margin:0 0 31px;color:#f6f3ee;font:500 clamp(92.65px,9.8175vw,162.35px)/.89 "Inter Tight",Arial,sans-serif;
  letter-spacing:-.072em;text-transform:uppercase;
 }
 body.pv-nina-project .nx-hero-copy h1 span {display:block;}
@@ -91,24 +89,16 @@ body.pv-nina-project .nx-hero-bottom a {display:inline-flex;align-items:center;m
 body.pv-nina-project .nx-hero-bottom a:hover,body.pv-nina-project .nx-hero-bottom a:focus-visible {color:#fff;}
 body.pv-nina-project .nx-hero-bottom .nx-index {color:var(--nx-accent);}
 
-/* 01 / THE QUESTION: three-column essay, no empty intermission. */
+/* 01 / THE QUESTION: project statement. */
 body.pv-nina-project .nx-thesis {
- display:grid;grid-template-columns:minmax(150px,.23fr) minmax(0,1fr);gap:clamp(29px,4.3vw,78px);
- align-items:start;padding:clamp(52px,4.9vw,78px) 0 clamp(51px,5vw,81px);background:#060606;
-}
-body.pv-nina-project .nx-thesis>.nx-mono {color:var(--nx-accent);padding-top:12px;}
-body.pv-nina-project .nx-thesis-editorial {
- display:grid;grid-template-columns:minmax(0,1.12fr) minmax(245px,.84fr);
- gap:clamp(37px,4.6vw,83px);align-items:start;
+ width:100%;max-width:none;box-sizing:border-box;background:#090909;padding:clamp(36px,4vw,52px) 6vw 18px;
 }
 body.pv-nina-project .nx-thesis h2 {
- max-width:760px;font:400 clamp(48px,4.35vw,72px)/1.07 "Inter Tight",sans-serif;
- letter-spacing:-.052em;text-wrap:balance;
+ max-width:34ch;margin:0 auto;text-align:center;text-wrap:balance;color:#edeae4;
+ font:500 clamp(32px,3.62vw,52px)/1.08 "Inter Tight",Arial,sans-serif;letter-spacing:-.028em;
 }
-body.pv-nina-project .nx-thesis h2 .nx-shade {color:#c8c6c2;}
 body.pv-nina-project .nx-thesis p.nx-thesis-intro {
- max-width:520px;margin:5px 0 0;padding:18px 0 0;border-top:1px solid #777672;
- color:#c9c7c2;font:400 clamp(16px,1.12vw,18px)/1.68 "Inter Tight",sans-serif;
+ max-width:64ch;margin:24px auto 0;color:#b8b8b5;font:400 clamp(16px,1.25vw,18px)/1.55 Arial,sans-serif;
 }
 
 /* 02 / Recorded conversation: landscape film, played intentionally with sound. */
@@ -117,12 +107,12 @@ body.pv-nina-project .nx-presence-layout {
  display:grid;grid-template-columns:minmax(0,1fr);
  gap:clamp(32px,4vw,56px);
 }
-body.pv-nina-project .nx-presence-film {width:100%;min-width:0;margin:0;background:#080808;}
+body.pv-nina-project .nx-presence-film {width:min(100%,880px);min-width:0;margin:0 auto;background:#080808;}
 body.pv-nina-project .nx-presence-film video {display:block;width:100%;height:auto;aspect-ratio:16/9;object-fit:contain;background:#000;}
 body.pv-nina-project .nx-film-caption {display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px 18px;padding:14px 0 0;color:#b1aeaa;}
 body.pv-nina-project .nx-presence-copy {display:grid;grid-template-columns:minmax(0,.83fr) minmax(0,1fr);gap:clamp(42px,5vw,88px);align-items:start;padding:8px 0;}
 body.pv-nina-project .nx-presence-heading>.nx-mono {color:var(--nx-accent);margin:0 0 22px;}
-body.pv-nina-project .nx-presence-copy h2 {max-width:680px;margin:0 0 28px;font:400 clamp(47px,4.5vw,73px)/1.08 "Inter Tight",sans-serif;letter-spacing:-.054em;}
+body.pv-nina-project .nx-presence-copy h2 {max-width:680px;margin:0 0 28px;font:400 clamp(47px,4.5vw,73px)/1.12 "Inter Tight",sans-serif;letter-spacing:-.034em;}
 body.pv-nina-project .nx-presence-lede {max-width:620px;color:#e8e7e2;font:400 clamp(19px,1.6vw,25px)/1.5 "Inter Tight",sans-serif;letter-spacing:-.013em;}
 body.pv-nina-project .nx-presence-detail {display:flex;align-items:flex-start;flex-direction:column;gap:18px;margin-top:26px;padding-top:20px;border-top:1px solid var(--nx-rule);}
 body.pv-nina-project .nx-presence-detail p {max-width:540px;color:#c1bfba;font:400 15.5px/1.64 "Inter Tight",sans-serif;}
@@ -207,8 +197,8 @@ body.pv-nina-project .nx-world-caption .nx-link {white-space:nowrap;}
 /* 06 / Encounter, final invitation. */
 body.pv-nina-project .nx-encounter {border-top:1px solid var(--nx-rule);padding:clamp(67px,6vw,99px) 0;}
 body.pv-nina-project .nx-encounter-shell {display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1fr);gap:clamp(43px,6.5vw,111px);align-items:center;}
-body.pv-nina-project .nx-encounter-visual {position:relative;height:clamp(390px,38vw,600px);margin:0;overflow:hidden;background:#301d22 url("../assets/optimized/nina-fok/HDNINACANON.webp") center/cover no-repeat;}
-body.pv-nina-project .nx-encounter-visual video {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center 43%;filter:saturate(.68) brightness(.76);}
+body.pv-nina-project .nx-encounter-visual {position:relative;height:clamp(390px,38vw,600px);margin:0;overflow:hidden;background:#161516;}
+body.pv-nina-project .nx-encounter-visual > img {position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:82% center;}
 body.pv-nina-project .nx-encounter-content {padding:25px 0;}
 body.pv-nina-project .nx-encounter-content>.nx-mono {color:var(--nx-accent);}
 body.pv-nina-project .nx-encounter h2 {max-width:630px;margin:30px 0 25px;font:400 clamp(65px,6.3vw,102px)/.98 "Inter Tight",sans-serif;letter-spacing:-.064em;}
@@ -238,9 +228,7 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
 /* 08 / Responsive editorial decisions. Other chapters retain their previous rhythm. */
 @media (max-width:1200px) {
  body.pv-nina-project .nx-hero-copy {width:min(68%,750px);}
- body.pv-nina-project .nx-hero-copy h1 {font-size:clamp(95px,11.7vw,167px);}
- body.pv-nina-project .nx-thesis-editorial {grid-template-columns:minmax(0,1.04fr) minmax(240px,.96fr);gap:35px;}
- body.pv-nina-project .nx-thesis h2 {font-size:clamp(47px,4.5vw,66px);}
+ body.pv-nina-project .nx-hero-copy h1 {font-size:clamp(80.75px,9.945vw,141.95px);}
  body.pv-nina-project .nx-presence-layout {gap:clamp(32px,4vw,65px);}
  body.pv-nina-project .nx-memory-lead {grid-template-columns:minmax(0,1.07fr) minmax(220px,.93fr);gap:35px;}
  body.pv-nina-project .nx-memory-lead h2 {font-size:clamp(50px,5.2vw,71px);}
@@ -251,13 +239,23 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
  body.pv-nina-project .nx-world-caption .nx-link {grid-column:2;justify-self:start;}
 }
 @media (max-width:1000px) {
- body.pv-nina-project .nx-thesis {grid-template-columns:1fr;gap:22px;}
- body.pv-nina-project .nx-thesis-editorial {grid-template-columns:minmax(0,1fr) minmax(215px,.78fr);}
  body.pv-nina-project .nx-memory-head {grid-template-columns:1fr;gap:22px;}
  body.pv-nina-project .nx-memory-lead {grid-template-columns:minmax(0,1.13fr) minmax(215px,.87fr);}
  body.pv-nina-project .nx-memory-content {grid-template-columns:minmax(0,1fr) minmax(0,1fr);}
 }
+@media (min-width:1001px) {
+ body.pv-nina-project .nx-presence {padding-top:52px;}
+ body.pv-nina-project .nx-presence-layout {width:88%;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);align-items:center;gap:6vw;padding-bottom:56px;}
+ body.pv-nina-project .nx-presence-copy {display:block;max-width:55ch;padding:0;}
+ body.pv-nina-project .nx-presence-copy h2 {font-size:42px;margin-bottom:24px;}
+ body.pv-nina-project .nx-presence-lede {font-size:clamp(18px,1.4vw,22px);line-height:1.55;}
+ body.pv-nina-project .nx-presence-film {justify-self:start;margin:0;}
+}
+
 @media (max-width:760px) {
+ body.pv-nina-project .nx-thesis p.nx-thesis-intro {max-width:40ch;text-align:center;text-wrap:pretty;}
+ body.pv-nina-project .nx-memory-question {display:block;margin-top:.4em;text-wrap:balance;}
+ body.pv-nina-project .nx-hero-bottom .nx-index {display:inline-flex;align-items:center;}
  body.pv-nina-project .n-shell,body.pv-nina-project .nx-container {width:calc(100% - 36px);}
  body.pv-nina-project .n-nav {height:66px;min-height:66px;grid-template-columns:1fr auto;gap:11px;}
  body.pv-nina-project .n-nav .nx-brand-wordmark {width:125px;height:auto;}
@@ -266,9 +264,8 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
  body.pv-nina-project .n-nav .n-nav-transmit {font-size:11px;min-height:44px;}
  body.pv-nina-project .n-nav #ninaAccountToggle {height:44px;width:44px;min-width:44px;padding:11px;}
  body.pv-nina-project .nx-mono {font-size:10px;letter-spacing:.075em;}
- body.pv-nina-project .nx-hero-stage {height:calc(100svh - 66px);min-height:625px;max-height:860px;background-image:url("../assets/optimized/video/nina-fok/ninaloophero-poster.webp");background-position:56% 47%;background-size:auto 115%;}
- body.pv-nina-project .nx-hero-stage video {object-position:56% 47%;transform:scale(1.15);transform-origin:55% 47%;opacity:0;transition:opacity .18s ease-out;}
- body.pv-nina-project .nx-hero-stage video.nx-hero-video-ready {opacity:1;}
+ body.pv-nina-project .nx-hero-stage {height:calc(100svh - 66px);min-height:625px;max-height:860px;}
+ body.pv-nina-project .nx-hero-stage > img {object-position:52% 50%;}
  body.pv-nina-project .nx-hero-stage::after {background:linear-gradient(180deg,rgba(5,5,5,.1),rgba(5,5,5,.02) 28%,rgba(5,5,5,.30) 52%,rgba(5,5,5,.94) 100%);}
  body.pv-nina-project .nx-hero-copy {inset:0;width:100%;padding:20px 24px 28px;justify-content:space-between;}
  body.pv-nina-project .nx-hero-center {margin:auto 0 28px;max-width:100%;}
@@ -278,11 +275,6 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
  body.pv-nina-project .nx-hero-copy .nx-hero-caption,body.pv-nina-project .nx-hero-aside {display:none;}
  body.pv-nina-project .nx-hero-bottom {flex-wrap:nowrap;overflow-x:auto;gap:24px;padding:8px 0 14px;scrollbar-width:thin;}
  body.pv-nina-project .nx-hero-bottom a,body.pv-nina-project .nx-hero-bottom .nx-index {flex:0 0 auto;min-height:44px;}
- body.pv-nina-project .nx-thesis {grid-template-columns:1fr;gap:22px;padding:48px 0 56px;}
- body.pv-nina-project .nx-thesis>.nx-mono {padding:0;}
- body.pv-nina-project .nx-thesis-editorial {grid-template-columns:1fr;gap:19px;}
- body.pv-nina-project .nx-thesis h2 {font-size:clamp(40px,9vw,64px);line-height:1.09;}
- body.pv-nina-project .nx-thesis p.nx-thesis-intro {max-width:650px;margin:0;padding-top:17px;font-size:16px;}
  body.pv-nina-project .nx-presence {padding:43px 0 64px;}
  body.pv-nina-project .nx-presence-layout {grid-template-columns:1fr;gap:25px;}
  body.pv-nina-project .nx-presence-copy {grid-template-columns:minmax(0,1fr);gap:0;padding:0;}
@@ -371,5 +363,4 @@ body.pv-nina-project .nx-footer-mark {display:block;width:35px;height:35px;objec
 @media (prefers-reduced-motion:reduce) {
  html {scroll-behavior:auto;}
  body.pv-nina-project .nx-cta {transition:none;}
- body.pv-nina-project .nx-hero-stage video,body.pv-nina-project .nx-encounter-visual video {display:none;}
 }

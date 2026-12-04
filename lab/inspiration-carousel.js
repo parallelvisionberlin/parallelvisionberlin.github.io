@@ -1,10 +1,11 @@
-import './inspiration-catalog.js?v=20261121-filter1';
+import './inspiration-catalog.js?v=20261122-dreamcore-cover1&sceneRef=20261123&explore=20261204&pastel=20261204';
 // Visual browsing only. No automatic Mood changes, uploads, credits or API calls.
 for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   const track=shell.querySelector('.pv-guest-cards,.lab-welcome-presets');
   const prev=shell.querySelector('[data-inspiration-nav="prev"]');
   const next=shell.querySelector('[data-inspiration-nav="next"]');
   if(!track||!prev||!next)continue;
+  const phone=matchMedia('(max-width:680px)');
   let frame=0;
   const update=()=>{
     frame=0;
@@ -21,7 +22,7 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
     if(!first)return;
     const gap=parseFloat(getComputedStyle(track).columnGap)||0;
     const amount=first.getBoundingClientRect().width+gap;
-    track.scrollBy({left:direction*amount,behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+    track.scrollBy({left:direction*amount,behavior:phone.matches||matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
     queue();
   };
   prev.addEventListener('click',()=>move(-1));
@@ -97,6 +98,16 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
     }
   },{passive:false});
   track.addEventListener('pointerdown',stopWheel,{passive:true});
+  // iOS may restore an obsolete horizontal offset before our dynamically
+  // reordered carousel has finished laying out, leaving cards off-screen.
+  // Reset only on phone entry/page restoration, never during a finger swipe.
+  if(phone.matches){
+    track.scrollLeft=0;
+    window.addEventListener('pageshow',()=>{
+      track.scrollLeft=0;
+      queue();
+    },{passive:true});
+  }
   track.addEventListener('scroll',queue,{passive:true});
   if('ResizeObserver' in window)new ResizeObserver(queue).observe(track);
   else window.addEventListener('resize',queue,{passive:true});

@@ -2,6 +2,7 @@
 /* A second authentic frame crossfades over the photograph on desktop only.
    Existing card proportions, selected prompts and foreground captions remain. */
 @media (hover:hover) and (pointer:fine){
+  .pv-inspiration-catalog-card > img.pv-inspiration-hover-shot,
   #gate .pv-guest-carousel .pv-guest-card > img.pv-inspiration-hover-shot,
   #app.image-studio-active #lab-welcome-start .lab-welcome-preset > img.pv-inspiration-hover-shot{
     position:absolute;inset:0;display:block;width:100%;height:100%;
@@ -10,12 +11,14 @@
     filter:brightness(.94);transform:none!important;
     transition:opacity .42s cubic-bezier(.22,1,.36,1);
   }
+  .pv-inspiration-catalog-card:hover:not([aria-pressed="true"]) > img.pv-inspiration-hover-shot.is-ready,
   #gate .pv-guest-carousel .pv-guest-card:hover:not([aria-pressed="true"]) > img.pv-inspiration-hover-shot.is-ready,
   #app.image-studio-active #lab-welcome-start .lab-welcome-preset:hover:not([aria-pressed="true"]) > img.pv-inspiration-hover-shot.is-ready{
     opacity:1;transition-delay:.16s;transform:none!important;
   }
 }
 @media (prefers-reduced-motion:reduce){
+  .pv-inspiration-catalog-card > img.pv-inspiration-hover-shot,
   #gate .pv-guest-carousel .pv-guest-card > img.pv-inspiration-hover-shot,
   #app.image-studio-active #lab-welcome-start .lab-welcome-preset > img.pv-inspiration-hover-shot{
     transition:none!important;
@@ -23,40 +26,7 @@
 }
 
 .inspiration-carousel-shell{position:relative}
-/* Small overlay above the existing cards: no added gallery height or deck movement. */
-.inspiration-carousel-shell .pv-inspiration-quick-filters{
-  position:absolute;top:-39px;left:clamp(340px,28vw,420px);right:108px;z-index:5;
-  display:flex;align-items:center;gap:17px;height:33px;
-  overflow-x:auto;overflow-y:hidden;scrollbar-width:none;
-  overscroll-behavior-inline:contain;white-space:nowrap;
-}
-.inspiration-carousel-shell .pv-inspiration-quick-filters::-webkit-scrollbar{display:none}
-.inspiration-carousel-shell .pv-inspiration-quick-filters button{
-  flex:0 0 auto;appearance:none;border:0;border-bottom:1px solid transparent;
-  border-radius:0;padding:4px 0 6px;margin:0;
-  background:transparent;color:rgba(245,245,243,.66);
-  font:500 12px/1.2 "DM Sans",Arial,sans-serif;
-  letter-spacing:-.015em;text-shadow:0 1px 10px rgba(0,0,0,.8);
-  cursor:pointer;transition:color .18s ease,border-color .18s ease;
-}
-.inspiration-carousel-shell .pv-inspiration-quick-filters button:hover{color:#f4f3f0}
-.inspiration-carousel-shell .pv-inspiration-quick-filters button[aria-pressed="true"]{
-  color:#fff;border-bottom-color:rgba(255,255,255,.92)
-}
-.inspiration-carousel-shell .pv-inspiration-quick-filters button:focus-visible{
-  outline:2px solid #f2f2f0;outline-offset:2px
-}
-.inspiration-carousel-shell .pv-guest-cards > button[hidden],
-.inspiration-carousel-shell .lab-welcome-presets > button[hidden]{display:none!important}
-/* Compact layouts retain their original photo geometry. Filter families are
-   still available inside Explore all, which already has a dedicated tab strip. */
-@media(max-width:780px){
-  .inspiration-carousel-shell .pv-inspiration-quick-filters{display:none}
-}
-@media(prefers-reduced-motion:reduce){
-  .inspiration-carousel-shell .pv-inspiration-quick-filters button{transition:none}
-}
-
+/* Categories are offered inside Explore all, never above hero photographs. */
 .inspiration-carousel-shell .pv-inspiration-view-all{
   position:absolute;right:0;top:-40px;z-index:5;
   padding:5px 0 7px;appearance:none;background:transparent;
@@ -74,104 +44,105 @@
   .inspiration-carousel-shell .pv-inspiration-view-all{top:-36px;font-size:12px;padding:5px 0 6px}
 }
 .pv-inspiration-catalog{
-  position:fixed;inset:0;box-sizing:border-box;margin:auto;
-  width:min(1420px,calc(100vw - 60px));height:min(92dvh,1080px);
+  position:fixed;inset:0;box-sizing:border-box;margin:auto;padding:0;
+  width:calc(100% - 16px);height:calc(100% - 16px);height:calc(100dvh - 16px);
   max-width:none;max-height:none;min-height:0;
-  padding:0;background:#0c0d0f;color:#f3f3f1;
-  border:1px solid rgba(255,255,255,.17);border-radius:9px;
-  box-shadow:0 28px 90px rgba(0,0,0,.74);overflow:hidden;
-  font-family:"DM Sans",Arial,sans-serif;z-index:99999;
-}
-.pv-inspiration-catalog::backdrop{background:rgba(0,0,0,.88)}
-.pv-inspiration-catalog[open]{display:flex;flex-direction:column}
-.pv-inspiration-catalog-header{
-  flex:0 0 auto;display:flex;align-items:flex-start;justify-content:space-between;
-  gap:24px;padding:27px 32px 15px;
-}
-.pv-inspiration-catalog-header h2{
-  margin:0;color:#f5f4f2;font:450 clamp(29px,2.5vw,39px)/1.1 "DM Sans",Arial,sans-serif;
-  letter-spacing:-.05em;
-}
-.pv-inspiration-catalog-header p{
-  margin:9px 0 0;color:#a9a9a9;font:400 13px/1.45 "DM Sans",Arial,sans-serif;
-  letter-spacing:-.005em;
-}
-.pv-inspiration-catalog-close{
-  flex:0 0 auto;appearance:none;background:transparent;color:#ddd;
-  border:0;border-bottom:1px solid rgba(255,255,255,.4);border-radius:0;
-  padding:5px 0 7px;margin-top:9px;
-  font:450 12px/1.2 "DM Sans",Arial,sans-serif;
-  letter-spacing:.08em;text-transform:uppercase;cursor:pointer;
-}
-.pv-inspiration-catalog-close:hover{color:#fff;border-bottom-color:#fff}
-.pv-inspiration-catalog-filters{
-  flex:0 0 auto;display:flex;flex-wrap:nowrap;gap:22px;overflow-x:auto;
-  padding:8px 32px 0;margin:0;scrollbar-width:thin;
-  border-bottom:1px solid rgba(255,255,255,.13);
-}
-.pv-inspiration-catalog-filters button{
-  flex:0 0 auto;appearance:none;
-  color:#9c9d9f;background:transparent;border:0;border-bottom:2px solid transparent;
-  border-radius:0;padding:8px 0 13px;white-space:nowrap;cursor:pointer;
-  font:450 13px/1.2 "DM Sans",Arial,sans-serif;letter-spacing:-.018em;
-  transition:color .16s ease,border-color .16s ease;
-}
-.pv-inspiration-catalog-filters button:hover{color:#eee}
-.pv-inspiration-catalog-filters button[aria-pressed="true"]{
-  color:#f6f5f2;background:transparent;border-bottom-color:#f0efed;
-}
-.pv-inspiration-catalog-grid{
-  flex:1 1 auto;min-height:0;min-width:0;
-  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
-  grid-auto-rows:max-content;align-content:start;align-items:start;
-  column-gap:18px;row-gap:27px;
-  padding:24px 32px 42px;overflow-y:auto;overflow-x:hidden;
-  overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#4d4d50 transparent;
-}
-.pv-inspiration-catalog-card{
-  display:flex;flex-direction:column;align-self:start;
-  height:auto;min-height:0;min-width:0;margin:0;padding:0 0 4px;
-  text-align:left;appearance:none;overflow:visible;
-  border:0;border-radius:0;background:transparent;color:#f0efed;cursor:pointer;
+  background:#101112;color:#f5f3ee;border:1px solid #363737;border-radius:10px;
+  overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  scrollbar-width:thin;scrollbar-color:#555 transparent;
   font-family:"DM Sans",Arial,sans-serif;
 }
-.pv-inspiration-catalog-card img{
-  display:block;flex:0 0 auto;align-self:stretch;
-  width:100%;height:auto;aspect-ratio:3/4;object-fit:cover;object-position:center;
-  border-radius:5px;background:#202125;
+.pv-inspiration-catalog::backdrop{background:rgba(0,0,0,.91)}
+.pv-inspiration-catalog-top{position:sticky;top:0;z-index:2;background:#101112}
+.pv-inspiration-catalog-header{
+  display:flex;align-items:center;gap:clamp(16px,2.4vw,36px);
+  padding:clamp(16px,1.65vw,26px) clamp(16px,2vw,32px) 12px;
 }
-/* Owner portrait crops favor the face when the wider Explore All grid trims them. */
-.pv-inspiration-catalog-card img[src*="/inspiration-sets/"]{
-  object-position:50% 28%;
+.pv-inspiration-catalog-brand{
+  display:grid;justify-items:start;gap:6px;border-right:1px solid #777;
+  padding-right:clamp(18px,2.4vw,37px);
+}
+.pv-inspiration-catalog-brand img{display:block;width:clamp(76px,8.5vw,135px);height:auto}
+.pv-inspiration-catalog-brand small{
+  font:500 clamp(8px,.65vw,10px)/1.2 "DM Sans",Arial,sans-serif;
+  letter-spacing:.23em;text-transform:uppercase;white-space:nowrap;
+}
+.pv-inspiration-catalog-header h2{
+  margin:0;color:#f5f4f2;font:550 clamp(27px,2.6vw,42px)/1.04 "DM Sans",Arial,sans-serif;
+  letter-spacing:-.045em;
+}
+.pv-inspiration-catalog-header p{
+  margin:5px 0 0;color:#c5c4c0;font:400 clamp(14px,1.25vw,19px)/1.35 "DM Sans",Arial,sans-serif;
+}
+.pv-inspiration-catalog-close{
+  flex:0 0 auto;align-self:flex-start;margin-left:auto;appearance:none;
+  min-height:44px;background:transparent;color:inherit;border:0;border-radius:0;padding:0 2px 0 10px;
+  font:500 12px/1 "DM Sans",Arial,sans-serif;letter-spacing:.04em;text-transform:uppercase;cursor:pointer;
+}
+.pv-inspiration-catalog-close::after{content:"×";display:inline-block;margin-left:10px;font:300 24px/1 Arial;vertical-align:-2px}
+.pv-inspiration-catalog-filters{
+  display:flex;gap:clamp(17px,2.8vw,42px);overflow-x:auto;overflow-y:hidden;
+  padding:0 clamp(16px,2vw,32px);scrollbar-width:none;
+}
+.pv-inspiration-catalog-filters::-webkit-scrollbar{display:none}
+.pv-inspiration-catalog-filters button{
+  flex:none;appearance:none;border:0;border-bottom:2px solid transparent;border-radius:0;
+  min-height:44px;padding:8px 2px;color:#c3c4c2;background:transparent;cursor:pointer;
+  font:450 clamp(14px,1.1vw,17px)/1.2 "DM Sans",Arial,sans-serif;white-space:nowrap;
+}
+.pv-inspiration-catalog-filters button[aria-pressed="true"]{color:#fff;border-bottom-color:currentColor}
+.pv-inspiration-catalog-scroll{padding:12px 8px 16px}
+.pv-inspiration-catalog-status{margin:0;padding:8px 16px;color:#f5d2c9;font:400 14px/1.35 "DM Sans",Arial,sans-serif}
+.pv-inspiration-catalog-status[hidden]{display:none!important}
+.pv-inspiration-catalog-grid{--columns:5;--gap:12px;position:relative;min-width:0}
+.pv-inspiration-catalog-card{
+  position:absolute;display:block;box-sizing:border-box;
+  width:calc((100% - (var(--columns) - 1)*var(--gap))/var(--columns));min-width:0;min-height:0;
+  margin:0;padding:0;overflow:hidden;border:0;border-radius:8px;background:#232425;color:#f7f5ef;
+  text-align:left;appearance:none;cursor:pointer;touch-action:manipulation;
+}
+.pv-inspiration-catalog-card > img,.pv-inspiration-catalog-card > img.pv-inspiration-hover-shot{
+  position:absolute;inset:0;display:block;width:100%;height:100%;
+  object-fit:cover;object-position:var(--crop,center);
+}
+.pv-inspiration-catalog-card > span{
+  position:absolute;z-index:1;inset:auto 0 0;display:grid;gap:4px;
+  padding:clamp(32px,3vw,52px) clamp(9px,1.1vw,17px) clamp(10px,1.15vw,18px);
+  background:linear-gradient(transparent,rgba(0,0,0,.66));pointer-events:none;
 }
 .pv-inspiration-catalog-card strong{
-  display:block;padding:12px 0 0;font:450 16px/1.25 "DM Sans",Arial,sans-serif;
-  letter-spacing:-.03em;color:#f2f1ef;
+  color:inherit;font:550 clamp(16px,1.55vw,25px)/1.08 "DM Sans",Arial,sans-serif;letter-spacing:-.035em;
 }
 .pv-inspiration-catalog-card small{
-  display:block;padding:5px 0 0;color:#a6a5a5;
-  font:400 11px/1.25 "DM Sans",Arial,sans-serif;letter-spacing:.015em;
+  color:#f2f1ef;font:500 clamp(10px,.72vw,12px)/1.2 "DM Sans",Arial,sans-serif;
+  letter-spacing:.11em;text-transform:uppercase;
 }
-.pv-inspiration-catalog-card:hover img{filter:brightness(1.085)}
-.pv-inspiration-catalog-card:focus-visible,.pv-inspiration-catalog-close:focus-visible,
-.pv-inspiration-catalog-filters button:focus-visible{outline:2px solid #fff;outline-offset:3px}
-@media(max-width:1100px){
-  .pv-inspiration-catalog-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:23px 15px}
-}
+.pv-inspiration-catalog button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
+.pv-inspiration-catalog-card:focus-visible{z-index:1;outline-offset:2px}
+@media(max-width:1399px){.pv-inspiration-catalog-grid{--columns:4}}
+@media(max-width:1023px){.pv-inspiration-catalog-grid{--columns:3}}
 @media(max-width:720px){
-  .pv-inspiration-catalog{width:calc(100vw - 18px);height:calc(100dvh - 18px);border-radius:7px}
-  .pv-inspiration-catalog-header{padding:21px 17px 14px;gap:12px}
-  .pv-inspiration-catalog-header h2{font-size:30px}
-  .pv-inspiration-catalog-header p{font-size:12px}
-  .pv-inspiration-catalog-close{font-size:11px}
-  .pv-inspiration-catalog-filters{gap:19px;padding:6px 17px 0}
-  .pv-inspiration-catalog-filters button{font-size:12px;padding-bottom:12px}
-  .pv-inspiration-catalog-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:21px 11px;padding:18px 17px 28px}
-  .pv-inspiration-catalog-card strong{font-size:14px;padding-top:10px}
-  .pv-inspiration-catalog-card small{font-size:10px}
+  .pv-inspiration-catalog{width:calc(100% - 8px);height:calc(100% - 8px);height:calc(100dvh - 8px);border-radius:8px}
+  .pv-inspiration-catalog-header{gap:12px;padding:14px 12px 2px}
+  .pv-inspiration-catalog-brand{gap:4px;padding-right:12px}
+  .pv-inspiration-catalog-brand img{width:62px}
+  .pv-inspiration-catalog-brand small{font-size:7px;letter-spacing:.09em}
+  .pv-inspiration-catalog-header h2{font-size:25px}
+  .pv-inspiration-catalog-header p{margin:3px 0 0;font-size:12px}
+  .pv-inspiration-catalog-close{align-self:center;font-size:11px;padding:0 2px}
+  .pv-inspiration-catalog-close::after{margin-left:4px;font-size:19px}
+  .pv-inspiration-catalog-filters{gap:19px;padding:0 12px}
+  .pv-inspiration-catalog-scroll{padding:9px 6px 12px}
+  .pv-inspiration-catalog-grid{--columns:2;--gap:10px}
+  .pv-inspiration-catalog-card{border-radius:6px}
 }
 @media(prefers-reduced-motion:reduce){
   .pv-inspiration-catalog *,.inspiration-carousel-shell .pv-inspiration-view-all{
     scroll-behavior:auto!important;transition:none!important;
   }
 }
+
+/* Disable accidental submit while a selected Scene Reference is being prepared. */
+#image-composer .composer-generate.scene-reference-pending{opacity:.55!important;cursor:wait!important}
+
+[data-inspiration-concept="desert-sculptures"]:not(.pv-inspiration-catalog-card) > img[src$="/curved.jpg"]{object-position:77% center}

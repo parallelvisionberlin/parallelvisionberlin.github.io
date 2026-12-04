@@ -1,0 +1,265 @@
+/* Estero Estudio / Parallel Vision. Uses the approved Vitolas partner shell.
+   Compact operating dashboard, not an image-creation landing page. Scoped. */
+.pv-estero-estudio{
+  --estero-bg:#101010;--estero-panel:#19191a;--estero-line:rgba(255,255,255,.17);
+  --estero-muted:#aaa6a4;--estero-text:#eeeae7;
+  color:var(--estero-text);background:var(--estero-bg);
+}
+.pv-estero-estudio .landing-header.partner-hero{
+  height:148px;min-height:148px;padding-top:21px;padding-bottom:21px;
+}
+.pv-estero-estudio .partner-hero-image{
+  width:68%;object-position:65% 43%;filter:grayscale(1) contrast(1.08);opacity:.55;
+}
+.pv-estero-estudio .partner-hero::after{
+  background:linear-gradient(90deg,#0b0b0b 31%,#0b0b0be9 52%,#0b0b0b58 85%);
+}
+.pv-estero-estudio .partner-identity>p{font-size:9px;letter-spacing:.15em;color:#b4b0ac}
+.pv-estero-estudio #partner-title{
+  font-size:clamp(34px,3vw,46px);font-weight:450;letter-spacing:-.055em;
+}
+.pv-estero-estudio #partner-title em{font-style:normal;color:#beb9b4;font-weight:400}
+.pv-estero-estudio .partner-shell{
+  max-width:none;margin:0;padding:0 clamp(20px,3.6vw,72px) 70px;
+}
+.pv-estero-estudio .estero-access-status{margin:15px 0;color:#c6c1bd}
+.pv-estero-estudio .estero-access-status:empty{display:none}
+.pv-estero-estudio .estero-tabs{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;
+  position:sticky;top:0;z-index:20;padding:14px 0;
+  background:rgba(16,16,16,.96);border-bottom:1px solid var(--estero-line);
+  backdrop-filter:blur(12px);
+}
+.pv-estero-estudio .estero-tabs button{
+  min-height:46px;padding:10px 12px;border:1px solid var(--estero-line);
+  border-radius:2px;background:#1b1b1c;color:#d4cfca;
+  font:inherit;font-size:13px;cursor:pointer;
+}
+.pv-estero-estudio .estero-tabs button[aria-selected=true]{
+  background:#edeae6;border-color:#edeae6;color:#161617;
+}
+.pv-estero-estudio .estero-tabs button:hover:not([aria-selected=true]){
+  background:#292829;border-color:#a5a19e;
+}
+.pv-estero-estudio .estero-view{min-width:0;padding:30px 0 45px}
+.pv-estero-estudio .estero-view:focus{outline:none}
+.pv-estero-estudio .estero-heading{
+  display:flex;align-items:flex-end;justify-content:space-between;gap:18px;
+  flex-wrap:wrap;margin:0 0 24px;
+}
+.pv-estero-estudio .estero-heading h2{
+  font-size:clamp(28px,3vw,39px);font-weight:450;letter-spacing:-.055em;line-height:1.08;
+  margin:0 0 10px;color:#eeeae7;
+}
+.pv-estero-estudio .estero-heading p:not(.estero-kicker){
+  color:var(--estero-muted);line-height:1.5;font-size:13px;margin:0;max-width:620px;
+}
+.pv-estero-estudio .estero-kicker{
+  display:block;margin:0 0 10px;color:#a9a4a1;font-size:10px;letter-spacing:.16em;
+  font-weight:500;line-height:1.4;
+}
+.pv-estero-estudio .estero-quiet-action{
+  font:inherit;font-size:12px;border:1px solid var(--estero-line);padding:10px 17px;
+  background:#1c1c1d;color:#dcd8d4;border-radius:2px;cursor:pointer;min-height:41px;
+}
+.pv-estero-estudio .estero-share{
+  display:grid;grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);
+  gap:clamp(20px,3vw,50px);align-items:center;
+  border:1px solid var(--estero-line);padding:26px clamp(22px,3vw,42px);
+  background:linear-gradient(120deg,#202020,#181818 65%,#191819);margin:0 0 14px;
+}
+.pv-estero-estudio .estero-share-intro h3{
+  font-size:clamp(21px,2.2vw,29px);font-weight:450;letter-spacing:-.048em;
+  margin:0 0 9px;line-height:1.15;
+}
+.pv-estero-estudio .estero-share-intro p{
+  margin:0;color:#aaa7a4;font-size:13px;line-height:1.65;max-width:410px;
+}
+.pv-estero-estudio .estero-link-actions{min-width:0}
+.pv-estero-estudio .estero-link-actions label{
+  display:block;color:#b9b4b1;font-size:11px;letter-spacing:.025em;margin-bottom:8px;
+}
+.pv-estero-estudio .estero-input-action{display:flex;min-width:0}
+.pv-estero-estudio .estero-input-action input{
+  flex:1;min-width:0;width:100%;background:#111113;color:#f3efec;
+  border:1px solid #555154;border-right:0;border-radius:2px 0 0 2px;
+  font:inherit;font-size:13px;padding:12px 14px;
+}
+.pv-estero-estudio .estero-input-action button{
+  background:#eae6e2;color:#161616;border:1px solid #eae6e2;border-radius:0 2px 2px 0;
+  font:inherit;font-size:12px;padding:11px 18px;min-height:46px;cursor:pointer;
+  white-space:nowrap;
+}
+.pv-estero-estudio .estero-input-action button:disabled{opacity:.5;cursor:not-allowed}
+.pv-estero-estudio .estero-link-actions small{
+  display:block;min-height:15px;margin-top:7px;color:#aaa6a4;font-size:11px;line-height:1.3;
+}
+.pv-estero-estudio .estero-metrics{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));
+  background:#19191a;border:1px solid var(--estero-line);
+}
+.pv-estero-estudio .estero-metrics>div{
+  min-width:0;padding:21px clamp(16px,2.1vw,29px);
+  border-right:1px solid var(--estero-line);
+}
+.pv-estero-estudio .estero-metrics>div:last-child{border-right:0}
+.pv-estero-estudio .estero-metrics span{
+  display:block;color:#b8b2af;font-size:12px;line-height:1.35;min-height:17px;
+}
+.pv-estero-estudio .estero-metrics strong{
+  display:block;font-size:clamp(29px,3vw,41px);font-weight:450;line-height:1.05;
+  letter-spacing:-.05em;font-variant-numeric:tabular-nums;margin:11px 0 12px;color:#f0eeeb;
+}
+.pv-estero-estudio .estero-metrics button,
+.pv-estero-estudio .estero-activity-title button{
+  background:none;border:0;padding:0;color:#d5cec9;text-decoration:underline;
+  text-underline-offset:4px;font:inherit;font-size:11px;cursor:pointer;
+}
+.pv-estero-estudio .estero-activity-head{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:12px;margin:32px 0 13px;
+}
+.pv-estero-estudio .estero-activity-head h3{
+  margin:0;font-size:23px;font-weight:450;letter-spacing:-.038em;
+}
+.pv-estero-estudio .estero-activity-head span{color:#908b88;font-size:11px}
+.pv-estero-estudio .estero-activity-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+.pv-estero-estudio .estero-activity-grid>section{
+  min-width:0;border:1px solid var(--estero-line);background:#181819;padding:22px 25px;
+}
+.pv-estero-estudio .estero-activity-title{
+  display:flex;justify-content:space-between;gap:18px;align-items:center;
+  padding-bottom:15px;border-bottom:1px solid var(--estero-line);
+}
+.pv-estero-estudio .estero-activity-title h4{margin:0;font-size:15px;font-weight:450}
+.pv-estero-estudio .estero-activity-list{padding:7px 0;min-height:58px}
+.pv-estero-estudio .estero-activity-list p{font-size:12px;color:#aaa5a2;margin:13px 0}
+.pv-estero-estudio .estero-activity-row{
+  display:flex;align-items:baseline;justify-content:space-between;gap:16px;
+  border-bottom:1px solid rgba(255,255,255,.1);padding:12px 0;
+}
+.pv-estero-estudio .estero-activity-row:last-child{border-bottom:0}
+.pv-estero-estudio .estero-activity-row span{
+  color:#e9e6e2;font-size:12px;overflow-wrap:anywhere;
+}
+.pv-estero-estudio .estero-activity-row small{
+  flex:none;color:#95918e;font-size:11px;
+}
+.pv-estero-estudio .estero-filters{
+  display:flex;justify-content:space-between;align-items:end;flex-wrap:wrap;
+  gap:15px;margin:18px 0;
+}
+.pv-estero-estudio .estero-filters>div{display:flex;flex-wrap:wrap;gap:7px}
+.pv-estero-estudio .estero-filters button,.pv-estero-estudio .estero-table-footer button{
+  color:#dedad6;border:1px solid #454345;background:#1c1c1d;
+  border-radius:2px;padding:10px 16px;font:inherit;font-size:12px;cursor:pointer;
+}
+.pv-estero-estudio .estero-filters button[aria-pressed=true]{
+  background:#eeeae6;color:#131313;border-color:#eeeae6;
+}
+.pv-estero-estudio .estero-filters label{display:block;color:#b2ada9;font-size:11px}
+.pv-estero-estudio .estero-filters input{
+  display:block;width:min(300px,75vw);margin-top:6px;background:#151516;
+  border:1px solid #555;color:#f0ece9;padding:11px 12px;font:inherit;font-size:13px;
+}
+.pv-estero-estudio .estero-table-wrap{background:#19191a;border:1px solid var(--estero-line);overflow-x:auto}
+.pv-estero-estudio .estero-table-wrap table{width:100%;min-width:580px;border-collapse:collapse;text-align:left;font-size:13px}
+.pv-estero-estudio .estero-table-wrap th{
+  color:#aaa6a2;font-size:10px;letter-spacing:.11em;text-transform:uppercase;
+  font-weight:500;background:#222224;padding:17px 20px;
+}
+.pv-estero-estudio .estero-table-wrap td{
+  border-top:1px solid var(--estero-line);padding:17px 20px;
+  color:#d6d2cf;overflow-wrap:anywhere;
+}
+.pv-estero-estudio .estero-table-footer{
+  display:flex;justify-content:space-between;gap:15px;align-items:center;
+  font-size:12px;color:#aaa5a2;padding:15px 0;
+}
+.pv-estero-estudio .estero-share-secondary{margin-top:16px}
+.pv-estero-estudio .estero-aside{
+  margin:16px 0;color:#aaa5a2;font-size:12px;line-height:1.6;
+}
+.pv-estero-estudio .estero-terms{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:12px;
+}
+.pv-estero-estudio .estero-terms>div{
+  border:1px solid var(--estero-line);padding:24px 29px;background:#1c1c1d;
+}
+.pv-estero-estudio .estero-terms span{
+  color:#b0aaa6;font-size:12px;display:block;
+}
+.pv-estero-estudio .estero-terms strong{
+  display:block;font-size:clamp(30px,4vw,47px);letter-spacing:-.06em;
+  font-weight:450;margin:10px 0;
+}
+.pv-estero-estudio .estero-terms small{
+  display:block;max-width:500px;color:#aaa5a2;font-size:12px;line-height:1.6;
+}
+.pv-estero-estudio .estero-commissions-state{
+  border:1px solid var(--estero-line);background:#171718;padding:28px;margin-top:13px;
+}
+.pv-estero-estudio .estero-commissions-state h3{
+  font-size:20px;letter-spacing:-.03em;font-weight:450;margin:0 0 9px;
+}
+.pv-estero-estudio .estero-commissions-state p{
+  color:#a9a4a1;line-height:1.65;font-size:13px;max-width:800px;margin:0;
+}
+.pv-estero-estudio .estero-guide-grid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;
+}
+.pv-estero-estudio .estero-guide-grid article{
+  border:1px solid var(--estero-line);background:#1b1b1c;min-height:178px;padding:24px 29px;
+}
+.pv-estero-estudio .estero-guide-grid span{
+  font-size:10px;letter-spacing:.15em;color:#aaa5a2;
+}
+.pv-estero-estudio .estero-guide-grid h3{
+  font-size:20px;letter-spacing:-.04em;font-weight:450;margin:22px 0 9px;
+}
+.pv-estero-estudio .estero-guide-grid p{
+  color:#aaa5a2;font-size:13px;line-height:1.6;margin:0;max-width:520px;
+}
+.pv-estero-estudio .estero-guide-foot{
+  font-size:10px;letter-spacing:.15em;color:#77716e;margin:28px 0;
+}
+.pv-estero-estudio :is(button,input,a):focus-visible{
+  outline:2px solid #f7f0e8;outline-offset:3px;
+}
+@media(max-width:920px){
+ .pv-estero-estudio .estero-share{grid-template-columns:1fr;gap:17px}
+ .pv-estero-estudio .estero-metrics{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .pv-estero-estudio .estero-metrics>div:nth-child(2){border-right:0}
+ .pv-estero-estudio .estero-metrics>div:nth-child(-n+2){border-bottom:1px solid var(--estero-line)}
+}
+@media(max-width:660px){
+ .pv-estero-estudio .landing-header.partner-hero{min-height:134px;height:134px;padding:18px 16px}
+ .pv-estero-estudio .lab-home-group{gap:11px;min-width:0;max-width:calc(100% - 50px)}
+ .pv-estero-estudio .lab-brand{width:78px}
+ .pv-estero-estudio .partner-brand-divider{height:40px}
+ .pv-estero-estudio .partner-identity>p{font-size:7px;letter-spacing:.1em}
+ .pv-estero-estudio #partner-title{font-size:clamp(23px,6vw,32px);white-space:normal}
+ .pv-estero-estudio .partner-shell{padding:0 15px 44px}
+ .pv-estero-estudio .estero-tabs{gap:5px;padding:9px 0}
+ .pv-estero-estudio .estero-tabs button{font-size:10px;min-height:41px;padding:10px 3px;grid-column:auto}
+ .pv-estero-estudio .estero-tabs button:last-child{grid-column:auto}
+ .pv-estero-estudio .estero-view{padding:22px 0 36px}
+ .pv-estero-estudio .estero-heading{margin-bottom:19px}
+ .pv-estero-estudio .estero-heading h2{font-size:30px}
+ .pv-estero-estudio .estero-share{padding:21px 18px}
+ .pv-estero-estudio .estero-share-intro h3{font-size:22px}
+ .pv-estero-estudio .estero-input-action input{font-size:11px;padding:11px 9px}
+ .pv-estero-estudio .estero-input-action button{font-size:11px;padding:10px 12px}
+ .pv-estero-estudio .estero-metrics>div{padding:17px 15px}
+ .pv-estero-estudio .estero-metrics strong{font-size:32px;margin:9px 0}
+ .pv-estero-estudio .estero-activity-grid{grid-template-columns:1fr}
+ .pv-estero-estudio .estero-terms,.pv-estero-estudio .estero-guide-grid{grid-template-columns:1fr}
+ .pv-estero-estudio .estero-terms>div,.pv-estero-estudio .estero-guide-grid article{padding:22px}
+}
+@media(max-width:370px){
+ .pv-estero-estudio .estero-tabs{overflow-x:auto;grid-template-columns:repeat(5,minmax(71px,1fr));scrollbar-width:thin}
+ .pv-estero-estudio .estero-tabs button{white-space:nowrap}
+}
+@media(prefers-reduced-motion:reduce){.pv-estero-estudio .estero-tabs{scroll-behavior:auto}}

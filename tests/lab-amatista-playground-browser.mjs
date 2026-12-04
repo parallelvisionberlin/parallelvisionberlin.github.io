@@ -31,7 +31,7 @@ try{
     if(!allowed||owner!==path.startsWith('/api/admin/'))return send({error:'Denied'},403);
     if(waiting)return send({workspace:{slug:'amatista-playground',name:'Amatista Studio'},ownerView:true,awaitingPartner:true});
     return send({workspace:{slug:'amatista-playground',name:'Amatista Studio'},ownerView:owner,
-      shareUrl:'https://pvlab.studio/?ref=ABCDEFGH',referralUrl:'https://pvlab.studio/?ref=ABCDEFGH',
+      shareUrl:'https://pvlab.studio/amatista',referralUrl:'https://pvlab.studio/?ref=ABCDEFGH',
       totals:{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:2},
       customers:[{registeredAt:Date.now(),email:'buyer@example.test',paid:1,subscribed:0,purchases:2,closed:0}],nextOffset:null,commissions:null});
    }
@@ -42,18 +42,25 @@ try{
   assert.match(page.url(),/\/lab\/amatista-studio\.html$/);count++;
   await page.locator('#opal-shell:not([hidden])').waitFor();
   assert.equal(await page.locator('#opal-registered').textContent(),'1');count++;
-  assert.equal(await page.getByRole('tab').count(),4);count++;
-  assert.equal(await page.locator('#opal-referral-url').inputValue(),'https://pvlab.studio/?ref=ABCDEFGH');count++;
+  assert.equal(await page.getByRole('tab').count(),5);count++;
+  assert.equal(await page.getByRole('tab',{name:'Resumen'}).isVisible(),true);count++;
+  assert.equal(await page.evaluate(()=>{const y=[...document.querySelectorAll('.opal-tabs [role=tab]')].map(el=>el.getBoundingClientRect().top);return Math.max(...y)-Math.min(...y)<4;}),true,'All 5 partner tabs must remain in one row');count++;
+  assert.equal(await page.locator('.opal-metrics strong').first().evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=41),true);count++;
+  assert.equal(await page.getByRole('link',{name:'Entrar al estudio'}).count(),0);count++;
+  assert.equal(await page.locator('.opal-tools').count(),0);count++;
+  assert.equal(await page.locator('#opal-referral-url').inputValue(),'https://pvlab.studio/amatista');count++;
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);count++;
   await page.locator('#account-menu summary').click();
   assert.equal(await page.locator('[data-account-partner]').isVisible(),true);count++;
   await page.locator('#account-menu summary').click();
-  await page.getByRole('tab',{name:'Mi red'}).click();
+  await page.getByRole('tab',{name:'Clientes'}).click();
   await page.waitForFunction(()=>document.getElementById('opal-client-rows').textContent.includes('buyer@example.test'));count++;
+  await page.getByRole('tab',{name:'Comisiones'}).click();
+  assert.match(await page.locator('#opal-comisiones').textContent(),/Informe de comisiones en activación/);count++;
   await page.getByRole('tab',{name:'Guía'}).click();
   assert.equal(await page.locator('.opal-guide-grid article').count(),4);count++;
   assert.equal(await page.locator('[data-partner-payouts]').count(),0);count++;
-  await page.getByRole('tab',{name:'Inicio'}).click();
+  await page.getByRole('tab',{name:'Resumen'}).click();
   await page.screenshot({path:output+'/partner-'+width+'.png',fullPage:true});
   owner=true;waiting=true;await page.reload();
   await page.locator('#opal-shell:not([hidden])').waitFor();

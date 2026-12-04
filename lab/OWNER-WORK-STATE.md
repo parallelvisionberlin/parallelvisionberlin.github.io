@@ -1,3 +1,7 @@
+## Text-only navigation correction, 2026-11-24
+- Owner reaffirmed existing root design rule: no decorative arrows or emoji in navigation on any viewport. Removed north-east arrow text and generated CSS content from shared account menu and Owner dashboard, including provider links. Existing permissions, link destinations, functional icons and data are unchanged.
+- Added static regression assertions and reinforced lab/AGENTS.md; cache versions updated for the homepage and Owner entry. Baseline `382c81061b2413f8c388173a5e9538660646d127`. CI, merge and live mobile verification pending; no production claim.
+
 ## Owner activity and sales follow-up, 2026-11-06
 - Current task: preserve the approved simplified dashboard, make generated-content inspection clear again and correct Recent purchases spacing.
 - Baseline e2cd02bce742b157d12308b76908cbacea34b604; branch fix/owner-activity-access-20261106. Same canonical record owner-operational-workspace.

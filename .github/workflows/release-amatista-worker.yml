@@ -73,7 +73,7 @@ jobs:
           let ready=false;
           for(let i=0;i<6;i++){
             const res=await fetch(site+'/health',{signal:AbortSignal.timeout(20000)}),data=await res.json();
-            if(res.ok&&data.ok&&data.amatistaPlayground==='20261121-private-workspace-1'&&data.amatistaStudio==='20261121-name-v2'){ready=true;break;}
+            if(res.ok&&data.ok&&data.amatistaPlayground==='20261121-private-workspace-1'&&data.amatistaStudio==='20261121-name-v2'&&data.amatistaReferral==='20261121-verified-alias-v1'){ready=true;break;}
             await new Promise(done=>setTimeout(done,5000));
           }
           if(!ready)throw Error('Amatista Studio health marker not live.');
@@ -88,3 +88,59 @@ jobs:
           console.log('PASS: Amatista Worker live with preserved bindings and protected owner endpoint.');
           console.log('No migrations, purchases, paid generations or credit grants were performed.');
           NODE
+      - name: Provision and verify Amatista referral code, existing verified account only
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'NODE'
+          import {randomBytes} from 'node:crypto';
+          const token=(process.env.CLOUDFLARE_API_TOKEN||'').replace(/\s/g,'');
+          if(!token)throw Error('Cloudflare token missing.');
+          const endpoint='https://api.cloudflare.com/client/v4/accounts/'+process.env.CLOUDFLARE_ACCOUNT_ID+'/d1/database/36e13edc-1557-48a3-a49c-08bbc0f9618f/query';
+          async function query(sql,params=[]){
+            const response=await fetch(endpoint,{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({sql,params}),signal:AbortSignal.timeout(30000)});
+            const body=await response.json();
+            if(!response.ok||!body.success)throw Error('Amatista D1 operation failed: '+response.status);
+            return body.result?.[0]?.results||[];
+          }
+          const now=Date.now(),email='hola@opalevolution.com';
+          const candidates=await query(`SELECT c.id,r.code FROM lab_customers c JOIN lab_customer_contacts p ON p.customer_id=c.id
+            LEFT JOIN lab_referral_codes r ON r.customer_id=c.id
+            WHERE lower(p.email)=? AND p.verified_at IS NOT NULL
+              AND p.synced_at>=? AND p.synced_at<=?
+              AND NOT EXISTS(SELECT 1 FROM lab_account_closures x WHERE x.customer_id=c.id)`
+            ,[email,now-86400000,now]);
+          if(candidates.length>1)throw Error('Duplicate approved accounts; stop instead of assigning an ambiguous referral.');
+          if(!candidates.length){console.log('AMATISTA_REFERRAL=pending verified first login. No accounts or codes created.');process.exit(0);}
+          const subject=candidates[0].id;
+          let code=candidates[0].code;
+          if(!code){
+            const alphabet='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            for(let attempt=0;attempt<8&&!code;attempt++){
+              const candidate=Array.from(randomBytes(8),n=>alphabet[n&31]).join('');
+              await query(`INSERT OR IGNORE INTO lab_referral_codes(customer_id,code,created_at)
+                SELECT p.customer_id,?,? FROM lab_customer_contacts p
+                JOIN lab_customers c ON c.id=p.customer_id
+                WHERE p.customer_id=? AND lower(p.email)=? AND p.verified_at IS NOT NULL
+                  AND p.synced_at>=? AND p.synced_at<=?
+                  AND NOT EXISTS(SELECT 1 FROM lab_account_closures x WHERE x.customer_id=c.id)`
+                ,[candidate,Date.now(),subject,email,Date.now()-86400000,Date.now()]);
+              const found=await query('SELECT code FROM lab_referral_codes WHERE customer_id=?',[subject]);
+              code=found[0]?.code||null;
+            }
+          }
+          if(!/^[A-HJ-NP-Z2-9]{8}$/.test(code||''))throw Error('Could not safely provision a personal referral code.');
+          const expected='https://pvlab.studio/?ref='+code;
+          let verified=false;
+          for(let i=0;i<5&&!verified;i++){
+            const res=await fetch('https://parallel-vision-lab.parallelvision.workers.dev/api/partners/amatista/link',{headers:{Accept:'application/json'},signal:AbortSignal.timeout(20000)});
+            const data=await res.json().catch(()=>({}));
+            verified=res.ok&&data.url===expected;
+            if(!verified)await new Promise(done=>setTimeout(done,2000));
+          }
+          if(!verified)throw Error('The branded public referral endpoint did not match the account code.');
+          console.log('AMATISTA_LINK_ACTIVE=https://pvlab.studio/amatista');
+          console.log('AMATISTA_CODED_LINK='+expected);
+          console.log('No customer payments, commissions, balances, vouchers or migrations were changed.');
+          NODE
+# Re-dispatch existing guarded release after prior GitHub concurrency cancellation, 2026-11-21.

@@ -362,3 +362,67 @@
     background:linear-gradient(180deg,rgba(9,10,11,.84) 0%,rgba(9,10,11,.6) 22%,rgba(9,10,11,.08) 40%,transparent 54%,rgba(9,10,11,.5) 73%,rgba(9,10,11,.9) 87%,#090a0bfc 100%)!important;
   }
 }
+
+/* Creative Studios: keep the owner-approved four-panel composition until a
+   fine-pointer visitor hovers a card. Each hover shows an existing PV LAB example with live captions. */
+#creative-studios .pv-creative-card > img.pv-creative-hover-photo{
+  display:block!important;position:absolute!important;inset:0!important;z-index:2!important;
+  width:100%!important;height:100%!important;max-width:none!important;
+  padding:0!important;margin:0!important;object-fit:cover!important;object-position:center center;
+  opacity:0;pointer-events:none;transition:opacity .24s ease!important;
+}
+#creative-studios .pv-creative-card:nth-child(1) > img.pv-creative-hover-photo{object-position:50% 43%}
+#creative-studios .pv-creative-card:nth-child(2) > img.pv-creative-hover-photo{object-position:50% 35%}
+#creative-studios .pv-creative-card:nth-child(3) > img.pv-creative-hover-photo{object-position:60% 50%}
+#creative-studios .pv-creative-card:nth-child(4) > img.pv-creative-hover-photo{object-position:50% 43%}
+#creative-studios .pv-creative-card::after{
+  content:"";display:block!important;position:absolute;inset:0;z-index:3;pointer-events:none;
+  background:linear-gradient(0deg,rgba(4,4,5,.93),rgba(4,4,5,.62) 24%,rgba(4,4,5,.13) 55%,transparent 80%);
+  opacity:0;transition:opacity .24s ease;
+}
+#creative-studios .pv-creative-card > .pv-card-copy{
+  display:flex!important;flex-direction:column;align-items:flex-start;justify-content:flex-end;gap:6px;
+  position:absolute!important;inset:auto clamp(12px,1.25vw,24px) clamp(12px,1.3vw,25px)!important;
+  z-index:4;min-width:0;max-width:calc(100% - 24px);
+  color:#f9f7f3;opacity:0;visibility:hidden;pointer-events:none;
+  transition:opacity .24s ease,visibility 0s linear .24s;
+}
+#creative-studios .pv-card-copy small{
+  font:500 10px/1.2 DM,'Helvetica Neue',Arial,sans-serif;letter-spacing:.06em;color:#cac7c4;
+}
+#creative-studios .pv-card-copy strong{
+  display:block;font:400 clamp(23px,2.05vw,39px)/.96 'Bodoni MT',Didot,Georgia,serif;
+  letter-spacing:-.055em;color:#fff;text-shadow:0 1px 12px #0009;
+}
+#creative-studios .pv-card-copy > span{
+  display:block;max-width:26ch;font:400 clamp(10px,.76vw,13px)/1.35 DM,'Helvetica Neue',Arial,sans-serif;
+  color:#dedbd8;text-shadow:0 1px 9px #000c;
+}
+/* Cover the former Retouch panel in the composite on desktop and touch screens. */
+#creative-studios [data-character-studio]{background:#090a0b;overflow:hidden}
+#creative-studios [data-character-studio] > .pv-creative-character-photo{
+  display:block!important;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 38%;
+}
+#creative-studios [data-character-studio]::after,
+#creative-studios [data-character-studio] > .pv-card-copy{visibility:visible;opacity:1}
+@media (hover:hover) and (pointer:fine){
+  #creative-studios .pv-creative-card:hover > img.pv-creative-hover-photo,
+  #creative-studios .pv-creative-card:hover::after,
+  #creative-studios .pv-creative-card:hover > .pv-card-copy,
+  #creative-studios .pv-creative-card:focus-visible > img.pv-creative-hover-photo,
+  #creative-studios .pv-creative-card:focus-visible::after,
+  #creative-studios .pv-creative-card:focus-visible > .pv-card-copy{opacity:1}
+  #creative-studios .pv-creative-card:hover > .pv-card-copy,
+  #creative-studios .pv-creative-card:focus-visible > .pv-card-copy{
+    visibility:visible;transition:opacity .24s ease;
+  }
+}
+@media(max-width:1000px){
+  #creative-studios .pv-card-copy strong{font-size:clamp(23px,4vw,36px)}
+  #creative-studios .pv-card-copy > span{font-size:clamp(10px,1.5vw,13px)}
+}
+@media(prefers-reduced-motion:reduce){
+  #creative-studios .pv-creative-card > img.pv-creative-hover-photo,
+  #creative-studios .pv-creative-card::after,
+  #creative-studios .pv-creative-card > .pv-card-copy{transition:none!important}
+}

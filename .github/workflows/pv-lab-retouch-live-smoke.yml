@@ -1,9 +1,11 @@
-name: PV LAB masked Retouch production smoke
+name: PV LAB independent production verification
 
 on:
   pull_request:
-    paths:
-      - '.github/workflows/pv-lab-retouch-live-smoke.yml'
+    paths: ['.github/workflows/pv-lab-retouch-live-smoke.yml']
+  push:
+    branches: ['test/pvlab-retouch-live-smoke-20261121']
+    paths: ['.github/workflows/pv-lab-retouch-live-smoke.yml']
   workflow_dispatch:
 
 permissions:
@@ -11,45 +13,90 @@ permissions:
 
 jobs:
   public-smoke:
-    runs-on: ubuntu-latest
-    timeout-minutes: 5
+    if: github.event_name != 'pull_request' && github.actor == github.repository_owner
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
     steps:
-      - name: Check live Worker and public Edit frontend, no authentication or paid calls
+      - uses: actions/checkout@v4
+        with:
+          ref: c5985b4b8517f1951e77bd9820a9e1341f3ae3bb
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Independently read the existing Worker version, bindings and published assets
+        env:
+          CF_READ_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
         run: |
           node --input-type=module <<'NODE'
-          const urls={
-            health:'https://parallel-vision-lab.parallelvision.workers.dev/health',
-            studio:'https://pvlab.studio/lab/studio.html',
-            lab:'https://pvlab.studio/lab/lab.js',
-            editor:'https://pvlab.studio/lab/precision-edit.js?v=20261121-masked-retouch2',
-            viewer:'https://pvlab.studio/lab/image-viewer-editor.js?v=20261121-masked-retouch1'
+          import assert from 'node:assert/strict';
+          import {readFileSync,writeFileSync} from 'node:fs';
+          import {createHash} from 'node:crypto';
+          import {join} from 'node:path';
+          import {verifyRelease} from './.github/scripts/verify-pvlab-release.mjs';
+          const source='c5985b4b8517f1951e77bd9820a9e1341f3ae3bb';
+          const expected='2cd1bb2d-d2d3-41c1-af1d-0a94e512e5ba';
+          const previous='fac813d2-4e3a-4aef-a93d-87f4d402134e';
+          const token=(process.env.CF_READ_TOKEN||'').trim();assert.ok(token);
+          console.log('::add-mask::'+token);
+          const base='https://api.cloudflare.com/client/v4/accounts/a40ce1725295563a7b7db9fc3160480a/workers/scripts/parallel-vision-lab';
+          const hash=value=>createHash('sha256').update(value).digest('hex');
+          const normalize=value=>Array.isArray(value)?value.map(normalize).sort((a,b)=>String(a?.name||'').localeCompare(String(b?.name||''))):value&&typeof value==='object'?Object.fromEntries(Object.keys(value).sort().map(key=>[key,normalize(value[key])])):value;
+          const digest=value=>hash(JSON.stringify(normalize(value)));
+          const get=async(url,headers={})=>{
+            const r=await fetch(url,{headers,cache:'no-store',signal:AbortSignal.timeout(25000)});
+            if(!r.ok)throw Error('Read failed HTTP '+r.status);return r;
           };
-          async function read(name){
-            const r=await fetch(urls[name],{redirect:'follow',headers:{'Cache-Control':'no-cache','User-Agent':'PV-LAB-Release-Smoke/1.0'},signal:AbortSignal.timeout(20000)});
-            console.log(name+': HTTP '+r.status+', content-type '+r.headers.get('content-type'));
-            if(!r.ok)throw Error(name+' is inaccessible: HTTP '+r.status);
-            return r.text();
+          const cf=async path=>{
+            const b=await(await get(base+path,{Authorization:'Bearer '+token})).json();
+            assert.equal(b.success,true);return b.result;
+          };
+          const deployments=await cf('/deployments');
+          const active=deployments.deployments?.[0]?.versions;
+          assert.equal(active?.length,1);assert.equal(active[0].percentage,100);assert.equal(active[0].version_id,expected);
+          const [oldVersion,newVersion,settings]=await Promise.all([cf('/versions/'+previous),cf('/versions/'+expected),cf('/settings')]);
+          assert.ok(oldVersion.resources?.bindings&&newVersion.resources?.bindings,'Version binding snapshots are required');
+          assert.equal(digest(oldVersion.resources.bindings),digest(newVersion.resources.bindings),'Version bindings changed');
+          const resources=settings.bindings.filter(b=>!['plain_text','secret_text'].includes(b.type));
+          assert.deepEqual(resources.map(b=>b.name).sort(),['AI','IMAGES','LAB_DB','LAB_MEDIA','OWNER_DB']);
+          assert.equal(resources.find(b=>b.name==='LAB_DB').id,'36e13edc-1557-48a3-a49c-08bbc0f9618f');
+          assert.equal(resources.find(b=>b.name==='OWNER_DB').id,'9f31c8a3-8101-408d-a002-22188c67b3b0');
+          const health=await(await get('https://parallel-vision-lab.parallelvision.workers.dev/health')).json();
+          assert.equal(health.ok,true);assert.equal(health.version,'pv-lab-2026-12-04-stability');
+          assert.equal(health.maskedRetouchBeta,'20261121-owner-spicy-mask-v1');
+          for(const path of ['/api/session','/api/jobs','/api/assets/00000000-0000-4000-8000-000000000000']){
+            const r=await fetch('https://parallel-vision-lab.parallelvision.workers.dev'+path,{signal:AbortSignal.timeout(20000)});
+            assert.equal(r.status,401,'Private route must reject signed-out access');
           }
-          const health=JSON.parse(await read('health'));
-          if(health.ok!==true||health.maskedRetouchBeta!=='20261121-owner-spicy-mask-v1')
-            throw Error('LIVE WORKER NOT UPDATED: expected maskedRetouchBeta marker, got '+JSON.stringify({ok:health.ok,maskedRetouchBeta:health.maskedRetouchBeta}));
-          console.log('PASS: exact owner-only masked Retouch Worker is live.');
-          const [studio,lab,editor,viewer]=await Promise.all(['studio','lab','editor','viewer'].map(read));
-          if(!studio.includes('image-viewer-editor.css?v=20261121-masked-retouch1'))
-            throw Error('Public studio HTML still references old viewer stylesheet.');
-          if(!lab.includes('precision-edit.js?v=20261121-masked-retouch2')||
-             !lab.includes('image-viewer-editor.js?v=20261121-masked-retouch1'))
-            throw Error('Public studio app still references an old Edit script.');
-          const expected=[
-            "id:'remove',label:'Remove'",
-            "id:'anatomy',label:'Repair anatomy'",
-            'quoted.operation!==editOperation||quoted.model!==expectedModel',
-            "spicy?'/api/jobs':'/api/precision/submit'"
-          ];
-          for(const needle of expected)if(!editor.includes(needle))
-            throw Error('Public Edit script lacks expected safe operation: '+needle);
-          if(!viewer.includes("editor.setOperation(action==='replace'?'legacy':'remove')"))
-            throw Error('Live viewer does not open Remove by default while preserving Replace.');
-          console.log('PASS: public Edit frontend has the correct model selector and exact-quote safeguard.');
-          console.log('Public check only. Authenticated quote, real model generation, credit-ledger and quality require separate account-controlled verification.');
+          const proof={source,version:expected,previous,traffic:100,health:health.version,bindingsDigest:digest(newVersion.resources.bindings),paidRequests:0,publicAssets:'pending'};
+          console.log('BACKEND_VERIFIED='+JSON.stringify(proof));
+          const gh={Authorization:'Bearer '+process.env.GITHUB_TOKEN,Accept:'application/vnd.github+json'};
+          const main=await(await get('https://api.github.com/repos/parallelvisionberlin/parallelvisionberlin.github.io/branches/main',gh)).json();
+          const marker=await fetch('https://api.github.com/repos/parallelvisionberlin/parallelvisionberlin.github.io/contents/lab/pre-submit-cancel.js?ref=main',{headers:gh,signal:AbortSignal.timeout(20000)});
+          if(marker.status===404){console.log('FRONTEND_PENDING=1: reviewed frontend has not been merged');}
+          else{
+            assert.equal(marker.status,200);proof.pagesSource=main.commit.sha;
+            let result;
+            for(let attempt=0;attempt<12;attempt++){
+              result=await verifyRelease({sha:main.commit.sha,asset:'lab/lab.js',version:'20261128-history-sync1',sourceBytes:readFileSync('lab/lab.js')});
+              if(result.state==='LIVE_VERIFIED')break;
+              if(attempt<11)await new Promise(resolve=>setTimeout(resolve,5000));
+            }
+            assert.equal(result.state,'LIVE_VERIFIED','Official Pages check and actual served app must match reviewed bytes');
+            const paths=['lab/pre-submit-cancel.js','lab/studio-mobile-entry.js','lab/image-editorial-deck.js','lab/beauty.js','lab/fashion.js','lab/precision-edit.js','lab/video-upscale.js','lab/character-studio.js','lab/reference-guidance.js','lab/mood-references.js'];
+            for(const path of paths){
+              const bytes=Buffer.from(await(await get('https://pvlab.studio/'+path.slice(4)+'?stability=20261204-1')).arrayBuffer());
+              assert.equal(hash(bytes),hash(readFileSync(path)),path+' differs from reviewed source');
+              console.log('PUBLIC_ASSET '+path+' '+hash(bytes));
+            }
+            proof.publicAssets='verified';proof.pagesCheck=result.cloudflare;
+            console.log('PRODUCTION_PUBLIC_VERIFIED='+JSON.stringify(proof));
+          }
+          writeFileSync(join(process.env.RUNNER_TEMP,'pvlab-stability-readonly-proof.json'),JSON.stringify(proof,null,2)+'\n');
+          console.log('No upload, migration, payment, generation, account or credit mutation was performed.');
           NODE
+      - uses: actions/upload-artifact@v4
+        with:
+          name: pvlab-stability-readonly-proof
+          path: ${{ runner.temp }}/pvlab-stability-readonly-proof.json
+          if-no-files-found: error

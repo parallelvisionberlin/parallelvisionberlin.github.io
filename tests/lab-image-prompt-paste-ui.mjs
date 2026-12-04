@@ -14,7 +14,7 @@ const html=readFileSync('lab/studio.html','utf8');
 for(const id of ['pv-guest-prompt','image-composer-prompt']){
   const element=html.match(new RegExp('<textarea\\s+id="'+id+'"[^>]*>'))?.[0];
   assert.ok(element,'Image prompt field must exist: '+id);
-  assert.match(element,/\\bspellcheck="false"/,'Image prompt editor should not show browser red spellcheck underlines: '+id);
+  assert.match(element,/\bspellcheck="false"/,'Image prompt editor should not show browser red spellcheck underlines: '+id);
 }
 const sizingStart=source.indexOf('function fitImageComposerPrompt(){');
 const sizingEnd=source.indexOf('\nfunction syncImageComposer(){',sizingStart);
@@ -256,7 +256,12 @@ try{
           viewport:{w:innerWidth,h:innerHeight},
           scrollTop:editor.scrollTop,scrollMax:editor.scrollHeight-editor.clientHeight,
           overflow:getComputedStyle(editor).overflowY,
-          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth
+          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth,
+          topTextOffset:(()=>{
+            const style=getComputedStyle(editor),lh=parseFloat(style.lineHeight);
+            const paddingTop=parseFloat(style.paddingTop);
+            return (paddingTop-(editor.scrollTop%lh)+lh)%lh;
+          })()
         };
       });
       assert.equal(result.value,longPrompt,'Pasted text is preserved');
@@ -267,7 +272,9 @@ try{
       else assert.equal(result.fontSize,16,'Phone prompt uses readable text to avoid iOS focus zoom');
       assert.equal(result.overflow,'auto','Long prompt scrolls in its own field');
       assert.ok(result.scrollMax>140,'The input must contain hidden text beyond the visible area');
-      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end shows the final lines');
+      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end keeps latest lines visible');
+      if(viewport.width>=900)assert.ok(result.topTextOffset<=5,
+        'The first visible text row must not be cropped: '+JSON.stringify(result));
       assert.ok(result.field.height>= (viewport.width>899?125:95),'Prompt expands beyond one strip: '+JSON.stringify(result));
       assert.ok(result.field.height<= (viewport.width>899?138:124),'Prompt remains bounded');
       assert.ok(result.composer.height>empty+(viewport.width>899?70:40),'Composer grows only when needed');

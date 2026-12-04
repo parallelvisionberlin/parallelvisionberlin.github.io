@@ -13,6 +13,9 @@ on:
       - 'lab/lab.js'
       - 'lab/studio.html'
       - 'tests/lab-video-upscale.test.mjs'
+      - 'tests/lab-spicy-upscale-duo.test.mjs'
+      - 'lab-worker/job-pricing.mjs'
+      - 'lab-worker/migrations/0068-spicy-upscale-source-seconds.sql'
       - '.github/workflows/pv-lab-video-upscale.yml'
   workflow_dispatch:
 permissions:
@@ -33,6 +36,6 @@ jobs:
           node --check lab-worker/video-upscale.mjs
           node --check lab-worker/worker.mjs
       - name: Validate model allowlist, private media and credit quoting
-        run: node --test tests/lab-video-upscale.test.mjs tests/lab-video-source-upload.test.mjs
+        run: node --test tests/lab-video-upscale.test.mjs tests/lab-video-source-upload.test.mjs tests/lab-spicy-upscale-duo.test.mjs
       - name: Guard image/video upscaling and billing against regressions
         run: node --test tests/lab-worker.test.mjs tests/lab-new-models-pricing.test.mjs

@@ -32,8 +32,18 @@ if(mockRole==='guest'){
 // Test-only trigger for transitioning from an empty customer welcome to
 // one saved image without making any paid request or changing production APIs.
 window.__welcomeMockGalleryChanged=()=>syncImageGalleryEmpty();
+window.__welcomeMockSelectedMood=()=>[moodUI.selected(),moodUI.intensity()];
 window.__welcomeMockInspiration=open=>setMoodDiscoveryOpen(open);
 window.__welcomeMockSubmissionPending=()=>imageSubmissionPending;
+window.__welcomeMockHistoryRace=()=>{
+  const previousPage=historyHasPage,previousMood=historyMoodFilter;
+  try{
+    historyHasPage=false;historyMoodFilter='dream-blur';
+    syncImageGalleryEmpty();
+    showWelcomeStart({customer:customerMode,balanceCredits:200});
+    return {panelHidden:$('lab-welcome-start').hidden,galleryHidden:$('image-gallery-empty').hidden};
+  }finally{historyHasPage=previousPage;historyMoodFilter=previousMood;syncImageGalleryEmpty();}
+};
 window.__welcomeMockReady=true;
 `;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png',
@@ -84,6 +94,76 @@ await context.route('https://**/*',async route=>{
   return send({error:'Unmocked '+path},404);
 });
 try{
+  if(process.argv.includes('--inspiration-toggle-only')){
+    // Same signed-in Studio, auth/API mocks and real touch surface as the
+    // full regression; isolate navigation from pre-existing layout failures.
+    const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    const p=await mobile.newPage();
+    const localErrors=[];
+    p.on('pageerror',error=>localErrors.push(error.message));
+    let paid=0;
+    await mobile.route('https://**/*',async route=>{
+      const url=new URL(route.request().url());
+      if(route.request().method()==='POST'&&url.pathname==='/api/jobs')paid++;
+      return route.fulfill({contentType:'application/json',body:JSON.stringify({jobs:[],activeJobs:[],packs:[],products:[],next:null,concurrency:{image:4,video:1}})});
+    });
+    try{
+      await p.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
+      await p.waitForFunction(()=>window.__welcomeMockReady===true);
+      await p.evaluate(()=>{
+        const card=document.createElement('article');
+        card.className='card';card.dataset.kind='image';card.dataset.state='queued';
+        card.dataset.deletable='false';card.textContent='Queued';
+        document.getElementById('history').append(card);
+        document.getElementById('lab-welcome-start').hidden=true;
+        window.__welcomeMockGalleryChanged();
+      });
+      const prompt=p.locator('#image-composer-prompt'),toggle=p.locator('#history-moods-toggle');
+      const draft='Natural afternoon daylight, casual iPhone photograph, realistic skin.';
+      await prompt.fill(draft);await prompt.blur();
+      await toggle.tap();
+      await p.locator('#lab-welcome-presets').waitFor({state:'visible'});
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      assert.deepEqual(await p.evaluate(()=>window.__welcomeMockHistoryRace()),{panelHidden:false,galleryHidden:false});
+      assert.equal(await prompt.inputValue(),draft);
+      const explore=p.locator('#lab-welcome-start .pv-inspiration-view-all'),dlg=p.locator('dialog.pv-inspiration-catalog');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'Fashion',exact:true}).tap();
+      await dlg.locator('.pv-inspiration-catalog-card[aria-label="Select Chrome Couture"]').tap();
+      await dlg.waitFor({state:'hidden'});
+      const originalPrompt=await prompt.inputValue();
+      assert.ok(originalPrompt.length>100&&originalPrompt!==draft,'Original Mood returns editable prompt to signed-in deck');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'All',exact:true}).tap();
+      for(const [id,intensity] of [['soft-pastel-film',70],['polaroid-600',75],['berlin-rave',80],['synthetic-romance',82],['kodak-gold',60],['frutiger-aero',60],['hyper-pop',75],['sumi-ink',60],['midnight-reverie',82],['fallen-angel',85]]){
+        await dlg.locator('[data-explore-id="'+id+'"]').tap();
+        assert.deepEqual(await p.evaluate(()=>window.__welcomeMockSelectedMood()),[id,intensity]);
+        assert.equal(await p.locator('#image-composer span').evaluateAll(nodes=>nodes.some(s=>s.textContent==='SCENE')),false);
+        await explore.tap();
+      }
+      await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
+      await dlg.waitFor({state:'hidden'});
+      const scenePrompt=await prompt.inputValue();
+      assert.ok(scenePrompt.length>100&&scenePrompt!==originalPrompt,'Scrolled scene returns editable prompt to signed-in deck');
+      await p.waitForFunction(()=>[...document.querySelectorAll('#image-composer span')].some(s=>s.textContent==='SCENE'),null,{timeout:8000});
+      await explore.tap();
+      await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      await dlg.waitFor({state:'hidden'});
+      await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      assert.equal(await prompt.inputValue(),scenePrompt,'Resume preserves the signed-in prompt');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      await dlg.waitFor({state:'hidden'});
+      await toggle.tap();
+      await p.locator('#history').waitFor({state:'visible'});
+      assert.equal(await p.locator('#history .card[data-state="queued"]').count(),1,'History card remains mounted');
+      assert.equal(await prompt.inputValue(),scenePrompt);
+      assert.equal(paid,0,'No selection or return action submits a job');
+      assert.deepEqual(localErrors,[]);
+      console.log('SIGNED_IN_MOBILE_INSPIRATION_LIFECYCLE_OK=1');
+    }finally{await mobile.close();}
+  }else{
   // A flow-height change must not reframe the public artwork on editor focus.
   // Compare actual painted pixels away from text/cards at two desktop sizes.
   for(const viewport of [{width:1920,height:900},{width:1280,height:720}]){
@@ -92,13 +172,10 @@ try{
     try{
       await p.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=guest');
       await p.waitForFunction(()=>window.__welcomeMockReady===true);
-      await p.evaluate(async()=>{
-        await document.fonts.ready;
-        const src=getComputedStyle(document.getElementById('gate'),'::before').backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1];
-        const image=new Image();image.src=src;await image.decode();
-      });
+      await p.evaluate(()=>document.fonts.ready);
       const art=await p.locator('#gate').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
-      assert.match(art,/\/visuals\/image-hero-chrome-editorial-20261031\.jpg/,'Public entrance uses the approved chrome editorial photograph');
+      assert.match(art,/radial-gradient\(/,'Public entrance uses the approved quiet atmospheric gradient');
+      assert.doesNotMatch(art,/url\(/,'Public entrance must not load a photographic wallpaper');
       async function entranceGeometry(guest){
         return p.evaluate(guest=>{
           const rect=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
@@ -173,9 +250,10 @@ try{
       assert.equal(await p.locator('#image-composer:visible,#pv-guest-composer:visible').count(),1,
         role+' has one visible Image editor, not a separate role-specific copy');
       if(role!=='guest'){
-        assert.equal(await p.locator('#tool-retouch').isVisible(),false,role+' has Retouch only inside Studios');
+        assert.equal(await p.locator('#tool-retouch').isVisible(),false,role+' has no standalone Retouch navigation');
         await p.locator('.pv-studios-trigger').click();
-        assert.equal(await p.locator('.pv-studios-retouch-link').isVisible(),true,role+' can still reach Retouch');
+        assert.equal(await p.locator('.pv-studios-retouch-link').count(),0,role+' Retouch tile removed');
+        assert.equal(await p.locator('.pv-studios-character-link').isVisible(),true,role+' can reach Character Studio');
         await p.keyboard.press('Escape');
       }
       const states={};
@@ -244,7 +322,8 @@ try{
       assert.deepEqual(Object.keys(a.controls).sort(),Object.keys(b.controls).sort(),label+' same visible controls');
       for(const key of ['x','y','w','h'])assert.ok(Math.abs(a[key]-b[key])<2,label+' same deck '+key+': '+JSON.stringify({a,b}));
       assert.equal(a.background,b.background,label+' same graphite surface');assert.equal(a.radius,b.radius);
-      assert.match(a.backdrop.image,/\/visuals\/image-hero-chrome-editorial-20261031\.jpg/,label+' uses approved entrance art');
+      assert.match(a.backdrop.image,/radial-gradient\(/,label+' uses the approved atmospheric gradient');
+      assert.doesNotMatch(a.backdrop.image,/url\(/,label+' has no photographic wallpaper');
       assert.deepEqual(a.backdrop,b.backdrop,label+' entrance artwork and treatment match');
       for(const name of ['stage','title'])for(const key of ['x','y','w','h','font','weight','line','color','radius'])
         assert.equal(a.entrance[name][key],b.entrance[name][key],label+' canonical '+name+' '+key);
@@ -310,10 +389,11 @@ try{
               await dismiss.click();
               assert.equal(await rolePage.locator('#lab-credit-banner').isVisible(),false,'Dismiss reveals the workspace toolbar');
             }
-            assert.ok(await rolePage.evaluate(()=>['refresh','history-preview-toggle'].every(id=>{
-              const el=document.getElementById(id),r=el.getBoundingClientRect();
+            assert.ok(await rolePage.evaluate(()=>{
+              const el=document.getElementById('refresh'),r=el.getBoundingClientRect();
               return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2));
-            })),'Refresh and the eye remain accessible after dismissing the approved overlay '+JSON.stringify({role,viewport,banner}));
+            }),'Refresh remains accessible after dismissing the approved overlay '+JSON.stringify({role,viewport,banner}));
+            assert.equal(await rolePage.locator('#history-preview-toggle').isVisible(),false,'No private-preview button on the first-image Inspiration');
             if(banner)await rolePage.evaluate(()=>{document.getElementById('lab-credit-banner').hidden=false;});
           }
           const before=await roleDeck.boundingBox(),photos=await rolePage.locator('#lab-welcome-presets').boundingBox();
@@ -467,13 +547,11 @@ try{
   assert.ok(welcomeSurface.documentHeight<=welcomeSurface.viewportHeight+3,
     'The empty Image Studio must have no unwanted lower section: '+JSON.stringify(welcomeSurface));
   assert.ok(Math.abs(welcomeSurface.backgroundHeight-welcomeSurface.shellHeight)<3,
-    'The photographic background must cover the full welcome viewport: '+JSON.stringify(welcomeSurface));
+    'The atmospheric background must cover the full welcome viewport: '+JSON.stringify(welcomeSurface));
   assert.ok(Number(welcomeSurface.opacity)>=.99 && welcomeSurface.filter==='none',
-    'Chrome photograph must not have an artificial blur/saturation filter: '+JSON.stringify(welcomeSurface));
-  assert.ok(welcomeSurface.image.includes('image-hero-chrome-editorial-20261031.jpg'),
-    'Welcome must use the approved standalone chrome portrait, not a screenshot of the interface');
-  assert.ok(existsSync(resolve(root,'lab/visuals/image-hero-chrome-editorial-20261031.jpg')),
-    'The approved chrome background asset must ship with the deployed site');
+    'Atmospheric background must not have an artificial blur/saturation filter: '+JSON.stringify(welcomeSurface));
+  assert.match(welcomeSurface.image,/radial-gradient\(/,'Welcome uses the approved atmospheric gradient');
+  assert.doesNotMatch(welcomeSurface.image,/url\(/,'Welcome must not load photographic wallpaper');
   const moodCard=page.locator('[data-welcome-mood="dream-blur"]');
   const idleShadow=await moodCard.evaluate(el=>getComputedStyle(el).boxShadow);
   const oldMoodGeometry=await moodCard.evaluate(el=>{
@@ -578,16 +656,9 @@ try{
   assert.equal(await page.locator('#history-select').isVisible(),false);
   assert.ok(Math.abs((await page.locator('#lab-welcome-title').evaluate(el=>el.getBoundingClientRect().top))-welcomePosition)<2,
     'Trying Select on an empty customer gallery must not move welcome content');
-  // Discreet Mode remains a separate user-visible control, available even
-  // before the customer's first image and unaffected by selection changes.
-  const eye=page.locator('#history-preview-toggle');
-  await eye.click();
-  assert.equal(await eye.getAttribute('aria-pressed'),'true',
-    'Customer can independently activate Discreet Mode');
-  assert.equal(await page.locator('#history-selection').isVisible(),false);
-  await eye.click();
-  assert.equal(await eye.getAttribute('aria-pressed'),'false',
-    'Customer can return to the same eight-look welcome');
+  // The first-image Inspiration contains public editorial cards, not private History.
+  assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,
+    'No Hide button on first-image Inspiration');
   assert.equal(await page.locator('#history-select').isVisible(),false);
   await field.click();
   await page.keyboard.press('ArrowRight');
@@ -739,7 +810,7 @@ try{
       filter:back.filter,gradient:overlay.backgroundImage};
   });
   assert.equal(inspirationSurface.image,welcomeSurface.image,
-    'Inspiration must use the same approved Chrome background as first-image welcome');
+    'Inspiration must use the same approved atmospheric background as first-image welcome');
   assert.equal(inspirationSurface.filter,'none','Inspiration must not restore the saturated/blurred wallpaper');
   assert.equal(inspirationSurface.opacity,'1');
   assert.equal(inspirationSurface.gradient,welcomeSurface.gradient,
@@ -767,16 +838,20 @@ try{
   assert.ok(inspirationViewport.controlsConnected&&inspirationViewport.prevDisabled&&!inspirationViewport.nextDisabled,
     'Left arrow is visible but disabled at the start; next is actionable: '+JSON.stringify(inspirationViewport));
 
-  // Discreet Mode is a distinct intentional backdrop and must win over the
-  // Inspiration artwork while images are hidden.
-  await page.locator('#history-preview-toggle').click();
-  const privateBackground=await page.locator('.image-gallery-shell').evaluate(shell=>getComputedStyle(shell,'::before').backgroundImage);
-  assert.match(privateBackground,/open-atmosphere-hd\.jpg/,
-    'Discreet Mode keeps the original private-preview background');
-  await page.locator('#history-preview-toggle').click();
+  assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,
+    'No Hide button on reopened Inspiration');
   await page.evaluate(()=>window.__welcomeMockInspiration(false));
   assert.equal(await page.locator('#history').isVisible(),true,
     'Returning to populated History must restore the actual gallery');
+  const historyEye=page.locator('#history-preview-toggle');
+  assert.equal(await historyEye.isVisible(),true,'Private History keeps Discreet Mode');
+  await historyEye.click();
+  assert.equal(await page.locator('#history').isVisible(),false,'Hide conceals actual private generations');
+  assert.equal(await historyEye.isVisible(),true,'Show remains available on the concealed canvas');
+  const privateBackground=await page.locator('.image-gallery-shell').evaluate(shell=>getComputedStyle(shell,'::before').backgroundImage);
+  assert.match(privateBackground,/open-atmosphere-hd\.jpg/,'Discreet Mode retains its backdrop');
+  await historyEye.click();
+  assert.equal(await page.locator('#history').isVisible(),true,'Show restores private generations');
   // Mobile regression: Inspiration must not appear below an empty, viewport-sized History.
   await page.setViewportSize({width:390,height:844});
   // History and first-image Inspiration must share the SAME compact editor,
@@ -825,6 +900,7 @@ try{
   assert.equal(mobileInspire.label,'"Inspire"','The mobile sparkle carries its visible Inspire label');
   await page.locator('#history-moods-toggle').click();
   assert.equal(await page.locator('#lab-welcome-start').isVisible(),true);
+  assert.equal(await page.locator('#history-preview-toggle').isVisible(),false,'No Hide button on mobile Inspiration');
   const mobileDiscovery=await page.evaluate(()=>{
     const r=id=>document.querySelector(id).getBoundingClientRect();
     return {
@@ -874,10 +950,10 @@ try{
     'Mobile Inspiration must not reserve the old viewport + 200px height: '+JSON.stringify(mobileSurface));
   assert.ok(mobileSurface.shellHeight<=mobileSurface.contentHeight+8,
     'Gallery height must follow actual visible content, without a black trailing void: '+JSON.stringify(mobileSurface));
-  assert.match(mobileSurface.backgroundImage,/image-hero-chrome-editorial-20261031\.jpg/,
-    'Keep the approved chrome editorial photograph');
+  assert.match(mobileSurface.backgroundImage,/radial-gradient\(/,'Phone uses the approved atmospheric gradient');
+  assert.doesNotMatch(mobileSurface.backgroundImage,/url\(/,'Phone must not load photographic wallpaper');
   assert.match(mobileSurface.backgroundSize,/cover/,
-    'On narrow phones crop the approved chrome portrait naturally rather than stretching it');
+    'On narrow phones the gradient covers the full backdrop');
   assert.ok(Math.abs(mobileSurface.backdropHeight-mobileSurface.shellHeight)<4,
     'Mobile backdrop must cover the whole actual gallery: '+JSON.stringify(mobileSurface));
   assert.equal(mobileSurface.footer,'none',
@@ -956,6 +1032,7 @@ try{
     'Mobile History resumes after closing Inspiration without losing results');
   assert.deepEqual(errors,[]);
   console.log('FIRST_IMAGE_INSTANT_QUOTED_GENERATE_OK=1');
+  }
 }finally{
   await context.close();
   await browser.close();

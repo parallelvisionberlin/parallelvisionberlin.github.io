@@ -133,10 +133,6 @@
   content:'';position:absolute;top:-12px;left:9px;right:9px;height:1px;
   background:#343434;pointer-events:none;
 }
-.pv-account-menu .pv-account-panel > [data-account-admin]::after{
-  content:'↗';margin-left:auto;color:#949494;
-  font:400 15px/1 'PV Lab Navigation','DM Sans',Arial,sans-serif;
-}
 .pv-account-menu .pv-account-panel > [data-account-signout]{
   width:100%;min-height:51px;margin:10px 0 0;
   padding:13px 21px 14px;border-top:1px solid #343434;border-radius:0 0 8px 8px;

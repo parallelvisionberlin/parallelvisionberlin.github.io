@@ -76,3 +76,93 @@ test('References-only explicitly wins even if an old draft still carries a Base 
  const full=compileImagePrompt('Create',roles,{moodId:'hong-kong-nights',referenceMode:'references'});
  assert.equal(full,compileImagePrompt('Create',roles,{referenceMode:'references'}));
 });
+
+
+test('blank Base plus Identity defaults to a complete person transfer, not face-only',()=>{
+ const refs=[{role:'base'},{role:'identity'},{role:'identity'}];
+ const settings={type:'image',mode:'image',engine:'seedream55',referenceMode:'base'};
+ const blank=compileImagePrompt('',refs,settings);
+ assert.match(blank,/No written direction: replace the main Base person/);
+ assert.match(blank,/body shape and proportions wherever supported/);
+ const written=compileImagePrompt('Change background only',refs,settings);
+ assert.doesNotMatch(written,/No written direction: replace the main Base person/);
+ assert.match(written,/other roles change only their assigned property/);
+});
+
+test('References only recovers a 652-character overflow while keeping the complete authored Mood and notes',()=>{
+  const labels=[
+    {role:'none',note:'Use the metal texture, including its scratches.'},
+    {role:'identity',note:'Keep the original skin texture and the small scar.'}
+  ];
+  const settings={type:'image',mode:'image',referenceMode:'references',moodId:'midnight-reverie',moodIntensity:77,exactPrompt:true};
+  const recipe='\n\nMood direction: warm, soft light with cool shadows.';
+  for(const [engine,budget] of [['seedream55',5000],['seedreamlite',3000]]){
+    const options={...settings,engine};
+    const overhead=compileImagePrompt('X',labels,options).length-1;
+    const direction='Preserve the café.\nHEX VALUES: ["#8b7761", "#a99884"].';
+    const textAt=length=>direction.padEnd(length-overhead-recipe.length,'.')+recipe;
+    const atLimit=compileImagePrompt(textAt(budget),labels,options);
+    assert.equal(atLimit.length,budget);
+    assert.match(atLimit,/same order as the attached images/);
+    const justOver=compileImagePrompt(textAt(budget+1),labels,options);
+    assert.match(justOver,/REFERENCE MAP \(attached image order\)/,'Use the existing compact map first');
+    const protectedText=textAt(budget+652);
+    const recovered=compileImagePrompt(protectedText,labels,options);
+    assert.ok(recovered.length<=budget);
+    assert.ok(recovered.endsWith(protectedText));
+    for(const [i,name] of ['General reference','Identity'].entries()){
+      const line=recovered.split('\n').find(s=>s.startsWith('Reference '+(i+1)+' ['+name+']'));
+      assert.ok(line.endsWith(labels[i].note));
+    }
+    const remaining=budget-recovered.length;
+    assert.equal(compileImagePrompt(protectedText+'x'.repeat(remaining+1),labels,options).length,budget+1);
+  }
+});
+
+test('multiple Character views share only automatic role wording, preserving every ordered view and note',()=>{
+  const group={elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',elementName:'Model',elementCategory:'characters',elementCount:6};
+  const roles=['none','identity','identity','body','identity','body','identity'];
+  const labels=roles.map((role,i)=>({role,note:'View '+i+': keep its visible detail exactly.',...(i?{...group,elementView:i-1}:{})}));
+  const before=structuredClone(labels);
+  const options={type:'image',mode:'image',engine:'seedream55',referenceMode:'references',exactPrompt:true};
+  const existing=compileImagePrompt('X',labels,options);
+  assert.match(existing,/REFERENCE MAP \(attached image order\)/);
+  const direction='Match the supplied views.\n'.padEnd(5652-existing.length+1,'.');
+  const result=compileImagePrompt(direction,labels,options);
+  assert.ok(result.length<=5000);
+  assert.ok(result.endsWith(direction));
+  assert.ok(result.includes('@Model: the 6 selected viewpoints describe ONE consistent person'));
+  const mapped=result.split('\n').filter(line=>/^Reference \d+ \[/.test(line));
+  assert.equal(mapped.length,labels.length);
+  for(const [i,line] of mapped.entries()){
+    const name={none:'General reference',identity:'Identity',body:'Body'}[roles[i]];
+    assert.ok(line.startsWith('Reference '+(i+1)+' ['+name+']'));
+    assert.ok(line.endsWith(labels[i].note));
+  }
+  assert.deepEqual(labels,before);
+});
+
+test('a manual reference role takes precedence over a Character angle in References Only and with a Mood',()=>{
+  const group={elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',elementName:'Model',elementCategory:'characters'};
+  const refs=[
+    {...group,characterView:'body-front',role:'identity',roleExplicit:true,note:'Use only the eyes.'},
+    {...group,characterView:'face-side',role:'pose',note:'Use the tilt.'}
+  ];
+  const options={type:'image',mode:'image',engine:'seedream55',referenceMode:'references',moodId:'dreamcore'};
+  const compiled=compileImagePrompt('A photographic portrait in mist.',refs,options);
+  assert.match(compiled,/Photo 1 \(body-front\): use only visible facial details/);
+  assert.doesNotMatch(compiled,/Photo 2 \(face-side\): profile: facial geometry/);
+  assert.match(compiled,/Reference 1 \[Identity\].*Use only the eyes/);
+  assert.match(compiled,/Reference 2 \[Pose only\].*Use the tilt/);
+  assert.match(compiled,/DREAMCORE BUILT-IN REFERENCES 3, 4, 5/);
+  assert.match(compiled,/There is no base image/);
+});
+
+test('legacy untagged Character photos preserve manual roles and incomplete stored scope still opens',()=>{
+  const ref=normalizeReferenceLabel({elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',
+    elementCategory:'characters',role:'identity',roleExplicit:true,note:'Use the eyes only.'});
+  assert.equal(ref.roleExplicit,true);
+  const compiled=compileImagePrompt('A portrait.',[ref],{replacement:{scope:'face'}});
+  assert.ok(compiled.includes('Use the eyes only.'));
+  assert.ok(compiled.includes('facial identity only'));
+});

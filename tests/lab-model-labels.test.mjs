@@ -33,6 +33,8 @@ const cases=[
   [{engine:'soul',model:'alibaba/qwen-image-2512-lora/text-to-image'},'PV Soul'],
   [{engine:'fal',mode:'controlled-pose',model:'fal-ai/flux-general'},'FLUX Controlled Pose'],
   [{engine:'fal',mode:'controlled-repair',model:'fal-ai/flux-general/inpainting'},'FLUX Precision Edit'],
+  [{engine:'precision-spicy',provider:'spicy',mode:'controlled-repair',precisionOperation:'anatomy',model:'alibaba/qwen-image-2.1/edit'},'Qwen Image 2.1 Edit'],
+  [{engine:'precision-spicy',provider:'spicy',mode:'controlled-repair',precisionOperation:'remove',model:'spicyapi/object-eraser-v1/edit'},'Object Eraser'],
   [{engine:'fashion',model:'fal-ai/fashn/tryon/v1.6'},'FASHN Try-On'],
   [{engine:'fashion',model:'tryon-max'},'FASHN Try-On Max']
 ];
@@ -47,6 +49,9 @@ test('A stale selected engine cannot override a confirmed different provider mod
  assert.equal(imageModelLabel({engine:'seedream',model:'another-provider/new-model'}),'Image model');
  assert.equal(imageModelLabel({engine:'soulpro',soulProModel:'ideogram45',model:'higgsfield-ai/soul/v2/image-to-image'}),'Higgsfield Soul 2');
 });
+test('Routed Spicy provider takes precedence over a stale FLUX edit mode',()=>{
+  assert.equal(imageModelLabel({engine:'fal',mode:'controlled-repair',model:'alibaba/qwen-image-2.1/edit'}),'Qwen Image 2.1 Edit');
+});
 test('Unknown or incomplete records are never silently called Seedream Pro',()=>{
  for(const unknown of [{},null,{engine:'experimental',model:'next-gen/something'},{provider:'spicy'}])
    assert.equal(imageModelLabel(unknown),'Image model');
@@ -57,7 +62,7 @@ test('Pending result cards, History, Assets, viewer and price summary share exac
  assert.match(source,/import \{imageModelLabel\} from '\.\/model-labels\.js\?v=/);
  assert.match(source,/function detailModelName\(job\)[\s\S]*?imageModelLabel\(settings\)/);
  assert.match(source,/function galleryImageModelName\(job\)[\s\S]*?return detailModelName\(job\)/);
- assert.match(source,/pendingImageCards\.set\(id,\{id,ratio,title:'Preparing',detail:detailModelName\(\{settings:selected\}\)/);
+ assert.match(source,/pendingImageCards\.set\(id,\{id,ratio,settings:selected,title:'Preparing',detail:detailModelName\(\{settings:selected\}\)/);
  assert.match(source,/\$\('image-detail-model'\)\.textContent=detailModelName\(job\)/);
  assert.match(source,/modelLabel=image\?galleryImageModelName\(j\)\.toUpperCase\(\)/);
  assert.match(source,/imageName=p\.mode==='upscale'\?'Upscale':imageModelLabel\(p\)/);

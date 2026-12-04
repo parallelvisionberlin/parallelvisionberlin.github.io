@@ -9,6 +9,7 @@ import {stripeWebhook} from '../lab-worker/customer-billing.mjs';
 import {resolveVitolasLink} from '../lab/vitolas-link.js';
 import {resolveBelliniLink} from '../lab/bellini-link.js';
 import {resolveRobinLink} from '../lab/robin-link.js';
+import {resolveAmatistaLink} from '../lab/amatista-link.js';
 
 test('the working desk keeps all bindings, current branding and full-page tools without modal windows',()=>{
   const html=readFileSync(new URL('../lab/vitolas-studio.html',import.meta.url),'utf8');
@@ -520,6 +521,8 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   const pending=await (await ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Owner')).json();
   assert.equal(pending.awaitingPartner,true);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
+  // A public short link cannot point to a fabricated or someone else's code.
+  await assert.rejects(()=>publicPartnerLink(new Request('https://worker.test/api/partners/amatista/link'),f.env),{status:503});
   f.signup('user_Amatista',synthetic);
   f.signup('user_AmatistaBuyer','opalbuyer@example.test');
   f.db.prepare('INSERT INTO lab_referrals(referred_customer_id,referrer_customer_id,attributed_at) VALUES(?,?,?)')
@@ -531,8 +534,12 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   assert.deepEqual(data.totals,{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:1});
   assert.equal(data.customers[0].email,'opalbuyer@example.test');
   assert.equal(data.commissions,null);
-  assert.equal(data.shareUrl,data.referralUrl);
-  assert.match(data.shareUrl,/^https:\/\/pvlab\.studio\/\?ref=[A-Z2-9]{8}$/);
+  assert.equal(data.shareUrl,'https://pvlab.studio/amatista');
+  assert.match(data.referralUrl,/^https:\/\/pvlab\.studio\/\?ref=[A-HJ-NP-Z2-9]{8}$/);
+  const branded=await (await publicPartnerLink(new Request('https://worker.test/api/partners/amatista/link'),f.env)).json();
+  assert.equal(branded.url,data.referralUrl);
+  assert.deepEqual(Object.keys(branded),['url']);
+  assert.equal(await resolveAmatistaLink(async()=>Response.json(branded)),data.referralUrl);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
   assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_budgets').get().n,0);
   await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=vitolas-studio'),f.env,'user_Amatista'),{status:403});
@@ -542,6 +549,13 @@ test('Amatista Playground is isolated, verified and read-only without a commissi
   assert.equal(owner.ownerView,true);assert.equal(owner.totals.registered,1);
   assert.equal(owner.customers[0].email,'opalbuyer@example.test');
   assert.equal(f.db.prepare("SELECT balance_credits FROM lab_customers WHERE id='user_Amatista'").get().balance_credits,0);
+  f.db.prepare('INSERT INTO lab_account_closures(customer_id,requested_at) VALUES(?,?)').run('user_Amatista',Date.now());
+  await assert.rejects(()=>publicPartnerLink(new Request('https://worker.test/api/partners/amatista/link'),f.env),{status:503});
+});
+test('Amatista short-link rejects foreign redirects and missing attribution',async()=>{
+  await assert.rejects(()=>resolveAmatistaLink(async()=>Response.json({url:'https://example.org/?ref=ABCDEFGH'})));
+  await assert.rejects(()=>resolveAmatistaLink(async()=>Response.json({url:'https://pvlab.studio/'})));
+  assert.equal(await resolveAmatistaLink(async()=>Response.json({url:'https://pvlab.studio/?ref=ABCDEFGH&bad=1'})),'https://pvlab.studio/?ref=ABCDEFGH');
 });
 test('Amatista Playground has complete private navigation without unagreed finance UI',()=>{
   const html=readFileSync(new URL('../lab/amatista-studio.html',import.meta.url),'utf8');
@@ -550,12 +564,103 @@ test('Amatista Playground has complete private navigation without unagreed finan
   const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
   assert.equal(ids.length,new Set(ids).size);
   for(const match of js.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(match[1]),'Missing target: '+match[1]);
-  for(const view of ['inicio','clientes','invitaciones','guia'])assert.match(html,new RegExp('id="opal-'+view+'"'));
+  for(const view of ['inicio','clientes','invitaciones','comisiones','guia'])assert.match(html,new RegExp('id="opal-'+view+'"'));
+  assert.equal((html.match(/role="tab"/g)||[]).length,5);
+  assert.match(html,/partner-worknav/);
+  assert.doesNotMatch(html,/Entrar al estudio|Una identidad\.|Infinitas escenas\.|class="opal-tools"/);
   assert.match(html,/noindex,nofollow,noarchive/);
   assert.match(html,/Amatista Studio/);
   assert.match(html,/account-menu/);
   assert.match(css,/@media\(max-width:660px\)/);
-  assert.doesNotMatch(html,/50%|20%|comisión registrada|Transferencias los días/);
+  assert.match(html,/Informe de comisiones en activación/);
+  assert.match(html,/50%/);assert.match(html,/20%/);
+  assert.doesNotMatch(html,/Transferencias los días|comisión registrada|0,00 €/);
+  assert.match(css,/\.opal-metrics strong\{/);
+  assert.doesNotMatch(css,/\.opal-metrics strong\{[^}]*font-size:\s*(?:6[0-9]|[789][0-9])px/);
   assert.doesNotMatch(js,/\/vouchers|\/payouts|\/budget/);
   assert.match(js,/data\.workspace\?\.slug!==slug/);
+});
+
+
+test('Amatista share link redirects directly to her verified D1 referral code without client fetch',()=>{
+  const redirects=readFileSync(new URL('../lab/_redirects',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../lab/amatista.html',import.meta.url),'utf8');
+  const studio=readFileSync(new URL('../lab/amatista-studio.html',import.meta.url),'utf8');
+  const code='56E7D7LG';
+  for(const route of ['/amatista','/amatista/'])
+    assert.match(redirects,new RegExp('^'+route.replace('/','\\/')+' /\\?ref='+code+' 302$','m'));
+  assert.doesNotMatch(redirects,/^\/amatista \/amatista\.html 200$/m);
+  assert.match(html,new RegExp('https://pvlab\\.studio/\\?ref='+code));
+  assert.doesNotMatch(html,/resolveAmatistaLink|parallelvision\.workers\.dev|fetch\(/);
+  assert.match(studio,/data-partner-workspace="amatista-playground"/);
+});
+
+
+test('Estero Estudio is available only to its freshly verified artist, with separate Owner view',async t=>{
+  const f=fixture(t),synthetic='estero@example.test';
+  const digest=crypto.subtle.digest.bind(crypto.subtle),fetcher=globalThis.fetch;
+  const hash='d77e07ce4e8499d2f77319e7e1ee70e2e4b5da35a059530ff383d553d653a33c';
+  t.mock.method(crypto.subtle,'digest',async(algorithm,data)=>{
+    if(algorithm==='SHA-256'&&new TextDecoder().decode(data)===synthetic)
+      return Uint8Array.from(hash.match(/../g),v=>parseInt(v,16)).buffer;
+    return digest(algorithm,data);
+  });
+  let verified=true;
+  t.mock.method(globalThis,'fetch',async(url,...args)=>{
+    if(new URL(url).pathname.endsWith('/user_Estero'))
+      return Response.json({id:'user_Estero',primary_email_address_id:'primary',
+        email_addresses:[{id:'primary',email_address:synthetic,verification:{status:verified?'verified':'unverified'}}]});
+    return fetcher(url,...args);
+  });
+  const ownerUrl=new Request('https://worker.test/api/admin/partners/estero-estudio');
+  const pending=await(await ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Owner')).json();
+  assert.equal(pending.awaitingPartner,true);
+  f.signup('user_Estero',synthetic);
+  f.signup('user_EsteroBuyer','esterobuyer@example.test');
+  f.db.prepare('INSERT INTO lab_referrals(referred_customer_id,referrer_customer_id,attributed_at) VALUES(?,?,?)')
+    .run('user_EsteroBuyer','user_Estero',Date.now());
+  f.db.prepare("INSERT INTO lab_credit_entries VALUES('estero_test_purchase','user_EsteroBuyer',600,'purchase','estero:test',?)").run(Date.now());
+  const data=await(await partnerDashboardRoute(f.request('?workspace=estero-estudio'),f.env,'user_Estero')).json();
+  assert.deepEqual(data.workspace,{slug:'estero-estudio',name:'Estero Estudio'});
+  assert.deepEqual(data.totals,{registered:1,payingCustomers:1,activeSubscriptions:0,purchases:1});
+  assert.equal(data.customers[0].email,'esterobuyer@example.test');
+  assert.match(data.referralUrl,/^https:\/\/pvlab\.studio\/\?ref=[A-HJ-NP-Z2-9]{8}$/);
+  assert.equal(data.shareUrl,data.referralUrl,'Never invent a vanity code for Estero');
+  assert.equal(data.commissions,null,'No agreement or payout entitlement');
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_links').get().n,0);
+  assert.equal(f.db.prepare('SELECT COUNT(*) AS n FROM lab_partner_budgets').get().n,0);
+  assert.equal(f.db.prepare("SELECT balance_credits FROM lab_customers WHERE id='user_Estero'").get().balance_credits,0);
+  for(const workspace of ['amatista-playground','bellini-studio','robin-studio','vitolas-studio'])
+    await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace='+workspace),f.env,'user_Estero'),{status:403});
+  await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=estero-estudio'),f.env,'user_Victoria'),{status:403});
+  await assert.rejects(()=>ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Estero'),{status:403});
+  const owner=await(await ownerPartnerDashboardRoute(ownerUrl,f.env,'user_Owner')).json();
+  assert.equal(owner.ownerView,true);
+  assert.equal(owner.totals.registered,1);
+  verified=false;
+  await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=estero-estudio'),f.env,'user_Estero'),{status:403});
+  verified=true;
+  f.db.prepare('INSERT INTO lab_account_closures(customer_id,requested_at) VALUES(?,?)').run('user_Estero',Date.now());
+  await assert.rejects(()=>partnerDashboardRoute(f.request('?workspace=estero-estudio'),f.env,'user_Estero'),{status:403});
+});
+test('Estero Estudio keeps the approved private partner layout and excludes unagreed payouts',()=>{
+  const html=readFileSync(new URL('../lab/estero-estudio.html',import.meta.url),'utf8');
+  const script=readFileSync(new URL('../lab/estero-estudio.js',import.meta.url),'utf8');
+  const styles=readFileSync(new URL('../lab/estero-estudio.css',import.meta.url),'utf8');
+  const ids=[...html.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
+  assert.equal(ids.length,new Set(ids).size);
+  for(const match of script.matchAll(/\$\('([^']+)'\)/g))assert.ok(ids.includes(match[1]),'Missing Estero DOM target '+match[1]);
+  assert.match(html,/data-partner-workspace="estero-estudio"/);
+  assert.match(html,/Estero Estudio/);
+  assert.match(html,/noindex,nofollow,noarchive/);
+  assert.equal((html.match(/role="tab"/g)||[]).length,5);
+  for(const view of ['inicio','clientes','invitaciones','comisiones','guia'])assert.match(html,new RegExp('id="estero-'+view+'"'));
+  assert.doesNotMatch(html,/Amatista|Opal Evolution|50%|45%|20%|Entrar al estudio|Infinitas escenas/);
+  assert.match(html,/Acuerdo comercial por definir/);
+  assert.doesNotMatch(script,/\/vouchers|\/payouts|\/budget|\/amatista/);
+  assert.doesNotMatch(script,/dataset\.opal/);
+  for(const key of ['View','Filter','Jump','FilterJump'])assert.match(script,new RegExp('dataset\\.estero'+key));
+  assert.match(styles,/\.pv-estero-estudio/);
+  assert.match(styles,/font-size:clamp\(29px,3vw,41px\)/);
+  assert.match(script,/data\.workspace\?\.slug!==slug/);
 });

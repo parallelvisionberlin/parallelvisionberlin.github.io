@@ -14,7 +14,7 @@ function fixture(){
   // its surrounding account/browser state instead of replacing that function.
   const window={},document=new EventTarget();
   document.addEventListener('pv-image-preview-account',event=>previewEvents.push(event.detail));
-  const elements={more:{setAttribute(){}},emptyarchive:{},history:{children:[],replaceChildren(){this.children=[];}}};
+  const elements={more:{attributes:{},setAttribute(name,value){this.attributes[name]=value},getAttribute(name){return this.attributes[name]},classList:{toggle(){}}},emptyarchive:{classList:{toggle(){}}},history:{children:[],classList:{add(){},remove(){}},replaceChildren(){this.children=[];}}};
   let callback,frame=0;
   class Observer{
     constructor(fn,options){callback=fn;assert.equal(options.rootMargin,'0px 0px 600px 0px');}
@@ -22,16 +22,18 @@ function fixture(){
     disconnect(){observations.length=0;}
   }
   const rig=new Function('$','api','IntersectionObserver','requestAnimationFrame','cancelAnimationFrame','notify','window','document','CustomEvent','finalizeRequests','finishedJobs',`
-    let owner=true,userId='account-a',next=null,historyRevision=0,tool='image',config={};
+    let owner=true,userId='account-a',next=null,historyRevision=0,tool='image',config={},keepHistoryDuringFilter=false,historyMoodFilter='',historyModelFilter='',historyCharacterFilter='';
+    let filtered=false;
     const historySelected=new Set(),videoJobCache=new Map(),imageDetailCache=new Map(),cardUrls=new Set(),galleryPreviewQueue=[];
     const observer={disconnect(){}},assetLibrary={heading(){},query(){return new URLSearchParams({kind:tool});},active(){return false;}};
-    const release=()=>{},updateHistorySelectionUi=()=>{},renderPendingImageCards=()=>{},setActiveJobs=()=>{},syncImageGalleryEmpty=()=>{},restoreLatestVideoSelection=()=>{};
+    const release=()=>{},updateHistorySelectionUi=()=>{},renderPendingImageCards=()=>{},setActiveJobs=()=>{},syncImageGalleryEmpty=()=>{},restoreLatestVideoSelection=()=>{},hasGalleryFilters=()=>filtered,historyFilterEmptyLabel=()=>'';
     const imageReplacement={finalize:job=>new Promise((resolve,reject)=>finalizeRequests.push({job,resolve,reject}))};
     const surfaceHistoryJob=job=>finishedJobs.push(job);
     function renderCards(jobs,{upsert}){for(const job of jobs){if(upsert)$('history').children.unshift(job);else $('history').children.push(job);}}
     ${source.slice(replacementStart,replacementEnd)}
     ${source.slice(start,end)}
     return {loadHistory,syncHistory,loadEarlierHistory,updateHistoryPagination,
+      setFiltered(value){filtered=!!value;},
       changeKind(value){tool=value;return loadHistory();},
       signOut(){owner=false;userId='';syncImagePreviewAccount();historyRevision++;updateHistoryPagination();},
       selectAccount(value){owner=true;userId=value;syncImagePreviewAccount();return loadHistory();},
@@ -39,7 +41,7 @@ function fixture(){
   `)(id=>elements[id],url=>new Promise((resolve,reject)=>requests.push({url,resolve,reject})),Observer,
     fn=>{frames.set(++frame,fn);return frame;},id=>frames.delete(id),message=>notices.push(message),window,document,CustomEvent,finalizeRequests,finishedJobs);
   return {...rig,elements,requests,notices,observations,previewEvents,finalizeRequests,finishedJobs,window,
-    near(){callback([{isIntersecting:true,target:elements.more}]);},
+    near(){if(observations.includes(elements.more))callback([{isIntersecting:true,target:elements.more}]);},
     away(){callback([{isIntersecting:false,target:elements.more}]);},
     paint(){const pending=[...frames.values()];frames.clear();pending.forEach(fn=>fn());}};
 }
@@ -55,7 +57,7 @@ test('approaching the bottom loads one cursor page, keeps existing work and stop
   assert.equal(r.requests.length,2,'repeated intersections and clicks share one in-flight page');
   assert.match(r.requests[1].url,/before=100&afterId=job-1/);
   assert.equal(r.elements.more.disabled,true);
-  assert.equal(r.elements.more.textContent,'Loading earlier work…');
+  assert.equal(r.elements.more.textContent,'Loading images…');
   r.requests[1].resolve(page('job-2'));await settle();r.paint();
   assert.deepEqual(r.elements.history.children.map(j=>j.id),['job-1','job-2']);
   assert.equal(r.elements.more.hidden,true);
@@ -76,13 +78,33 @@ test('short pages rearm the observer so older work continues without an extra sc
   r.requests[2].resolve(page('older-job'));await settle();
 });
 
+
+test('filtered image History never auto-reloads a short result, but offers one manual page',async()=>{
+  const r=fixture();r.setFiltered(true);
+  const first=r.loadHistory();
+  r.requests[0].resolve(page('nano-1',cursor));await first;r.paint();
+  assert.equal(r.observations.length,0,'filtered results never attach a repeated page observer');
+  assert.equal(r.elements.more.hidden,false);
+  assert.equal(r.elements.more.textContent,'Load more images');
+  r.near();r.paint();
+  assert.equal(r.requests.length,1,'hover and scrolling near the footer cannot refetch filtered pages');
+  const manual=r.loadEarlierHistory();
+  assert.match(r.requests[1].url,/before=100&afterId=job-1/);
+  assert.equal(r.elements.more.textContent,'Loading images…');
+  assert.equal(r.elements.more.getAttribute('aria-busy'),'true');
+  r.requests[1].resolve(page('nano-2'));
+  await manual;r.paint();
+  assert.deepEqual(r.elements.history.children.map(j=>j.id),['nano-1','nano-2']);
+  assert.equal(r.elements.more.hidden,true);
+});
+
 test('failed pages pause automatic retries and retain the cursor for a manual retry',async()=>{
   const r=fixture(),initial=r.loadHistory();
   r.requests[0].resolve(page('job-1',cursor));await initial;r.paint();r.near();
   r.requests[1].reject(Error('Offline'));await settle();r.paint();
   assert.equal(r.observations.length,0);
   assert.equal(r.elements.more.disabled,false);
-  assert.equal(r.elements.more.textContent,'Retry loading earlier work');
+  assert.equal(r.elements.more.textContent,'Retry loading images');
   assert.equal(r.notices.length,1);
   r.near();assert.equal(r.requests.length,2,'errors must not start an automatic request loop');
   const retry=r.loadEarlierHistory();assert.equal(r.requests[2].url,r.requests[1].url);

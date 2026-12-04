@@ -383,3 +383,6 @@ body:has(#app[data-guest-preview]) #studio-header #tool-assets{display:none!impo
     padding-right:31px;
   }
 }
+
+/* Optional Scene Reference shares the existing guest attachment dimensions. */
+#gate .pv-guest-scene-marker{position:absolute;bottom:2px;left:3px;padding:1px 3px;border-radius:2px;background:rgba(0,0,0,.8);color:#f0efed;font:700 8px/1.3 Arial,sans-serif;letter-spacing:.025em;pointer-events:none}

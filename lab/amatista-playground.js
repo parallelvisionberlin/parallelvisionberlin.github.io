@@ -1,11 +1,16 @@
 import {loadLabAccount} from './native-account.js?v=20261012-unified-header1&studioAuth=20261015-1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
-import {createAccountMenu} from './account-menu.js?v=20261121-amatista-studio2';
+import {createAccountMenu} from './account-menu.js?v=20261126-teran1';
 
 const $=id=>document.getElementById(id);
 const slug='amatista-playground';
 const menu=createAccountMenu($('account-menu'));
-let clerk=null,revision=0,customerRequest=0,customerOffset=null,clients=[],filter='all',searchDelay=null,ownerWaiting=false,basePath='';
+let clerk=null,revision=0,customerRequest=0,customerOffset=null,clients=[],filter='all',searchDelay=null,ownerWaiting=false,basePath='',customerLoaded=false,customerLoading=false,customerError=false;
+const customerCache=new Map();
+const cacheTTL=30000;
+const customerKey=()=>JSON.stringify([filter,$('opal-search').value.trim().toLowerCase()]);
+function saveCustomers(key){customerCache.set(key,{clients:[...clients],offset:customerOffset,at:Date.now()});}
+function restoreCustomers(key){let cached=customerCache.get(key);if(!cached||Date.now()-cached.at>cacheTTL){const all=customerCache.get(JSON.stringify(['all','']));if(!all||all.offset!==null||Date.now()-all.at>cacheTTL)return false;const [kind,q]=JSON.parse(key);if(q)return false;cached={at:all.at,offset:null,clients:all.clients.filter(p=>(kind==='all'||(kind==='registered'&&!p.paid)||(kind==='paying'&&p.paid)||(kind==='subscribed'&&p.subscribed))&&(!q||(!p.closed&&typeof p.email==='string'&&p.email.toLowerCase().includes(q))))};}clients=[...cached.clients];customerOffset=cached.offset;customerLoaded=true;customerError=false;return true;}
 const request=createSessionRequest({baseUrl:'https://parallel-vision-lab.parallelvision.workers.dev',getSession:()=>clerk?.session});
 
 async function api(path){
@@ -21,7 +26,10 @@ function clearLink(){
 }
 function setLink(value){
   const url=new URL(value);
-  if(!['https://pvlab.studio','https://www.pvlab.studio'].includes(url.origin)||url.username||url.password||!url.searchParams.has('ref'))
+  const validBranded=url.origin==='https://pvlab.studio'&&url.pathname==='/amatista'&&!url.search&&!url.hash;
+  const validPersonal=['https://pvlab.studio','https://www.pvlab.studio'].includes(url.origin)&&url.pathname==='/'&&
+    /^[A-HJ-NP-Z2-9]{8}$/.test(url.searchParams.get('ref')||'');
+  if(url.username||url.password||!(validBranded||validPersonal))
     throw Error('El enlace todavía no está disponible.');
   $('opal-referral-url').value=url.href;$('opal-invite-url').value=url.href;
   $('opal-copy').disabled=false;$('opal-invite-copy').disabled=false;
@@ -40,11 +48,11 @@ $('opal-invite-copy').onclick=()=>copyLink('opal-invite-status');
 
 const tabs=[...document.querySelectorAll('[data-opal-view]')];
 function showView(name,write=true){
-  if(!['inicio','clientes','invitaciones','guia'].includes(name))name='inicio';
+  if(!['inicio','clientes','invitaciones','comisiones','guia'].includes(name))name='inicio';
   for(const tab of tabs){const selected=tab.dataset.opalView===name;tab.setAttribute('aria-selected',String(selected));tab.tabIndex=selected?0:-1;}
   for(const section of document.querySelectorAll('.opal-view'))section.hidden=section.id!=='opal-'+name;
   if(write){const url=new URL(location.href);url.hash=name==='inicio'?'':name;history.replaceState(null,'',url);}
-  if(name==='clientes'&&!ownerWaiting&&basePath&&clients.length===0)void loadCustomers();
+  if(name==='clientes'&&!ownerWaiting&&basePath&&!customerLoading){if(!customerLoaded||!restoreCustomers(customerKey()))void loadCustomers();else {$('opal-client-status').textContent='';renderClients();}}
 }
 for(const tab of tabs){
   tab.onclick=()=>showView(tab.dataset.opalView);
@@ -74,53 +82,88 @@ function renderClients(){
     for(const value of [label,date(person.registeredAt),kind,String(person.purchases||0)])
       row.insertCell().textContent=value;
   }
-  if(!clients.length){
+  if(!clients.length&&(ownerWaiting||customerLoaded)){
     const cell=tbody.insertRow().insertCell();
     cell.colSpan=4;cell.textContent=ownerWaiting?'La cuenta de Amatista todavía no está activa.':'Aún no hay contactos con este filtro.';
   }
-  $('opal-client-count').textContent=clients.length+' contactos mostrados';
-  $('opal-more').disabled=ownerWaiting||customerOffset===null;
+  $('opal-client-count').textContent=customerLoaded?clients.length+' contactos mostrados':'';
+  $('opal-more').disabled=ownerWaiting||customerLoading||customerError||customerOffset===null;
 }
 function queryPath(offset=0){
   const params=new URLSearchParams({filter,offset:String(offset)});
+  params.set('workspace',slug);
   const q=$('opal-search').value.trim();if(q)params.set('q',q);
   return basePath+'?'+params.toString();
 }
 async function loadCustomers(more=false){
   if(ownerWaiting||!basePath)return;
-  const token=++customerRequest,rev=revision;
+  if(more&&customerLoading)return;
+  const token=++customerRequest,rev=revision,key=customerKey();
   const offset=more?customerOffset:0;
   if(offset===null)return;
-  $('opal-client-status').textContent='Cargando contactos…';$('opal-more').disabled=true;
-  if(!more){clients=[];customerOffset=null;renderClients();}
+  if(!more&&restoreCustomers(key)){customerLoading=false;$('opal-client-status').textContent='';renderClients();return;}
+  customerLoading=true;customerError=false;
+  $('opal-client-status').textContent='Cargando contactos…';
+  if(!more){clients=[];customerOffset=null;customerLoaded=false;}
+  renderClients();
   try{
     const data=await api(queryPath(offset));
     if(token!==customerRequest||rev!==revision)return;
     if(data.workspace?.slug!==slug)throw Error('Acceso no válido.');
     clients=more?[...clients,...data.customers]:data.customers;
-    customerOffset=data.nextOffset;renderClients();
+    customerOffset=data.nextOffset;customerLoaded=true;customerLoading=false;saveCustomers(key);renderClients();
     $('opal-client-status').textContent='';
   }catch(error){
-    if(token===customerRequest&&rev===revision){$('opal-client-status').textContent=error.message;renderClients();}
+    if(token===customerRequest&&rev===revision){customerLoading=false;customerError=true;customerCache.clear();clients=[];customerOffset=null;customerLoaded=false;$('opal-client-status').textContent=error.message;renderClients();}
   }
 }
 for(const button of document.querySelectorAll('[data-opal-filter]'))button.onclick=()=>{
   if(filter===button.dataset.opalFilter)return;
-  filter=button.dataset.opalFilter;
+  clearTimeout(searchDelay);filter=button.dataset.opalFilter;
   for(const item of document.querySelectorAll('[data-opal-filter]'))item.setAttribute('aria-pressed',String(item===button));
   void loadCustomers();
 };
-$('opal-search').oninput=()=>{clearTimeout(searchDelay);++customerRequest;searchDelay=setTimeout(()=>void loadCustomers(),280);};
+$('opal-search').oninput=()=>{clearTimeout(searchDelay);++customerRequest;customerLoading=true;customerLoaded=false;customerError=false;clients=[];customerOffset=null;$('opal-client-status').textContent='Buscando contactos…';renderClients();searchDelay=setTimeout(()=>void loadCustomers(),280);};
 $('opal-more').onclick=()=>void loadCustomers(true);
+for(const button of document.querySelectorAll('[data-opal-jump]')){
+  button.onclick=()=>{
+    const target=button.dataset.opalJump;
+    const requestedFilter=button.dataset.opalFilterJump;
+    if(requestedFilter&&filter!==requestedFilter){
+      filter=requestedFilter;
+      for(const item of document.querySelectorAll('[data-opal-filter]'))
+        item.setAttribute('aria-pressed',String(item.dataset.opalFilter===filter));
+      // Force a refreshed request with the chosen filter, never reuse previous rows.
+      clearTimeout(searchDelay);++customerRequest;clients=[];customerOffset=null;customerLoaded=false;customerLoading=false;
+    }
+    showView(target);
+  };
+}
+function activityItems(node,people,empty){
+  node.replaceChildren();
+  if(!people.length){const p=document.createElement('p');p.textContent=empty;node.append(p);return;}
+  for(const person of people.slice(0,4)){
+    const item=document.createElement('div');item.className='opal-activity-row';
+    const label=document.createElement('span');
+    label.textContent=person.closed?'Cuenta cerrada':person.email||'Correo pendiente';
+    const when=document.createElement('small');when.textContent=date(person.registeredAt);
+    item.append(label,when);node.append(item);
+  }
+}
+function drawRecent(data){
+  const people=Array.isArray(data)?data:[];
+  activityItems($('opal-latest-signups'),people,'Todavía no hay registros.');
+  activityItems($('opal-latest-purchases'),people.filter(p=>p.paid),'Todavía no hay clientes de pago.');
+}
 
 function reset(){
   ++customerRequest;clearTimeout(searchDelay);
-  ownerWaiting=false;basePath='';clients=[];customerOffset=null;filter='all';
+  ownerWaiting=false;basePath='';clients=[];customerOffset=null;filter='all';customerCache.clear();customerLoaded=false;customerLoading=false;customerError=false;
   $('opal-search').value='';
   for(const button of document.querySelectorAll('[data-opal-filter]'))button.setAttribute('aria-pressed',String(button.dataset.opalFilter==='all'));
   $('opal-shell').hidden=true;
   $('opal-client-status').textContent='';
-  drawTotals(null);clearLink();renderClients();menu.update();
+  drawTotals(null);clearLink();renderClients();drawRecent([]);menu.update();
 }
 async function refresh(){
   const current=++revision;reset();
@@ -141,7 +184,18 @@ async function refresh(){
     ownerWaiting=data.awaitingPartner===true;
     menu.update({signed:true,user:clerk.user,profile:{...profile,partnerDashboard:data.workspace}});
     drawTotals(data.totals);
-    if(!ownerWaiting)setLink(data.shareUrl||data.referralUrl);
+    drawRecent(data.customers);
+    if(!ownerWaiting){clients=data.customers;customerOffset=data.nextOffset;customerLoaded=true;saveCustomers(customerKey());renderClients();}
+    if(ownerWaiting){
+      for(const id of ['opal-registered','opal-paying','opal-subscribed','opal-purchases'])$(id).textContent='—';
+    }else{
+      try{setLink(data.shareUrl||data.referralUrl);}
+      catch{
+        clearLink();
+        $('opal-copy-status').textContent='Enlace pendiente de activación.';
+        $('opal-invite-status').textContent='Enlace pendiente de activación.';
+      }
+    }
     $('opal-shell').hidden=false;
     showView(location.hash.slice(1),false);
     if(ownerWaiting)status('Vista de administrador disponible. Amatista debe iniciar sesión con su correo verificado para activar su red y su enlace.');

@@ -143,3 +143,38 @@ test('Image Generate hides routine progress beneath the button but retains error
   assert.ok(lab.includes("generate.setAttribute('aria-busy',String(imageSubmissionPending))"),
     'Generate must still expose an accessible in-progress state');
 });
+
+
+test('compact Image prompt displays the complete approved hint without changing the deck geometry',()=>{
+  const css=readFileSync('lab/image-deck-surface.css','utf8');
+  const compactStart=css.indexOf('&:is(.pv-welcome-deck,#pv-guest-composer):not(.pv-deck-expanded):not(.has-pv-still-character)');
+  assert.ok(compactStart>=0,'the original compact two-state flow remains available');
+  const compact=css.slice(compactStart,compactStart+2600);
+  assert.match(compact,/grid-template-columns:minmax\(100px,1fr\) max-content 128px!important/,
+    'do not resize or displace any composer controls');
+  assert.match(compact,/grid-template-rows:52px!important/,'keep the one-row 74px frame');
+  assert.match(compact,/height:74px!important;min-height:74px!important;max-height:74px!important/);
+  assert.match(compact,/:is\(#image-composer-prompt,#pv-guest-prompt\):placeholder-shown\s*\{/,
+    'guest and signed-in empty hints use the same treatment');
+  assert.match(compact,/white-space:normal!important/,'full hint wraps, no clipped mid-word');
+  assert.match(compact,/font-size:12\.5px!important/);
+  assert.match(compact,/line-height:16px!important/);
+  assert.match(compact,/padding:5px 4px!important/);
+  assert.match(studio,/image-deck-surface\.css\?[^"]+compactHint=20261121-wrap1/);
+  assert.match(studio,/<textarea\s+id="image-composer-prompt"[^>]*placeholder="What do you imagine\?"/,
+    'approved prompt copy remains unchanged');
+});
+
+test('PV Still price checking does not create a visible fake generation card',()=>{
+  const display=section(lab,'function renderPendingImageCards(){','\nfunction beginImageFeedback(');
+  assert.match(display,/entry\.title==='Checking live price'&&!entry\.error/,
+    'temporary quote status must not appear in History');
+  assert.match(display,/if\(!visible\|\|!entry/,
+    'stale provisional cards must still be removed');
+  assert.match(lab,/feedback\.phase\('Checking live price','No image has been generated or charged\.'\)/,
+    'keep price checking itself, only silence its visual placeholder');
+  assert.match(lab,/if\(entry\)\{entry\.error=true;entry\.title=dispatched\?/,
+    'failed requests must still surface as actionable History errors');
+  assert.match(studio,/quietStillQuote=20261123-v1/,
+    'the Image script version must expose the UI-only fix on deployment');
+});
