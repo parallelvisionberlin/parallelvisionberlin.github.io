@@ -1,3 +1,4 @@
+import {loadViewerReference} from '../lab/viewer-replacement-library.js';
 import {beautySettings,validateBeautyQuote} from '../lab/beauty-settings.js';
 import {grainPng} from '../lab-worker/film-finish.mjs';
 import test from 'node:test';
@@ -884,11 +885,7 @@ test('Hong Kong 1K editing retains user Base and sends two exact photographic St
   }
 });
 
-test('Seedream uses SpicyAPI with ordered images, compiled properties and reusable detail metadata',async()=>{
-  const{env}=fixture();await setup(env);
-  const ids=await Promise.all(['base','hands','coat','identity'].map((name,i)=>uploadGuidanceReference(env,name+'.png',i+1)));
-  const labels=[{name:'base.png',role:'base',note:''},{name:'hands.png',role:'detail',target:'hands',note:'Keep natural proportions.'},{name:'coat.png',role:'outfit',target:'coat',note:''},{name:'identity.png',role:'identity',note:''}];
-  const settings={...imageSettings,engine:'seedream',prompt:'Keep the room.',referenceRoles:labels};
+function mockOrderedSpicyUploads(){
   const originalFetch=globalThis.fetch,staged=new Map();let uploadNumber=0;
   globalThis.fetch=async(url,options={})=>{
     const u=new URL(url);
@@ -905,6 +902,15 @@ test('Seedream uses SpicyAPI with ordered images, compiled properties and reusab
     }
     return originalFetch(url,options);
   };
+  return {staged,restore:()=>{globalThis.fetch=originalFetch;}};
+}
+
+test('Seedream uses SpicyAPI with ordered images, compiled properties and reusable detail metadata',async()=>{
+  const{env}=fixture();await setup(env);
+  const ids=await Promise.all(['base','hands','coat','identity'].map((name,i)=>uploadGuidanceReference(env,name+'.png',i+1)));
+  const labels=[{name:'base.png',role:'base',note:''},{name:'hands.png',role:'detail',target:'hands',note:'Keep natural proportions.'},{name:'coat.png',role:'outfit',target:'coat',note:''},{name:'identity.png',role:'identity',note:''}];
+  const settings={...imageSettings,engine:'seedream',prompt:'Keep the room.',referenceRoles:labels};
+  const {staged,restore}=mockOrderedSpicyUploads();
   try{
     const before=createCount,response=await req(env,'/api/quotes',{method:'POST',data:{settings,referenceSourceIds:ids}});
     assert.equal(response.status,200,await response.clone().text());const q=await response.json();
@@ -941,7 +947,57 @@ test('Seedream uses SpicyAPI with ordered images, compiled properties and reusab
     const packed=await req(env,'/api/packs',{method:'POST',data:{name:'Hand and coat edit',referenceSourceIds:ids,referenceRoles:labels}});assert.equal(packed.status,201);
     const pack=await packed.json();assert.equal(pack.refs[1].target,'hands');assert.equal(pack.refs[2].target,'coat');
     const listed=await (await req(env,'/api/packs')).json();assert.deepEqual(listed.packs.find(x=>x.id===pack.id).refs,pack.refs);
-  }finally{globalThis.fetch=originalFetch;}
+  }finally{restore();}
+});
+
+test('Seedream 5.5 sends the ordered private Character bytes, angle map and authored notes through quote, submission and History',async()=>{
+  const oldPrice=maxPrice,{staged,restore}=mockOrderedSpicyUploads();
+  const views=['body-back','face-front',undefined,'face-side','body-front',undefined,undefined,undefined];
+  createMode='ok';providerState='queued';
+  try{
+    for(const count of [6,8]){
+      const {env}=fixture();await setup(env);
+      const base=await seedreamTestReference(env,'base.png',90);
+      const mask=await seedreamTestReference(env,'selection.png',91);
+      const ids=[],labels=[];
+      for(let i=0;i<count;i++){
+        ids.push(await seedreamTestReference(env,'photo-'+i+'.png',i+1));
+        labels.push({role:'identity',characterView:views[i],note:'Character @Muse: match facial identity only. Do not copy clothing, pose, light or background. Exact note '+i+'.'});
+      }
+      const saved=await req(env,'/api/packs',{method:'POST',data:{name:'PVSCENE1|characters|Muse',engine:'seedance',referenceSourceIds:ids,referenceRoles:labels}});
+      assert.equal(saved.status,201,await saved.clone().text());
+      const pack=await saved.json();
+      const bundle=await loadViewerReference({...pack,title:'Muse',category:'characters',profile:{signature:'Visible freckles and wavy hair.',shots:[{index:2,description:'Mid-body view.'}]}},'person',{
+        limit:10,isCurrent:()=>true,read:async id=>new File(['fixture'],id)});
+      const sourceIds=[base,...ids],roles=[{role:'base'},...bundle.refs.map(ref=>ref.label)];
+      const settings={...imageSettings,type:'image',mode:'image',engine:'seedream55',prompt:'Keep the original photograph.',resolution:'1.5k',
+        aspectRatio:'1:1',referenceMode:'base',referenceRoles:roles,replacement:{version:1,scope:'person',originalSourceId:base,maskSourceId:mask,referenceSourceIds:ids}};
+      maxPrice='0.02';
+      const response=await req(env,'/api/quotes',{method:'POST',data:{settings,referenceSourceIds:sourceIds}});
+      assert.equal(response.status,200,await response.clone().text());
+      const quote=await response.json(),input=quotedRequest.input;
+      assert.equal(quotedRequest.model,'bytedance/seedream-5.5/edit');
+      assert.deepEqual(input.image_urls.map(uri=>staged.get(uri.split('/').at(-1)).bytes.at(-1)),[90,...ids.map((_,i)=>i+1)]);
+      assert.equal(input.prompt,compileImagePrompt(settings.prompt,roles,{...settings,referenceSourceIds:sourceIds}));
+      assert.ok(input.prompt.length<=5000);
+      assert.match(input.prompt,/Photo 2 \(body-back\): full-body back/);
+      assert.match(input.prompt,/Photo 3 \(face-front\): front face: facial identity, natural skin pigmentation/);
+      assert.match(input.prompt,/Photo 5 \(face-side\): profile: facial geometry and depth/);
+      assert.match(input.prompt,/Photo 6 \(body-front\): full-body front: physique/);
+      assert.doesNotMatch(input.prompt,/match facial identity only/);
+      assert.match(input.prompt,/screenshot overlays.*watermarks and attribution/);
+      assert.equal(input.prompt.split('Visible freckles and wavy hair.').length,2);
+      assert.match(input.prompt,/Photo 4 visual profile: Mid-body view/);
+      ids.forEach((_,i)=>assert.ok(input.prompt.includes('Exact note '+i+'.')));
+      const submission=await req(env,'/api/jobs',{method:'POST',data:{quoteId:quote.id,confirm:true}});
+      assert.equal(submission.status,202,await submission.clone().text());
+      const {job}=await submission.json();
+      const history=await (await req(env,'/api/jobs')).json(),stored=history.jobs.find(x=>x.id===job.id).settings;
+      assert.deepEqual(stored.referenceSourceIds,sourceIds);
+      assert.deepEqual(stored.referenceRoles.slice(1).map(r=>[r.characterView,r.note]),labels.map(r=>[r.characterView,r.note]));
+      console.log('Seedream 5.5 mocked Base + '+count+': '+input.image_urls.length+' ordered inputs, '+input.prompt.length+' prompt characters.');
+    }
+  }finally{restore();maxPrice=oldPrice;}
 });
 
 test('A four-image Seedream batch accepts matching repeated provider quote IDs and submits four independent paid tasks',async()=>{

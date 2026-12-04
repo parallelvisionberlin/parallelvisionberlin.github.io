@@ -12,18 +12,18 @@ import {createToolPromptDrafts} from './tool-prompt-drafts.js?v=20261122-1';
 import {styleVideoHistoryCard} from './video-history-cards.js?v=20261104-refined1';
 import {createStudioPublicPreview} from './studio-public-preview.js?v=20261023-1&upscaleModelCards=pr486final1';
 import {createAccountMenu} from './account-menu.js?v=20261027-partners1';
-import {createSceneLibrary,isSceneLibraryPack,uploadReferenceAsset} from './scene-library.js?v=20261027-compact-f1&characterAllViews=20261103v1&extendCharacter=20261031-1&deckReturn=20261018v1&aboutElements=20261018v1&draftNavigation=20261018v1&geminiRepair=20261020v1&characterEditor=20261108-v1&elementsCustomerUX=20261120v1&characterWorkspace=20261203-1';
+import {createSceneLibrary,isSceneLibraryPack,uploadReferenceAsset} from './scene-library.js?v=20261027-compact-f1&characterAllViews=20261103v1&extendCharacter=20261031-1&deckReturn=20261018v1&aboutElements=20261018v1&draftNavigation=20261018v1&geminiRepair=20261020v1&characterEditor=20261108-v1&elementsCustomerUX=20261120v1&characterWorkspace=20261203-1&charViews=1';
 import {normalizeImageReferenceOrder,assignImageBase} from './reference-order.js?v=20261103-base-replacement1';
 const studioAccount=createAccountMenu(document.getElementById('studio-account-menu'));
 import {createFilmFinishControls,HONG_KONG_FILM_FINISH,FILM_FINISH_OFF,EIGHTIES_100_FILM_FINISH,eightiesBaseFinish,FILM_FINISH_RENDER_REVISION} from './film-finish.js?v=20261013-green-preserving-v3&hkPhoto=20261018v1&hkRestore=20261018v1&hkFilmV8=20261019&hkLight=20261021v10&eightiesFinish=20261024v1&hkCinema=20261025v1&seedream55=1';
 import {preparePhotoInput,prepareUpscaleInput,prepareElementPhoto} from './photo-input.js?v=20261027-character-working1';
-import {createMoodReferenceLoader,moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from './mood-references.js?hkPhotoOriginals=20261018v2&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&nano21=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&dreamBlur=20261015v1&internalReference=20261016v2&refOnlyDreamBlurFix=20261018v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&eightiesStyle=20261024v1&dreamBlurInspirationRefs=20261102v1&dreamBlurExposure=20261102v2&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1&referenceBudget=20261203v1';
+import {createMoodReferenceLoader,moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from './mood-references.js?hkPhotoOriginals=20261018v2&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&nano21=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&dreamBlur=20261015v1&internalReference=20261016v2&refOnlyDreamBlurFix=20261018v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&eightiesStyle=20261024v1&dreamBlurInspirationRefs=20261102v1&dreamBlurExposure=20261102v2&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1&referenceBudget=20261203v1&charViews=1';
 import {visibleImageReferenceIds} from './image-detail-references.js?v=20261016-hidden-preset1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&fallenAngel=20261112a';
 import {createPrivateMediaCache} from './private-media-cache.js?v=20261012-cache1';
 import {loadLabAccount,accountBootstrapMessage} from './native-account.js?v=20261103-browser-bootstrap1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createAssetLibrary} from './assets.js?v=20261021-svg-play1';
 import {createPrecisionEditor} from './precision-edit.js?v=20261121-replace-scan1';
-import {createImageViewerEditor} from './image-viewer-editor.js?v=20261121-masked-retouch1';
+import {createImageViewerEditor} from './image-viewer-editor.js?v=20261121-masked-retouch1&charViews=1';
 import {createPricingOverlay} from './pricing-overlay.js?signupResume=20261021-1&v=20261102-local-currency';
 import {createCustomerWallet} from './customer-wallet.js?v=20261017-pricing-overlay1&creditPurchaseFlow=20261104v1&partnerMenu=20261027-bellini1&model-rates=1&metaCheckout=20261015-1&freeTrialPause=20261017-1&creditNotice=20261021-owner1&cookies=20261101-v1&conversionFlow=20261102-1';
 import {createCustomerImagePricing} from './customer-image-pricing.js?v=20261016-instant-price1&credits=1&creditPurchaseFlow=20261104v1';
@@ -41,7 +41,7 @@ import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v
 import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-source-final-v1';
 import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261128-history-sync1&gptImage=20261125v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1&gptImage=20261125v1';
-import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1&gptImage=20261125v1&referenceBudget=20261203v1';
+import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1&gptImage=20261125v1&referenceBudget=20261203v1&charViews=1';
 import {inspirationCatalogMoodId,resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204';
 import {catalogMoodShot,createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204';
 import {MOODS,createMoodSelector,moodById,userFacingImagePrompt,imageHistoryCaption} from './moods.js?ownerNightFlashRelight=20261107v1&v=20261018-girard-originals2&20261011-midnight-reverie1&flashStyle=20261018-inspiration1&seedreamlite=1&deckLabelCenter=1&filmDeck=2&filmOptics=2&hd=20261011&raveBudget=1&editorialHD=2&moodImageHD=1&moodDeckSpace=1&raveNight=4&syntheticBudget=1&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&qwen3-zimage=1&nano21=1&moodLock=20261014-mood-consistency1&dreamBlur=20261024default80&filmCapture=20261016-preserve1&moodDefault2k=20261017v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&kreaMoods=20261020v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&nightFlashSoul=20261106v1&wonKarNight=20261106v1&nightFlashPreset=20261107v1&cinemaNatural=20261107v1&fallenAngel=20261112-syntaxfix1&seedream55=1&moodFilters=20261121-no-badges1&gptImage=20261125v1';
@@ -80,6 +80,7 @@ function studioReturnPhoto(item){
   return {file:item.file,name:item.file.name,type:item.file.type,lastModified:item.file.lastModified,
     id:item.id||null,role:item.role||'none',note:item.note||'',target:item.target||'',nonBaseRole:item.nonBaseRole||'',
     elementId:item.elementId||null,elementName:item.elementName||'',elementCategory:item.elementCategory||'',
+    characterView:item.characterView,roleExplicit:item.roleExplicit,characterSignature:item.characterSignature,characterShot:item.characterShot,
     elementView:item.elementView,elementCount:item.elementCount};
 }
 async function saveImageForMoods({returnReason='moods'}={}){
@@ -129,9 +130,7 @@ async function restoreStudioFromMoods({checkoutOnly=false}={}){
   const chosen=Array.isArray(state.references)?state.references:[];
   if(state.source)await setImage(storedImageFile(state.source),state.source.id||null);
   if(chosen.length){
-    await addReferences(chosen.map(storedImageFile),chosen.map(r=>r.id||null),
-      chosen.map(r=>({role:r.role,note:r.note,target:r.target,elementId:r.elementId,
-        elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount})));
+    await addReferences(chosen.map(storedImageFile),chosen.map(r=>r.id||null),chosen);
     // Preserve non-base role for a later toggle back to References only.
     for(let i=0;i<chosen.length;i++)if(references[i])references[i].nonBaseRole=chosen[i].nonBaseRole||'none';
   }
@@ -731,7 +730,7 @@ function applySamePerson(){
   if(busy||!usesReferenceGuidance()||!references.length)return;
   const targets=referencesOnly()?references:references.slice(1);
   if(!targets.length)return;
-  for(const ref of targets){ref.role='identity';ref.nonBaseRole='identity';ref.target='';}
+  for(const ref of targets){ref.role='identity';ref.roleExplicit=true;ref.nonBaseRole='identity';ref.target='';}
   autoPreview=null;closeReferenceIntent();renderReferences();update();
 }
 $('composer-reference-intent-toggle').onclick=()=>referenceIntentOpen?closeReferenceIntent():openReferenceIntent();
@@ -953,8 +952,11 @@ const notify=(text,error=false)=>{
 function release(url){if(url)URL.revokeObjectURL(url);}
 function isSoul2(){return tool==='image'&&imageEngine==='soulpro'&&soulProModel==='soul2';}
 const hf=createSoul2UI({api,uploadAsset,assetPhoto:composerAssetPhoto,notify,getPacks:()=>packs,onChange:()=>{composerLibraryKey='';update();},onJob:job=>{if(activeStates.has(job.status))setActive(job);surfaceHistoryJob(job);refreshHistorySoon();}});
-function referenceRoles(){return references.map(r=>normalizeReferenceLabel({name:r.file.name,role:r.role||'none',note:r.note||'',target:r.target||'',
-  elementId:r.elementId,elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount}));}
+function referenceRoles(){return references.map(r=>normalizeReferenceLabel({
+  name:r.file.name,role:r.role,note:r.note,target:r.target,elementId:r.elementId,
+  elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount,
+  characterView:r.characterView,roleExplicit:r.roleExplicit,characterSignature:r.characterSignature,characterShot:r.characterShot
+}));}
 // Switching to a text-only model parks photos in the editor, it never deletes them.
 function imageInputReferences(){return tool==='image'&&(imageEngine==='zspicy'||isSoul2())?[]:references;}
 function imageMoodOptions(){
@@ -974,7 +976,7 @@ function imageMoodArguments(){const p=imageMoodOptions();return [p.engine,$('pro
 function usesReferenceGuidance(){return tool==='image'&&['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(imageEngine);}
 function imageGuidance(){
   const labels=referenceRoles(),mood=imageMood();
-  const current={type:'image',mode:'image',engine:imageEngine,referenceMode:imageReferenceMode,exactPrompt:$('composer-exact-prompt').checked,...mood.metadata,...(reviewedReplacement()?{replacement:reviewedReplacement()}: {})};
+  const current={type:'image',mode:'image',engine:imageEngine,referenceMode:imageReferenceMode,exactPrompt:$('composer-exact-prompt').checked,...mood.metadata,...(reviewedReplacement()?{replacement:reviewedReplacement(),referenceSourceIds:references.map(ref=>ref.id)}: {})};
   try{
     // Dream Blur Inspiration also uses its four curated optical Style photographs.
     const planned=shouldOmitAutomaticMoodReferencesForInspiration(inspirationMoodId,current.moodId)
@@ -1105,7 +1107,7 @@ function replacementDraftKey(){
     $('prompt').value,$('ratio').value,$('resolution').value,$('image-count').value,$('output-format').value,
     $('composer-exact-prompt').checked,moodUI.selected(),moodUI.intensity(),moodUI.variant(),
     references.map(ref=>[ref.file?.name,ref.file?.size,ref.file?.lastModified,ref.role,ref.note,
-      ref.target,ref.elementId,ref.elementName,ref.elementCategory])]);
+      ref.target,ref.elementId,ref.elementName,ref.elementCategory,ref.characterView,ref.roleExplicit,ref.characterSignature,ref.characterShot])]);
 }
 function currentReplacementIntent(){
   if(!imageReplacement||tool!=='image'||fashionActive||imageReferenceMode!=='base')return null;
@@ -2358,7 +2360,7 @@ function syncImageReferences(){
       const role=document.createElement('select');role.className='composer-reference-role';role.setAttribute('aria-label','Role for image '+(i+1));role.disabled=busy;
       for(const [value,label] of REFERENCE_ROLES)role.add(new Option(value==='none'?'General':label,value));
       role.value=ref.role||'none';role.title=role.value==='none'?'General reference. Choose a role for more precise guidance.':'Reference role: '+role.value;
-      role.onchange=()=>{if(role.value==='base'){setBaseReference(ref);return;}ref.role=role.value;ref.target=role.value==='outfit'?'full':'';if(referencesOnly())ref.nonBaseRole=ref.role;autoPreview=null;renderReferences();update();};tile.append(role);
+      role.onchange=()=>{if(role.value==='base'){setBaseReference(ref);return;}ref.role=role.value;ref.roleExplicit=true;ref.target=role.value==='outfit'?'full':'';if(referencesOnly())ref.nonBaseRole=ref.role;autoPreview=null;renderReferences();update();};tile.append(role);
     }
 
     if(ref.isBase){
@@ -4077,7 +4079,7 @@ function renderReferences(){
     role.value=r.role||'none';role.disabled=busy||imageEngine==='soulpro';if(imageEngine==='soulpro')role.hidden=true;
     role.onchange=()=>{
       if(role.value==='base'&&usesReferenceGuidance()){setBaseReference(r);return;}
-      r.role=role.value;r.target=r.role==='outfit'?'full':'';autoPreview=null;
+      r.role=role.value;r.roleExplicit=true;r.target=r.role==='outfit'?'full':'';autoPreview=null;
       if(imageEngine==='fal'){poseMapSourceId=null;$('pose-preview-status').textContent='Pose changed. Preview again if you want to inspect it.';}
       renderReferences();update();
     };
@@ -4165,6 +4167,7 @@ async function addReferences(list,ids=[],labels=[]){
       if(e!==epoch||!owner||tool!==selectedTool||references!==selectedReferences){releaseReference(item);return;}
       item.id=item.file===incoming[i]?(ids[i]||null):null;item.role=imageEngine==='soulpro'?'identity':labels[i]?.role||'none';item.note=imageEngine==='soulpro'?'':labels[i]?.note||'';item.target=labels[i]?.target||'';
        item.elementId=labels[i]?.elementId||null;item.elementName=labels[i]?.elementName||'';item.elementCategory=labels[i]?.elementCategory||'';
+       item.characterView=labels[i]?.characterView;item.roleExplicit=labels[i]?.roleExplicit;item.characterSignature=labels[i]?.characterSignature;item.characterShot=labels[i]?.characterShot;
        item.elementView=labels[i]?.elementView;item.elementCount=labels[i]?.elementCount;if(usesReferenceGuidance()){if(!referencesOnly()&&!references.length){item.nonBaseRole=item.role==='base'?'none':item.role;item.role='base';}else if(item.role==='base')item.role='none';}
        const characterIndex=tool==='image'&&usesReferenceGuidance()&&!item.elementId?references.findIndex(ref=>ref.elementCategory==='characters'):-1;
        if(characterIndex>=0)references.splice(characterIndex,0,item);else references.push(item);added++;toWarm.push(item);
@@ -5375,7 +5378,7 @@ async function stageViewerReplacement(selection){
     const selected={type:'image',engine:model,processing:'normal',referenceMode:'base',mode:'image',
       prompt:'Replace the selected '+selection.scope+' using the provided reference. Keep the original camera, perspective, lighting, and the other people exactly as they are. Preserve every overlapping hand, arm, contact point, and visible garment unless it is within the purple selection and explicitly requested. Do not invent or relocate limbs, tattoos, accessories, faces, or extra subjects. Fit the new identity to the original pose and photograph.'+(selection.direction?' '+selection.direction:''),
       resolution,aspectRatio:crop,outputFormat:'png',exactPrompt:false,
-      referenceRoles:[{name:'Original image',role:'base',note:'',target:''},...destinations.map(ref=>({...ref.label,name:ref.label?.name||'Replacement reference',role:selection.scope==='person'&&ref.label?.role==='body'?'body':roles[selection.scope],note:ref.label?.note||'',target:ref.label?.target||''}))],
+      referenceRoles:[{name:'Original image',role:'base',note:'',target:''},...destinations.map(ref=>({...ref.label,name:ref.label?.name||'Replacement reference',role:ref.label?.role||roles[selection.scope],note:ref.label?.note||'',target:ref.label?.target||''}))],
       replacement:{version:1,originalSourceId:originalId,maskSourceId,scope:selection.scope,referenceSourceIds:referenceIds}};
     const inputs={sourceId:null,lastSourceId:null,referenceSourceIds:[originalId,...referenceIds]};
     const chosen=inspected.map((item,i)=>({file:item.file,id:inputs.referenceSourceIds[i],width:item.width,height:item.height}));

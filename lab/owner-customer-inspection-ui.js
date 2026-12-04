@@ -154,7 +154,7 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
       }
       if(providerSaved){
         const raw=el('details','owner-inspect-raw-request');
-        raw.append(el('summary','','Show full prompt sent to model'),el('pre','',providerPrompt));enhanceBody.append(raw);
+        raw.append(el('summary','','Show full prompt sent to model ('+providerPrompt.length+' characters)'),el('pre','',providerPrompt));enhanceBody.append(raw);
       }
       if(item.storedPrompt&&item.originalDirection&&item.storedPrompt!==item.originalDirection){
         const composed=el('details','owner-inspect-raw-request');

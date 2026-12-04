@@ -45,9 +45,18 @@ const compactDescriptions = Object.freeze({
 export function supportsReferenceGuidance(p){
   return p?.type==='image' && p.mode==='image' && (!p.engine || ['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(p.engine));
 }
+const characterAngles=new Map([
+  ['face-front','front face: facial identity, natural skin pigmentation and texture'],
+  ['face-side','profile: facial geometry and depth'],
+  ['body-front','full-body front: physique, build and anatomical proportions'],
+  ['body-back','full-body back: rear silhouette, build and anatomical proportions']
+]);
+const screenshotGuidance='Omit screenshot overlays, app controls, navigation buttons and browser chrome. Preserve real scene objects, intentional graphics, watermarks and attribution.';
 export function normalizeReferenceLabel(x){
   const role=REFERENCE_ROLES.some(([id])=>id===x?.role)?x.role:'none';
   const label={name:String(x?.name||'').replace(/[\r\n]/g,' ').slice(0,180),role,note:String(x?.note||'').trim().slice(0,300)};
+  if(characterAngles.has(x?.characterView))label.characterView=x.characterView;
+  if(x?.roleExplicit===true&&(label.characterView||x.elementCategory==='characters'))label.roleExplicit=true;
   // Persist the grouped Element's ID through provider quotes and History.
   if(/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(x?.elementId||''))){
     label.elementId=String(x.elementId).slice(0,40);
@@ -58,6 +67,10 @@ export function normalizeReferenceLabel(x){
       label.elementView=x.elementView;
     if(Number.isInteger(x.elementCount)&&x.elementCount>=1&&x.elementCount<=8)
       label.elementCount=x.elementCount;
+    if(label.elementCategory==='characters'){
+      if(x.characterSignature)label.characterSignature=String(x.characterSignature).trim().slice(0,500);
+      if(x.characterShot)label.characterShot=String(x.characterShot).trim().slice(0,220);
+    }
   }
   if(REFERENCE_TARGETS[role])label.target=REFERENCE_TARGETS[role].some(([id])=>id===x?.target)?x.target:(role==='outfit'?'full':'');
   return label;
@@ -87,6 +100,7 @@ export function referenceInstruction(raw,index){
   if(r.role==='style'&&r.name.startsWith('Fallen Angel style - '))
     return 'Reference '+(index+1)+' [Curated scene / physical wings]: '+r.note;
   let instruction=descriptions[r.role];
+  if(r.role==='identity'&&r.elementCategory==='characters'&&!r.roleExplicit)instruction='Match this person’s visible identity, skin and hair. Follow the view and its assigned properties.';
   if(r.role==='detail')instruction='Use only the '+(target||'selected detail').toLowerCase()+' as a localized visual reference. Match it to the final composition perspective and lighting. Do not copy the reference person, overall pose, clothing or background.';
   if(r.role==='outfit')instruction='Use only the '+(target||'full outfit').toLowerCase()+'. Fit it to the target subject and pose. Do not copy the wearer, face, body, camera or background.';
   if(r.role==='object')instruction='Use only the '+(target||'object').toLowerCase()+', including its shape and material. Match the target perspective and lighting. Do not copy people or background.';
@@ -109,6 +123,7 @@ function compactReferenceInstruction(raw,index,describedRoles){
     describedRoles.add(key);
   }
   let instruction=compactDescriptions[r.role];
+  if(r.role==='identity'&&r.elementCategory==='characters'&&!r.roleExplicit)instruction='Match visible identity, skin and hair; follow the assigned view.';
   if(r.role==='detail')instruction='Use only the '+(target||'selected detail').toLowerCase()+' as a localized visual reference; match camera and lighting. Do not copy the wearer, overall pose, outfit or scene.';
   if(r.role==='outfit')instruction='Use only the '+(target||'full outfit').toLowerCase()+'. Fit it to the target subject and pose. Do not copy the wearer, face, body, camera or background.';
   if(r.role==='object')instruction='Use only the '+(target||'object').toLowerCase()+' and its shape/materials; match perspective and lighting. Do not copy people or scene.';
@@ -148,7 +163,7 @@ export function replacementReferenceGuidance(settings={}){
   const refs=numbers.length?'References '+numbers.join(', '):'the designated replacement references';
   const scopes={
     face:'Use '+refs+' for facial identity only. Retain the Base hair, build, pose and clothing unless the written request explicitly changes them.',
-    person:'Use '+refs+' for the selected person’s face, hair and build supported by full-body reference views. Face-only views do not establish a new physique. Retain the Base build when unsupported, and keep its pose and outfit unless explicitly changed.',
+    person:'Use '+refs+' for the selected person’s face, hair and build supported by full-body reference views. Face-only views do not establish a new physique. Match natural pigmentation, skin texture, hair and anatomical proportions where visible. Additional views reinforce supported traits. The Base controls pose, expression, composition, camera, environment, light and clothing design. Fit its clothing to the replacement physique. Honor explicit user roles and instructions.',
     garment:'Transfer only the selected garment from '+refs+' and fit it to the Base person’s existing build and pose. Preserve facial identity, hair, skin, hands and other clothing unless explicitly changed.',
     outfit:'Transfer the requested outfit from '+refs+' and fit the clothing to the Base person’s existing build and pose. Preserve their facial identity, hair, skin and hands unless explicitly changed.',
     object:'Transfer the selected object’s design, shape and materials from '+refs+'. Match the Base perspective, scale and lighting. Preserve the people, hands and other objects unless explicitly changed.'
@@ -157,16 +172,61 @@ export function replacementReferenceGuidance(settings={}){
   if(!guidance)return '';
   return 'REVIEWED REPLACEMENT: '+guidance+' The written request and this scope determine which saved properties apply. Saved full-appearance defaults do not request additional changes. Preserve the Base framing, camera and other subjects unless explicitly changed.';
 }
+// Remove only exact Library-generated prefixes from the provider copy. The
+// original role, user suffix and complete saved note remain in job settings.
+function libraryDefault(ref){
+  if(ref.elementCategory!=='characters')return '';
+  const prefix='Character @'+ref.elementName+': ';
+  return ['match facial identity only. Do not copy clothing, pose, light or background.',
+    'use this person, including recognizable face, hair and clothing. Do not copy the original background or pose.']
+    .map(text=>prefix+text).find(text=>ref.note===text||ref.note.startsWith(text+' '))||'';
+}
+function characterPromptMap(roles,settings){
+  const scope=settings.replacement?.scope,lines=[],signatures=new Set();
+  const effective=roles.map((ref,index)=>{
+    const prefix=libraryDefault(ref);
+    const selected=!scope||Boolean(settings.replacement?.referenceSourceIds?.includes(settings.referenceSourceIds?.[index]));
+    const person=selected&&scope==='person',face=selected&&scope==='face';
+    const identity=ref.role==='identity'||ref.role==='body'||(ref.role==='custom'&&Boolean(prefix));
+    const character=Boolean(ref.characterView)||ref.elementCategory==='characters';
+    if(character&&identity&&selected){
+      let angle=characterAngles.get(ref.characterView);
+      if((face||(ref.roleExplicit&&ref.role==='identity'))&&ref.characterView?.startsWith('body-'))angle='use only visible facial details';
+      if(ref.role==='body'&&ref.characterView?.startsWith('face-'))angle='body only where visible';
+      if(angle)lines.push('Photo '+(index+1)+' ('+ref.characterView+'): '+angle+'.');
+    }
+    if(ref.characterSignature&&!signatures.has(ref.elementId)){
+      signatures.add(ref.elementId);
+      lines.push('@'+ref.elementName+' visual signature (within assigned roles): '+ref.characterSignature);
+    }
+    if(ref.characterShot)lines.push('Photo '+(index+1)+' visual profile: '+ref.characterShot);
+    const replaceDefault=(person||face||(!scope&&ref.role==='identity'))&&prefix;
+    const bodyView=!face&&!ref.roleExplicit&&ref.role==='identity'&&ref.characterView?.startsWith('body-');
+    return {...ref,role:bodyView?'body':ref.role,note:replaceDefault?ref.note.slice(prefix.length).trimStart():ref.note};
+  });
+  const grouped=roles.some(ref=>ref.elementCategory==='characters'&&!ref.roleExplicit&&['identity','body'].includes(ref.role));
+  return {effective,lines,characterContinuity:!scope&&grouped};
+}
 export function compileImagePrompt(direction,labels=[],settings={}){
   // Keep authored Mood and user direction intact. Base edits use the established
   // concise role map. Text-only Dream Blur also needs that map for its four
   // automatic Style photographs, or the verbose no-Base wrapper alone can push
   // the complete provider prompt beyond 5,000 characters.
   // Custom references-only workflows start with their detailed role map.
-  const roles=labels.map(normalizeReferenceLabel);
+  const {effective:roles,lines,characterContinuity}=characterPromptMap(labels.map(normalizeReferenceLabel),settings);
+  labels=roles;
+  const photoRules=compact=>roles.length?[...lines,characterContinuity&&(compact
+    ?'Match visible identity, skin, hair and build within assigned roles.'
+    :'Use the Character views together for recognizable identity, natural skin and hair, and physique where visible. Additional views reinforce visible traits. Follow individual roles and written directions.'),
+    screenshotGuidance].filter(Boolean).join('\n'):'';
   const replacement=replacementReferenceGuidance(settings);
-  const reviewedPrompt=compactReviewedReplacementPrompt(direction,roles,settings,replacement);
-  if(reviewedPrompt!==null)return reviewedPrompt;
+  const reviewedPrompt=compactReviewedReplacementPrompt(direction,roles,settings,[replacement,photoRules(false)].filter(Boolean).join('\n'));
+  if(reviewedPrompt!==null){
+    const limit=settings.engine==='seedreamlite'?3000:5000;
+    const hk=hongKongReferenceCount(settings)?hongKongReferenceGuidance(roles.length,settings.engine==='seedreamlite'):'';
+    const mood=builtInMoodInstructions(roles,settings,reviewedPrompt,hk,limit);
+    return mood?reviewedPrompt+'\n\n'+mood:reviewedPrompt;
+  }
   // Also use the concise role map when a user supplies General/Identity photos
   // in References Only along with the four canonical Dream Blur optical photos.
   // Every custom role/note and the complete authored Mood are preserved.
@@ -180,7 +240,7 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   const autoPersonTransfer=roles[0]?.role==='base'&&!settings?.moodId&&roles.slice(1).some(ref=>ref.role==='identity')&&(!String(direction||'').trim()||String(direction||'').trim()===AUTO_IDENTITY_PERSON_TRANSFER_PROMPT);
   const authored=compact?compileCompactUserImagePrompt(direction,labels,autoPersonTransfer):compileUserImagePrompt(direction,labels,autoPersonTransfer);
   const limit=settings.engine==='seedreamlite'?3000:5000;
-  const original=[authored,replacement].filter(Boolean).join('\n\n');
+  const original=[photoRules(false),authored,replacement].filter(Boolean).join('\n\n');
   const hkGuidance=hongKongReferenceCount(settings)?hongKongReferenceGuidance(labels.length,settings.engine==='seedreamlite'):'';
   const quality=imageQualityGuidance(direction,labels,settings,original.length+hkGuidance.length);
   const withQuality=quality?[original,quality].filter(Boolean).join('\n\n'):original;
@@ -190,7 +250,7 @@ export function compileImagePrompt(direction,labels=[],settings={}){
 
   // Hold the Mood, optional quality guidance and replacement scope fixed.
   // Only the automatic reference map may change, including for saved Characters.
-  const assemble=map=>[map,replacement,quality,mood].filter(Boolean).join('\n\n');
+  const assemble=map=>[photoRules(true),map,replacement,quality,mood].filter(Boolean).join('\n\n');
   let shortest=full;
   if(!compact){
     const concise=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer));
@@ -239,6 +299,7 @@ function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=fa
     return [rules,...instructions,'REQUESTED IMAGE: '+(prompt||'Create a cohesive new image inspired by the supplied photographs; follow assigned roles and compose the scene independently.')].join('\n');
   }
   let rules='REFERENCE MAP (attached image order). Base supplies everything else. Each supporting role changes only its named property: Identity sets the face, Body sets proportions, Pose sets posture. General references are optional cues. Respect explicit user edits and match the final perspective and light.';
+  if(labels.some(ref=>ref.elementCategory==='characters'))rules='REFERENCE MAP (attached image order). Follow each Character view and its assigned properties. Keep Base pose, expression, camera, environment, lighting and clothing design. Fit garments to the referenced physique. Explicit user edits take priority.';
   if(shareRoleRules)rules='Edit the Base. Only assigned properties or explicit edits override it. Match its light and perspective.';
   if(autoPersonTransfer)rules='REFERENCE MAP (attached image order). No written direction: Identity photos together define the replacement person, including face, skin, hair and supported body shape; Base controls pose, camera, setting, wardrobe and other people. Other explicit roles retain control. Integrate realistic lighting and perspective.';
   const hasExplicitRoles=labels.slice(1).some(ref=>ref.role&&ref.role!=='none'&&ref.role!=='base');
