@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T16:42:59Z",
+  "updatedAt": "2026-12-04T17:20:49Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7093,11 +7093,11 @@
       "id": "pvlab-release-verification-1256",
       "title": "CI and sequential Worker / Pages publication",
       "component": "Release",
-      "status": "in_progress",
-      "summary": "Consolidate production stability in existing PR #1109. Recover five-second cancellation and acknowledged-task recovery, retain same-account History on failed refresh, restore ready Studio on foreground and publish the existing named customer-safety profile. Preserve Character Studio, Identity Transfer, prompt compression, pricing and approved visuals.",
-      "nextAction": "Validate the exact #1109 candidate, promote its compatible Worker through the reviewed release ref before merging Pages, then verify production. Private-original download and physical iPhone Chrome checks remain separate.",
+      "status": "needs_verification",
+      "summary": "Published stability consolidation #1109: five-second cancellation, original acknowledged-task recovery, same-account History retention and guarded foreground restoration. Preserved published Character Studio, Identity Transfer, prompt compression, pricing and approved visuals. Audited 75 open PV LAB PRs and closed 21 older or consolidated candidates with documented reasons.",
+      "nextAction": "Finish a successful existing private image/video original read in an authorized signed-in production session, obtain physical iPhone Chrome confirmation for #1211, and verify Seedream 5.5 through the free authenticated provider catalog. #1051 retains the separate repository-enforcement step. Reuse the published checks and immutable deployment proof.",
       "baselineSha": "a61c38077f45a193bdd5f2f913369dc075ce7c3f",
-      "reviewedSha": null,
+      "reviewedSha": "aafc95cdd362f6d736fe94f086c20816a19eab4c",
       "branch": "feat/pvlab-pre-submit-cancel-window-20261121",
       "files": [
         ".github/workflows/test-lab-references.yml",
@@ -7107,7 +7107,17 @@
         "tests/lab-image-preview-benchmark.mjs",
         ".github/scripts/pvlab-existing-worker.mjs",
         ".github/workflows/release-masked-retouch-worker.yml",
-        "tests/lab-existing-worker-release.test.mjs"
+        "tests/lab-existing-worker-release.test.mjs",
+        ".github/PVLAB-PR-AUDIT-20261204.md",
+        "lab/pre-submit-cancel.js",
+        "lab/studio-mobile-entry.js",
+        "lab/image-editorial-deck.js",
+        "lab/lab.js",
+        ".github/pvlab-customer-safety.json",
+        ".github/workflows/pvlab-customer-safety.yml",
+        ".github/workflows/release-image-gallery-history.yml",
+        ".github/workflows/release-upscaler-mov-worker.yml",
+        "tests/pvlab-worker-propagation.test.mjs"
       ],
       "links": [
         {
@@ -7129,49 +7139,49 @@
       ],
       "tests": [
         {
-          "label": "Reference browser",
-          "scope": "Nine mocked desktop reference flows with current backend capabilities.",
-          "result": "passed"
+          "label": "Hosted mandatory customer safety",
+          "result": "passed",
+          "scope": "374 isolated checks plus four safety-runner controls. Auth, checkout, signed credit delivery, reservations/refunds, uploads, original task recovery, cancellation and propagation guards.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47384113659/job/145219750758"
         },
         {
-          "label": "Image candidate safety",
-          "scope": "281 mandatory and additional fixture tests, including auth, billing, privacy, quotes, jobs and prompt safety.",
-          "result": "passed"
+          "label": "Cancellation and Inspiration browsers",
+          "result": "passed",
+          "scope": "Chromium and WebKit prevent the paid POST when cancelled and submit once after five seconds. Signed-in WebKit fixture retains prompt/History through Inspiration and page return.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47380513379/job/145207040616"
         },
         {
-          "label": "Mood recovery",
-          "scope": "Ten mocked interruptions on desktop and phone.",
-          "result": "passed"
+          "label": "Broad Node baseline comparison",
+          "result": "failed",
+          "scope": "Exact functional candidate: 1534 tests, 1503 passes, 31 failures. The failing names exactly match current-main baseline; no new failing names.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47380513383/job/145207040110"
         },
         {
-          "label": "Provider originals and duplicate prevention",
-          "scope": "Four legacy and current provider delivery hosts returned exact image and MP4 bytes in authenticated fixtures. The queue recovery and viewer download checks passed.",
-          "result": "passed"
+          "label": "Reference, account, gallery and Retouch hosted checks",
+          "result": "passed",
+          "scope": "Compiler/reference browser, account Chromium/WebKit, original image/video gallery downloads and Retouch checks passed on c5985b4b. Final follow-up changes only release controls/tests."
         },
         {
-          "label": "Broad suite and deployment test runners",
-          "scope": "The latest main baseline had 35 failing tests. The feature candidate fixed three and exposed one new Node runner mismatch. The 32 others already failed on main. The deployment proof test now passes with both the broad suite command and the release workflow command.",
-          "result": "passed"
+          "label": "Independent production verification",
+          "result": "passed",
+          "scope": "Official pvlab-studio Pages source and eleven public module byte hashes match the reviewed files. Worker receives 100% traffic with identical version bindings; private routes return 401 signed out.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47384644750/job/145221635724"
         },
         {
-          "label": "Recovered customer-safety profile",
-          "scope": "357 isolated checks including paid-submit cancellation, original acknowledged-task recovery, account/credit/payment protections and History resume. No paid calls.",
-          "result": "passed"
-        },
-        {
-          "label": "Current Soul training photo previews",
-          "scope": "4 current-main assertions pass; no stale cache assertion repair required.",
-          "result": "passed"
+          "label": "Real private-original and physical iPhone observation",
+          "result": "not_run",
+          "scope": "The available production browser is signed out. Physical iPhone Chrome is not available in the cloud environment."
         }
       ],
       "deployment": {
         "state": "verified",
-        "sourceSha": "7d002a1e497dd382560bad101afce1a6c800de72",
-        "environment": "Production CI infrastructure and pvlab.studio Pages",
-        "observedAt": "2026-12-04T04:00:04Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256",
+        "sourceSha": "6e817a64a52affa885c79ff7c765455c823f5294",
+        "environment": "Cloudflare Worker and pvlab-studio Pages",
+        "observedAt": "2026-12-04T17:16:04Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47384644750/job/145221635724",
         "limitations": [
-          "The available production session was signed out. The original delivery checks for private image and video assets used isolated authenticated fixtures."
+          "Authenticated private-original success and physical iPhone Chrome are separate from public-asset and fixture verification.",
+          "No paid generation, payment, database migration or customer balance mutation was used."
         ]
       },
       "evidence": [
@@ -7219,19 +7229,29 @@
           "limitations": [
             "This run documents the earlier repeat upload. The final hosted receipt is tracked in issue 1256."
           ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Stability Worker-first publication and independent production read",
+          "summary": "One upload produced Worker 2cd1bb2d-d2d3-41c1-af1d-0a94e512e5ba. The immediate verifier saw stale deployment metadata and stopped. A separate read-only job confirmed 100% traffic, health pv-lab-2026-12-04-stability and identical prior/current version bindings before frontend merge. Pages deployment 284fba7b-3820-4e4d-b09e-45bc30c2f1f1 then succeeded; eleven module hashes matched. Five historical automatic Worker triggers were retired, including the duplicate Retouch upload.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47384644750/job/145221635724",
+          "observedAt": "2026-12-04T17:16:04Z",
+          "limitations": [
+            "No paid provider probe or actual signed-in customer operation."
+          ]
         }
       ],
       "blockers": [
-        "Exact-candidate hosted browser and production release checks are pending.",
-        "The production browser is signed out; successful private-original image/video download remains unverified.",
-        "Physical iPhone Chrome app switching is unavailable; WebKit/Chromium fixtures are not a physical-device observation.",
-        "GitHub rulesets are empty; the safety workflow and checked-in activation payload do not enforce branch protection.",
-        "Seedream 5.5 account-specific free catalog check requires an authenticated provider route; no paid probe is made."
+        "Production private-original success remains unobserved without an authorized signed-in QA session.",
+        "Physical iPhone Chrome background/foreground confirmation remains open in #1211.",
+        "The free authenticated Seedream 5.5 catalog check requires provider account access; public service status does not establish account-specific availability.",
+        "No active ruleset was returned. The prepared protection payload is not proof of enforced branch protection; #1051 remains open.",
+        "The broad suite retains 31 pre-existing baseline failures. Mandatory customer-safety and affected browser checks passed."
       ],
       "doNotRepeat": [
         "Do not use the historical migration workflow to deploy these code-only releases."
       ],
-      "updatedAt": "2026-12-04T16:42:59Z"
+      "updatedAt": "2026-12-04T17:20:49Z"
     },
     {
       "id": "image-reference-budget-recovery",
