@@ -33,6 +33,11 @@
  body.editorial-web #panel-model .editorial-casting-top h3{font-size:clamp(24px,6.5vw,32px);line-height:1.1;letter-spacing:-.055em}
  body.editorial-web .editorial-mobile-control{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;color:#eeeae3;padding:0;min-height:44px;font-size:12px;white-space:nowrap}
  body.editorial-web #editorial-mobile-search{width:36px}
+ /* Keep the same heading row when private-library controls appear. */
+ body.editorial-web #panel-model[data-model-mode="saved"]:not(.is-search-open) .editorial-casting-top{position:relative}
+ body.editorial-web #panel-model[data-model-mode="saved"]:not(.is-search-open) .editorial-mobile-control{position:absolute;top:50%;transform:translateY(-50%);grid-area:auto}
+ body.editorial-web #panel-model #editorial-mobile-search{right:0}
+ body.editorial-web #panel-model #editorial-mobile-upload{right:44px}
  body.editorial-web #panel-model .editorial-cast-search{display:none;grid-column:1/-1;min-height:44px;margin:0;max-width:none;width:100%;box-sizing:border-box}
  body.editorial-web #panel-model.is-search-open .editorial-cast-search{display:flex}
  body.editorial-web #panel-model .editorial-cast-search input{font-size:16px}

@@ -1,5 +1,6 @@
 // PV LAB Scene Library. Uses existing private photo packs and reference APIs.
 // No new provider calls, training jobs, credit charges or automatic generations.
+import {notifyCharacterLibraryChanged} from './character-library-events.js?v=20261203-1';
 const PREFIX='PVSCENE1|';
 const CHARACTER_ANGLES=new Map([
   ['face-front','Face front'],
@@ -90,6 +91,263 @@ export function characterPhotoMetadata(item,index){
   const shot=item.profile?.shots?.find(shot=>shot.index===index);
   return {note:item.refs[index].note||'',characterView:item.refs[index].characterView,
     characterSignature:item.profile?.signature||item.profile?.summary,characterShot:shot?.description};
+}
+
+const category=id=>CATEGORIES.find(c=>c.id===id)||CATEGORIES[0];
+const safeName=value=>String(value||'').trim().replace(/[\r\n|]+/g,' ').replace(/\s+/g,' ').slice(0,70);
+
+function referenceNote(cat,title,appearance,extra){
+  let note='';
+  if(cat.id==='characters'){
+    note=appearance==='full'
+      ?'Character @'+title+': use this person, including recognizable face, hair and clothing. Do not copy the original background or pose.'
+      :'Character @'+title+': match facial identity only. Do not copy clothing, pose, light or background.';
+  }else if(cat.id==='outfits')note='Outfit @'+title+': transfer this clothing, not the model or setting.';
+  else if(cat.id==='props')note='Prop @'+title+': preserve object design; adapt scale and lighting to the scene.';
+  else note='Location @'+title+': use this setting, without copying incidental people.';
+  return (note+(extra?' '+extra:'')).slice(0,300);
+}
+
+// The reference modal and Character Studio mount the same photo and note controls.
+export function bindReferencePhotos({photos,selectedCategory,isWorking,isEditing,assetPhoto,setStatus,hideSceneToast}) {
+  const $=id=>document.getElementById(id);
+  function releasePhoto(photo){
+    if(photo.owned&&photo.url)URL.revokeObjectURL(photo.url);
+  }
+  function removePhoto(i){
+    releasePhoto(photos[i]);
+    const view=photos[i].characterView;
+    photos.splice(i,1);renderPhotos();
+    if(view)$('scene-character-angles').querySelector('[data-angle="'+view+'"]')?.focus();
+  }
+  function clearPhotos(){
+    photos.forEach(releasePhoto);
+    photos.splice(0);renderPhotos();
+  }
+  function renderDraftPhoto(host,item){
+    const preview=document.createElement('span');preview.className='scene-draft-preview';
+    if(item.url){
+      const img=document.createElement('img');img.src=item.url;img.alt='';
+      preview.append(img);
+    }else assetPhoto(preview,item.id);
+    host.append(preview);
+  }
+  function photoRemoveButton(i,label){
+    const remove=document.createElement('button');remove.type='button';remove.textContent='×';
+    remove.setAttribute('aria-label','Remove '+label);remove.disabled=isWorking();
+    remove.onclick=()=>{if(!isWorking())removePhoto(i);};
+    return remove;
+  }
+  function acceptPhotoDrop(node,view){
+    node.addEventListener('dragover',event=>{
+      if(!event.dataTransfer.types.includes('Files'))return;
+      event.preventDefault();node.classList.toggle('is-dragging',!isWorking());
+    });
+    node.addEventListener('dragleave',()=>node.classList.remove('is-dragging'));
+    node.addEventListener('drop',event=>{
+      if(!event.dataTransfer.files.length)return;
+      event.preventDefault();event.stopPropagation();node.classList.remove('is-dragging');
+      if(isWorking())return;
+      try{appendPhotos(event.dataTransfer.files,view);}catch(error){setStatus(error.message,true);}
+    });
+  }
+  function renderPhotos(){
+    const tray=$('scene-photos'),angles=$('scene-character-angles');
+    const character=selectedCategory().id==='characters';
+    tray.replaceChildren();angles.replaceChildren();
+    if(character)for(const [view,label] of CHARACTER_ANGLES){
+      const index=photos.findIndex(item=>item.characterView===view),item=photos[index];
+      const slot=document.createElement('div');slot.className='scene-angle-slot';
+      const caption=document.createElement('strong');caption.textContent=label;
+      const pick=document.createElement('button');pick.type='button';pick.dataset.angle=view;
+      pick.className='scene-angle-pick';pick.disabled=isWorking();
+      pick.setAttribute('aria-label',(item?'Replace ':'Add ')+label+' photo');
+      pick.onclick=()=>{
+        const input=$('scene-angle-file');input.dataset.angle=view;input.click();
+      };
+      if(item)renderDraftPhoto(pick,item);
+      const hint=document.createElement('span');hint.textContent=item?'Replace':'+ Add photo';
+      pick.append(hint);slot.append(caption,pick);
+      if(item){
+        const remove=photoRemoveButton(index,label+' photo');remove.className='scene-angle-remove';
+        const unassign=document.createElement('button');unassign.type='button';
+        unassign.className='scene-angle-unassign';unassign.textContent='Move to Extras';
+        unassign.setAttribute('aria-label','Move '+label+' photo to Extras');unassign.disabled=isWorking();
+        unassign.onclick=()=>{
+          delete item.characterView;renderPhotos();
+          tray.querySelector('[aria-label="Assign angle to selected photograph '+(index+1)+'"]')?.focus();
+        };
+        slot.append(remove,unassign);
+      }
+      acceptPhotoDrop(slot,view);angles.append(slot);
+    }
+    photos.forEach((item,i)=>{
+      if(character&&CHARACTER_ANGLES.has(item.characterView))return;
+      const box=document.createElement('div');box.className='scene-photo';
+      const label='selected photograph '+(i+1);
+      renderDraftPhoto(box,item);
+      box.append(photoRemoveButton(i,label));
+      if(character){
+        const assign=document.createElement('select');
+        assign.setAttribute('aria-label','Assign angle to '+label);
+        assign.append(new Option('Extra',''),...[...CHARACTER_ANGLES].map(([view,title])=>new Option(title,view)));
+        assign.disabled=isWorking();
+        assign.onchange=()=>{
+          const view=assign.value;
+          const previous=photos.find(photo=>photo.characterView===view);
+          if(previous)delete previous.characterView;
+          item.characterView=view;renderPhotos();
+          angles.querySelector('[data-angle="'+view+'"]')?.focus();
+        };
+        box.append(assign);
+      }
+      tray.append(box);
+    });
+    $('scene-photo-count').textContent=photos.length+' / 8 images';
+    $('scene-photo-hint').hidden=!!photos.length;
+  }
+  function appendPhotos(list,view=''){
+    if(isWorking())return;
+    const incoming=Array.from(list||[]);
+    if(!incoming.length)return;
+    const index=view?photos.findIndex(photo=>photo.characterView===view):-1;
+    if(view&&incoming.length!==1)throw Error('Drop one photograph in this angle.');
+    if(incoming.length>8-photos.length+(index>=0?1:0))throw Error('Choose up to eight images per saved item.');
+    const ids=new Set(photos.filter((_,i)=>i!==index).map(photo=>photo.id).filter(Boolean));
+    for(const entry of incoming){
+      const file=entry.file||entry;
+      if(!file||!String(file.type||'').startsWith('image/')||!file.size)
+        throw Error('Choose a valid image file.');
+      if(entry.file&&entry.id){
+        if(ids.has(entry.id))throw Error('This photograph is already in the saved set.');
+        ids.add(entry.id);
+      }
+    }
+    for(const entry of incoming){
+      const file=entry.file||entry;
+      const externalUrl=entry.file&&(entry.thumbUrl||entry.url);
+      const photo={file,id:entry.file?entry.id||null:null,url:externalUrl||URL.createObjectURL(file),owned:!externalUrl,characterView:view};
+      if(index<0)photos.push(photo);
+      else{releasePhoto(photos[index]);photos[index]=photo;}
+    }
+    if(isEditing())$('scene-consent').checked=false;
+    renderPhotos();
+    hideSceneToast();setStatus('');
+  }
+  function syncNoteUi(){
+    const field=$('scene-note'),counter=$('scene-note-count');
+    counter.textContent=field.value.length+' / '+field.maxLength;
+    counter.classList.toggle('is-full',field.value.length>=field.maxLength);
+    field.placeholder=({
+      characters:'What facial or personal details must stay consistent?',
+      outfits:'Which clothing details should stay unchanged?',
+      props:'What makes this object recognizable?',
+      locations:'What must stay the same in this location?'
+    })[selectedCategory().id]||'Details you want the model to preserve';
+  }
+  function updateAppearance(){
+    const isCharacter=selectedCategory().id==='characters';
+    $('scene-character-angles').hidden=!isCharacter;
+    $('scene-extras-label').hidden=!isCharacter;
+    $('scene-upload-label').textContent=isCharacter?'+ Add extras':'+ Upload photos';
+    $('scene-photo-hint').textContent=isCharacter
+      ?'Angles are optional. Add up to eight photos in total.'
+      :'Select 1 to 8 images.';
+    $('scene-identity-options').hidden=!isCharacter;
+    $('scene-consent-wrap').hidden=!isCharacter;
+    $('scene-create-description').textContent=isCharacter
+      ?'Use clear photographs of the same adult. Identity only guides the face without copying wardrobe or background.'
+      :'Save reference images for future scenes. Roles are applied automatically when you use them.';
+    syncNoteUi();renderPhotos();
+  }
+  $('scene-note').addEventListener('input',syncNoteUi);
+  $('scene-note-suggest').onclick=()=>{
+    if(isWorking())return;
+    const field=$('scene-note'),suggestion=suggestedSceneNote(selectedCategory().id);
+    if(!suggestion)return;
+    if(field.value.trim()&&field.value.trim()!==suggestion
+      &&!window.confirm('Replace your current note with the suggested note?'))return;
+    field.value=suggestion;syncNoteUi();field.focus();
+    field.setSelectionRange(field.value.length,field.value.length);
+  };
+  acceptPhotoDrop($('scene-files').closest('label'),'');
+  acceptPhotoDrop($('scene-photos'),'');
+  $('scene-angle-file').onchange=event=>{
+    try{
+      const view=event.target.dataset.angle;
+      if(CHARACTER_ANGLES.has(view)&&selectedCategory().id==='characters'){
+        appendPhotos(event.target.files,view);
+        $('scene-character-angles').querySelector('[data-angle="'+view+'"]')?.focus();
+      }
+    }catch(error){setStatus(error.message,true);}
+    event.target.value='';
+  };
+  $('scene-files').onchange=event=>{
+    try{appendPhotos(event.target.files);}catch(error){setStatus(error.message,true);}
+    event.target.value='';
+  };
+  return {appendPhotos,clearPhotos,renderPhotos,updateAppearance};
+}
+
+export function referencePackDraft({categoryId,name,consent,photos,packs,appearance,notes,original,editAppearance,editNote}) {
+  const cat=category(categoryId),title=safeName(name);
+  if(!title)throw Error('Name your '+cat.label.toLowerCase().slice(0,-1)+' first.');
+  if(!photos.length)throw Error('Choose at least one photograph.');
+  if(cat.id==='characters'&&!consent)throw Error('Confirm that you are authorized to use the person’s photos.');
+  const packName=PREFIX+cat.id+'|'+title;
+  if(!original&&packs.length>=40)throw Error('You can save up to 40 reference collections and photo packs.');
+  if(packs.some(p=>p.id!==original?.id&&p.name?.toLowerCase()===packName.toLowerCase()))throw Error('You already saved '+title+' in '+cat.label+'. Use another name.');
+  const extra=String(notes||'').trim().slice(0,120),role=cat.id==='characters'&&appearance==='full'?'custom':cat.role;
+  const labels=photos.map((item,i)=>{
+    const ref=item.ref;
+    const label={
+      name:ref?.name||item.file?.name||title+'-'+(i+1),role,
+      ...(role==='outfit'?{target:'full'}:role==='object'?{target:'prop'}:{}),
+      note:referenceNote(cat,title,appearance,extra)
+    };
+    if(ref&&appearance===editAppearance&&extra===editNote){
+      const oldPrefix=referenceNote(cat,original.title,editAppearance,'');
+      label.note=ref.note?.startsWith(oldPrefix)
+        ?(referenceNote(cat,title,appearance,'')+ref.note.slice(oldPrefix.length)).slice(0,300)
+        :ref.note||'';
+      label.role=ref.role;
+    }
+    if(cat.id==='characters'&&item.characterView)label.characterView=item.characterView;
+    return label;
+  });
+  return {cat,title,packName,labels};
+}
+
+export async function persistReferencePack({api,uploadAsset,prepareElementPhoto,photos,draft,original,check=()=>{},progress=()=>{}}) {
+  const {packName,labels}=draft;
+  for(const [index,item] of photos.entries()){
+    check();
+    if(item.id)continue;
+    progress('Uploading photo '+(index+1)+' of '+photos.length+'…');
+    const file=await prepareElementPhoto(item.file);
+    check();
+    const assetId=await uploadAsset(file);
+    check();
+    if(typeof assetId!=='string'||!assetId)throw Error('The server did not confirm the photo upload. Try again.');
+    item.id=assetId;
+  }
+  check();
+  const ids=photos.map(item=>item.id);
+  progress('Saving references privately…');
+  const updated=await api(original?'/api/packs/'+encodeURIComponent(original.id):'/api/packs',{
+    method:'POST',body:{name:packName,engine:'seedance',referenceSourceIds:ids,referenceRoles:labels,
+      ...(original?{expected:{name:original.name,refs:original.refs}}:{})}
+  });
+  check();
+  if(typeof updated?.id!=='string'||!updated.id)throw Error('The server did not confirm the save. Check your library or retry.');
+  const samePhotos=original&&original.refs.length===ids.length&&original.refs.every((ref,i)=>ref.id===ids[i]);
+  return {id:updated.id,name:packName,refs:updated.refs||labels.map((label,i)=>({id:ids[i],...label})),
+    created_at:original?.created_at||Date.now(),...(samePhotos&&original.profile?{profile:original.profile}:{})};
+}
+
+export function uploadReferenceAsset(api,file,{replacementJobId=null}={}) {
+  return api('/api/uploads',{method:'POST',headers:{'Content-Type':file.type,'X-Filename':encodeURIComponent(file.name||'source.png'),
+    ...(replacementJobId?{'X-Replacement-Job-Id':replacementJobId}:{})},body:file}).then(result=>result.id);
 }
 
 export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhoto,assetPhoto,getAssetRatio,getReferences,getReferenceLimit,getContext,prepareUse,addReferences,loadPacks,getAllPacks,notify,action,closeOverlays,openPhotoPacks}) {
@@ -195,9 +453,6 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
     badge.append(dot,document.createTextNode(labels[state]));
     return badge;
   }
-  const category=id=>CATEGORIES.find(c=>c.id===id)||CATEGORIES[0];
-  const safeName=value=>String(value||'').trim().replace(/[\r\n|]+/g,' ').replace(/\s+/g,' ').slice(0,70);
-  const displayName=pack=>pack.name.slice((PREFIX+pack.category+'|').length);
   const itemFromPack=pack=>{
     if(!isSceneLibraryPack(pack))return null;
     const name=pack.name.slice(PREFIX.length).split('|');
@@ -230,158 +485,8 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
     $('scene-note-suggest').disabled=working;
     dialog.querySelectorAll('[data-scene-use],[data-scene-delete],[data-scene-edit],[data-scene-actions]').forEach(btn=>btn.disabled=working);
   }
-  function releasePhoto(photo){
-    if(photo.owned&&photo.url)URL.revokeObjectURL(photo.url);
-  }
-  function removePhoto(i){
-    releasePhoto(photos[i]);
-    const view=photos[i].characterView;
-    photos.splice(i,1);renderPhotos();
-    if(view)$('scene-character-angles').querySelector('[data-angle="'+view+'"]')?.focus();
-  }
-  function clearPhotos(){
-    photos.forEach(releasePhoto);
-    photos=[];renderPhotos();
-  }
-  function selectedCategory(){
-    return category($('scene-category').value);
-  }
-  function renderDraftPhoto(host,item){
-    const preview=document.createElement('span');preview.className='scene-draft-preview';
-    if(item.url){
-      const img=document.createElement('img');img.src=item.url;img.alt='';
-      preview.append(img);
-    }else assetPhoto(preview,item.id);
-    host.append(preview);
-  }
-  function photoRemoveButton(i,label){
-    const remove=document.createElement('button');remove.type='button';remove.textContent='×';
-    remove.setAttribute('aria-label','Remove '+label);remove.disabled=working;
-    remove.onclick=()=>{if(!working)removePhoto(i);};
-    return remove;
-  }
-  function acceptPhotoDrop(node,view){
-    node.addEventListener('dragover',event=>{
-      if(!event.dataTransfer.types.includes('Files'))return;
-      event.preventDefault();node.classList.toggle('is-dragging',!working);
-    });
-    node.addEventListener('dragleave',()=>node.classList.remove('is-dragging'));
-    node.addEventListener('drop',event=>{
-      if(!event.dataTransfer.files.length)return;
-      event.preventDefault();event.stopPropagation();node.classList.remove('is-dragging');
-      if(working)return;
-      try{appendPhotos(event.dataTransfer.files,view);}catch(error){setStatus(error.message,true);}
-    });
-  }
-  function renderPhotos(){
-    const tray=$('scene-photos'),angles=$('scene-character-angles');
-    const character=selectedCategory().id==='characters';
-    tray.replaceChildren();angles.replaceChildren();
-    if(character)for(const [view,label] of CHARACTER_ANGLES){
-      const index=photos.findIndex(item=>item.characterView===view),item=photos[index];
-      const slot=document.createElement('div');slot.className='scene-angle-slot';
-      const caption=document.createElement('strong');caption.textContent=label;
-      const pick=document.createElement('button');pick.type='button';pick.dataset.angle=view;
-      pick.className='scene-angle-pick';pick.disabled=working;
-      pick.setAttribute('aria-label',(item?'Replace ':'Add ')+label+' photo');
-      pick.onclick=()=>{
-        const input=$('scene-angle-file');input.dataset.angle=view;input.click();
-      };
-      if(item)renderDraftPhoto(pick,item);
-      const hint=document.createElement('span');hint.textContent=item?'Replace':'+ Add photo';
-      pick.append(hint);slot.append(caption,pick);
-      if(item){
-        const remove=photoRemoveButton(index,label+' photo');remove.className='scene-angle-remove';
-        const unassign=document.createElement('button');unassign.type='button';
-        unassign.className='scene-angle-unassign';unassign.textContent='Move to Extras';
-        unassign.setAttribute('aria-label','Move '+label+' photo to Extras');unassign.disabled=working;
-        unassign.onclick=()=>{
-          delete item.characterView;renderPhotos();
-          tray.querySelector('[aria-label="Assign angle to selected photograph '+(index+1)+'"]')?.focus();
-        };
-        slot.append(remove,unassign);
-      }
-      acceptPhotoDrop(slot,view);angles.append(slot);
-    }
-    photos.forEach((item,i)=>{
-      if(character&&CHARACTER_ANGLES.has(item.characterView))return;
-      const box=document.createElement('div');box.className='scene-photo';
-      const label='selected photograph '+(i+1);
-      renderDraftPhoto(box,item);
-      box.append(photoRemoveButton(i,label));
-      if(character){
-        const assign=document.createElement('select');
-        assign.setAttribute('aria-label','Assign angle to '+label);
-        assign.append(new Option('Extra',''),...[...CHARACTER_ANGLES].map(([view,title])=>new Option(title,view)));
-        assign.disabled=working;
-        assign.onchange=()=>{
-          const view=assign.value;
-          const previous=photos.find(photo=>photo.characterView===view);
-          if(previous)delete previous.characterView;
-          item.characterView=view;renderPhotos();
-          angles.querySelector('[data-angle="'+view+'"]')?.focus();
-        };
-        box.append(assign);
-      }
-      tray.append(box);
-    });
-    $('scene-photo-count').textContent=photos.length+' / 8 images';
-    $('scene-photo-hint').hidden=!!photos.length;
-  }
-  function appendPhotos(list,view=''){
-    if(working)return;
-    const incoming=Array.from(list||[]);
-    if(!incoming.length)return;
-    const index=view?photos.findIndex(photo=>photo.characterView===view):-1;
-    if(view&&incoming.length!==1)throw Error('Drop one photograph in this angle.');
-    if(incoming.length>8-photos.length+(index>=0?1:0))throw Error('Choose up to eight images per saved item.');
-    const ids=new Set(photos.filter((_,i)=>i!==index).map(photo=>photo.id).filter(Boolean));
-    for(const entry of incoming){
-      const file=entry.file||entry;
-      if(!file||!String(file.type||'').startsWith('image/')||!file.size)
-        throw Error('Choose a valid image file.');
-      if(entry.file&&entry.id){
-        if(ids.has(entry.id))throw Error('This photograph is already in the saved set.');
-        ids.add(entry.id);
-      }
-    }
-    for(const entry of incoming){
-      const file=entry.file||entry;
-      const externalUrl=entry.file&&(entry.thumbUrl||entry.url);
-      const photo={file,id:entry.file?entry.id||null:null,url:externalUrl||URL.createObjectURL(file),owned:!externalUrl,characterView:view};
-      if(index<0)photos.push(photo);
-      else{releasePhoto(photos[index]);photos[index]=photo;}
-    }
-    if(editing)$('scene-consent').checked=false;
-    renderPhotos();
-    hideSceneToast();setStatus('');
-  }
-  function syncNoteUi(){
-    const field=$('scene-note'),counter=$('scene-note-count');
-    counter.textContent=field.value.length+' / '+field.maxLength;
-    counter.classList.toggle('is-full',field.value.length>=field.maxLength);
-    field.placeholder=({
-      characters:'What facial or personal details must stay consistent?',
-      outfits:'Which clothing details should stay unchanged?',
-      props:'What makes this object recognizable?',
-      locations:'What must stay the same in this location?'
-    })[selectedCategory().id]||'Details you want the model to preserve';
-  }
-  function updateAppearance(){
-    const isCharacter=$('scene-category').value==='characters';
-    $('scene-character-angles').hidden=!isCharacter;
-    $('scene-extras-label').hidden=!isCharacter;
-    $('scene-upload-label').textContent=isCharacter?'+ Add extras':'+ Upload photos';
-    $('scene-photo-hint').textContent=isCharacter
-      ?'Angles are optional. Add up to eight photos in total.'
-      :'Select 1 to 8 images.';
-    $('scene-identity-options').hidden=!isCharacter;
-    $('scene-consent-wrap').hidden=!isCharacter;
-    $('scene-create-description').textContent=isCharacter
-      ?'Use clear photographs of the same adult. Identity only guides the face without copying wardrobe or background.'
-      :'Save reference images for future scenes. Roles are applied automatically when you use them.';
-    syncNoteUi();renderPhotos();
-  }
+  const {appendPhotos,clearPhotos,updateAppearance}=bindReferencePhotos({photos,selectedCategory:() => category($('scene-category').value),
+    isWorking:()=>working,isEditing:()=>!!editing,assetPhoto,setStatus,hideSceneToast});
   function appearanceValue(){
     return dialog.querySelector('input[name="scene-appearance"]:checked')?.value||'identity';
   }
@@ -407,7 +512,7 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
     $('scene-consent').checked=!!item;
     $('scene-smart-analyze').checked=!item||!!item.profile;
     dialog.querySelector('input[name="scene-appearance"][value="'+editAppearance+'"]').checked=true;
-    if(item)photos=item.refs.map(ref=>({id:ref.id,ref,characterView:ref.characterView}));
+    if(item)photos.push(...item.refs.map(ref=>({id:ref.id,ref,characterView:ref.characterView})));
     $('scene-browser').hidden=true;
     $('scene-create').hidden=false;
     updateAppearance();
@@ -842,74 +947,32 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
       });
     }finally{setWorking(false);render();}
   }
-  function referenceNote(cat,title,appearance,extra){
-    let note='';
-    if(cat.id==='characters'){
-      note=appearance==='full'
-        ?'Character @'+title+': use this person, including recognizable face, hair and clothing. Do not copy the original background or pose.'
-        :'Character @'+title+': match facial identity only. Do not copy clothing, pose, light or background.';
-    }else if(cat.id==='outfits')note='Outfit @'+title+': transfer this clothing, not the model or setting.';
-    else if(cat.id==='props')note='Prop @'+title+': preserve object design; adapt scale and lighting to the scene.';
-    else note='Location @'+title+': use this setting, without copying incidental people.';
-    return (note+(extra?' '+extra:'')).slice(0,300);
-  }
   async function save(afterSuccess=null){
     if(working)return;
-    const cat=selectedCategory(),title=safeName($('scene-name').value),original=editing;
-    if(!title){setStatus('Name your '+cat.label.toLowerCase().slice(0,-1)+' first.',true);return;}
-    if(!photos.length){setStatus('Choose at least one photograph.',true);return;}
-    if(cat.id==='characters'&&!$('scene-consent').checked){setStatus('Confirm that you are authorized to use the person’s photos.',true);return;}
-    const packName=PREFIX+cat.id+'|'+title;
-    if(!original&&allPacks.length>=40){setStatus('You can save up to 40 reference collections and photo packs.',true);return;}
-    if(entries.some(e=>e.id!==original?.id&&e.name.toLowerCase()===packName.toLowerCase())){setStatus('You already saved '+title+' in '+cat.label+'. Use another name.',true);return;}
-    const appearance=appearanceValue(),extra=String($('scene-note').value||'').trim().slice(0,120);
-    const analyze=$('scene-smart-analyze').checked;
-    const role=cat.id==='characters'&&appearance==='full'?'custom':cat.role;
+    const original=editing,analyze=$('scene-smart-analyze').checked;
+    let draft;
+    try{draft=referencePackDraft({categoryId:$('scene-category').value,name:$('scene-name').value,consent:$('scene-consent').checked,
+      photos,packs:allPacks,appearance:appearanceValue(),notes:$('scene-note').value,original,editAppearance,editNote});}
+    catch(error){setStatus(error.message,true);return;}
+    const {cat,title}=draft,revision=editorRevision;
+    const check=()=>{if(revision!==editorRevision)throw Error('Session changed.');};
     let saved=false;
     setWorking(true);hideSceneToast();setStatus('Saving references privately…');
     try{
       await runTask(async()=>{
-        for(const item of photos){
-          if(item.id)continue;
-          // Keep uploaded IDs on a retry, without modifying the user's originals.
-          item.id=await uploadAsset(await prepareElementPhoto(item.file));
-        }
-        const ids=photos.map(item=>item.id);
-        const labels=photos.map((item,i)=>{
-          const ref=item.ref;
-          const label={
-            name:ref?.name||item.file?.name||title+'-'+(i+1),role,
-            ...(role==='outfit'?{target:'full'}:role==='object'?{target:'prop'}:{}),
-            note:referenceNote(cat,title,appearance,extra)
-          };
-          if(ref&&appearance===editAppearance&&extra===editNote){
-            const oldPrefix=referenceNote(cat,original.title,editAppearance,'');
-            label.note=ref.note?.startsWith(oldPrefix)
-              ?(referenceNote(cat,title,appearance,'')+ref.note.slice(oldPrefix.length)).slice(0,300)
-              :ref.note||'';
-            label.role=ref.role;
-          }
-          if(cat.id==='characters'&&item.characterView)label.characterView=item.characterView;
-          return label;
-        });
-        const updated=await api(original?'/api/packs/'+encodeURIComponent(original.id):'/api/packs',{
-          method:'POST',body:{
-            name:packName,engine:'seedance',referenceSourceIds:ids,referenceRoles:labels,
-            ...(original?{expected:{name:original.name,refs:original.refs}}:{})
-          }
-        });
+        const updatedPack=await persistReferencePack({api,uploadAsset,prepareElementPhoto,photos,draft,original,check});
+        const ids=updatedPack.refs.map(ref=>ref.id);
         const samePhotos=original&&original.refs.length===ids.length&&original.refs.every((ref,i)=>ref.id===ids[i]);
-        const updatedPack={id:updated.id,name:packName,refs:updated.refs||labels.map((label,i)=>({id:ids[i],...label})),
-          created_at:original?.created_at||Date.now(),...(samePhotos&&original.profile?{profile:original.profile}:{})};
-        sync([...allPacks.filter(pack=>pack.id!==updated.id),updatedPack]);
+        sync([...allPacks.filter(pack=>pack.id!==updatedPack.id),updatedPack]);
         saved=true;
-        selectedId=updated.id;
+        if(cat.id==='characters')notifyCharacterLibraryChanged();
+        selectedId=updatedPack.id;
         if(!title.toLowerCase().includes($('scene-search').value.trim().toLowerCase()))$('scene-search').value='';
         selectedPhotoIndex=Math.max(0,updatedPack.refs.findIndex(ref=>ref.characterView==='face-front'));
         featuredExpanded=false;
         current=cat.id;browse();
         setStatus(title+(original?' updated.':' saved to '+cat.label+'. No generation was started.'));
-        const savedElement=entries.find(item=>item.id===updated.id);
+        const savedElement=entries.find(item=>item.id===updatedPack.id);
         if(analyze&&savedElement&&!savedElement.profile){
           setStatus('@'+title+' saved. Preparing its reusable visual profile…');
           const pending=pendingProfiles.get(savedElement.id);
@@ -923,11 +986,12 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
         }
       });
     }finally{
-      setWorking(false);
+      if(revision===editorRevision)setWorking(false);
       if(saved&&typeof afterSuccess==='function')afterSuccess();
     }
   }
-  function reset(){working=false;if(leaveConfirm?.open)leaveConfirm.close();pendingNavigation=null;if(dialog.open)dialog.close();hideSceneToast();clearPhotos();allPacks=[];entries=[];selectedId=null;selectedPhotoIndex=0;featuredExpanded=false;coverRevision++;coverChoices.clear();coverRequests.clear();pendingProfiles.clear();failedProfiles.clear();setStatus('');renderSelected();}
+  let editorRevision=0;
+  function reset(){editorRevision++;working=false;if(leaveConfirm?.open)leaveConfirm.close();pendingNavigation=null;if(dialog.open)dialog.close();hideSceneToast();clearPhotos();allPacks=[];entries=[];selectedId=null;selectedPhotoIndex=0;featuredExpanded=false;coverRevision++;coverChoices.clear();coverRequests.clear();pendingProfiles.clear();failedProfiles.clear();setStatus('');renderSelected();}
   function sync(packs){
     allPacks=Array.isArray(packs)?packs:[];
     coverRevision++;coverChoices.clear();coverRequests.clear();
@@ -956,32 +1020,6 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
   $('scene-grid-view').onclick=()=>{viewMode='grid';render();};
   $('scene-list-view').onclick=()=>{viewMode='list';render();};
   $('scene-category').onchange=updateAppearance;
-  $('scene-note').addEventListener('input',syncNoteUi);
-  $('scene-note-suggest').onclick=()=>{
-    if(working)return;
-    const field=$('scene-note'),suggestion=suggestedSceneNote(selectedCategory().id);
-    if(!suggestion)return;
-    if(field.value.trim()&&field.value.trim()!==suggestion
-      &&!window.confirm('Replace your current note with the suggested note?'))return;
-    field.value=suggestion;syncNoteUi();field.focus();
-    field.setSelectionRange(field.value.length,field.value.length);
-  };
-  acceptPhotoDrop($('scene-files').closest('label'),'');
-  acceptPhotoDrop($('scene-photos'),'');
-  $('scene-angle-file').onchange=event=>{
-    try{
-      const view=event.target.dataset.angle;
-      if(CHARACTER_ANGLES.has(view)&&selectedCategory().id==='characters'){
-        appendPhotos(event.target.files,view);
-        $('scene-character-angles').querySelector('[data-angle="'+view+'"]')?.focus();
-      }
-    }catch(error){setStatus(error.message,true);}
-    event.target.value='';
-  };
-  $('scene-files').onchange=event=>{
-    try{appendPhotos(event.target.files);}catch(error){setStatus(error.message,true);}
-    event.target.value='';
-  };
   $('scene-attached').onclick=()=>{
     try{
       if(!getReferences().length)throw Error('Add reference photos to the editor first, or upload them here.');

@@ -74,8 +74,10 @@ test('History opens the newest completed video and respects Clear and manual sel
     'Clear or mode change explicitly restores the editorial landing surface');
   assert.match(app,/clearVideoHistorySelection\(\{suppressAuto:true\}\)/,
     'Back to create explicitly suppresses automatic restoration');
-  assert.match(app,/if\(loadId===historyLoadId\)\{historyLoading=false;updateHistoryPagination\(\);if\(owner&&tool==='video'/,
-    'the final restored result is chosen once loading has finished');
+  const load=app.slice(app.indexOf('async function loadHistory('),app.indexOf('async function syncHistory('));
+  const finish=load.slice(load.lastIndexOf('}finally{'));
+  assert.match(finish,/if\(loadId===historyLoadId\)\{\s*historyLoading=false;[^}]*updateHistoryPagination\(\);if\(owner&&tool==='video'&&!assetLibrary\?\.active\(\)\)restoreLatestVideoSelection\(\);/,
+    'only the current completed History load restores the authenticated Video player outside Assets');
   assert.match(app,/showVideoHistoryRecord\(j,\{play:true,reveal:true\}\)/,
     'clicking another real History result still replaces the main player');
   assert.doesNotMatch(restore,/\/api\/jobs|submitQuotedGeneration|confirm:true/,

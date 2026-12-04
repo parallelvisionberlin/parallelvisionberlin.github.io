@@ -751,6 +751,21 @@ async function seedreamTestReference(env,name,marker=0,width=512,height=512){
 async function uploadGuidanceReference(env,name,marker){
   return seedreamTestReference(env,name,marker);
 }
+test('Concurrent private character creates share one ID and conflicting drafts retain the original',async()=>{
+  const {env}=fixture();await setup(env);
+  const front=await seedreamTestReference(env,'portrait.png',67);
+  const draft={name:'PVSCENE1|characters|Workspace Actor',referenceSourceIds:[front],referenceRoles:[{role:'identity',characterView:'face-front'}]};
+  const post=data=>req(env,'/api/packs',{method:'POST',data});
+  const attempts=await Promise.all([post(draft),post(draft)]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,201]);
+  const [first,again]=await Promise.all(attempts.map(r=>r.json()));assert.equal(first.id,again.id);
+  const conflict=await post({...draft,name:'PVSCENE1|characters|workspace actor',referenceRoles:[{role:'custom',note:'Different look'}]});
+  assert.equal(conflict.status,409);
+  const db=env.LAB_DB.db;assert.equal(db.prepare('SELECT COUNT(*) AS n FROM packs').get().n,1);
+  for(let i=1;i<40;i++)db.prepare('INSERT INTO packs VALUES(?,?,?,?,?)').run(crypto.randomUUID(),'owner-internal','prior-'+i,'[]',i);
+  assert.equal((await post(draft)).status,200,'A retry at capacity recovers the existing pack');
+  assert.equal((await post({...draft,name:'PVSCENE1|characters|Too many'})).status,409);
+});
 test('Character edits retain pack identity and protect photos, ownership and the visual profile',async()=>{
   const {env}=fixture();
   await setup(env);
@@ -936,14 +951,14 @@ test('Seedream uses SpicyAPI with ordered images, compiled properties and reusab
 });
 
 test('Seedream 5.5 sends the ordered private Character bytes, angle map and authored notes through quote, submission and History',async()=>{
-  const {env}=fixture();await setup(env);
   const oldPrice=maxPrice,{staged,restore}=mockOrderedSpicyUploads();
   const views=['body-back','face-front',undefined,'face-side','body-front',undefined,undefined,undefined];
-  const base=await seedreamTestReference(env,'base.png',90);
-  const mask=await seedreamTestReference(env,'selection.png',91);
   createMode='ok';providerState='queued';
   try{
     for(const count of [6,8]){
+      const {env}=fixture();await setup(env);
+      const base=await seedreamTestReference(env,'base.png',90);
+      const mask=await seedreamTestReference(env,'selection.png',91);
       const ids=[],labels=[];
       for(let i=0;i<count;i++){
         ids.push(await seedreamTestReference(env,'photo-'+i+'.png',i+1));
