@@ -5190,11 +5190,11 @@
       "id": "mobile-inspiration-catalog-regression-20261122",
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "needs_verification",
+      "status": "deployed",
       "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
-      "nextAction": "Verify the reconciled PR, Cloudflare Pages deployment, production asset bytes and live guest gallery. Signed-in lifecycle was exercised with a synthetic session.",
+      "nextAction": "Complete. A physical iPhone and real signed-in production session were outside the completed verification.",
       "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
-      "reviewedSha": null,
+      "reviewedSha": "6129c5db9fc9a3a9a19a12235dbd15dd556e7b88",
       "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
       "files": [
         "lab/inspiration-catalog.js",
@@ -5219,6 +5219,14 @@
         {
           "label": "Inspiration original work state",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/INSPIRATION-WORK-STATE.md"
+        },
+        {
+          "label": "Published gallery source",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d"
+        },
+        {
+          "label": "Production Image Studio",
+          "url": "https://pvlab.studio/studio?tool=image"
         }
       ],
       "tests": [
@@ -5236,14 +5244,24 @@
           "label": "Signed-in native touch lifecycle in Chromium",
           "result": "passed",
           "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
+        },
+        {
+          "label": "Production gallery",
+          "result": "passed",
+          "scope": "All 22 photographs on both sizes, all seven category filters in editorial sequence, Hotel canonical Scene, Green Haze Mood, close, reopen and scrolling."
+        },
+        {
+          "label": "CI baseline comparison",
+          "result": "documented",
+          "scope": "All 34 private-lab failures match the base. Compact deck geometry, Elements and public gate snapshot failures reproduced on base. Editorial and signed-in touch steps passed on GitHub."
         }
       ],
       "deployment": {
-        "state": "pending",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "4440c0e4af10fb6c8d5ba29fce088b039f29846d",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Production release verification pending at the source checkpoint. Physical iPhone and real account session were not exercised."
+          "Production interaction was public on desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
         ]
       },
       "blockers": [],
@@ -5253,7 +5271,16 @@
         "Zero paid image generation."
       ],
       "updatedAt": "2026-12-04",
-      "evidence": []
+      "evidence": [
+        {
+          "kind": "deployment",
+          "observedAt": "2026-12-04",
+          "summary": "Cloudflare app check 144781451144 successfully deployed the frontend. The release verifier matched the SHA-256 of the live carousel module to the reviewed file.",
+          "scope": "Scoped verification also matched catalog JS, CSS, photo derivatives and Studio controllers.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+          "limitations": []
+        }
+      ]
     },
     {
       "id": "soul-training-photo-preview-20261122",
