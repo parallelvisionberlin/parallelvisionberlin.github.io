@@ -724,17 +724,13 @@ try{
       mainDoesNotBlockUpload:main.bottom<=hint.top+10,uploadVisible:hint.width>80,
       hintWithinTile:hint.top>=pin.top&&hint.bottom<=pin.bottom+1};
    });
-   for(const key of ['pinnedW','cardW','ctaH','hintH']){
+   for(const key of ['pinnedW','pinnedH','cardW','cardH','ctaW','ctaH','hintH']){
     assert.ok(Math.abs(parity[key]-identityCanon[key])<3,
       'Styling must reuse Identity '+key+' rather than drift: '+JSON.stringify({identityCanon,parity}));
    }
    assert.equal(parity.ctaMinW,'235px','Both Continue labels use the approved minimum width');
    assert.ok(parity.ctaW>=235&&parity.ctaFits,'The longer Location label fits the auto-width button');
-   // The approved 1440 × 900 Styling / Location release (#1266) uses taller portraits.
-   // Keep the separate Identity height contract and the exact published Styling measurements.
    assert.ok(Math.abs(identityCanon.pinnedH-307)<3&&Math.abs(identityCanon.cardH-307)<3,'Identity keeps its 307px desktop rail');
-   assert.ok(Math.abs(parity.pinnedH-368)<3,'Styling keeps the published 368px pinned tile');
-   assert.ok(Math.abs(parity.cardH-366)<3,'Styling keeps the published 366px portrait');
    assert.equal(parity.mainDoesNotBlockUpload,true,'Main garment action respects the same 8px layered edge as Identity upload');
    assert.equal(parity.uploadVisible,true,'Styling retains a functional separate upload photo button');
    assert.ok(Math.abs(parity.plusFont-identityCanon.plusFont)<.5,'Styling plus symbol must match FINAL Identity sizing, not old 34px');

@@ -22,7 +22,7 @@ export function sameWorkerSource(sha,repo=process.cwd()){
   // Only test, CI, these browser entries and release notes may differ. All
   // Worker code, shared libraries, configuration and migrations must match.
   git('-C',repo,'diff','--quiet',sha,'HEAD','--','.',':(exclude)tests/**',':(exclude).github/**',
-    ':(exclude)lab/studio.html',':(exclude)lab/character-studio.html',':(exclude)lab/full-editorial.html',
+    ':(exclude)lab/studio.html',':(exclude)lab/character-studio.html',':(exclude)lab/character-studio-catalog.css',':(exclude)lab/full-editorial.html',
     ':(exclude)lab/full-editorial.js',':(exclude)lab/full-editorial-atelier.css',':(exclude)lab/owner-work-records.json');
 }
 

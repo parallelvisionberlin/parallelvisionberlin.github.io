@@ -36,7 +36,7 @@ test('test and frontend entry changes can reuse the Worker, changed dependencies
   for(const path of ['tests','lab-worker','lab','.github'])mkdirSync(join(dir,path));
   const file=path=>writeFileSync(join(dir,path),'fixture\n');
   file('lab-worker/worker.mjs');git('add','.');git('commit','-qm','Initial Worker');const before=git('rev-parse','HEAD');
-  for(const path of ['tests/case.mjs','lab/studio.html','lab/character-studio.html','lab/full-editorial.html','lab/full-editorial.js','lab/full-editorial-atelier.css','lab/owner-work-records.json','.github/workflow-fixture'])file(path);
+  for(const path of ['tests/case.mjs','lab/studio.html','lab/character-studio.html','lab/character-studio-catalog.css','lab/full-editorial.html','lab/full-editorial.js','lab/full-editorial-atelier.css','lab/owner-work-records.json','.github/workflow-fixture'])file(path);
   git('add','.');git('commit','-qm','Frontend and verification');sameWorkerSource(before,dir);
   for(const path of ['lab/reference-guidance.js','lab-worker/worker.mjs','lab-worker/wrangler.toml','package-lock.json']){
     const previous=git('rev-parse','HEAD');writeFileSync(join(dir,path),'updated\n');
