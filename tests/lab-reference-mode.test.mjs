@@ -157,3 +157,12 @@ test('a manual reference role takes precedence over a Character angle in Referen
   assert.match(compiled,/DREAMCORE BUILT-IN REFERENCES 3, 4, 5/);
   assert.match(compiled,/There is no base image/);
 });
+
+test('legacy untagged Character photos preserve manual roles and incomplete stored scope still opens',()=>{
+  const ref=normalizeReferenceLabel({elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',
+    elementCategory:'characters',role:'identity',roleExplicit:true,note:'Use the eyes only.'});
+  assert.equal(ref.roleExplicit,true);
+  const compiled=compileImagePrompt('A portrait.',[ref],{replacement:{scope:'face'}});
+  assert.ok(compiled.includes('Use the eyes only.'));
+  assert.ok(compiled.includes('facial identity only'));
+});

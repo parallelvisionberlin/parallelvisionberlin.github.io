@@ -56,7 +56,7 @@ export function normalizeReferenceLabel(x){
   const role=REFERENCE_ROLES.some(([id])=>id===x?.role)?x.role:'none';
   const label={name:String(x?.name||'').replace(/[\r\n]/g,' ').slice(0,180),role,note:String(x?.note||'').trim().slice(0,300)};
   if(characterAngles.has(x?.characterView))label.characterView=x.characterView;
-  if(x?.roleExplicit===true&&label.characterView)label.roleExplicit=true;
+  if(x?.roleExplicit===true&&(label.characterView||x.elementCategory==='characters'))label.roleExplicit=true;
   // Persist the grouped Element's ID through provider quotes and History.
   if(/^[0-9a-f]{8}-[0-9a-f-]{27,}$/i.test(String(x?.elementId||''))){
     label.elementId=String(x.elementId).slice(0,40);
@@ -185,7 +185,7 @@ function characterPromptMap(roles,settings){
   const scope=settings.replacement?.scope,lines=[],signatures=new Set();
   const effective=roles.map((ref,index)=>{
     const prefix=libraryDefault(ref);
-    const selected=!scope||settings.replacement.referenceSourceIds.includes(settings.referenceSourceIds?.[index]);
+    const selected=!scope||Boolean(settings.replacement?.referenceSourceIds?.includes(settings.referenceSourceIds?.[index]));
     const person=selected&&scope==='person',face=selected&&scope==='face';
     const identity=ref.role==='identity'||ref.role==='body'||(ref.role==='custom'&&Boolean(prefix));
     const character=Boolean(ref.characterView)||ref.elementCategory==='characters';
