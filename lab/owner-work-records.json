@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T18:11:18.189Z",
+  "updatedAt": "2026-12-04T23:42:04.508Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7378,6 +7378,120 @@
       "doNotRepeat": [
         "Do not trim authored content or generate a paid image to test the counter."
       ]
+    },
+    {
+      "id": "alter-skin-light-collection",
+      "title": "ALTER Skin and Light masters and Full Editorial completion",
+      "component": "Studios",
+      "status": "needs_verification",
+      "summary": "Latest main d634b9b already publishes equal Full Editorial decks, Platform and explicit-only ALTER expansion. Live desktop and responsive production pages confirm these behaviors. Skin and Light completion is blocked by missing approved, consistent individual masters. The recovered December 3 Skin package contains different subjects/poses; its integration would violate the current common-identity/framing requirement.",
+      "nextAction": "Locate the approved individual Skin/Light originals identified by the owner. Reconcile the existing Skin PR #907 against current main and review those exact photos in compact/expanded layouts before integration. Retain the current published interface and reuse the verified source/browser results.",
+      "baselineSha": "d634b9b478901a60dd1db7e99508d0dd3c743281",
+      "reviewedSha": "d634b9b478901a60dd1db7e99508d0dd3c743281",
+      "branch": "fix/alter-catalog-cache-20261107",
+      "files": [
+        "lab/beauty.html",
+        "lab/beauty-approved-20261029.js",
+        "lab/beauty-expanded-look.js",
+        "lab/beauty-look-catalog.js",
+        "lab/BEAUTY-WORK-STATE.md",
+        "lab/full-editorial-atelier.css",
+        "lab/full-editorial.js",
+        "lab/visuals/editorial-directions/platform/catalog.js"
+      ],
+      "links": [
+        {
+          "label": "Existing Skin candidate",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/907"
+        },
+        {
+          "label": "Published Platform",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Published three-deck parity",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1332"
+        },
+        {
+          "label": "Recovered Skin package",
+          "url": "https://chatgpt.com/library?file_id=libfile_72962025a2d8819180f35331a44b5a2e&account_id=personal"
+        },
+        {
+          "label": "Same-subject Skin reference sheet",
+          "url": "https://chatgpt.com/library?file_id=libfile_e58b97f0ec0c819189a8994904411fd4&account_id=personal"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Approved Image, Full Editorial and ALTER category contracts",
+          "result": "passed",
+          "scope": "50 existing Node tests on d634b9b. Includes six Platform originals, twelve full-body briefs, shared deck geometry and unchanged category instructions."
+        },
+        {
+          "label": "Actual production desktop layouts",
+          "result": "passed",
+          "scope": "At a 1363 × 936 browser viewport Identity, Styling and Location photos measured 242.625 × 318.875 px. Platform is selectable with its alpine cover. ALTER category choices stay compact; Expand opens the selected category.",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T23:42:04.508Z"
+        },
+        {
+          "label": "Actual production responsive frames",
+          "result": "passed",
+          "scope": "Production pages loaded in 390/320 CSS-pixel browser frames. Full Editorial cards measured 154 × 214 px across three steps at 390. Inspected normal and expanded ALTER, active category, Apply, and zero horizontal page overflow. Desktop Chromium frames have conventional scrollbars; this is responsive rendering, not a physical handset.",
+          "source": "https://pvlab.studio/beauty",
+          "observedAt": "2026-12-04T23:42:04.508Z"
+        },
+        {
+          "label": "Asset recovery and consistency review",
+          "result": "documented",
+          "scope": "ALTER-Skin-release.zip SHA-256 5af3f11d493ecc2f7a5b79bab3659933613632267b01a2dbf1ef7ed5107ff281 has eight 1122 × 1402 masters with different identities/poses. Eight Skin Finishes Lookbook.png is a 1774 × 887 labelled composite, approximately 443 px per panel. Current Skin uses 450 × 300 files. Daylight, Soft studio, Low key and Window remain 444 × 278."
+        }
+      ],
+      "deployment": {
+        "state": "blocked",
+        "sourceSha": "d634b9b478901a60dd1db7e99508d0dd3c743281",
+        "environment": "Existing production Cloudflare Pages / pvlab-studio",
+        "observedAt": "2026-12-04T23:42:04.508Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145259306249",
+        "limitations": [
+          "Current layouts are deployed as Pages 8f3956a0-52dd-4bd6-ad45-321d98fa6e8d. The requested Skin/Light asset completion is not deployed.",
+          "No application, provider, price, authentication or Worker changes were needed for the verified published items."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Cloudflare app confirms successful deployment of d634b9b. Independently browsed the production Full Editorial and ALTER routes and their responsive renderings.",
+          "scope": "Current public UI and existing controls",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145259306249",
+          "observedAt": "2026-12-04T23:42:04.508Z",
+          "limitations": [
+            "Standalone raw-byte verifier could not access GitHub evidence (HTTP 403). Used the documented connector plus browser DOM/rendering verification route."
+          ]
+        },
+        {
+          "kind": "documented",
+          "summary": "Recovered the saved source package and visually compared its QA sheet and the same-subject reference sheet. The candidate repeats the heterogeneous Hair/Skin portrait compositions. Native high-resolution approved common-subject Skin/Light masters have not been identified. An earlier conversation claim about three 1254 px Skin originals supplied no filenames or retrievable asset IDs.",
+          "scope": "Asset provenance and unresolved master recovery",
+          "source": "lab/BEAUTY-WORK-STATE.md",
+          "observedAt": "2026-12-04T23:42:04.508Z",
+          "limitations": [
+            "A saved release package is a candidate, and visual inspection shows it conflicts with the current identity/crop constraints.",
+            "No paid generation, synthetic replacement, upscaling or customer mutation."
+          ]
+        }
+      ],
+      "blockers": [
+        "Approved individual Skin masters with the same canonical subject/camera/framing have not been recovered.",
+        "Four named Light examples still have only low-resolution 444 × 278 sources in the current catalog. A coherent high-resolution collection has not been recovered.",
+        "The owner was asked for the file, folder or chat holding the consistent individual originals; no answer was available at this checkpoint."
+      ],
+      "doNotRepeat": [
+        "Reuse #1329 Platform, #1332 three-way geometry and #1303/#1306/#1309 ALTER layout implementations.",
+        "Do not apply the heterogeneous December 3 Skin package as if it were the same-subject series.",
+        "The separate production stability work and its administrative/provider blockers are outside this task."
+      ],
+      "updatedAt": "2026-12-04T23:42:04.508Z"
     }
   ]
 }
