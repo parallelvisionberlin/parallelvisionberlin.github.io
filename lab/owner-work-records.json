@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T02:15:00Z",
+  "updatedAt": "2026-12-04T02:39:49.805Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5647,6 +5647,98 @@
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
       "updatedAt": "2026-11-24"
+    },
+    {
+      "id": "full-editorial-platform-location",
+      "title": "Full Editorial Platform location and Location & Mood heading inset",
+      "component": "Full Editorial / Location & Mood",
+      "status": "deployed",
+      "updatedAt": "2026-12-04T02:39:49.805Z",
+      "baselineSha": "7d002a1e497dd382560bad101afce1a6c800de72",
+      "reviewedSha": "2a16c41d720c041c332d31cf9aec111bc79496a7",
+      "branch": "feat/editorial-platform-location",
+      "summary": "Platform is the third Environments card. The alpine cantilever above the lake is its cover. Each campaign pins one of six original scene photos for every quote, batch and variation. The selected photo appears in Review and goes to the server as a room reference. Twelve centered full-body briefs preserve the platform top and leading edge. Desktop banner copy sits 38 px inside the photograph, with a 14 px phone inset.",
+      "nextAction": "Release verification is complete. A real provider output can be evaluated from a subsequent customer-authorized generation.",
+      "files": [
+        "lab/full-editorial-atelier.css",
+        "lab/full-editorial.html",
+        "lab/full-editorial.js",
+        "lab/visuals/editorial-directions/platform/catalog.js",
+        "tests/lab-full-editorial-browser.mjs",
+        "tests/lab-full-editorial-platform-check.mjs",
+        "tests/lab-full-editorial.test.mjs",
+        "tests/lab-chrome-desert-world.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Platform implementation and verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Full Editorial",
+          "url": "https://pvlab.studio/full-editorial"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Full Editorial, Chrome Desert and approved Image contracts",
+          "result": "passed",
+          "scope": "50 targeted Node tests",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Reference binding and full-length shot variants",
+          "result": "passed",
+          "scope": "Twelve distinct normal-entry briefs and four Chrome Desert override briefs. Original WebP bytes reached the mock upload server once per campaign, one room ID persisted through batches, failure and retry. Preflight did not submit a job.",
+          "source": "tests/lab-full-editorial-platform-check.mjs"
+        },
+        {
+          "label": "Location layout, limits and reset",
+          "result": "passed",
+          "scope": "Local 390, 1440 and 1919 px layouts; 38 px desktop and 14 px phone. Two explicit location photos block the preset, one custom photo remains available alongside it. Start over restores regular controls.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Existing Styling/Identity pinned height",
+          "result": "failed",
+          "scope": "Same 307 px / 368 px measurements on unmodified main and the reviewed feature. Independent of Location and Platform.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "sourceSha": "fdc8e625426796d1c59f87997d4f5c3ab7be6910",
+        "environment": "Cloudflare Pages / pvlab-studio / pvlab.studio",
+        "observedAt": "2026-12-04T02:39:49.805Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144773787284",
+        "limitations": [
+          "Public guest navigation and asset identity were checked. No live paid provider output was requested."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Cloudflare confirmed the exact release. Production HTML selects the versioned CSS and JavaScript. The stylesheet, flow JavaScript, scene catalog and all six production photographs matched the reviewed files byte-for-byte.",
+          "scope": "Full Editorial custom domain",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T02:39:49.805Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "A public browser session selected Platform and reached Review at 390 and 1919 px. The actual chosen reference decoded, heading offsets were 14/38 px, and the page stayed within each viewport.",
+          "scope": "Guest Location & Mood and Review; no production generation",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T02:39:49.805Z",
+          "limitations": [
+            "Provider rendering quality is unverified."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use the original photographs in the catalog. Keep a single environment reference fixed across a campaign. Reuse the checked review and upload paths."
+      ]
     },
     {
       "id": "estero-estudio",
