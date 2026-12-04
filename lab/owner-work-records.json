@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T03:02:47.755Z",
+  "updatedAt": "2026-12-04T03:21:25.611Z",
   "handoffs": [
     {
       "id": "owner",
@@ -2680,13 +2680,13 @@
       "id": "image-viewer-replace-edit-actions",
       "title": "Contextual image viewer Replace and Edit",
       "component": "PV LAB Image viewer",
-      "status": "deployed",
-      "updatedAt": "2026-11-08T18:06:03.311Z",
-      "baselineSha": "ca2fee15ea86b5abfe84627acc247d178d8752dc",
-      "reviewedSha": "95be60a358232bb080d2ac02fdb33a923f9634f1",
-      "branch": "fix/replace-picker-progress-20261108",
-      "summary": "PR #937 separates mode selection from Choose/Change Character, adds visible scan feedback, separates reference preparation from pricing, and prepares private viewer inputs with at most two concurrent workers. All eight Character photos and existing payment/selection safeguards retained. Generated whole-person quality remains unresolved.",
-      "nextAction": "No owner token/settings work. Use the explicit saved-reference button after refresh. Before another whole-person quality claim, inspect original/mask/raw/composite and evaluate an explicitly priced mask-aware multi-reference edit path; do not silently switch the customer model or discard references.",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-04T03:21:25.611Z",
+      "baselineSha": "37c8faef7abb34982f663891c3fd84f2ddf7698e",
+      "reviewedSha": null,
+      "branch": "fix/character-identity-transfer",
+      "summary": "Character view tags and per-view profile descriptions travel from private selections into the shared Image compiler and History. Whole person and Face have scoped guidance. The existing saved provider prompt includes the numbered photo map. No migration or paid inference.",
+      "nextAction": "Publish through the reviewed Worker release, then verify the exact frontend assets. Visual fidelity requires comparison to an identified job or separately authorized generation.",
       "files": [
         "lab/lab.js",
         "lab/studio.html",
@@ -2717,7 +2717,10 @@
         "tests/lab-selection-regions.test.mjs",
         "tests/lab-viewer-replacement-prompt.test.mjs",
         "lab/viewer-reference-preparation.js",
-        "tests/lab-viewer-reference-preparation.test.mjs"
+        "tests/lab-viewer-reference-preparation.test.mjs",
+        "lab/scene-library.js",
+        "lab/owner-customer-inspection-ui.js",
+        "tests/lab-reference-mode.test.mjs"
       ],
       "links": [
         {
@@ -2803,56 +2806,27 @@
       ],
       "tests": [
         {
-          "label": "Focused Image UI contract and unit tests",
+          "label": "Mock Seedream 5.5 submissions and release suites",
           "result": "passed",
-          "scope": "Existing viewer, Character cache account isolation, three concurrent reads, cancellation, reference order and quote safeguards."
+          "scope": "385 automated checks. Base + six and Base + eight reached mock createTask in original byte order. Checked saved notes and angles in History, prompt parity, profile and role behavior, credits, account and pricing gates."
         },
         {
-          "label": "Precision & replacement browser tests",
+          "label": "Replacement browser flow",
           "result": "passed",
-          "scope": "Mocked desktop/mobile complete replacement, original-pixel exterior preservation, quoted provider/credits, staged submission, History and Retouch navigation."
+          "scope": "390, 1440 and 1728 pixels. Eight-view Character Library fixture from #1327 exercised Image and Video at 390 and 1440."
         },
         {
-          "label": "Exact production asset integrity",
-          "result": "passed",
-          "scope": "Cloudflare Pages merge SHA and live custom domain match lab.js, image-viewer-editor.js and viewer-replacement-library.js bytes."
-        },
-        {
-          "label": "Worker release gate and live backend",
-          "result": "passed",
-          "scope": "447 unchanged deployment tests and 58 focused tests; exact compiled Worker match; active version verified; both public health endpoints HTTP 200. No migrations or paid generation."
-        },
-        {
-          "label": "Clicked subject selection regression and publication",
-          "result": "passed",
-          "scope": "66 focused checks and 113 Worker tests in preparation; permanent PR Precision workflow passed real mouse/zoom synthetic left-right scenes plus existing editor flows; existing production gate passed; exact frontend and Worker build/health verified.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42477972132",
-          "observedAt": "2026-11-08T11:58:01.089Z"
-        },
-        {
-          "label": "Outfit / Location region selection and saved Character prompt release",
-          "result": "passed",
-          "scope": "Normal Precision browser CI, unit and approved Image UI checks; 113 Worker integration tests; exact Cloudflare Pages modules, guarded code-only Worker deployment and public health verified.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42493484108",
-          "observedAt": "2026-11-08T15:18:25.154Z"
-        },
-        {
-          "label": "Explicit picker, visible selection and bounded reference preparation",
-          "result": "passed",
-          "scope": "Preparation run 42507405923 and normal Precision browser regression 42507802439; synthetic desktop/mobile, eight references, source dimensions, cancellation, quotes, no duplicate inference.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42508211622",
-          "observedAt": "2026-11-08T18:06:03.311Z"
+          "label": "Existing shared layout assertions",
+          "result": "failed",
+          "scope": "Desktop prompt 12.5 vs 13 px, dock 54 vs 64 px and first-image guest/new Generate horizontal difference of 17 px, as documented on the parent release."
         }
       ],
       "deployment": {
-        "state": "verified",
-        "sourceSha": "95be60a358232bb080d2ac02fdb33a923f9634f1",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-08T18:06:03.311Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42508211622",
+        "state": "pending",
+        "environment": "Cloudflare Worker and pvlab.studio",
+        "sourceSha": null,
         "limitations": [
-          "Frontend exact asset bytes verified; no Worker/backend deployment in this change.",
-          "No paid inference; no claim of improved replacement image quality or a particular real latency."
+          "Separate Worker and Pages verification required."
         ]
       },
       "evidence": [
@@ -3071,9 +3045,8 @@
         }
       ],
       "blockers": [
-        "Whole-person generator still uses unmasked Seedream plus final compositing. User result shows a pasted head/hair boundary; not fixed by UI changes.",
-        "Real-account end-to-end preparation latency is not measured by synthetic tests.",
-        "Saved Location generation references remain unsupported."
+        "No identified private job or quote for the reported screenshot result.",
+        "Whole-person quality and screenshot removal have not been visually validated; original pixels outside the replacement mask are retained."
       ],
       "doNotRepeat": [
         "Do not recreate a separate editor or add buttons over the photograph.",

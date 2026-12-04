@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-04-reference-budget';
+export const VERSION='pv-lab-2026-12-04-character-views';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -719,6 +719,7 @@ async function packReferences(env,owner,data,name) {
   const usedViews=new Set();
   return list.map((asset,i)=>{
     const ref={id:asset.id,...normalizeReferenceLabel({...labels[i],name:asset.filename})};
+    if(!character)delete ref.characterView;
     const view=data.referenceRoles?.[i]?.characterView;
     if(character&&view!=null){
       if(!CHARACTER_VIEWS.has(view)||usedViews.has(view))fail(400,'Choose one photograph per Character angle.');

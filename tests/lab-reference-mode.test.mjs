@@ -141,3 +141,19 @@ test('multiple Character views share only automatic role wording, preserving eve
   }
   assert.deepEqual(labels,before);
 });
+
+test('a manual reference role takes precedence over a Character angle in References Only and with a Mood',()=>{
+  const group={elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',elementName:'Model',elementCategory:'characters'};
+  const refs=[
+    {...group,characterView:'body-front',role:'identity',roleExplicit:true,note:'Use only the eyes.'},
+    {...group,characterView:'face-side',role:'pose',note:'Use the tilt.'}
+  ];
+  const options={type:'image',mode:'image',engine:'seedream55',referenceMode:'references',moodId:'dreamcore'};
+  const compiled=compileImagePrompt('A photographic portrait in mist.',refs,options);
+  assert.match(compiled,/Photo 1 \(body-front\): use only visible facial details/);
+  assert.doesNotMatch(compiled,/Photo 2 \(face-side\): profile: facial geometry/);
+  assert.match(compiled,/Reference 1 \[Identity\].*Use only the eyes/);
+  assert.match(compiled,/Reference 2 \[Pose only\].*Use the tilt/);
+  assert.match(compiled,/DREAMCORE BUILT-IN REFERENCES 3, 4, 5/);
+  assert.match(compiled,/There is no base image/);
+});

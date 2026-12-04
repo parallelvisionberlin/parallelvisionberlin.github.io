@@ -83,6 +83,15 @@ export function elementReferenceNote(item,selectedIndex){
   return notes.join(' ').slice(0,300);
 }
 
+// Keep the full authored note independent of the existing private visual
+// profile. The compiler can share its signature across the selected views.
+export function characterPhotoMetadata(item,index){
+  if(item.category!=='characters')return {};
+  const shot=item.profile?.shots?.find(shot=>shot.index===index);
+  return {note:item.refs[index].note||'',characterView:item.refs[index].characterView,
+    characterSignature:item.profile?.signature||item.profile?.summary,characterShot:shot?.description};
+}
+
 export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhoto,assetPhoto,getAssetRatio,getReferences,getReferenceLimit,getContext,prepareUse,addReferences,loadPacks,getAllPacks,notify,action,closeOverlays,openPhotoPacks}) {
   const $=id=>document.getElementById(id);
   const dialog=$('scene-library-dialog');
@@ -794,7 +803,8 @@ export function createSceneLibrary({api,uploadAsset,assetFile,prepareElementPhot
         const labels=chosen.map(({ref,i})=>({...ref,
           elementId:item.id,elementName:item.title,elementCategory:item.category,
           elementView:i,elementCount:item.refs.length,
-          note:elementReferenceNote(item,i)
+          note:elementReferenceNote(item,i),
+          ...(context.tool==='image'?characterPhotoMetadata(item,i):{})
         }));
         await addReferences(files,chosen.map(({ref})=>ref.id),labels);
         // Video prepares upload-safe copies of saved photographs, so a prepared
