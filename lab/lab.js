@@ -6236,6 +6236,7 @@ function syncImagePreviewAccount(hasHistory){
 let renderedHistoryScope='';
 function clearRenderedHistory(){
   renderedHistoryScope='';
+  videoJobCache.clear();imageDetailCache.clear();
   observer.disconnect();galleryPreviewQueue.length=0;
   cardUrls.forEach(release);cardUrls.clear();$('history').replaceChildren();
 }
@@ -6251,7 +6252,7 @@ async function loadHistory(append=false,incremental=false){
     if(emptyImageGallery&&!moodDiscoveryOpen)emptyImageGallery.hidden=true;
     historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;
     historyRevision++;
-    if(!retainOld){videoJobCache.clear();imageDetailCache.clear();clearRenderedHistory();}
+    if(!retainOld)clearRenderedHistory();
     else $('history').classList.add('is-gallery-filter-pending');
     updateHistorySelectionUi();
   }
@@ -6268,7 +6269,7 @@ async function loadHistory(append=false,incremental=false){
   try{
     const data=await api('/api/jobs?'+q);
     if(!owner||rev!==historyRevision||loadId!==historyLoadId)return;
-    if(retainOld){videoJobCache.clear();imageDetailCache.clear();clearRenderedHistory();renderPendingImageCards();}
+    if(retainOld){clearRenderedHistory();renderPendingImageCards();}
     if(!append&&!incremental&&!assetLibrary?.active()&&!hasGalleryFilters())syncImagePreviewAccount((data.jobs||[]).length>0);
     renderCards(data.jobs,{upsert:incremental});
     renderedHistoryScope=historyScope;
