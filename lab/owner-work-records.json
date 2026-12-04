@@ -7008,6 +7008,14 @@
           "limitations": [
             "Private creation, draft restoration and account switching used isolated signed-in fixtures. No customer accounts or libraries were modified in production."
           ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Cloudflare production Worker after the Pages release",
+          "summary": "The post-merge release verified the identical Worker source and unchanged production bindings at version 368dc07a-18ff-4e66-8800-f68cc4ddda8d. The earlier Worker-first version is preserved in the preceding receipt.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47262862403",
+          "observedAt": "2026-12-04T04:19:24Z",
+          "limitations": []
         }
       ],
       "blockers": [],
@@ -7096,7 +7104,10 @@
         ".github/workflows/pvlab-reviewed-worker.yml",
         ".github/scripts/pvlab-reviewed-worker.mjs",
         "tests/lab-image-oneclick-ui.mjs",
-        "tests/lab-image-preview-benchmark.mjs"
+        "tests/lab-image-preview-benchmark.mjs",
+        ".github/scripts/pvlab-existing-worker.mjs",
+        ".github/workflows/release-masked-retouch-worker.yml",
+        "tests/lab-existing-worker-release.test.mjs"
       ],
       "links": [
         {
@@ -7179,6 +7190,16 @@
           "observedAt": "2026-12-04T04:10:12Z",
           "limitations": [
             "The cited candidate run shows the original failure. The focused rerun covered both Node invocations."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Post-merge Worker release controls",
+          "summary": "The legacy action uploaded the reviewed Character Studio bundle again when the earlier text log could not be matched. Its successful production check recorded the immutable version 368dc07a-18ff-4e66-8800-f68cc4ddda8d and unchanged bindings. The corrected workflows publish a source and Cloudflare version receipt and skip deployment for release-control-only pushes. Five source and receipt checks pass under both Node runners, alongside 51 safety and pricing checks.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47262862403",
+          "observedAt": "2026-12-04T04:19:24Z",
+          "limitations": [
+            "This run documents the earlier repeat upload. The final hosted receipt is tracked in issue 1256."
           ]
         }
       ],
