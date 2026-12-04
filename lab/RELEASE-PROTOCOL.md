@@ -16,6 +16,10 @@
 6. After successful Cloudflare deployment, verify the custom domain's expected asset version and exact reviewed bytes. For visual changes, inspect the affected rendered style or behavior once.
 7. Record source SHA, Cloudflare result, live evidence and any remaining real-account verification in the scoped checkpoint. Report these separately. A source/test pass cannot become a claim about a real signed-in session.
 
+## Worker-first releases for Image Deck and Character Studio
+
+For these two no-migration releases, use the existing PR head with current main integrated and a distinct Worker health version. Create `release/pvlab-worker/PR_NUMBER` at current main, then fast-forward it to the checked PR head. Pages production follows only main. The reference workflow verifies the promoted commit. A successful push run triggers the deployment workflow defined on main, which checks the open PR, its exact SHA, trusted configuration, existing migration, previous deployment and safety suites before uploading the Worker. Only the reviewed Worker entry and shared reference compiler are staged. Inspect the new version and binding verification before merging the frontend. A failed gate leaves publication pending. The logged previous Worker version remains available for rollback.
+
 ## Read-only verification command
 
 From the repository root, with the full Cloudflare deployment commit present locally:

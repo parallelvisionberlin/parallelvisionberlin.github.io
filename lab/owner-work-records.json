@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T19:24:32Z",
+  "updatedAt": "2026-12-04T02:23:00Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6851,23 +6851,101 @@
       }
     },
     {
+      "id": "pvlab-release-verification-1256",
+      "title": "CI and sequential Worker / Pages publication",
+      "component": "Release",
+      "status": "in_progress",
+      "summary": "The reference benchmark compared identical files on main and unrelated PRs, masking a stale Seedream capability in a downstream browser fixture. Stage reviewed Worker code before either frontend can reach the Pages production branch.",
+      "nextAction": "Validate the reconciled CI candidate, promote each reviewed Worker, then verify the corresponding Pages release on the custom domain.",
+      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "reviewedSha": null,
+      "branch": "fix/ci-reference-benchmark-1256",
+      "files": [
+        ".github/workflows/test-lab-references.yml",
+        ".github/workflows/pvlab-reviewed-worker.yml",
+        ".github/scripts/pvlab-reviewed-worker.mjs",
+        "tests/lab-image-oneclick-ui.mjs",
+        "tests/lab-image-preview-benchmark.mjs"
+      ],
+      "links": [
+        {
+          "label": "Release issue",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256"
+        },
+        {
+          "label": "CI repair",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1257"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Reference browser",
+          "scope": "Nine mocked desktop reference flows with current backend capabilities.",
+          "result": "passed"
+        },
+        {
+          "label": "Image candidate safety",
+          "scope": "281 mandatory and additional fixture tests, including auth, billing, privacy, quotes, jobs and prompt safety.",
+          "result": "passed"
+        },
+        {
+          "label": "Mood recovery",
+          "scope": "Ten mocked interruptions on desktop and phone.",
+          "result": "passed"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Pages and parallel-vision-lab Worker",
+        "sourceSha": null,
+        "limitations": [
+          "A Cloudflare preview is separate from production."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Main and the Image candidate both failed the same unchanged-source benchmark.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47177803219",
+          "scope": "Current release and mocked browser verification",
+          "observedAt": "2026-12-04T02:15:00Z",
+          "limitations": []
+        },
+        {
+          "kind": "fixture",
+          "summary": "The existing reference fixture lacked the Seedream 5.5 configuration capability returned by the real Worker.",
+          "scope": "Current release and mocked browser verification",
+          "observedAt": "2026-12-04T02:15:00Z",
+          "limitations": []
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not use the historical migration workflow to deploy these code-only releases."
+      ],
+      "updatedAt": "2026-12-04T02:15:00Z"
+    },
+    {
       "id": "image-reference-budget-recovery",
       "title": "Image Deck automatic reference prompt compaction",
       "component": "Image Deck and Worker prompt compiler",
       "status": "needs_verification",
-      "updatedAt": "2026-12-03T19:24:32Z",
-      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "updatedAt": "2026-12-04T02:23:00Z",
+      "baselineSha": "7d002a1e497dd382560bad101afce1a6c800de72",
       "reviewedSha": null,
       "branch": "fix/image-reference-prompt-budget",
       "summary": "Try the existing concise reference map only on overflow. When needed, state repeated automatic role rules once and retain each indexed photo, role, target and note. Keep the existing Mood and other instructions fixed. The same compiler prepares the browser preview and Worker quote.",
-      "nextAction": "Release the reviewed browser compiler and Worker together after checking the pull request. Confirm both production versions.",
+      "nextAction": "Publish and verify the versioned Worker first, then merge and check the frontend bytes on pvlab.studio.",
       "files": [
         "lab/reference-guidance.js",
         "lab/mood-references.js",
         "lab/lab.js",
         "lab/studio.html",
         "tests/lab-reference-mode.test.mjs",
-        "tests/lab-worker.test.mjs"
+        "tests/lab-worker.test.mjs",
+        "lab-worker/worker.mjs",
+        "lab/image-editorial-deck.js",
+        "tests/lab-image-oneclick-ui.mjs"
       ],
       "links": [
         {
@@ -6893,6 +6971,16 @@
           "scope": "The additional Mood catalog/Z-Image assertions and three broad browser suites (prompt font, Generate position and dock track) also fail on unchanged main. The checks were retained.",
           "result": "failed",
           "source": "tests/lab-moods.test.mjs"
+        },
+        {
+          "label": "Actual Image Deck at 390 and 1440 px",
+          "scope": "The authored direction and both roles survive local compaction. 4,876 characters enable Generate. 5,001 disable it. Only explicit Generate produces one mocked quote and one mocked job.",
+          "result": "passed"
+        },
+        {
+          "label": "Worker safety profile",
+          "scope": "281 mocked customer-safety and profile assertions passed, covering payment, private identity, credits and generation.",
+          "result": "passed"
         }
       ],
       "deployment": {
