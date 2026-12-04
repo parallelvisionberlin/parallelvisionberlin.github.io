@@ -79,7 +79,7 @@ test('Inspiration hover frames use verified alternative photographs, not generat
   const css=read('inspiration-catalog.css');
   const original=read('studio.html');
   const expected={
-    '90s-cinema':'mood-previews/90s-cinema-record-shop-20261010.webp',
+    '90s-cinema':'mood-previews/90s-cinema-kitchen.webp',
     'fisheye-2000':'mood-references/fisheye-2000/02-fisheye-flash.webp',
     'hong-kong-nights':'mood-references/hong-kong-nights/plaza-grill.webp',
     dreamcore:'mood-previews/dreamcore-pool-card-20261122.webp',

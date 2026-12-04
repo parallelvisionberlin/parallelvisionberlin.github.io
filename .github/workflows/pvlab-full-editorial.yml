@@ -10,6 +10,8 @@ on:
       - 'lab/full-editorial-atelier.css'
       - 'lab/full-editorial-mobile-casting.css'
       - 'lab/studios-menu.js'
+      - 'lab/character-studio*'
+      - 'tests/lab-character-studio*'
       - 'lab/studio.html'
       - 'lab/visuals/editorial-directions/**'
       - 'lab/visuals/featured-worlds/chrome-desert/**'
@@ -20,7 +22,7 @@ permissions:
   contents: read
 jobs:
   editorial:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
     timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
@@ -38,6 +40,7 @@ jobs:
             /lab/visuals/editorial-directions/
             /lab/visuals/featured-worlds/chrome-desert/
             /lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg
+            /tests/lab-character-studio*
             /tests/lab-full-editorial*
             /tests/lab-approved-image-ui-contract.test.mjs
             /tests/lab-landing-ui.cjs
@@ -53,7 +56,12 @@ jobs:
         run: |
           npm install --no-save --package-lock=false playwright
           npx playwright install --with-deps chromium
-      - name: Mock-only desktop and mobile flow
+      - name: Character Studio desktop and mobile account isolation
+        env:
+          PV_PLAYWRIGHT_MODULE: node_modules/playwright/index.mjs
+        run: node tests/lab-character-studio-browser.mjs
+      - name: Mock-only Full Editorial desktop and mobile flow
+        if: ${{ !cancelled() }}
         env:
           PV_PLAYWRIGHT_MODULE: node_modules/playwright/index.mjs
         run: node tests/lab-full-editorial-browser.mjs
@@ -63,6 +71,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: editorial-desktop-phone-screenshots
-          path: test-results/editorial/*.png
+          path: |
+            test-results/editorial/*.png
+            test-results/character-studio/*.png
           if-no-files-found: warn
           retention-days: 1

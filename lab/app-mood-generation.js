@@ -24,7 +24,7 @@ export function createAppMoodGeneration(){
   async function api(path,{body,blob=false,timeoutMs,...options}={},assertCurrent){
     const headers={...options.headers};
     if(body!==undefined&&!(body instanceof Blob)){headers['Content-Type']='application/json';body=JSON.stringify(body);}
-    const response=await request(path,{...options,headers,body,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(timeoutMs??(path==='/api/jobs'?150000:65000))},assertCurrent);
+    const response=await request(path,{...options,headers,body,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(timeoutMs??(path==='/api/quotes'||path==='/api/jobs'?150000:65000))},assertCurrent);
     if(!response.ok){const data=await response.json().catch(()=>({}));const error=Error(data.error||'Request failed. Please try again.');error.status=response.status;throw error;}
     return blob?response.blob():response.json();
   }
@@ -133,10 +133,10 @@ export function createAppMoodGeneration(){
       if(!file&&!direction.trim())throw Error('Add a photograph or describe what you want to create.');
       check();
       if(dimensions&&(Math.min(dimensions.width,dimensions.height)<240||Math.max(dimensions.width,dimensions.height)>8000||Math.max(dimensions.width/dimensions.height,dimensions.height/dimensions.width)>8))throw Error('Choose a photograph between 240 and 8,000 pixels per side.');
-      const recipe=prepareMoodPrompt(direction,mood.id,mood.defaultIntensity||70,{engine:'seedream',referenceCount:file?1:0,referenceMode:'base',moodVariant});
+      const recipe=prepareMoodPrompt(direction,mood.id,mood.defaultIntensity||70,{engine:'seedream55',referenceCount:file?1:0,referenceMode:'base',moodVariant});
       if(recipe.error)throw Error(recipe.error);
       // Photobooth favors faster first results at 1K. Studio keeps its independent HD selector.
-      const settings={type:'image',engine:'seedream',processing:'normal',referenceMode:'base',mode:'image',prompt:recipe.prompt,...recipe.metadata,resolution:'1k',aspectRatio:imageAutoRatio({values:['16:9','9:16','1:1','4:3','3:4','3:2','2:3','4:5','5:4','21:9'],reference:dimensions}),outputFormat:'png',referenceRoles:file?[normalizeReferenceLabel({name:file.name,role:'base'})]:[]};
+      const settings={type:'image',engine:'seedream55',processing:'normal',referenceMode:'base',mode:'image',prompt:recipe.prompt,...recipe.metadata,resolution:'1k',aspectRatio:imageAutoRatio({values:['16:9','9:16','1:1','4:3','3:4','3:2','2:3','21:9'],reference:dimensions}),outputFormat:'png',referenceRoles:file?[normalizeReferenceLabel({name:file.name,role:'base'})]:[]};
       moodReferencePlan(settings); // Validate the complete prompt before any source or Style upload.
       // Prepare the person's Base photo and any curated Mood Style images in parallel.
       // Quote is still requested only once all exact input IDs are validated.
@@ -156,7 +156,7 @@ export function createAppMoodGeneration(){
         if(!isMoodNetworkError(error))throw error;
         throw new Error('Could not confirm the price. Your photo is still selected. Press Generate to try again.',{cause:error});
       });check();
-      if(!quote?.id||quote.settings?.engine!=='seedream'||quote.settings?.moodId!==mood.id||quote.settings?.moodVariant!==recipe.metadata.moodVariant||!Number.isFinite(quote.expiresAt)||quote.expiresAt<=Date.now()||!Number.isFinite(quote.maxUsd))throw Error('Could not verify the generation price. Try again.');
+      if(!quote?.id||quote.settings?.engine!=='seedream55'||quote.settings?.moodId!==mood.id||quote.settings?.moodVariant!==recipe.metadata.moodVariant||!Number.isFinite(quote.expiresAt)||quote.expiresAt<=Date.now()||!Number.isFinite(quote.maxUsd))throw Error('Could not verify the generation price. Try again.');
       // Owner and customer see the exact same server-bound retail credit cost.
       // Owner testing is not a wallet charge; the label previews customer pricing.
       const imageCredits=pricedBoundQuotes(quote,1,'SpicyAPI').credits;

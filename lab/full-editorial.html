@@ -12,9 +12,9 @@
 <link rel="icon" type="image/png" href="./branding/pv-mark.png">
 <link rel="preload" href="./fonts/dm-sans-latin-v17.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1">
-<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261124-styling-responsive-canon1">
+<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261130-location-deck2">
 <link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2">
-<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1">
+<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1&amp;characterStudio=20261201-1">
 <link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261123-world-compact-desktop-mobile1">
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
 <!-- FULL_EDITORIAL_PINCH_GUARD_20261119: keep the editor at its layout scale on touch devices.
@@ -185,7 +185,11 @@
      <div class="atelier-workspace">
        <div class="atelier-section-top"><div><span class="step-kicker">WORLD / ENVIRONMENT</span><h3>Set the scene.</h3><p>Select a location, atmosphere and material direction. Each category contributes to the final editorial.</p></div></div>
        <div class="atelier-source-tabs" role="tablist" aria-label="Creative direction"><button class="atelier-tab is-selected" role="tab" aria-selected="true" type="button" data-direction-tab="location">Environments</button><button class="atelier-tab" role="tab" aria-selected="false" type="button" data-direction-tab="moods">Mood</button><button class="atelier-tab" role="tab" aria-selected="false" type="button" data-direction-tab="material">Materials</button></div>
-       <div id="direction-cards" class="direction-cards" aria-label="Photographic environments and moods"></div>
+       <div class="editorial-world-rail">
+         <button type="button" id="editorial-world-prev" class="editorial-world-arrow is-previous" aria-controls="direction-cards" aria-label="Previous scene references" disabled><span aria-hidden="true">‹</span></button>
+         <div id="direction-cards" class="direction-cards" role="region" tabindex="0" aria-label="Photographic environments and moods. Use Left and Right arrow keys to browse"></div>
+         <button type="button" id="editorial-world-next" class="editorial-world-arrow is-next" aria-controls="direction-cards" aria-label="Next scene references" disabled><span aria-hidden="true">›</span></button>
+       </div>
        <p class="atelier-reference-note" id="direction-summary" aria-live="polite">Reference selections guide the scene. These are not image outputs.</p>
        <div class="world-controls">
          <label>Time of day <select id="editorial-time"><option value="natural">Natural daylight</option><option value="golden">Golden hour</option><option value="overcast">Overcast daylight</option><option value="blue">Blue hour</option><option value="night">Night</option></select></label>
@@ -253,7 +257,7 @@
 </section>
 </main>
 <dialog id="saved-elements-dialog" aria-labelledby="saved-elements-heading"><div class="confirm-inner"><span class="eyebrow">PV LAB / ELEMENTS</span><h2 id="saved-elements-heading">Saved Elements</h2><p>Use existing private reference images from your Elements library.</p><div id="saved-elements-list" class="saved-elements-list"></div><button type="button" class="secondary" id="saved-elements-close">Close</button></div></dialog>
-<script src="./studios-menu.js?v=20261101-unified-reveal1" defer></script>
-<script type="module" src="./full-editorial.js?v=20261123-identity-canon-parity1"></script>
+<script src="./studios-menu.js?v=20261124-character-studio1" defer></script>
+<script type="module" src="./full-editorial.js?v=20261130-location-deck1&characterStudio=20261201-1"></script>
 </body>
 </html>

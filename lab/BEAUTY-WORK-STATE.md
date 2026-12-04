@@ -406,3 +406,49 @@
 - Current Beauty HTML and `beauty.css?v=20261027-beauty-fit1` return HTTP 200 and exactly match reviewed source bytes. CSS SHA-256: `8fd0eae9dd3cf0d5f76a72a4ee67b8076d2c780926f82b95d535041bf88afc55`. Controller/settings/menu/portrait are unchanged from the original seven-file byte verification.
 - Live browser at `https://pvlab.studio/beauty` verified fit1 CSS and the complete action bar: bottom 803.625px in a 1363x936 viewport, with notes above it. Production composition inspected. Real signed-in generation/payment remains untested.
 - Status: viewport refinement is published and verified. This record update changes documentation only. No release action is pending. Homepage hero/cards and arrival hub remain separate work.
+
+## Permanent ALTER preview art-direction rule (2026-11-26)
+- Applies to Makeup, Hair, Skin, Light and Color. New cards must be reviewed at actual desktop and phone card sizes alongside existing approved cards before release. Do not add an unreviewed asset or invent a new crop family just because source dimensions change.
+- Makeup: frontal gaze, level eyes, nose bridge centered, consistent pupil spacing (~60% of card width for eye-led looks), eye line around 39% of card height. Inspect each actual source and use individual crop variables when needed. Lip-led looks may use a controlled wider crop to keep lips and both eyes visible; blush/skin looks must retain the relevant cheek detail. Keep identity, camera and lighting consistent when creating a new batch.
+- Hair: same head/shoulder composition and scale; preserve the crown and the relevant silhouette, length or texture. Skin: matching face/cheek framing and skin detail. Light and Color: same subject, camera, pose, crop and baseline image, varying only the named treatment. Never use a different composition merely to demonstrate a grade.
+- All tabs: clean assets without baked-in lettering, borders, watermarks or UI; consistent photographic quality and label-safe lower edge. Prefer existing assets and display crops, regenerate only if correction cannot preserve the defining feature. Compare contact sheets at desktop and mobile sizes; reject visibly shifted, zoomed-out or misleading previews. Keep Original separate, preserve IDs, labels, pricing, prompts and generation behavior. Native hover titles must not obscure the visual grid; accessible names remain.
+- Current makeup framing uses individual measured legacy-source anchors and common square-source framing, with explicit lip-led exceptions. Browser/production verification must be recorded separately; do not claim visual acceptance based only on CSS review.
+
+
+## ALTER independent generation reference registry (2026-11-28)
+- Source audit: all 30 current references inspected. Historical alternate November 8 files also measure 640x400. PR #1060 first committed the 15 newer images directly at 323-324 px square; complete main tree and source history reveal no separate individual HD masters. Library/prior conversation search did not recover native 1024-1536 px masters. Do not claim absence beyond accessible sources.
+- Introduced independent `lab/beauty-makeup-references.js` registry. All 30 entries explicitly marked thumbnail-fallback with original existing bytes retained. Generation and quote role creation resolve the registry, not the presentation catalog. Original and zero-strength remain single-reference. No automatic fallback from a missing approved master or paid generation.
+- Upgrade one entry at a time after native clean master review; keep preview paths and CSS independent. Master paths under visuals/beauty/references/; tests require separate file and 1024-1536 px dimensions. Provenance must be reviewed manually because dimensions alone cannot prove native detail. Do not upscale old thumbnails or label fallback HD. No price/payment/credit/provider or framing changes.
+- Tests and production publication pending for this change. Asset recovery remains incomplete; no clean HD masters were found.
+
+
+## Makeup eyebrow-safe follow-up (2026-11-28)
+- PR #1241 deployed; user production captures show eyebrow clipping on some presets. Inspected all 30 actual source assets: 15 legacy 640x400 WebP (~16-17 KiB, soft and some baked-in lettering/borders), 15 newer 323-324 px square WebP (~7-8 KiB, cleaner but thumbnail-resolution). The existing generator uploads these exact catalog bytes as Reference 2, not CSS crops.
+- Candidate adjusts legacy vertical anchors individually, square eye-led anchors individually, and lip-led looks to a height-based crop with neutral side space so brows/lips can coexist. Display-only: no change to reference bytes, prompts, billing, model, or generation. Browser CI captures four scroll positions for both 1440 and 390 widths; visually inspect all before claiming release.
+- Separate future quality work: find clean higher-resolution masters and separate presentation from reference files; do not upscale or replace without review. Investigate optional photographic finish without silent second paid inference.
+
+## Makeup eyebrow clearance refinement (2026-11-30)
+- Re-inspected all 30 source images and previous desktop/mobile screenshots. Reduced legacy magnification and recalculated individual y anchors using approximate visible eyebrow and pupil positions, adjusted square eye-led crops, and retained height-based lip-led exceptions with more source area. Added browser geometric assertions for all 30 approximate source landmarks at both viewport widths. These are display-only changes; existing source clipping, borders and lettering cannot all be corrected by CSS. Visual acceptance requires reviewing the new rendered screenshots, not merely a passing test. Existing generation registry from #1261 preserved; no provider tests or changes to active references.
+
+## 2026-12-01 | ALTER Hair collection
+
+- Starting main was feadb2ca81a2c2edb8248e067004dd1c004f6cdc. Source inventory is the prepared ALTER Studio Hair manifest. All 30 original PNGs and 30 provisional WebPs matched its SHA-256 values and dimensions. Original PNGs and creative canon are retained.
+- Four style families and an independent Hair Color family share the existing Edit Look panel. Archive looks retain their historical text-only hair treatments. Browsing a family never changes an edit.
+- The published asset map is in tests/fixtures/alter-hair-collection.json. The original filenames and hashes, native dimensions, delivery paths and hashes identify each source, card and HD reference. All generation derivatives preserve native dimensions.
+- Complete source rectangles fit above separate labels at desktop and phone widths. Silver loses only empty overhead in the preview. Natural Afro, Pixie Cut and Wolf Cut are already clipped in their approved originals. Buzz Cut reaches the top edge. These images retain every available hair pixel. No synthetic repair or payment.
+- Source order is portrait, optional makeup, optional hairstyle, optional shade. Separate scoped roles exclude reference identity, makeup, wardrobe, background and light. Zero strength suppresses all optional images. No live provider calls were used for acceptance.
+- Review and release evidence belong to the Hair PR and the existing Owner work index. A fixture pass validates the request path and cannot establish a provider’s visual fidelity.
+
+
+## 2026-12-01 | Edge-to-edge Hair card correction
+
+The owner rejected the two short rows and dark side bars in the first Hair release (#1290, verified on production at 4ecdc136d3376118bc561d713c000e11f5d6fb03). Use Makeup card dimensions and caption height at both breakpoints. Hair photos fill each tile with a crown-oriented crop. Each family scrolls inside Edit Look. No new imagery or generation path. See the corrective PR for live publication evidence.
+
+
+## 2026-12-01 | Default Hair collection
+
+The previous Hair picker opened on Sleek & Sculptural, hiding 24 of the 30 published portraits. Hair now opens on All 30 looks. Scroll inside the grid to reach Dusty Pink. The five optional filters still show six portraits each. Both Original controls remain available in the combined view. The edge-to-edge card geometry from #1293 is unchanged.
+
+## 2026-12-01 | Hair display order
+
+All 30 looks now opens with Architectural Updo, Silver and Blunt Bob. Finger Waves, Natural Afro and Dusty Pink follow. The visible card order is also the keyboard order. Asset IDs, generation references and card sizing are unchanged.

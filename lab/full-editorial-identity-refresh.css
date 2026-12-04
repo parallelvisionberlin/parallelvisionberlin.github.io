@@ -786,6 +786,7 @@ body.editorial-web #panel-model[data-model-mode="saved"] #casting-reference-gall
  body.editorial-web #panel-model #editorial-cast-track.editorial-cast-track {
   scroll-snap-type:none!important;
   scroll-behavior:auto!important;
+  padding-bottom:0!important;
  }
 }
 

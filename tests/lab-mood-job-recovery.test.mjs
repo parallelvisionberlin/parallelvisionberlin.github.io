@@ -42,7 +42,7 @@ const file=()=>new File(['source-photo'],'portrait.png',{type:'image/png'});
 test('all registered Moods use unchanged recipes/references and exactly one shared submission',async()=>{
  for(const mood of MOODS){
   const f=fixture(),q=await f.client.prepare(file(),mood,'Same person.');
-  const result=await q.submit();assert.equal(result.job.settings.moodId,mood.id);assert.equal(result.job.settings.engine,'seedream');assert.equal(result.job.settings.resolution,'1k');assert.equal(f.submissions,1,mood.id);
+  const result=await q.submit();assert.equal(result.job.settings.moodId,mood.id);assert.equal(result.job.settings.engine,'seedream55');assert.equal(result.job.settings.resolution,'1k');assert.equal(f.submissions,1,mood.id);
   await assert.rejects(q.submit(),/already sent/);assert.equal(f.submissions,1);
  }
 });

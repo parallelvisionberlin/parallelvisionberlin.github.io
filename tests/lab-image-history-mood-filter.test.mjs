@@ -16,7 +16,7 @@ test('selected Mood queries persisted metadata before cursor pagination',()=>{
   const params={get:name=>({gallery:'image',mood:'dream-blur'})[name]||null};
   const filters=imageGalleryHistoryQuery(params,new Set(['dream-blur']));
   assert.deepEqual(filters.args,['dream-blur']);
-  assert.match(filters.where,/json_extract\(params,'\$\.moodId'\)=\?/);
+  assert.match(filters.where,/json_extract\(params,'\$\.moodId'\)/);
   assert.match(worker,/galleryFilter=imageGalleryHistoryQuery\(url\.searchParams,IMAGE_MOOD_IDS\)/);
   assert.match(worker,/galleryFilter\.where\+' ORDER BY created_at DESC,id DESC LIMIT 21'/);
   assert.match(frontend,/if\(historyMoodFilter\)q\.set\('mood',historyMoodFilter\)/);

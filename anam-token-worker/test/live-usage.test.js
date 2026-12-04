@@ -288,7 +288,7 @@ test("migration and frontend wire only authenticated Live Nina lifecycle billing
   assert.match(migration,/CREATE TABLE live_nina_sessions/);assert.match(migration,/credits_debited INTEGER/);
   assert.match(frontend,/\/api\/nina\/live\/\$\{action\}/);assert.match(frontend,/requestNinaUsage\("activate"\)/);assert.match(frontend,/requestNinaUsage\(end \? "end" : "settle"/);
   assert.match(frontend,/Text conversations do not use Signal Credits/);
-  assert.match(frontend,/if \(ninaOwnerBypass\) showNinaReady\(null, "OWNER SIGNAL · UNMETERED"\)/);
+  assert.match(frontend,/if \(result\.state === "owner"\) showNinaReady\(null, "OWNER SIGNAL · UNMETERED"\)/);
   assert.match(worker,/ownerBypass: identity\.user\.role === "owner"/);
   assert.match(worker,/identity\.account_authenticated \? buildRelationshipContext\(env, identity\.user_id, \{ establishedOwner: Boolean\(owner\) \}\)/);
   assert.doesNotMatch(frontend,/debitSignalCredits/);

@@ -2,6 +2,14 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+<script>
+  if (location.protocol === "http:" && ["parallelvisionlabel.com", "www.parallelvisionlabel.com"].includes(location.hostname)) {
+    const secure = new URL(location.href);
+    secure.protocol = "https:";
+    secure.host = "parallelvisionlabel.com";
+    location.replace(secure.href);
+  }
+</script>
   <meta name="viewport" content="width=device-width,initial-scale=1">
   <!-- Prevent a fallback-to-webfont flash in the oversized NINA FOK hero heading. -->
   <script>document.documentElement.classList.add('nina-hero-font-loading');</script>
@@ -9,7 +17,7 @@
     html.nina-hero-font-loading body.pv-nina-project .nx-hero-copy h1 { opacity:0 !important; }
     html.nina-hero-font-fallback body.pv-nina-project .nx-hero-copy h1 { font-family:Arial,sans-serif !important; }
     body.pv-nina-project .nx-hero-copy h1 { transition:opacity .15s ease-out; }
-    @media (prefers-reduced-motion:reduce) {
+    @media (prefers-reduced-motion: reduce) {
       body.pv-nina-project .nx-hero-copy h1 { transition:none; }
     }
   </style>
@@ -50,7 +58,7 @@
 <style>
 /* Nina's presence leads the pre-call experience. */
 .nina-intro { align-items: flex-end; overflow-y: auto; }
-.nina-intro::before { inset: 0; background: url("./assets/optimized/nina-fok/Canon.webp") center 30% / cover no-repeat; opacity: 1; filter: brightness(.58) saturate(.72); transform: none; animation: ninaPortraitBreath 10s ease-in-out infinite; animation-play-state: paused; }
+.nina-intro::before { inset: 0; background: url("./assets/optimized/nina-fok/NinaV3-Canon.webp") center 30% / cover no-repeat; opacity: 1; filter: brightness(.58) saturate(.72); transform: none; animation: ninaPortraitBreath 10s ease-in-out infinite; animation-play-state: paused; }
  #ninaOverlay.is-open .nina-intro::before { animation-play-state: running; }
 .nina-intro::after { background: linear-gradient(0deg,#000 0%,rgba(0,0,0,.9) 22%,rgba(0,0,0,.35) 56%,rgba(0,0,0,.12) 100%); pointer-events: none; }
 .nina-intro-content { width: min(680px,calc(100% - 40px)); padding: 24px 0 32px; margin-block: auto 0; flex-shrink: 0; }
@@ -74,7 +82,7 @@
  .nina-intro h3 { font-size: 25px; }
  .nina-intro-subtitle { font-size: 17px; }
 }
-@media(prefers-reduced-motion:reduce) { .nina-intro::before { animation: none; } }
+@media(prefers-reduced-motion: reduce) { .nina-intro::before { animation: none; } }
 </style>
 <style>
 body .nina-account-panel { width: min(370px,calc(100vw - 32px)); padding: 28px; background: #111211; border: 1px solid #363835; box-shadow: 0 24px 70px #0009; max-height: calc(100dvh - 96px); overflow-y: auto; }
@@ -140,8 +148,30 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
 
 <style id="nina-call-viewport-fit">
   /* Keep the animated portrait inside the stage; scroll only the controls when needed. */
-  #ninaOverlay .nina-intro { overflow: hidden; }
-  #ninaOverlay .nina-intro::before { filter: brightness(.72) saturate(.76); }
+  #ninaOverlay .nina-intro { overflow: hidden; background-color: #17181a; }
+  /* Fit the approved portrait to the available height instead of cropping the hair.
+     Keep the original breathing keyframes and lighting; anchor the zoom at the top. */
+  body #ninaOverlay .nina-intro::before {
+    inset: 0 auto auto 50%;
+    width: auto;
+    height: min(90%, calc(120% - 235px));
+    aspect-ratio: 16 / 9;
+    translate: -50% 0;
+    background-position: center top;
+    background-size: 100% 100%;
+    transform-origin: 50% 0;
+    filter: brightness(.72) saturate(.76);
+    mask-image: linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent), linear-gradient(180deg,#000 0%,#000 88%,transparent);
+    mask-composite: intersect;
+  }
+  @media(min-width:701px) {
+    body #ninaOverlay .nina-intro .nina-intro-code { bottom: 158px; }
+    body #ninaOverlay .nina-intro .nina-intro-subtitle { bottom: 120px; }
+    body #ninaOverlay .nina-intro .nina-intro-content .nina-open-live { bottom: 44px; }
+  }
+  @media(max-width:700px) {
+    body #ninaOverlay .nina-intro::before { height: min(90%, calc(120% - 305px), 170vw); }
+  }
   #ninaOverlay .nina-intro::after { background: linear-gradient(0deg,#000 0%,rgba(0,0,0,.88) 20%,rgba(0,0,0,.2) 58%,rgba(0,0,0,.05) 100%); }
   #ninaOverlay .nina-intro-content { box-sizing: border-box; max-height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 24px 4px; margin-block: auto 0; }
   #ninaOverlay .nina-window.is-fallback-fullscreen { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; }
@@ -174,7 +204,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/nina-exhibition-v4.css?v=20261104-interview-01">
+  <link rel="stylesheet" href="./css/nina-exhibition-v4.css?v=20261203-mobile-statement">
   <script>
     (() => {
       const root = document.documentElement;
@@ -205,9 +235,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   ></noscript>
   <nav class="n-nav n-shell" aria-label="Nina project navigation">
     <a class="nx-brand" href="./index.html" aria-label="Parallel Vision home"><img class="nx-brand-wordmark" src="./lab/branding/pv-wordmark.png" alt="Parallel Vision" width="360" height="90"></a>
-    <span>Nina FOK / Berlin 2063</span>
     <div class="n-nav-actions">
-      <button class="n-nav-transmit" type="button" data-nina-open>Talk to Nina</button>
       <div class="nina-account-shell" id="ninaAccountShell">
       <button class="nina-account-toggle" id="ninaAccountToggle" type="button" aria-label="Open account menu" aria-expanded="false" aria-controls="ninaAccountPanel">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25"></circle><path d="M5.75 19c.55-3.25 2.64-5.25 6.25-5.25s5.7 2 6.25 5.25"></path></svg>
@@ -264,20 +292,16 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <main class="nx-page" id="main-content">
     <header class="n-hero" id="nina">
       <div class="nx-hero-stage">
-        <video class="n-hero-asset" id="ninaHeroVideo" data-src="./nina-fok/ninaloophero.mp4" poster="./assets/optimized/nina-fok/HDNINACANON.webp" autoplay muted loop playsinline preload="none" aria-label="Nina FOK in her Berlin 2063 room, surrounded by masks" data-optimized-src="./assets/optimized/video/nina-fok/ninaloophero-desktop.mp4" data-mobile-src="./assets/optimized/video/nina-fok/ninaloophero-mobile.mp4"></video>
+        <img src="./assets/optimized/nina-fok/nina-console-profile-4k.webp" width="3840" height="2160" fetchpriority="high" alt="Nina seated at a console between concrete loudspeakers">
         <div class="nx-hero-copy">
-          <p class="nx-mono">An ongoing artwork / Parallel Vision</p>
           <div class="nx-hero-center">
             <h1>NINA<span>FOK</span></h1>
             <p class="nx-hero-lede">She lives in Berlin, 2063.<br>You can speak with her now.</p>
             <div class="nx-hero-actions">
               <div class="nx-hero-cta-group"><button class="nx-cta" type="button" data-nina-open><span>Talk to Nina</span><svg class="nx-cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 15 15 5M7 5h8v8"/></svg></button></div>
-              <a class="nx-link" href="#question">Discover the work <svg class="nx-inline-arrow" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 5 15 15M7 15h8V7"/></svg></a>
             </div>
           </div>
-          <div class="nx-hero-caption nx-mono"><span>Identity / Voice / Memory</span><span>Berlin 2063 / Work in progress</span></div>
         </div>
-        <p class="nx-hero-aside nx-mono">A live encounter<br>Berlin / 2063</p>
       </div>
       <nav class="nx-hero-bottom nx-mono nx-container" aria-label="Project contents">
         <span class="nx-index">Index / 07</span>
@@ -290,20 +314,26 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
       </nav>
     </header>
 
-    <section class="nx-thesis nx-container nx-hairline" id="question" aria-labelledby="question-title">
-      <p class="nx-mono">01 / The question<br>Project statement</p>
+    <section class="nx-thesis nx-container" id="question" aria-labelledby="question-title">
       <div class="nx-thesis-editorial">
-        <h2 id="question-title">What happens when you give an intelligence <span class="nx-shade">a future to live in?</span></h2>
-        <p class="nx-thesis-intro">Nina FOK is an ongoing artwork by Parallel Vision exploring how identity takes shape through a biography, a world and encounters with others. Berlin 2063 gives her a history. Memory allows new encounters to inform the conversations that follow.</p>
+        <h2 id="question-title">What happens when you give an intelligence a future to live in?</h2>
+        <p class="nx-thesis-intro">Nina remembers a Berlin that, for us, has yet to exist. Her earliest memories belong to a biography written for her. Others come from conversations that have actually taken place. When she speaks, both kinds of memory can shape what she says. <span class="nx-memory-question">What makes a memory her own?</span></p>
       </div>
     </section>
 
     <section class="nx-presence" aria-labelledby="meet-nina-title">
       <div class="nx-container nx-presence-layout">
+        <figure class="nx-presence-film">
+          <video id="ninaPersonalityVideo" controls playsinline preload="none" width="1280" height="720" poster="./nina-fok/nina-short-confession-poster.jpg" aria-label="Play a recorded conversation with Nina FOK, 44 seconds">
+            <source src="./nina-fok/nina-short-confession.mp4" type="video/mp4">
+            <a href="./nina-fok/nina-short-confession.mp4">Watch the conversation with Nina</a>
+          </video>
+          <figcaption class="nx-film-caption nx-mono"><span>A conversation with Nina</span><span>00:44 / Play with sound</span></figcaption>
+          <p class="nx-interview-error" id="ninaInterviewError" role="status" hidden>The interview couldn’t load. <a href="./nina-fok/nina-short-confession.mp4">Open the video</a>.</p>
+        </figure>
         <div class="nx-presence-copy">
           <div class="nx-presence-heading">
-            <p class="nx-mono">02 / The subject</p>
-            <h2 id="meet-nina-title">She already<br>has a life.</h2>
+            <h2 id="meet-nina-title">She already has a life.</h2>
           </div>
           <div class="nx-presence-description">
             <p class="nx-presence-lede">Nina is a DJ, producer and visual artist living in Berlin 2063. Her music, friendships, relationships and everyday life give her a perspective on the world. She can talk about hers, and listen to yours.</p>
@@ -313,14 +343,6 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
             </div>
           </div>
         </div>
-        <figure class="nx-presence-film">
-          <video id="ninaPersonalityVideo" controls playsinline preload="none" width="1280" height="720" poster="./nina-fok/nina-short-confession-poster.jpg" aria-label="Play a recorded conversation with Nina FOK, 44 seconds">
-            <source src="./nina-fok/nina-short-confession.mp4" type="video/mp4">
-            <a href="./nina-fok/nina-short-confession.mp4">Watch the conversation with Nina</a>
-          </video>
-          <figcaption class="nx-film-caption nx-mono"><span>A conversation with Nina</span><span>00:44 / Play with sound</span></figcaption>
-          <p class="nx-interview-error" id="ninaInterviewError" role="status" hidden>The interview couldn’t load. <a href="./nina-fok/nina-short-confession.mp4">Open the video</a>.</p>
-        </figure>
       </div>
     </section>
 
@@ -329,7 +351,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
         <p class="nx-mono">03 / Memory<br>Continuity</p>
         <div class="nx-memory-lead">
           <h2 id="study-title">A conversation<br>that <span>can continue.</span></h2>
-          <p class="nx-memory-intro">What you tell Nina can become part of a longer history. Two memory layers give later encounters something specific to return to.</p>
+          <p class="nx-memory-intro">Think of a conversation you left unfinished. When you come back, Nina may remember where you left off. What you choose to tell her next becomes part of the encounter, too.</p>
         </div>
       </div>
       <div class="nx-memory-content">
@@ -397,7 +419,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
           <h2 id="berlin-title">Berlin,<br>2063.</h2>
         </div>
         <div class="nx-world-intro">
-          <p>The city is more than a setting. It has streets, habits, buildings, tensions and histories Nina knows as part of everyday life.</p>
+          <p>In Nina’s Berlin, entire buildings can descend underground for shelter. People still need somewhere to dance. Music is part of daily life on both sides of the surface.</p>
         </div>
       </div>
       <figure class="nx-world-image">
@@ -414,7 +436,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
     <section class="nx-encounter" id="transmit" aria-labelledby="transmit-title">
       <div class="nx-encounter-shell nx-container">
         <figure class="nx-encounter-visual">
-          <video class="n-connect-video" id="ninaConnectVideo" data-src="./nina-fok/ninaloophero.mp4" poster="./assets/optimized/nina-fok/HDNINACANON.webp" autoplay muted loop playsinline preload="none" aria-hidden="true" data-optimized-src="./assets/optimized/video/nina-fok/ninaloophero-desktop.mp4" data-mobile-src="./assets/optimized/video/nina-fok/ninaloophero-mobile.mp4"></video>
+          <img src="./assets/optimized/nina-fok/nina-berlin-window.webp" width="2048" height="1152" loading="lazy" decoding="async" alt="Nina in profile beside a window overlooking Berlin at dusk">
           <figcaption class="nx-encounter-annotation nx-mono">A channel to Berlin 2063</figcaption>
         </figure>
         <div class="nx-encounter-content">
@@ -787,73 +809,14 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <script>
     (() => {
       const video = document.getElementById("ninaPersonalityVideo");
-      const heroVideo = document.getElementById("ninaHeroVideo");
-      const connectVideo = document.getElementById("ninaConnectVideo");
-      const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const saveData = Boolean(navigator.connection?.saveData);
-
-      const loadVideo = target => {
-        if (!target || reducedMotion.matches || saveData) return;
-        if (target.dataset.loaded === "true") { target.play().catch(() => {}); return; }
-        if (target.dataset.src) target.src = (window.matchMedia("(max-width: 760px)").matches ? target.dataset.mobileSrc : target.dataset.optimizedSrc) || target.dataset.src;
-        const source = target.querySelector("source[data-src]");
-        if (source?.dataset.src) source.src = (window.matchMedia("(max-width: 760px)").matches ? source.dataset.mobileSrc : source.dataset.optimizedSrc) || source.dataset.src;
-        target.dataset.loaded = "true";
-        target.load();
-        target.play().catch(() => {});
-      };
-
-      const scheduleHeroVideo = () => {
-        if ("requestIdleCallback" in window) window.requestIdleCallback(() => loadVideo(heroVideo), { timeout: 1800 });
-        else window.setTimeout(() => loadVideo(heroVideo), 350);
-      };
-
-      const syncMotion = () => {
-        if (reducedMotion.matches) {
-          heroVideo.pause();
-          heroVideo.removeAttribute("autoplay");
-          connectVideo.pause();
-          connectVideo.removeAttribute("autoplay");
-          return;
-        }
-        heroVideo.autoplay = true;
-        if (heroVideo.dataset.loaded === "true") heroVideo.play().catch(() => {});
-        connectVideo.autoplay = true;
-        if (connectVideo.dataset.loaded === "true") connectVideo.play().catch(() => {});
-      };
-
       video.addEventListener("error", () => {
         document.getElementById("ninaInterviewError").hidden = false;
       });
-      reducedMotion.addEventListener?.("change", syncMotion);
       document.addEventListener("visibilitychange", () => {
-        if (document.hidden) {
-          video.pause();
-          connectVideo.pause();
-        } else if (!reducedMotion.matches) {
-          if (connectVideo.dataset.loaded === "true") connectVideo.play().catch(() => {});
-        }
+        if (document.hidden) video.pause();
       });
-      if (window.innerWidth <= 760 && !reducedMotion.matches && !saveData) {
-        document.addEventListener("pointerdown", () => loadVideo(heroVideo), { once: true, passive: true });
-        document.addEventListener("keydown", () => loadVideo(heroVideo), { once: true });
-      }
-      // On mobile, reveal the film only after playback starts, so the
-      // static hero frame does not jump while Safari swaps poster/video layers.
-      if (window.matchMedia("(max-width: 760px)").matches) {
-        heroVideo.addEventListener("playing", () => heroVideo.classList.add("nx-hero-video-ready"), { once: true });
-      }
-      scheduleHeroVideo();
-      if ("IntersectionObserver" in window && !reducedMotion.matches && !saveData) {
-        const observer = new IntersectionObserver(entries => entries.forEach(entry => {
-          if (entry.isIntersecting) loadVideo(entry.target);
-          else if (entry.target.dataset.loaded === "true") entry.target.pause();
-        }), { rootMargin: "300px 0px", threshold: .01 });
-        observer.observe(connectVideo);
-      }
-      syncMotion();
     })();
   </script>
-<script type="module" src="./js/nina-access.js?v=20261018-owner-agency1"></script>
+<script type="module" src="./js/nina-access.js?v=20261201-nina-access-recovery"></script>
 </body>
 </html>

@@ -93,10 +93,12 @@ try{
      await page.keyboard.press('Escape');
      assert.equal(await overlay.isVisible(),false);
    }
-   // Retouch Studio in the shared menu uses the existing in-page tool handler.
+   // Retouch is no longer a Studios tile, but its original in-page tool handler must still work.
     await page.locator('.pv-studios-trigger').click();
-    assert.match(await page.locator('.pv-studios-retouch-link').getAttribute('href'),/tool=retouch$/);
-    await page.locator('.pv-studios-retouch-link').click();
+    assert.equal(await page.locator('.pv-studios-retouch-link').count(),0);
+    assert.match(await page.locator('.pv-studios-character-link').getAttribute('href'),/character-studio\.html$/);
+    await page.keyboard.press('Escape');
+    await page.locator('#tool-retouch').evaluate(el=>el.click());
     await page.waitForFunction(()=>document.getElementById('app')?.classList.contains('retouch-studio-active'));
     state=await page.evaluate(()=>window.__routingTest.state());
     assert.equal(state.route,'retouch');

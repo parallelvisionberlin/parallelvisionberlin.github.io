@@ -37,7 +37,7 @@ import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.
 import {transformEditQuoteEstimate} from './video-transform-quote.js?v=20261119-quote-hold1';
 import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v=20261119-owner-v1';
 import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-source-final-v1';
-import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261123-v1&gptImage=20261125v1';
+import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261128-history-sync1&gptImage=20261125v1';
 import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1&gptImage=20261125v1';
 import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1&gptImage=20261125v1';
 import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261123-scene1';
@@ -49,7 +49,7 @@ import {takeMoodHandoff,moodGenerationQuote} from './mood-handoff.js?v=20261012-
 import {saveStudioReturnDraft,readStudioReturnDraft,clearStudioReturnDraft,storedImageFile} from './studio-return-draft.js?v=20261016-moods-return1';
 import {createMediaReferences} from './media-references.js?v=20261127-magi2-v1&previous=20261122-motion-cost-warning1&priceIdentity=20261029-1&metroEffects=20261111-1';
 import { createSessionRequest } from './session-request.js?v=20261015-canonical-studio1';
-import { createSoulController } from './soul.js?v=20261122-photo-gallery1';
+import { createSoulController } from './soul.js?v=20261127-character-training1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
 import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1&gptImage=20261125v1';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261124-one-second1';
@@ -3787,7 +3787,7 @@ async function api(path,options={}) {
   const generation=epoch;
   if(!owner&&path!=='/api/session')throw new Error('Sign in first.');
   const assertCurrent=()=>{if(generation!==epoch)throw new Error('Session changed.');};
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(new DOMException('The request timed out.', 'AbortError')),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(new DOMException('The request timed out.', 'AbortError')),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/quotes'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
   try{
     const headers={...options.headers};let b=options.body;
     if(b!==undefined&&!(b instanceof Blob)&&!(b instanceof ArrayBuffer)){headers['Content-Type']='application/json';b=JSON.stringify(b);}
@@ -6227,7 +6227,10 @@ async function loadHistory(append=false,incremental=false){
         if(owner)console.warn('Precision Edit composite pending:',error.message);
       });
     if(!incremental||!historyHasPage)next=data.next;historyHasPage=true;
-    $('emptyarchive').hidden=$('history').children.length>0;
+    const filteredImage=tool==='image'&&hasGalleryFilters()&&!assetLibrary?.active();
+    const filteredEmpty=filteredImage&&!next&&!$('history').children.length;
+    $('emptyarchive').classList.toggle('is-filtered-empty',filteredEmpty);
+    $('emptyarchive').hidden=$('history').children.length>0||(filteredImage&&!!next);
     $('emptyarchive').textContent=assetLibrary?.active()?'No items here yet. Add work using Select to Add to folder, or mark a heart for Favorites.'
       :tool==='image'&&hasGalleryFilters()?historyFilterEmptyLabel()
       :tool==='upscale'?'No upscaled images yet':'No saved work yet.';
@@ -6333,6 +6336,7 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
   const data=await api('/api/session');
   // Preserve the user's requested destination before any config reconciliation.
   const requestedRoute=studioRoute();
+  const characterHandoff=new URLSearchParams(location.search).get('useCharacter');
   $('app').removeAttribute('data-guest-preview');window.__pvLabBootStage?.('Preparing your workspace');owner=true;ownerAccount=data.owner===true&&data.customer!==true;customerMode=!!data.customer;customerVideoProfile=customerMode?data:{};customerGenerationReady=!!data.generationReady;customerTrialGenerationPaused=!!data.trialGenerationPaused;customerBillingReady=!!data.billingReady;userId=clerk.user.id;syncImagePreviewAccount();void deviceMediaCache.select(userId);wallet.connect(data);studioAccount.update({signed:true,user:clerk.user,profile:data});hf.setCustomerPricing(customerMode?{trainingCredits:data.soulIdTrainingCredits,imageCredits:data.soul2ImageCredits}:null);if(customerMode)void claimReferral(code=>api('/api/customer/referrals/claim',{method:'POST',body:{code}}));applyConfig(data.config);refreshEffectsView();$('identity').textContent=customerMode?'My workspace':'Owner workspace';if(window.__PV_LAB_NATIVE__===1&&!window.__pvNativeRouteResolved)document.documentElement.classList.add('pv-native-route-pending');$('gate').hidden=true;$('app').hidden=false;$('signin').hidden=true;$('signin').disabled=true;showFirstCreditToast(data);$('connection').hidden=customerMode;$('logout').hidden=false;
     if(data.accountClosed){
       // The old Clerk identity can remain signed in while deletion is queued.
@@ -6398,6 +6402,49 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
       sceneLibrary.open('characters');
       const createCharacterButton=$('scene-new');
       if(createCharacterButton&&!createCharacterButton.disabled)createCharacterButton.click();
+    }
+    // One-use text-only entry; let the existing Image composer and quote flow handle generation.
+    if(requestedRoute==='image'&&tool==='image'&&new URLSearchParams(location.search).get('characterDescription')==='1'){
+      try{
+        const raw=sessionStorage.getItem('pv-character-description-v1');
+        sessionStorage.removeItem('pv-character-description-v1');
+        const data=JSON.parse(raw||'null');
+        if(!data||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
+        const prompt=data.prompt.trim()+'\nPhotorealistic studio casting portrait, head and shoulders, neutral expression, natural skin texture, neutral background.';
+        clearMedia();imageEngine=config.seedream55Enabled===true?'seedream55':'seedream';$('image-engine').value=imageEngine;setTool('image');moodUI.restore({moodId:'none'},true);$('image-count').value='1';
+        $('prompt').value=prompt;update();
+      }catch(error){notify(error.message,true);}
+      finally{const clean=new URL(location.href);clean.searchParams.delete('characterDescription');history.replaceState(history.state,'',clean);}
+    }
+    // Prepare the existing LoRA dialog only. Consent and paid submission remain explicit.
+    const trainingCharacter=new URLSearchParams(location.search).get('trainCharacter');
+    if(trainingCharacter&&owner&&requestedRoute==='image'&&tool==='image'){
+      try{
+        if(!ownerAccount||!config.soulTrainingEnabled)throw Error('LoRA training is unavailable for this account.');
+        const trainingEpoch=epoch;await loadPacks();
+        if(!owner||epoch!==trainingEpoch)throw Error('Your account changed.');
+        const item=sceneLibrary.items().find(pack=>pack.id===trainingCharacter&&pack.category==='characters');
+        if(!item)throw Error('Character not available in your account.');
+        const files=await Promise.all(item.refs.map((ref,index)=>assetFile(ref.id,'character-training-'+(index+1))));
+        if(!owner||epoch!==trainingEpoch)throw Error('Your account changed.');
+        soul.prepareTraining({name:item.title,files});
+      }catch(error){notify(error.message,true);}
+      finally{const clean=new URL(location.href);clean.searchParams.delete('trainCharacter');history.replaceState(history.state,'',clean);}
+    }
+    // Character Studio only attaches an existing authenticated reference pack. No job is submitted.
+    if(characterHandoff&&owner&&['image','video'].includes(requestedRoute)&&tool===requestedRoute){
+      try{
+        const handoffEpoch=epoch;await loadPacks();
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        const item=sceneLibrary.items().find(p=>p.id===characterHandoff&&p.category==='characters');
+        if(!item)throw Error('Character not available in your account.');
+        if(tool==='video'&&mode!=='reference'&&VIDEO_MODELS[engine].modes.includes('reference'))setMode('reference');
+        sceneLibrary.open('characters');
+        await sceneLibrary.useById(item.id);
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        if(!references.some(ref=>ref.elementId===item.id))throw Error('Choose a compatible model with enough reference slots, then select your character.');
+        const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);
+      }catch(error){notify(error.message,true);}
     }
     void pricingOverlay.resumeAfterSignIn().catch(()=>{});
     if(!fashionActive&&fashionController)void fashionController.sync();if(customerMode&&new URLSearchParams(location.search).get('billing')==='success'){void wallet.refresh();}}catch(e){

@@ -11,7 +11,7 @@ on:
       - 'tests/lab-worker.test.mjs'
       - '.github/workflows/test-lab-references.yml'
   push:
-    branches: [main]
+    branches: [main, 'release/pvlab-worker/*']
     paths:
       - 'lab/**'
       - 'lab-worker/**'
@@ -31,6 +31,7 @@ concurrency:
 
 jobs:
   test:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || !github.event.created
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
