@@ -1,7 +1,8 @@
 import {execFileSync} from 'node:child_process';
 import {appendFileSync,readFileSync} from 'node:fs';
-import {join} from 'node:path';
+import {dirname,join,normalize} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import vm from 'node:vm';
 
 export function activeVersion(deployments){
   const versions=deployments.deployments?.[0]?.versions;
@@ -19,11 +20,33 @@ export function reviewedSource(log,active,marker){
 
 const git=(...args)=>execFileSync('git',args,{stdio:['ignore','pipe','pipe']});
 export function sameWorkerSource(sha,repo=process.cwd()){
-  // Only test, CI, these browser entries and release notes may differ. All
-  // Worker code, shared libraries, configuration and migrations must match.
-  git('-C',repo,'diff','--quiet',sha,'HEAD','--','.',':(exclude)tests/**',':(exclude).github/**',
-    ':(exclude)lab/studio.html',':(exclude)lab/character-studio.html',':(exclude)lab/character-studio-catalog.css',':(exclude)lab/full-editorial.html',
-    ':(exclude)lab/full-editorial.js',':(exclude)lab/full-editorial-atelier.css',':(exclude)lab/owner-work-records.json');
+  const paths=(...args)=>git('-C',repo,...args).toString().split('\0').filter(Boolean);
+  const changes=new Set(paths('diff','--no-renames','--name-only','-z',sha,'HEAD'));
+  if([...changes].some(path=>! /^(lab|tests|\.github)\//.test(path)))
+    throw Error('Worker source, build configuration or another deployment input changed.');
+  const config=readFileSync(join(repo,'lab-worker/wrangler.toml'),'utf8');
+  if(/^\s*\[+\s*(assets|site|build|rules)\b|^\s*(find_additional_modules|no_bundle|assets)\s*=/m.test(config))
+    throw Error('Custom build or asset inputs require the standard deployment.');
+  // Parse static module declarations without executing code. The graph covers
+  // shared browser/Worker libraries as well as modules under lab-worker.
+  const queue=paths('ls-files','-z','--','lab-worker').filter(path=>/\.[cm]?js$/.test(path));
+  if(!queue.length)throw Error('Missing Worker modules.');
+  const visited=new Set();
+  for(const path of queue){
+    if(visited.has(path))continue;
+    visited.add(path);
+    if(changes.has(path))throw Error('A deployed module changed.');
+    const source=readFileSync(join(repo,path),'utf8');
+    if(/\b(?:import|require)\s*\(|\bimport\.meta/.test(source))
+      throw Error('Dynamic build inputs require the standard deployment.');
+    for(const spec of new vm.SourceTextModule(source).dependencySpecifiers){
+      if(/^(node|cloudflare):/.test(spec))continue;
+      const [file,query]=spec.split('?');
+      if(!file.startsWith('.')||!/[.][cm]?js$/.test(file)||
+        (query&&!/^[\w-]+=[\w.-]+(?:&[\w-]+=[\w.-]+)*$/.test(query)))throw Error('Unresolved build input.');
+      queue.push(normalize(join(dirname(path),file)));
+    }
+  }
 }
 
 async function findVerifiedDeployment(){

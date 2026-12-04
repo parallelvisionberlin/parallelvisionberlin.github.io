@@ -35,10 +35,13 @@ test('test and frontend entry changes can reuse the Worker, changed dependencies
   git('init','-q');git('config','user.name','Fixture');git('config','user.email','fixture@example.invalid');
   for(const path of ['tests','lab-worker','lab','.github'])mkdirSync(join(dir,path));
   const file=path=>writeFileSync(join(dir,path),'fixture\n');
-  file('lab-worker/worker.mjs');git('add','.');git('commit','-qm','Initial Worker');const before=git('rev-parse','HEAD');
+  writeFileSync(join(dir,'lab-worker/worker.mjs'),"export * from '../lab/reference-guidance.js';\n");
+  writeFileSync(join(dir,'lab/reference-guidance.js'),"export * from './shared-input.js?v=1&release=test';\n");
+  file('lab/shared-input.js');file('lab-worker/wrangler.toml');
+  git('add','.');git('commit','-qm','Initial Worker');const before=git('rev-parse','HEAD');
   for(const path of ['tests/case.mjs','lab/studio.html','lab/character-studio.html','lab/character-studio-catalog.css','lab/full-editorial.html','lab/full-editorial.js','lab/full-editorial-atelier.css','lab/owner-work-records.json','.github/workflow-fixture'])file(path);
   git('add','.');git('commit','-qm','Frontend and verification');sameWorkerSource(before,dir);
-  for(const path of ['lab/reference-guidance.js','lab-worker/worker.mjs','lab-worker/wrangler.toml','package-lock.json']){
+  for(const path of ['lab/shared-input.js','lab/reference-guidance.js','lab-worker/worker.mjs','lab-worker/wrangler.toml','package-lock.json']){
     const previous=git('rev-parse','HEAD');writeFileSync(join(dir,path),'updated\n');
     git('add','.');git('commit','-qm','Runtime change');assert.throws(()=>sameWorkerSource(previous,dir));
   }

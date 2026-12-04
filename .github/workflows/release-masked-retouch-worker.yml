@@ -50,7 +50,7 @@ jobs:
           node --check lab/image-viewer-editor.js
       - name: Test mask contract, quote safety, credits, existing Retouch and gallery
         run: |
-          node --test tests/lab-existing-worker-release.test.mjs
+          node --experimental-vm-modules --test tests/lab-existing-worker-release.test.mjs
           node --test tests/lab-spicy-masked-retouch.test.mjs tests/lab-qwen21-masked-retouch.test.mjs tests/lab-precision-edit.test.mjs tests/lab-fal-controlled-pose.test.mjs tests/lab-generation-finance.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-spicy-image-credit-steps.test.mjs tests/lab-image-replacement-backend.test.mjs tests/lab-image-replacement-composite.test.mjs
 
   release:
@@ -100,7 +100,7 @@ jobs:
         id: existing
         env:
           GH_TOKEN: ${{ github.token }}
-        run: node .github/scripts/pvlab-existing-worker.mjs
+        run: node --experimental-vm-modules .github/scripts/pvlab-existing-worker.mjs
       - name: Deploy reviewed owner-only masked Retouch Worker, preserve secrets and variables
         if: steps.existing.outputs.matches != 'true'
         uses: cloudflare/wrangler-action@v4

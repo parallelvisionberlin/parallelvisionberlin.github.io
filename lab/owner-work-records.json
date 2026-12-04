@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T03:02:47.755Z",
+  "updatedAt": "2026-12-04T03:41:54.453Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5191,11 +5191,11 @@
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
       "status": "deployed",
-      "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
-      "nextAction": "Complete. A physical iPhone and real signed-in production session were outside the completed verification.",
-      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
-      "reviewedSha": "6129c5db9fc9a3a9a19a12235dbd15dd556e7b88",
-      "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
+      "summary": "Explore All contains 31 approved cards covering all 18 public Moods. The 16-card carousel retains its order. Soft Pastel uses the matching 1800 × 1350 archive cover. The approved Hotel Intimacy photograph remains eighth.",
+      "nextAction": "Complete. Midnight Reverie uses a clean crop of the available 399 × 668 Mood source. A higher-resolution copy can replace it if the owner recovers the same frame.",
+      "baselineSha": "37c8faef7abb34982f663891c3fd84f2ddf7698e",
+      "reviewedSha": "f5f6c449256f28dc89e88d6d23ce15796546f3a4",
+      "branch": "fix/explore-soft-pastel",
       "files": [
         "lab/inspiration-catalog.js",
         "lab/inspiration-catalog.css",
@@ -5209,7 +5209,9 @@
         "lab/studio.html",
         "lab/visuals/inspiration-sets/explore",
         "tests/lab-mobile-mood-entry.mjs",
-        "tests/lab-first-image-instant-browser.mjs"
+        "tests/lab-first-image-instant-browser.mjs",
+        "tests/lab-inspiration-catalog.test.mjs",
+        "tests/lab-dream-blur.test.mjs"
       ],
       "links": [
         {
@@ -5227,41 +5229,35 @@
         {
           "label": "Production Image Studio",
           "url": "https://pvlab.studio/studio?tool=image"
+        },
+        {
+          "label": "All public Moods and Soft Pastel",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1333"
         }
       ],
       "tests": [
         {
-          "label": "Catalog, photography, rotation, approved Image and pricing contracts",
+          "label": "Scoped tests",
           "result": "passed",
-          "scope": "52 local assertions across the scoped source suites."
+          "scope": "82 unit, UI, reference and credit checks, plus static build. Local all-source comparison reproduced the same 35 failures on the candidate and its base."
         },
         {
-          "label": "Rendered editorial gallery and exact photo handoff",
+          "label": "Guest and authenticated controls",
           "result": "passed",
-          "scope": "320, 390, 820, 1280 and 1536px fit. Stable ordering, filters, keyboard, deferred photos, hover scene, prompt and focus restoration."
+          "scope": "Responsive layout tested from 320 to 1536 px. All ten corrected or added cards select their own Mood. Signed-in touch, intensity, History and Scene handoff tested with a mocked account."
         },
         {
-          "label": "Signed-in native touch lifecycle in Chromium",
+          "label": "Live desktop and mobile layouts",
           "result": "passed",
-          "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
-        },
-        {
-          "label": "Production gallery",
-          "result": "passed",
-          "scope": "All 22 photographs on both sizes, all seven category filters in editorial sequence, Hotel canonical Scene, Green Haze Mood, close, reopen and scrolling."
-        },
-        {
-          "label": "CI baseline comparison",
-          "result": "documented",
-          "scope": "All 34 private-lab failures match the base. Compact deck geometry, Elements and public gate snapshot failures reproduced on base. Editorial and signed-in touch steps passed on GitHub."
+          "scope": "31 decoded covers per layout, 18 public Moods, 16 carousel entries, seven filters, all ten new or corrected Mood handoffs, retained Hotel Scene and no job submissions."
         }
       ],
       "deployment": {
         "state": "verified",
-        "sourceSha": "4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+        "sourceSha": "c360d72e437f5c5a66e7e0dbb17ed2f0e7408e0f",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Production interaction was public on desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
+          "Production interaction used desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
         ]
       },
       "blockers": [],
@@ -5278,6 +5274,14 @@
           "summary": "Cloudflare app check 144781451144 successfully deployed the frontend. The release verifier matched the SHA-256 of the live carousel module to the reviewed file.",
           "scope": "Scoped verification also matched catalog JS, CSS, photo derivatives and Studio controllers.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+          "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "observedAt": "2026-12-04",
+          "summary": "Cloudflare app check 144803769920 succeeded. Ten deployed frontend and photographic assets matched the published source byte for byte.",
+          "scope": "Explore All, Soft Pastel and full public Mood coverage.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/c360d72e437f5c5a66e7e0dbb17ed2f0e7408e0f",
           "limitations": []
         }
       ]
@@ -5482,12 +5486,12 @@
       "id": "editorial-stage-consistency-20261123",
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
-      "status": "in_progress",
-      "summary": "The desktop Styling garment count and Continue action sit 8 px below the entire wardrobe row. At 1919 px the 420 px photographs, their labels and the upload tile remain fully visible. The same overlap was reproduced on the main commit immediately before Platform. PR #1330 corrects the row height while retaining the existing photograph dimensions.",
-      "nextAction": "The reported wardrobe overlap is resolved. The earlier Identity and Styling parity investigation remains open: at 1440 × 900 their pinned tiles measure 307 and 368 px. The approved Styling and Location photographs both measure 366 px. Retain the verified footer clearance when addressing that separate comparison.",
-      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
-      "reviewedSha": "ecb1f47018ad70476422522ad7ea905173a4fb5d",
-      "branch": "fix/styling-card-footer-flow",
+      "status": "deployed",
+      "summary": "Identity, Styling and Location & Mood share the approved Identity card dimensions across screen sizes. At 1919 × 910 all three measure 280 × 310.3 px with 8 px below the photos. At 320 and 390 CSS pixels all three measure 154 × 214. Phone Styling tabs and casting guidance have room for their text.",
+      "nextAction": "The three-deck size and wardrobe action bar reports are resolved. Preserve these dimensions and measurements when changing the three steps.",
+      "baselineSha": "c536c04b9de4472f017b182afc1156270f0fb146",
+      "reviewedSha": "f104abf9b4e0833e9feb79f622b5ce0b6255af88",
+      "branch": "fix/full-editorial-shared-card-size",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5532,6 +5536,10 @@
         {
           "label": "Styling garment row / action bar fix and regression",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
+        },
+        {
+          "label": "Shared responsive card sizes and phone legibility",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1332"
         }
       ],
       "tests": [
@@ -5594,16 +5602,22 @@
           "result": "failed",
           "scope": "Same 307 px and 368 px before Platform and after this fix. The early garment footer checks pass at 1919, 1440 and 390. Three separate Image Deck browser checks reproduced the same assertions on the unchanged source.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
+        },
+        {
+          "label": "Three-way geometry, text, navigation and Full Editorial browser suite",
+          "result": "passed",
+          "scope": "Measured original Identity against the fix at 15 widths. All 50 source and handoff tests plus the Full Editorial suite passed. Verified phone and desktop Character Studio account isolation. The wide Identity banner is pinned to its approved 229 px at 1680 × 900.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1332"
         }
       ],
       "deployment": {
         "state": "verified",
-        "sourceSha": "5b6b44135e189574257b8e1244382083b54247b3",
+        "sourceSha": "196d608a3bd06282e983b2b9effc2d53e5b81ab7",
         "environment": "Cloudflare Pages / pvlab-studio / pvlab.studio",
-        "observedAt": "2026-12-04T03:02:47.755Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144783248127",
+        "observedAt": "2026-12-04T03:41:54.453Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144799911290",
         "limitations": [
-          "Guest browsing verified. This CSS change requires no paid generation or signed-in data."
+          "Guest production flow. Phone checks use touch emulation in Chromium. Generation and quote submission were exercised in mocks."
         ]
       },
       "evidence": [
@@ -5705,6 +5719,24 @@
           "source": "https://pvlab.studio/full-editorial?start=1",
           "observedAt": "2026-12-04T03:02:47.755Z",
           "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "The public Full Editorial stylesheet and script match the reviewed bytes. CSS SHA-256 c3892cd6b59593a738363701bc76b7b09ec5eb8301fbffd96f4101497608f506. JS SHA-256 907f3cd1d74ffff0aee882acbf54d85d3562b43263081a7240306c590ceec566.",
+          "scope": "Public three-deck CSS and JS",
+          "source": "https://pvlab.studio/full-editorial?start=1",
+          "observedAt": "2026-12-04T03:41:54.453Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "All three photo sizes match at 1919, 1440, 1366, 768, 390 and 320 px. Desktop actions have 8 px clearance. All four Styling tab labels fit with 44 px tap targets on 320 and 390 px touch screens. Selected Platform and continued to Review at each size.",
+          "scope": "Reference decks, phone labels and campaign location",
+          "source": "https://pvlab.studio/full-editorial?start=1",
+          "observedAt": "2026-12-04T03:41:54.453Z",
+          "limitations": [
+            "Touch emulation, no physical handset."
+          ]
         }
       ],
       "blockers": [],
@@ -5713,7 +5745,7 @@
         "Do not change pricing/credit quote, provider, form IDs, selected references or reset behavior.",
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
-      "updatedAt": "2026-12-04T03:02:47.755Z"
+      "updatedAt": "2026-12-04T03:41:54.453Z"
     },
     {
       "id": "full-editorial-platform-location",
