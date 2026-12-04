@@ -5164,11 +5164,11 @@
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
       "status": "deployed",
-      "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
-      "nextAction": "Complete. A physical iPhone and real signed-in production session were outside the completed verification.",
-      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
-      "reviewedSha": "6129c5db9fc9a3a9a19a12235dbd15dd556e7b88",
-      "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
+      "summary": "Explore All contains 31 approved cards covering all 18 public Moods. The 16-card carousel retains its order. Soft Pastel uses the matching 1800 × 1350 archive cover. The approved Hotel Intimacy photograph remains eighth.",
+      "nextAction": "Complete. Midnight Reverie uses a clean crop of the available 399 × 668 Mood source. A higher-resolution copy can replace it if the owner recovers the same frame.",
+      "baselineSha": "37c8faef7abb34982f663891c3fd84f2ddf7698e",
+      "reviewedSha": "f5f6c449256f28dc89e88d6d23ce15796546f3a4",
+      "branch": "fix/explore-soft-pastel",
       "files": [
         "lab/inspiration-catalog.js",
         "lab/inspiration-catalog.css",
@@ -5182,7 +5182,9 @@
         "lab/studio.html",
         "lab/visuals/inspiration-sets/explore",
         "tests/lab-mobile-mood-entry.mjs",
-        "tests/lab-first-image-instant-browser.mjs"
+        "tests/lab-first-image-instant-browser.mjs",
+        "tests/lab-inspiration-catalog.test.mjs",
+        "tests/lab-dream-blur.test.mjs"
       ],
       "links": [
         {
@@ -5200,41 +5202,35 @@
         {
           "label": "Production Image Studio",
           "url": "https://pvlab.studio/studio?tool=image"
+        },
+        {
+          "label": "All public Moods and Soft Pastel",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1333"
         }
       ],
       "tests": [
         {
-          "label": "Catalog, photography, rotation, approved Image and pricing contracts",
+          "label": "Scoped tests",
           "result": "passed",
-          "scope": "52 local assertions across the scoped source suites."
+          "scope": "82 unit, UI, reference and credit checks, plus static build. Local all-source comparison reproduced the same 35 failures on the candidate and its base."
         },
         {
-          "label": "Rendered editorial gallery and exact photo handoff",
+          "label": "Guest and authenticated controls",
           "result": "passed",
-          "scope": "320, 390, 820, 1280 and 1536px fit. Stable ordering, filters, keyboard, deferred photos, hover scene, prompt and focus restoration."
+          "scope": "Responsive layout tested from 320 to 1536 px. All ten corrected or added cards select their own Mood. Signed-in touch, intensity, History and Scene handoff tested with a mocked account."
         },
         {
-          "label": "Signed-in native touch lifecycle in Chromium",
+          "label": "Live desktop and mobile layouts",
           "result": "passed",
-          "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
-        },
-        {
-          "label": "Production gallery",
-          "result": "passed",
-          "scope": "All 22 photographs on both sizes, all seven category filters in editorial sequence, Hotel canonical Scene, Green Haze Mood, close, reopen and scrolling."
-        },
-        {
-          "label": "CI baseline comparison",
-          "result": "documented",
-          "scope": "All 34 private-lab failures match the base. Compact deck geometry, Elements and public gate snapshot failures reproduced on base. Editorial and signed-in touch steps passed on GitHub."
+          "scope": "31 decoded covers per layout, 18 public Moods, 16 carousel entries, seven filters, all ten new or corrected Mood handoffs, retained Hotel Scene and no job submissions."
         }
       ],
       "deployment": {
         "state": "verified",
-        "sourceSha": "4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+        "sourceSha": "c360d72e437f5c5a66e7e0dbb17ed2f0e7408e0f",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Production interaction was public on desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
+          "Production interaction used desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
         ]
       },
       "blockers": [],
@@ -5251,6 +5247,14 @@
           "summary": "Cloudflare app check 144781451144 successfully deployed the frontend. The release verifier matched the SHA-256 of the live carousel module to the reviewed file.",
           "scope": "Scoped verification also matched catalog JS, CSS, photo derivatives and Studio controllers.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+          "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "observedAt": "2026-12-04",
+          "summary": "Cloudflare app check 144803769920 succeeded. Ten deployed frontend and photographic assets matched the published source byte for byte.",
+          "scope": "Explore All, Soft Pastel and full public Mood coverage.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/c360d72e437f5c5a66e7e0dbb17ed2f0e7408e0f",
           "limitations": []
         }
       ]
