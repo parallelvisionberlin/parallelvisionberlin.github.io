@@ -1936,7 +1936,8 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
  body.editorial-web #panel-style #editorial-outfit-rail{
   grid-template-columns:clamp(180px,14.5vw,240px) minmax(0,1fr)!important;
   gap:14px!important;
-  min-height:0!important;
+  /* Reserve the full portrait row before the garment count and Continue button. */
+  min-height:min-content!important;
  }
  body.editorial-web #panel-style .editorial-outfit-pinned.editorial-cast-pinned{
   position:relative!important;min-width:0!important;
