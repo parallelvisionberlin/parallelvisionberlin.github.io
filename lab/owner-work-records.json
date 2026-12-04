@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T04:00:04Z",
+  "updatedAt": "2026-12-04T04:10:12Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7130,8 +7130,8 @@
           "result": "passed"
         },
         {
-          "label": "Previously failing broad suite",
-          "scope": "All 32 failed assertions identified in the broad Lab run were already present in the pre-release baseline. Mandatory targeted billing, authorization and generation gates passed.",
+          "label": "Broad suite and deployment test runners",
+          "scope": "The latest main baseline had 35 failing tests. The feature candidate fixed three and exposed one new Node runner mismatch. The 32 others already failed on main. The deployment proof test now passes with both the broad suite command and the release workflow command.",
           "result": "passed"
         }
       ],
@@ -7170,6 +7170,16 @@
           "limitations": [
             "The available production session was signed out. The original delivery checks for private image and video assets used isolated authenticated fixtures."
           ]
+        },
+        {
+          "kind": "automated_test",
+          "scope": "Release check under the standard and workflow Node runners",
+          "summary": "The build-input assertions pass under both commands. The same test independently rejects changes to Worker code, transitive shared code, build settings and dependencies.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47262717547",
+          "observedAt": "2026-12-04T04:10:12Z",
+          "limitations": [
+            "The cited candidate run shows the original failure. The focused rerun covered both Node invocations."
+          ]
         }
       ],
       "blockers": [
@@ -7178,7 +7188,7 @@
       "doNotRepeat": [
         "Do not use the historical migration workflow to deploy these code-only releases."
       ],
-      "updatedAt": "2026-12-04T04:00:04Z"
+      "updatedAt": "2026-12-04T04:10:12Z"
     },
     {
       "id": "image-reference-budget-recovery",
