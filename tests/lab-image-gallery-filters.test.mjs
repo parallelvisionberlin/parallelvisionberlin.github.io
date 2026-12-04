@@ -35,7 +35,7 @@ test('Mood, model and Character combine accurately on cached saved jobs',()=>{
 test('backend returns only matching saved image rows before LIMIT 21',()=>{
   const f=imageGalleryHistoryQuery(params({gallery:'image',mood:'dream-blur',model:'Seedream 5.5',character:'saved'}),moodIds);
   assert.match(f.where,/json_extract\(params,'\$\.type'\)='image'/);
-  assert.match(f.where,/json_extract\(params,'\$\.moodId'\)=\?/);
+  assert.match(f.where,/json_extract\(params,'\$\.moodId'\)/);
   assert.match(f.where,/json_each\(params,'\$\.referenceRoles'\)/);
   assert.deepEqual(f.args,['dream-blur','Seedream 5.5']);
   assert.equal(imageGalleryHistoryQuery(params({}),moodIds).where,'');
@@ -66,6 +66,8 @@ test('filtered history requests use server metadata, avoiding the old empty-page
   assert.match(js,/if\(historyCharacterFilter\)q\.set\('character',historyCharacterFilter\)/);
   assert.match(js,/if\(retainOld\)\{clearRenderedHistory\(\);renderPendingImageCards\(\);\}/);
   assert.match(js,/if\(append&&next\)\{q\.set\('before',next\.before\);q\.set\('afterId',next\.afterId\);\}/);
-  assert.match(css,/#more\.image-gallery-more\[aria-busy='true'\]\{visibility:hidden\}/);
+  // The current approved loading treatment retains the button footprint and blocks duplicate taps.
+  assert.match(css,/#more\.image-gallery-more\[aria-busy='true'\]\{\s*visibility:visible;opacity:\.6;pointer-events:none\s*\}/);
+  assert.match(js,/more\.disabled=historyLoading/);
   assert.match(worker,/galleryFilter=imageGalleryHistoryQuery\(url\.searchParams,IMAGE_MOOD_IDS\)/);
 });

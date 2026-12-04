@@ -35,8 +35,8 @@ test('modal design stays scoped to Soul and is responsive',()=>{
   assert.match(css,/@media\(max-width:620px\)/);
   assert.match(css,/#soul-dialog \.soul-training-fields/);
   assert.match(html,/soul\.css\?v=20261122-photo-gallery1/);
-  assert.match(app,/soul\.js\?v=20261122-photo-gallery1/);
-  assert.match(html,/lab\.js\?v=20261122-soul-photo-gallery1/);
+  assert.match(app,/soul\.js\?v=20261127-character-training1/);
+  assert.match(html,/lab\.js\?v=20261128-history-sync1[^"]*&characterStudio=20261127-1/);
 });
 
 test('runtime: two picks, duplicates, removing, clearing and dropping use one photo collection',()=>{
@@ -44,7 +44,7 @@ test('runtime: two picks, duplicates, removing, clearing and dropping use one ph
   function element(id=''){
     const flags=new Set();
     return {id,value:'',checked:false,files:[],textContent:'',hidden:false,readOnly:false,children:[],attributes:{},listeners:{},className:'',
-      classList:{toggle(k,on){if(on)flags.add(k);else flags.delete(k);},contains(k){return flags.has(k);}},
+      classList:{add(k){flags.add(k);},remove(k){flags.delete(k);},toggle(k,on){if(on)flags.add(k);else flags.delete(k);},contains(k){return flags.has(k);}},
       setAttribute(k,v){this.attributes[k]=v;},replaceChildren(...items){this.children=items;},append(...items){this.children.push(...items);},
       addEventListener(k,fn){this.listeners[k]=fn;},contains(){return false;},showModal(){},close(){}};
   }
@@ -54,9 +54,16 @@ test('runtime: two picks, duplicates, removing, clearing and dropping use one ph
   const factory=new Function('document','URL','Option','setTimeout','clearTimeout',
     js.replace(/^import .+;\n/,'').replace('export function createSoulController','function createSoulController')+';return createSoulController;');
   const create=factory(document,fakeURL,function Option(label,value){return {label,value};},()=>0,()=>{});
-  create({api:async()=>({characters:[]}),action:fn=>fn(),notify:()=>{},changed:()=>{},owner:()=>true});
+  const controller=create({api:async()=>({characters:[]}),action:fn=>fn(),notify:()=>{},changed:()=>{},owner:()=>true});
   const $=id=>document.getElementById(id);
   const photo=id=>({name:'photo'+id+'.jpg',type:'image/jpeg',size:1000+id,lastModified:1700000000+id});
+  controller.configure({soulTrainingEnabled:true});
+  controller.prepareTraining({name:'Saved identity',files:[photo(99)]});
+  assert.equal($('soul-name').value,'Saved identity');
+  assert.equal($('soul-consent').checked,false);
+  assert.equal($('soul-photo-count').textContent,'1 / 80');
+  $('soul-photo-clear').onclick();
+  revoked.length=0;
   const first=Array.from({length:9},(_,i)=>photo(i));
   $('soul-photos').files=first;$('soul-photos').onchange();
   assert.equal($('soul-photo-preview').children.length,9);

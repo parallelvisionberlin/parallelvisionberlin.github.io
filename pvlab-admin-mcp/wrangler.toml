@@ -2,6 +2,7 @@ name = "pvlab-admin-mcp"
 main = "worker.mjs"
 compatibility_date = "2026-11-04"
 workers_dev = false
+routes = [{ pattern = "admin-mcp.pvlab.studio", custom_domain = true }]
 
 [vars]
 # Fail closed until OAuth and owner identity have been verified.
@@ -17,3 +18,8 @@ database_id = "36e13edc-1557-48a3-a49c-08bbc0f9618f"
 [observability]
 enabled = true
 head_sampling_rate = 1
+
+[[services]]
+binding = "PVLAB_IMAGES"
+service = "parallel-vision-lab"
+entrypoint = "PVLabPrivateImages"

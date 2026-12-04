@@ -3,10 +3,12 @@ import http from 'node:http';
 import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {verifyPlatformCampaign} from './lab-full-editorial-platform-check.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
 let uploadCount=0,jobCount=0,quoteCount=0,quoteDelay=0,quoteTTL=300000,failSubmission=false;
 const quoted=new Map(),submitted=new Set(),quotedPrompts=[];
+const platformUploads=new Map();
 const mockAuth="export async function loadLabAccount(){return {isSignedIn:true,session:{id:'sess-editorial-mock',getToken:async()=> 'token'},user:{id:'user-editorial-mock'},addListener(){},openSignIn(){throw Error('Sign in should not be opened in mock');}}}";
 const mockSession="export function createSessionRequest(){return async (path,init)=>fetch('http://127.0.0.1:4179'+path,init)}";
 const image=readFileSync('lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg');
@@ -18,7 +20,12 @@ const server=http.createServer(async(req,res)=>{
  if(u.pathname==='/api/session'){json({config:{enabled:true},credits:{balance:5000}});return}
  if(u.pathname==='/api/packs'){json({packs:[{name:'PVSCENE1|characters|Test Actor',refs:[{id:'saved-actor-1',name:'Saved actor front'}]}]});return}
  if(u.pathname==='/api/assets/saved-actor-1/thumbnail'){res.setHeader('Content-Type','image/jpeg');res.end(image);return}
- if(u.pathname==='/api/uploads'){for await(const _chunk of req){}json({id:'upload-'+(++uploadCount)});return}
+ if(u.pathname==='/api/uploads'){
+  const id='upload-'+(++uploadCount),name=req.headers['x-filename']||'';
+  const chunks=[];for await(const chunk of req){if(name.startsWith('platform-'))chunks.push(chunk)}
+  if(chunks.length)platformUploads.set(id,Buffer.concat(chunks));
+  json({id});return;
+ }
  if(u.pathname==='/api/quotes'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
   const input=JSON.parse(Buffer.concat(chunks).toString());quoteCount++;
@@ -49,6 +56,74 @@ await new Promise(ok=>server.listen(4179,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 mkdirSync('test-results/editorial',{recursive:true});
 try{
+ await verifyPlatformCampaign(browser,platformUploads);
+ // Focused Location deck smoke runs first so an unrelated legacy casting
+ // assertion cannot prevent the owner-requested visual evidence.
+ for(const width of [1440,390]){
+  const page=await browser.newPage({viewport:{width,height:900}});
+  try{
+   await page.goto('http://127.0.0.1:4179/lab/full-editorial.html?start=1',{waitUntil:'domcontentloaded'});
+   await page.locator('#panel-model').waitFor({state:'visible'});
+   await page.locator('#editorial-cast-track .atelier-reference').first().click();
+   await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
+   await page.locator('#step-next').click();
+   await page.locator('#panel-style').waitFor({state:'visible'});
+   await page.locator('#outfit-gallery .atelier-look').first().click();
+   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
+   const styling=await page.locator('#panel-style').evaluate(panel=>({
+    hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
+    card:panel.querySelector('.atelier-look').getBoundingClientRect().height
+   }));
+   await page.locator('#step-next').click();
+   await page.locator('#panel-mood').waitFor({state:'visible'});
+   await page.evaluate(()=>document.fonts.ready);
+   await page.locator('.stage-visual--world img').evaluate(img=>img.decode().catch(()=>{}));
+   const world=await page.locator('#panel-mood').evaluate(panel=>{
+    const rect=el=>el.getBoundingClientRect();
+    const hero=rect(panel.querySelector('.stage-visual')),rail=rect(panel.querySelector('#direction-cards'));
+    const copy=rect(panel.querySelector('.stage-copy'));
+    const card=rect(panel.querySelector('.direction-card')),footer=rect(document.getElementById('step-footer'));
+    return {hero:hero.height,copyInset:copy.left-hero.left,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
+     footerTop:footer.top,footerBottom:footer.bottom,viewport:innerHeight,
+     overflow:document.documentElement.scrollWidth>innerWidth};
+   });
+   await page.screenshot({path:'test-results/editorial/'+width+'-location-focused.png',fullPage:false});
+   console.log('Location deck geometry '+width+': '+JSON.stringify({styling,world}));
+   assert.ok(world.hero<=250&&world.railTop<world.viewport,'Location cards immediately accessible');
+   assert.ok(Math.abs(world.copyInset-(width>800?38:14))<=1,'Location heading inset fits its viewport');
+   assert.ok(Math.abs(world.card-world.rail)<3,'Location cards fill one portrait rail');
+   assert.equal(world.overflow,false,'Location does not overflow the page horizontally');
+   assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
+   if(width>800){
+    assert.ok(world.railBottom<=world.viewport&&world.footerBottom<=world.viewport,'Deck and Continue fit the first viewport');
+    assert.ok(world.footerTop>=world.railBottom-1,'Continue follows the cards');
+   }
+   if(width<=600){
+    const label=page.locator('#step-next .editorial-next-mobile');
+    assert.equal(await label.innerText(),'Continue');
+    assert.ok((await label.boundingBox())?.width>20,'Phone Continue label is visible');
+   }
+   const track=page.locator('#direction-cards');
+   if(width>800)await page.locator('#editorial-world-next').click();
+   else{await track.hover();await page.mouse.wheel(250,0);}
+   await page.waitForFunction(()=>document.getElementById('direction-cards').scrollLeft>12);
+   await page.locator('#direction-cards .direction-card').first().click();
+   await page.locator('[data-direction-tab="moods"]').click();
+   await page.locator('#direction-cards .direction-card').first().click();
+   await page.locator('[data-direction-tab="location"]').click();
+   assert.equal(await page.locator('#direction-cards .direction-card').first().getAttribute('aria-pressed'),'true');
+   assert.match(await page.locator('#direction-summary').textContent(),/Studio/);
+   await page.locator('[data-direction-tab="material"]').click();
+   await page.locator('#direction-cards .direction-card').first().click();
+   const chooser=page.waitForEvent('filechooser');
+   await page.locator('#add-location').click();
+   await (await chooser).setFiles({name:'environment.jpg',mimeType:'image/jpeg',buffer:image});
+   await page.locator('#location-thumbs img').first().waitFor();
+   await page.locator('#step-next').click();
+   await page.locator('#panel-generate').waitFor({state:'visible'});
+   console.log('Location focused smoke passed '+width);
+  }finally{await page.close();}
+ }
  for(const width of [1440,390]){
   const page=await browser.newPage({viewport:{width,height:900},acceptDownloads:true});
   const errors=[];page.on('pageerror',e=>errors.push(e.message));
@@ -103,8 +178,8 @@ try{
    }
   for(const label of ['Bronze portrait','Copper portrait'])assert.equal(await page.locator('[data-sample-label="'+label+'"]').getAttribute('aria-pressed'),'false');
   const castTrack=page.locator('#editorial-cast-track');
-  assert.equal(await page.locator('.editorial-cast-pinned').count(),1,'One pinned Create Character and upload card');
-  assert.match(await page.locator('.editorial-create-character').getAttribute('href'),/createCharacter=1/);
+  assert.equal(await page.locator('#panel-model .editorial-cast-pinned').count(),1,'One pinned Create Character and upload card');
+  assert.match(await page.locator('#panel-model .editorial-create-character').getAttribute('href'),/createCharacter=1/);
   const carouselState=await castTrack.evaluate(el=>({width:el.clientWidth,full:el.scrollWidth,count:el.querySelectorAll('.atelier-reference').length}));
   assert.equal(carouselState.count,10,'All ten casting references remain available');
   if(width<=800){
@@ -157,11 +232,11 @@ try{
    assert.equal(await page.locator('#casting-reference-gallery .atelier-reference[aria-pressed="true"]').count(),0,'Wheel never selects a model');
    await page.mouse.wheel(0,-440);
    await page.waitForFunction(()=>document.getElementById('editorial-cast-track').scrollLeft<30);
-   await page.locator('.editorial-cast-pinned').hover();
-   const pinnedBefore=await page.locator('.editorial-cast-pinned').boundingBox();
+   await page.locator('#panel-model .editorial-cast-pinned').hover();
+   const pinnedBefore=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    await page.mouse.wheel(0,100);
    await page.waitForFunction(()=>document.getElementById('editorial-cast-track').scrollLeft>=80);
-   const pinnedAfter=await page.locator('.editorial-cast-pinned').boundingBox();
+   const pinnedAfter=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    assert.ok(Math.abs(pinnedAfter.x-pinnedBefore.x)<1&&Math.abs(pinnedAfter.y-pinnedBefore.y)<1,'The Create Character tile remains fixed when wheel is over it');
    assert.equal(await page.locator('#casting-reference-gallery .atelier-reference[aria-pressed="true"]').count(),0,'Wheel does not select any model');
    const afterInput=await castTrack.evaluate(el=>el.scrollLeft);
@@ -286,7 +361,7 @@ try{
    assert.equal(await page.locator('#editorial-mobile-search').isVisible(),false,'Casting has no redundant search field');
    await page.locator('#saved-character').click();
    assert.equal(await page.locator('#casting-reference-gallery').isVisible(),true,'Phone My Characters keeps the existing casting gallery');
-   assert.equal(await page.locator('.editorial-cast-pinned').isVisible(),true,'Phone My Characters retains its pinned Create Character');
+   assert.equal(await page.locator('#panel-model .editorial-cast-pinned').isVisible(),true,'Phone My Characters retains its pinned Create Character');
    assert.equal(await page.locator('#editorial-cast-track').isVisible(),false,'Phone public portraits are replaced by saved characters');
    await page.locator('#editorial-mobile-search').click();
    await page.locator('#editorial-cast-search').fill('Test Actor');
@@ -525,7 +600,7 @@ try{
   assert.equal(await page.locator('#editorial-saved-rail').isVisible(),true);
   assert.equal(await page.locator('#casting-reference-gallery').isVisible(),true,'My Characters reuses the same visible gallery');
   assert.equal(await page.locator('#editorial-cast-track').isVisible(),false,'Public portraits are swapped out rather than displayed above saved characters');
-  assert.equal(await page.locator('.editorial-cast-pinned').isVisible(),true,'Create Character stays locked in the same place');
+  assert.equal(await page.locator('#panel-model .editorial-cast-pinned').isVisible(),true,'Create Character stays locked in the same place');
   assert.equal(await page.locator('#editorial-saved-rail').evaluate(el=>el.parentElement.classList.contains('editorial-cast-rail')),true,'Saved portraits render inside the original portrait rail');
   if(width>800){
    assert.equal(await page.locator('#panel-model .editorial-casting-top h3').isVisible(),false,'No second Choose your cast heading');
@@ -682,13 +757,32 @@ try{
   await page.locator('.stage-visual--style img').evaluate(img=>img.decode().catch(()=>{}));
   await page.screenshot({path:'test-results/editorial/'+width+'-styling.png',fullPage:width===390});
   await page.locator('#step-next').click();assert.equal(await page.locator('#panel-mood').isVisible(),true);
-  assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),true,'Continue dock returns to shared workflow after Styling');
+  const locationDeck=await page.locator('#panel-mood').evaluate(panel=>{
+   const rect=el=>el.getBoundingClientRect();
+   const rail=panel.querySelector('#direction-cards'),hero=panel.querySelector('.stage-visual');
+   const footer=document.getElementById('step-footer'),card=rail.querySelector('.direction-card');
+   return {desktop:innerWidth>800,heroHeight:rect(hero).height,railTop:rect(rail).top,
+    railBottom:rect(rail).bottom,cardHeight:rect(card).height,railHeight:rect(rail).height,
+    footerTop:rect(footer).top,footerBottom:rect(footer).bottom,footerInPanel:panel.contains(footer),
+    viewport:innerHeight,overflow:document.documentElement.scrollWidth>innerWidth};
+  });
+  assert.ok(locationDeck.heroHeight<=250,'Location uses compact photographic hero');
+  assert.ok(locationDeck.railTop<locationDeck.viewport,'Location photographs visible upon arrival');
+  assert.ok(locationDeck.cardHeight>=locationDeck.railHeight-2,'Location uses one portrait rail');
+  assert.equal(locationDeck.overflow,false,'Location has no page-level horizontal overflow');
+  if(locationDeck.desktop){
+   assert.ok(locationDeck.railBottom<=locationDeck.viewport,'Desktop photographs visible without scrolling');
+   assert.ok(locationDeck.footerInPanel&&locationDeck.footerTop>=locationDeck.railBottom-1,'Shared Continue dock immediately follows the photographs');
+   assert.ok(locationDeck.footerBottom<=locationDeck.viewport,'Desktop Continue visible without scrolling');
+  }
+  assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),width<=800,'Phone retains the shared workflow footer; desktop places the same footer directly under Location cards');
   assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
 
   const sceneCards=await page.locator('#direction-cards .direction-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('span')?.textContent,atlas:card.classList.contains('direction-card-atlas'),background:getComputedStyle(card).backgroundImage,position:getComputedStyle(card).backgroundPosition})));
-  assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Desert','Interior','Abstract','Urban']);
-  assert.ok(sceneCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
-  assert.equal(new Set(sceneCards.map(card=>card.position)).size,6,'No reused environment frame');
+  assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Platform','Desert','Interior','Abstract','Urban']);
+  const atlasCards=sceneCards.filter(card=>card.name!=='Platform');
+  assert.ok(atlasCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
+  assert.equal(new Set(atlasCards.map(card=>card.position)).size,6,'No reused environment frame');
   const atlasResponse=await page.evaluate(async()=>{const r=await fetch('./visuals/editorial-directions/environment-material-atlas-20261105.jpg');return {ok:r.ok,type:r.headers.get('content-type')};});
   assert.equal(atlasResponse.ok,true,'Atlas asset loads locally');
   assert.equal(atlasResponse.type,'image/jpeg');

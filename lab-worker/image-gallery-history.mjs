@@ -1,6 +1,19 @@
 // The authenticated Image gallery already stores Mood, model and Character
 // metadata in jobs.params. Filter on that saved JSON before cursor pagination.
 // This is read-only: no migration or per-image metadata rewrite is required.
+import {HISTORY_MOOD_NAMES,HISTORY_MOOD_REFERENCE_VERSIONS,historyMoodHeaders} from '../lab/image-history-mood.js';
+
+const sqlLiteral=value=>"'"+value.replaceAll("'","''")+"'";
+const savedMood="COALESCE(json_extract(params,'$.moodId'),'')";
+const savedPrompt="CHAR(10)||COALESCE(json_extract(params,'$.prompt'),'')";
+const recipeTests=Object.entries(HISTORY_MOOD_NAMES).map(([id,name])=>[id,'('+historyMoodHeaders(id,name).map(header=>'INSTR('+savedPrompt+','+sqlLiteral(header)+')>0').join(' OR ')+')']);
+const recipeCase='CASE '+recipeTests.map(([id,condition])=>'WHEN '+condition+' THEN '+sqlLiteral(id)).join(' ') + " ELSE '' END";
+const referenceCase="CASE json_extract(params,'$.moodReferenceVersion') "+Object.entries(HISTORY_MOOD_REFERENCE_VERSIONS).map(([version,id])=>'WHEN '+sqlLiteral(version)+' THEN '+sqlLiteral(id)).join(' ')+" ELSE '' END";
+export const HISTORY_IMAGE_MOOD_SQL='CASE WHEN '+savedMood+"<>'' THEN "+savedMood+
+  " WHEN COALESCE(json_extract(params,'$.customMoodBoardId'),'')<>'' THEN 'custom'"+
+  ' ELSE COALESCE(NULLIF('+referenceCase+",''),CASE WHEN INSTR("+savedPrompt+",CHAR(10)||'PV LAB MOOD / ')>0 AND ("+
+  recipeTests.map(([,condition])=>'CAST('+condition+' AS INTEGER)').join('+')+
+  ')=1 THEN '+recipeCase+" ELSE '' END) END";
 
 const model="LOWER(COALESCE(json_extract(params,'$.model'),''))";
 const engine="LOWER(COALESCE(json_extract(params,'$.engine'),''))";
@@ -25,6 +38,7 @@ export const HISTORY_IMAGE_MODEL_SQL=[
     WHEN ${engine}='soulpro' THEN 'PV Soul Pro' ELSE 'Higgsfield' END`,
   `WHEN ${engine}='fashion' OR ${provider}='fashn' OR INSTR(${model},'/fashn/')>0 THEN
     CASE WHEN INSTR(${model},'tryon-max')>0 OR ${model}='tryon-max' THEN 'FASHN Try-On Max' ELSE 'FASHN Try-On' END`,
+  `WHEN ${model} LIKE 'openai/gpt-image-2.6-sunburst/%' THEN 'GPT Image 2.6'`,
   `WHEN ${model} LIKE 'bytedance/seedream-5.0-lite/%' THEN 'Seedream 5 Lite'`,
   `WHEN ${model} LIKE 'bytedance/seedream-5.5/%' THEN 'Seedream 5.5'`,
   `WHEN ${model} LIKE 'bytedance/seedream-5.0-pro/%' THEN 'Seedream 5 Pro'`,
@@ -41,6 +55,7 @@ export const HISTORY_IMAGE_MODEL_SQL=[
   `WHEN ${engine}='fal' OR ${mode} IN ('controlled-pose','controlled-repair') THEN
     CASE WHEN ${mode}='controlled-repair' OR INSTR(${model},'inpainting')>0 THEN 'FLUX Precision Edit' ELSE 'FLUX Controlled Pose' END`,
   `WHEN ${model}='' THEN CASE ${engine}
+    WHEN 'gptimage' THEN 'GPT Image 2.6'
     WHEN 'seedream55' THEN 'Seedream 5.5'
     WHEN 'seedream' THEN 'Seedream 5 Pro'
     WHEN 'seedreamlite' THEN 'Seedream 5 Lite'
@@ -65,7 +80,7 @@ const hasSavedCharacter=`(
 )`;
 
 export const HISTORY_IMAGE_MODEL_LABELS=new Set([
-  'Seedream 5.5','Seedream 5 Pro','Seedream 5 Lite','Seedream Flash',
+  'GPT Image 2.6','Seedream 5.5','Seedream 5 Pro','Seedream 5 Lite','Seedream Flash',
   'Higgsfield Soul 2','Ideogram 4.5','FLUX Kontext Max','PV Soul Pro','Higgsfield',
   'Qwen Image 3.0','Qwen Image 2.1 Edit','Krea 3','Krea 2 LoRA',
   'Nano Banana Pro','Nano Banana 2.1','Kling V3','PV Soul',
@@ -86,8 +101,8 @@ export function imageGalleryHistoryQuery(searchParams,allowedMoodIds){
   if(kind!=='image')return {where:'',args:[]};
   const conditions=["json_extract(params,'$.type')='image'"],args=[];
   if(mood){
-    if(mood==='none')conditions.push("COALESCE(json_extract(params,'$.moodId'),'')=''");
-    else {conditions.push("json_extract(params,'$.moodId')=?");args.push(mood);}
+    if(mood==='none')conditions.push('('+HISTORY_IMAGE_MOOD_SQL+")=''");
+    else {conditions.push('('+HISTORY_IMAGE_MOOD_SQL+')=?');args.push(mood);}
   }
   if(model){conditions.push('('+HISTORY_IMAGE_MODEL_SQL+')=?');args.push(model);}
   if(character)conditions.push((character==='saved'?'':'NOT ')+hasSavedCharacter);

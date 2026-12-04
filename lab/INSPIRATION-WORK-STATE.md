@@ -1,9 +1,3 @@
-## 2026-11-25 mobile Chrome full Inspiration interaction repair
-- Owner screenshots show the Explore all grid clipped to a blank lower region on scrolling, unresponsive card selection/Close, and black screen after app switching. Expected: one tap selects a card, populates editable Image Deck, closes catalog; no generation.
-- Source audit: native modal nested overflow layer, close/click/reopen original Mood handoff, backgrounded modal retained, and explicit Inspiration visibility coupled to History state (previous PR #1225). Current main already includes #1227 History hit-target/heading fix; preserve it. Single phone scroll owner with sticky header/filters, direct acknowledged Mood/scene handoff, close on background/resume, preserve guest BFCache previews and independent explicit Inspiration state. No model, price, backend, account, job or curated photography changes.
-- Tests: extend actual guest mobile touch catalog test with bottom selection, category reset, Close, simulated cached page suspend/resume and draft preservation; update source assertions to verify direct dispatch instead of inert background clicks. Production iPhone Chrome behavior not yet reproduced independently.
-- Baseline db821123e50c183055f3cdba024830d70b1244b1. Source review and CI/Cloudflare publication are separate.
-
 ## Mobile native swipe inertia, 2026-11-18
 - User-approved phone Image Studio Inspiration swipes: retain the existing two-up card imagery/sizes and fixed Generate deck, but stop forced card snapping so finger swipes carry native iOS momentum.
 - Same PR #1040: `inspiration-carousel.css` now scopes free kinetic scrolling to <=680px for both signed-out and signed-in Inspiration; `studio.html` refreshes only that stylesheet cache version.

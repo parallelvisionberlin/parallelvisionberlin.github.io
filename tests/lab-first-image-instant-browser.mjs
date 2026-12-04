@@ -139,6 +139,7 @@ try{
       await dlg.waitFor({state:'hidden'});
       const scenePrompt=await prompt.inputValue();
       assert.ok(scenePrompt.length>100&&scenePrompt!==originalPrompt,'Scrolled scene returns editable prompt to signed-in deck');
+      await p.waitForFunction(()=>[...document.querySelectorAll('#image-composer span')].some(s=>s.textContent==='SCENE'),null,{timeout:8000});
       await explore.tap();
       await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
       await dlg.waitFor({state:'hidden'});
@@ -164,13 +165,10 @@ try{
     try{
       await p.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=guest');
       await p.waitForFunction(()=>window.__welcomeMockReady===true);
-      await p.evaluate(async()=>{
-        await document.fonts.ready;
-        const src=getComputedStyle(document.getElementById('gate'),'::before').backgroundImage.match(/url\("?([^"\)]+)"?\)/)?.[1];
-        const image=new Image();image.src=src;await image.decode();
-      });
+      await p.evaluate(()=>document.fonts.ready);
       const art=await p.locator('#gate').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
-      assert.match(art,/\/visuals\/image-hero-chrome-editorial-20261031\.jpg/,'Public entrance uses the approved chrome editorial photograph');
+      assert.match(art,/radial-gradient\(/,'Public entrance uses the approved quiet atmospheric gradient');
+      assert.doesNotMatch(art,/url\(/,'Public entrance must not load a photographic wallpaper');
       async function entranceGeometry(guest){
         return p.evaluate(guest=>{
           const rect=node=>{const r=node.getBoundingClientRect();return {x:r.x,y:r.y,w:r.width,h:r.height};};
@@ -245,9 +243,10 @@ try{
       assert.equal(await p.locator('#image-composer:visible,#pv-guest-composer:visible').count(),1,
         role+' has one visible Image editor, not a separate role-specific copy');
       if(role!=='guest'){
-        assert.equal(await p.locator('#tool-retouch').isVisible(),false,role+' has Retouch only inside Studios');
+        assert.equal(await p.locator('#tool-retouch').isVisible(),false,role+' has no standalone Retouch navigation');
         await p.locator('.pv-studios-trigger').click();
-        assert.equal(await p.locator('.pv-studios-retouch-link').isVisible(),true,role+' can still reach Retouch');
+        assert.equal(await p.locator('.pv-studios-retouch-link').count(),0,role+' Retouch tile removed');
+        assert.equal(await p.locator('.pv-studios-character-link').isVisible(),true,role+' can reach Character Studio');
         await p.keyboard.press('Escape');
       }
       const states={};
@@ -316,7 +315,8 @@ try{
       assert.deepEqual(Object.keys(a.controls).sort(),Object.keys(b.controls).sort(),label+' same visible controls');
       for(const key of ['x','y','w','h'])assert.ok(Math.abs(a[key]-b[key])<2,label+' same deck '+key+': '+JSON.stringify({a,b}));
       assert.equal(a.background,b.background,label+' same graphite surface');assert.equal(a.radius,b.radius);
-      assert.match(a.backdrop.image,/\/visuals\/image-hero-chrome-editorial-20261031\.jpg/,label+' uses approved entrance art');
+      assert.match(a.backdrop.image,/radial-gradient\(/,label+' uses the approved atmospheric gradient');
+      assert.doesNotMatch(a.backdrop.image,/url\(/,label+' has no photographic wallpaper');
       assert.deepEqual(a.backdrop,b.backdrop,label+' entrance artwork and treatment match');
       for(const name of ['stage','title'])for(const key of ['x','y','w','h','font','weight','line','color','radius'])
         assert.equal(a.entrance[name][key],b.entrance[name][key],label+' canonical '+name+' '+key);
@@ -540,13 +540,11 @@ try{
   assert.ok(welcomeSurface.documentHeight<=welcomeSurface.viewportHeight+3,
     'The empty Image Studio must have no unwanted lower section: '+JSON.stringify(welcomeSurface));
   assert.ok(Math.abs(welcomeSurface.backgroundHeight-welcomeSurface.shellHeight)<3,
-    'The photographic background must cover the full welcome viewport: '+JSON.stringify(welcomeSurface));
+    'The atmospheric background must cover the full welcome viewport: '+JSON.stringify(welcomeSurface));
   assert.ok(Number(welcomeSurface.opacity)>=.99 && welcomeSurface.filter==='none',
-    'Chrome photograph must not have an artificial blur/saturation filter: '+JSON.stringify(welcomeSurface));
-  assert.ok(welcomeSurface.image.includes('image-hero-chrome-editorial-20261031.jpg'),
-    'Welcome must use the approved standalone chrome portrait, not a screenshot of the interface');
-  assert.ok(existsSync(resolve(root,'lab/visuals/image-hero-chrome-editorial-20261031.jpg')),
-    'The approved chrome background asset must ship with the deployed site');
+    'Atmospheric background must not have an artificial blur/saturation filter: '+JSON.stringify(welcomeSurface));
+  assert.match(welcomeSurface.image,/radial-gradient\(/,'Welcome uses the approved atmospheric gradient');
+  assert.doesNotMatch(welcomeSurface.image,/url\(/,'Welcome must not load photographic wallpaper');
   const moodCard=page.locator('[data-welcome-mood="dream-blur"]');
   const idleShadow=await moodCard.evaluate(el=>getComputedStyle(el).boxShadow);
   const oldMoodGeometry=await moodCard.evaluate(el=>{
@@ -805,7 +803,7 @@ try{
       filter:back.filter,gradient:overlay.backgroundImage};
   });
   assert.equal(inspirationSurface.image,welcomeSurface.image,
-    'Inspiration must use the same approved Chrome background as first-image welcome');
+    'Inspiration must use the same approved atmospheric background as first-image welcome');
   assert.equal(inspirationSurface.filter,'none','Inspiration must not restore the saturated/blurred wallpaper');
   assert.equal(inspirationSurface.opacity,'1');
   assert.equal(inspirationSurface.gradient,welcomeSurface.gradient,
@@ -945,10 +943,10 @@ try{
     'Mobile Inspiration must not reserve the old viewport + 200px height: '+JSON.stringify(mobileSurface));
   assert.ok(mobileSurface.shellHeight<=mobileSurface.contentHeight+8,
     'Gallery height must follow actual visible content, without a black trailing void: '+JSON.stringify(mobileSurface));
-  assert.match(mobileSurface.backgroundImage,/image-hero-chrome-editorial-20261031\.jpg/,
-    'Keep the approved chrome editorial photograph');
+  assert.match(mobileSurface.backgroundImage,/radial-gradient\(/,'Phone uses the approved atmospheric gradient');
+  assert.doesNotMatch(mobileSurface.backgroundImage,/url\(/,'Phone must not load photographic wallpaper');
   assert.match(mobileSurface.backgroundSize,/cover/,
-    'On narrow phones crop the approved chrome portrait naturally rather than stretching it');
+    'On narrow phones the gradient covers the full backdrop');
   assert.ok(Math.abs(mobileSurface.backdropHeight-mobileSurface.shellHeight)<4,
     'Mobile backdrop must cover the whole actual gallery: '+JSON.stringify(mobileSurface));
   assert.equal(mobileSurface.footer,'none',

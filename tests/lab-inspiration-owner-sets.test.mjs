@@ -92,5 +92,5 @@ test('Eros, Hotel, Post-Human and Desert preserve the existing recipes while off
   const catalog=read('inspiration-catalog.js');
   assert.match(catalog,/OWNER_ORIGINAL_HOVER_FRAMES/);
   assert.match(catalog,/item\?\.examples\?\.length>1\?item\.examples\[1\]\.cover/);
-  assert.match(read('inspiration-catalog.css'),/img\[src\*="\/inspiration-sets\/"/);
+  assert.match(read('inspiration-catalog.css'),/object-position:var\(--crop,center\)/);
 });

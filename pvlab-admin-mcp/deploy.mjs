@@ -14,6 +14,7 @@ export function deploymentConfig(env){
     routes:[{pattern:host,custom_domain:true}],
     vars:{MCP_ENABLED:env.MCP_ACTIVATE,MCP_RESOURCE_URL:c.resource,OAUTH_ISSUER:c.issuer,OAUTH_JWKS_URL:c.jwks,OWNER_SUBJECTS:JSON.stringify(c.subjects)},
     d1_databases:[{binding:'LAB_DB',database_name:'parallel-vision-lab',database_id:'36e13edc-1557-48a3-a49c-08bbc0f9618f'}],
+    services:[{binding:'PVLAB_IMAGES',service:'parallel-vision-lab',entrypoint:'PVLabPrivateImages'}],
     observability:{enabled:true,head_sampling_rate:1}
   };
 }
@@ -24,6 +25,7 @@ export async function preflight(c,fetcher=fetch){
   const m=await response.json();
   if(m.issuer!==issuer||m.jwks_uri!==c.vars.OAUTH_JWKS_URL||!m.code_challenge_methods_supported?.includes('S256')||!['pvlab:read','offline_access'].every(s=>m.scopes_supported?.includes(s)))
     throw Error('OAuth issuer, JWKS, PKCE or custom scope is not ready; no deployment.');
+  if(c.vars.MCP_ENABLED==='true'&&!m.scopes_supported?.includes('pvlab:generate'))throw Error('Private image OAuth scope is missing; activation refused.');
   for(const key of ['authorization_endpoint','token_endpoint']){
     const u=new URL(m[key]);if(u.protocol!=='https:'||u.username||u.password)throw Error('Invalid OAuth endpoint; no deployment.');
   }

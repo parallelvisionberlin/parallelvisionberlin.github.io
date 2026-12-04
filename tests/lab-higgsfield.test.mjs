@@ -26,6 +26,24 @@ test('credential-bearing requests stay on the official API host',async()=>{
   globalThis.fetch=async(url,opts)=>{calls++;assert.equal(new URL(url).origin,'https://api.higgsfield.ai');assert.equal(opts.headers.Authorization,'Key test:secret');assert.equal(opts.headers['Idempotency-Key'],id);assert.equal(opts.redirect,'manual');return Response.json({request_id:id});};
   try{await assert.rejects(()=>hfRequest({},'/x'),/not connected|Connect/);assert.equal(calls,0);await hfRequest({HF_CREDENTIALS:'test:secret'},'/higgsfield-ai/soul/v2/image-to-image',{input:{prompt:'test'},idempotencyKey:id});assert.equal(calls,1);}finally{globalThis.fetch=previous;}
 });
+test('Soul ID endpoints use Higgsfield custom-reference authentication headers',async()=>{
+  const previous=globalThis.fetch;let calls=0;
+  globalThis.fetch=async(url,opts)=>{
+    calls++;
+    assert.equal(new URL(url).pathname,'/v1/custom-references');
+    assert.equal(opts.headers.Authorization,undefined);
+    assert.equal(opts.headers['hf-api-key'],'test');
+    assert.equal(opts.headers['hf-secret'],'secret');
+    assert.equal(opts.headers['Content-Type'],'application/json');
+    return Response.json({id});
+  };
+  try{
+    await hfRequest({HF_CREDENTIALS:'test:secret'},'/v1/custom-references',{input:{name:'Test',model_version:'v2',input_images:[]}});
+    assert.equal(calls,1);
+    await assert.rejects(()=>hfRequest({HF_CREDENTIALS:'invalid'},'/v1/custom-references',{input:{}}),/key-id:key-secret/);
+    assert.equal(calls,1);
+  }finally{globalThis.fetch=previous;}
+});
 test('ambiguous server errors never become definite failures; validation failures do',async()=>{
   const previous=globalThis.fetch;
   try{for(const [status,definite] of [[503,false],[408,false],[409,false],[422,true],[401,true]]){globalThis.fetch=async()=>new Response('sensitive body',{status});await assert.rejects(()=>hfRequest({HF_CREDENTIALS:'test:secret'},'/x',{input:{}}),e=>e.definite===definite&&!e.message.includes('sensitive'));}}finally{globalThis.fetch=previous;}

@@ -41,3 +41,30 @@ export const INSPIRATION_REVIEW_NOTES=Object.freeze({
   'private-cinema':'Dreamcore train scene, not a Paris hotel and TV',
   'berlin-2063':'Metal sculpture macro rather than a post-human Berlin skyline'
 });
+
+// Explore All has its own reading order and art-directed crops. The carousel
+// and publication gate remain independent.
+export const EXPLORE_INSPIRATION_LAYOUT=Object.freeze([
+  ['dream-blur',1,1,'53% 37%'],
+  ['hong-kong-nights',3,4,'50% 32%'],
+  ['fashion-editorial',4,5,'53% 34%'],
+  ['desert-sculptures',3,5,'86% center'],
+  ['fisheye-2000',1,1,'50% 38%'],
+  ['90s-cinema',4,3,'50% 35%'],
+  ['chrome-skin',4,5],
+  ['hotel-intimacy',4,5,'50% 35%'],
+  ['lost-highway',3,2],
+  ['80s-film',4,5,'50% 42%'],
+  ['raver',3,4,'50% 30%'],
+  ['dreamcore',3,4],
+  ['archive-2001',4,3],
+  ['post-human',3,4],
+  ['soft-focus',1,1],
+  ['midnight-heat',3,4,'50% 35%'],
+  ['desert-stop',4,5],
+  ['chrome-couture',3,2],
+  ['eros-lingerie',4,5,'50% 35%'],
+  ['night-flash',4,3],
+  ['silver-uniform',4,5,'50% 25%'],
+  ['chrome-oracle',3,2]
+]);

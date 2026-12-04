@@ -12,7 +12,7 @@ test('Dream Blur starts all four downloads together, then uploads four in parall
  const downloadsGate=new Promise(resolve=>{releaseDownload=resolve;});
  const uploadsGate=new Promise(resolve=>{releaseUpload=resolve;});
  const loader=createMoodReferenceLoader({
-   fetchFile:()=>{downloads++;return downloadsGate.then(()=>new Response(new Blob(['picture'],{type:'image/jpeg'})));},
+   fetchFile:()=>{downloads++;return downloadsGate.then(()=>({ok:true,blob:async()=>new Blob(['picture'],{type:'image/jpeg'})}));},
    upload:file=>{uploads++;const order=uploads;return uploadsGate.then(()=>({id:'upload-'+order}));}
  });
  const run=loader.prepare(settings(),{sessionKey:'signed-account'});

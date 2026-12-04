@@ -13,7 +13,7 @@ const cards=[...section.matchAll(/<a class="pv-creative-card" href="([^"]+)"[^>]
 test('Creative Studios reuses four distinct existing approved portfolio assets and preserves destinations',()=>{
  assert.ok(section,'Creative Studios section exists');
  assert.deepEqual(cards.map(c=>c[1]),[
-  './beauty.html','./studio.html?tool=fashion','./full-editorial.html','./studio.html?tool=retouch'
+  './beauty.html','./studio.html?tool=fashion','./full-editorial.html','./character-studio.html'
  ]);
  assert.deepEqual(cards.map(c=>c[2]),[
   './visuals/beauty/atelier/archive-beauty-refined-20261112.webp',
@@ -30,7 +30,7 @@ test('Creative Studios reuses four distinct existing approved portfolio assets a
  assert.equal(new Set(cards.map(c=>c[2])).size,4,'Every Studio hover is visually distinct');
 });
 test('Default precomposed artwork remains, with fine-pointer-only hover and accessible labels',()=>{
- assert.match(html,/home-creative-features\.css\?v=20261122-creative-studios-hover1/);
+ assert.match(html,/home-creative-features\.css\?v=20261201-character-studio1/);
  assert.match(css,/\.pv-creative-card>img,\.pv-creative-card \.pv-card-copy[^\n]*display:none!important/);
  assert.match(css,/@media \(hover:hover\) and \(pointer:fine\)/);
  assert.match(css,/#creative-studios \.pv-creative-card:hover > img\.pv-creative-hover-photo/);
@@ -38,6 +38,9 @@ test('Default precomposed artwork remains, with fine-pointer-only hover and acce
  assert.match(css,/@media\(prefers-reduced-motion:reduce\)/);
  assert.match(section,/aria-label="Open Fashion Studio"/);
  assert.match(section,/aria-label="Open Full Editorial Studio"/);
- assert.match(section,/aria-label="Open Retouch Studio"/);
+ assert.match(section,/aria-label="Open Character Studio"/);
+ assert.match(section,/data-character-studio aria-label="Open Character Studio"><img class="pv-creative-character-photo" src="\.\/visuals\/character-casting\/copper-inertia\.webp"/);
+ assert.match(css,/#creative-studios \[data-character-studio\] > \.pv-card-copy\{visibility:visible;opacity:1\}/);
+ assert.doesNotMatch(section,/tool=retouch|Retouch Studio/);
  assert.match(section,/<strong>Beauty<br>Studio<\/strong>/);
 });

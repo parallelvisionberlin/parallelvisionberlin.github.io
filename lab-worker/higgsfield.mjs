@@ -1,4 +1,5 @@
 import {creditsForUsd} from './customer-billing.mjs';
+import {creditsForJobMicros} from './job-pricing.mjs';
 import {prepareWonKarNight} from '../lab/won-kar-night.js';
 import {prepareSoulNightFlash} from '../lab/night-flash-soul.js';
 // Official Soul 2 / Soul ID API. Credentials stay in the Worker secret HF_CREDENTIALS.
@@ -51,7 +52,22 @@ export function higgsfieldApiUrl(path){
 }
 export async function hfRequest(env,path,{input,idempotencyKey}={}){
   if(!env.HF_CREDENTIALS){const e=new Error('Connect the Higgsfield API in the Worker secret HF_CREDENTIALS first.');e.definite=true;throw e;}
-  const headers={'Authorization':'Key '+env.HF_CREDENTIALS,'Content-Type':'application/json'};
+  const soulIdPath=String(path).startsWith('/v1/custom-references');
+  let headers;
+  if(soulIdPath){
+    const separator=env.HF_CREDENTIALS.indexOf(':');
+    if(separator<=0||separator===env.HF_CREDENTIALS.length-1){
+      const e=new Error('Higgsfield Soul ID credentials are not in the required key-id:key-secret format.');
+      e.definite=true;throw e;
+    }
+    headers={
+      'hf-api-key':env.HF_CREDENTIALS.slice(0,separator),
+      'hf-secret':env.HF_CREDENTIALS.slice(separator+1),
+      'Content-Type':'application/json'
+    };
+  }else{
+    headers={'Authorization':'Key '+env.HF_CREDENTIALS,'Content-Type':'application/json'};
+  }
   if(idempotencyKey)headers['Idempotency-Key']=idempotencyKey;
   const r=await fetch(higgsfieldApiUrl(path),{method:input?'POST':'GET',headers,body:input?JSON.stringify(input):undefined,redirect:'manual',signal:AbortSignal.timeout(25000)});
   if(r.status>=300&&r.status<400){const e=new Error('Higgsfield returned an unexpected redirect.');e.definite=true;throw e;}
@@ -65,7 +81,7 @@ export async function hfRequest(env,path,{input,idempotencyKey}={}){
 }
 async function reserve(env,owner,sourceId,p,estimate,d,approvedQuote=null){
   // Pin the same authoritative credit quote to the job before the D1 debit.
-  p.customerChargeCredits=creditsForUsd(estimate/1000000);
+  p.customerChargeCredits=creditsForJobMicros(estimate,p);
   const {first,run,fail,now,config}=d,t=now(),id=crypto.randomUUID(),quoteId=approvedQuote?.id||crypto.randomUUID(),c=await config(env,owner),limit=c?.daily_limit_microusd||10000000;
   if(!approvedQuote)await run(env,'INSERT INTO quotes(id,owner_id,source_id,params,estimate_microusd,expires_at,vendor_quote_id,expected_cost,payload) VALUES(?,?,?,?,?,?,?,?,?)',quoteId,owner,sourceId,JSON.stringify(p),estimate,t+600000,'higgsfield-direct',String(estimate/1000000),'{}');
   const inserted=await run(env,"INSERT INTO jobs(id,owner_id,source_id,quote_id,params,state,estimate_microusd,created_at,updated_at) SELECT ?,?,?,?,?, 'submitting',?,?,? WHERE (SELECT COUNT(*) FROM quotes WHERE id=? AND owner_id=? AND expires_at>?)=1 AND NOT EXISTS(SELECT 1 FROM jobs WHERE quote_id=?) AND NOT EXISTS(SELECT 1 FROM jobs WHERE owner_id=? AND state='uncertain' AND json_extract(params,'$.provider')='higgsfield') AND (SELECT COUNT(*) FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','uncertain') AND json_extract(params,'$.provider')='higgsfield')<2 AND (SELECT COALESCE(SUM(estimate_microusd),0) FROM spend WHERE owner_id=? AND created_at>=?)+?<=?",id,owner,sourceId,quoteId,JSON.stringify(p),estimate,t,t,quoteId,owner,t,quoteId,owner,owner,owner,Math.floor(t/86400000)*86400000,estimate,limit);

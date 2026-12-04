@@ -5,3 +5,8 @@
   Cache-Control: no-store, max-age=0, must-revalidate
 /studio.html
   Cache-Control: no-store, max-age=0, must-revalidate
+/mcp-approve.html
+  Cache-Control: no-store
+  Referrer-Policy: no-referrer
+  X-Frame-Options: DENY
+  Content-Security-Policy: frame-ancestors 'none'; base-uri 'self'; form-action 'self'

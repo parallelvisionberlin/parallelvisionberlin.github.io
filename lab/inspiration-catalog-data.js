@@ -1,8 +1,9 @@
+import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
 // PV LAB first-image Inspiration concepts. Independent of the Moods backend and credit pricing.
 // Existing 8 cards remain untouched; concepts with identical names to existing cards are not duplicated.
 import {ROAD_INSPIRATION_SCENES} from './inspiration-road-scenes.js?v=20261112-road1';
 import {MIDNIGHT_HEAT_INSPIRATION_SCENE} from './inspiration-midnight-heat.js?v=20261123-scene1';
-import {RAVER_INSPIRATION_SCENE,withOwnerInspirationFrames} from './inspiration-owner-scenes.js?v=20261117-owner1';
+import {HOTEL_EXPLORE_COVER,RAVER_INSPIRATION_SCENE,withOwnerInspirationFrames} from './inspiration-owner-scenes.js?v=20261117-owner1&explore=20261204';
 export const INSPIRATION_SCENES=Object.freeze([
 ["eros-lingerie","EROS","Intimacy","https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/7330f585-b4f1-484d-88b4-67540da8b031.png","Create a sensual vintage European lingerie fashion campaign, 1978–1995, photographed on tactile 35mm color-negative film. An adult model in black lace lingerie, satin, sheer stockings and glossy patent-leather stilettos in a lived-in Paris apartment, faded Italian salon or intimate old hotel room with ornate plaster details. Warm tungsten practicals, occasional hard direct flash, deep falloff, delicate grain, realistic fabric tension and imperfect natural skin and hair. Select a strong editorial composition: reclining full body, close waist-down crop, intimate fabric details, or candid standing portrait. If a person is supplied as Base, keep their real facial identity, body proportions and anatomy faithfully; change wardrobe, setting and lighting only as requested. Elegantly provocative, imperfect analog photography, never a glossy plastic boudoir advertisement, digital skin smoothing, artificial CGI shine, text or logos."],
 ["italian-1963","Italian 1963","Cinema","visuals/ivory-motion.webp","A mysterious adult woman in ivory silk stands by an enormous window in an aging Roman hotel after a party. Discarded evening gloves, champagne glasses, dark furniture. Morning light. Authentic 1960s Italian black-and-white cinema, 35mm grain, emotional distance."],
@@ -17,8 +18,8 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["backstage-02","Backstage 02","After Hours","mood-previews/berlin-rave-grid-20261015.webp","An adult female DJ adjusts her black leather jacket in a narrow concrete backstage corridor. Tangled cables, scratched door, cheap vanity mirror, distant nightclub atmosphere, hard off-axis camera flash and unpolished analog reportage."],
 ["night-drive","Night Drive","After Hours","mood-references/hong-kong-nights/young-woman-tram.webp","An adult man wearing a worn black leather jacket rides in the back seat of a dark car through Berlin. The city reflected in the window and distant tail lights streak across his face. Handheld slow shutter, noir street cinema, real 35mm grain."],
 ["dressing-room","Dressing Room","After Hours","mood-previews/hd/90s-cinema-20261011.jpg","An adult performer sits on a dressing-room floor beside vinyl records, a bare tungsten vanity bulb and a lipstick-stained glass. Dark tailoring, unfinished makeup, intimate 1990s warm analog reportage and authentic domestic textures."],
-["chrome-skin","Chrome Skin","Fashion","visuals/silver-image.webp","A pale adult couture model wears a physically constructed liquid-silver backless gown against a cool-gray studio wall. Strong architectural silhouette, realistic skin, metal seams and wear marks, hard editorial lighting, late-1990s fashion magazine texture."],
-["desert-sculptures","Desert Sculptures","Fashion","visuals/invite-suspended-garment-20261030.webp","An adult woman in huge sculptural black couture stands beside an enormous twisted brushed-metal installation in an ochre desert. Warm late-afternoon sun, mountain contours, tactile dust and panoramic 65mm fashion film negative space."],
+["chrome-skin","Chrome Skin","Fashion","visuals/silver-image.webp","An adult fashion model wears an architectural folded silver coat beside a sunlit stone wall. Frame her face and the sculptural collar in three-quarter view. Warm diagonal window shadows, natural skin texture, plausible creases and reflections in metallic fabric, restrained photographic grain."],
+["desert-sculptures","Desert Sculptures","Fashion","visuals/featured-worlds/chrome-desert/curved.jpg","An adult woman in huge sculptural black couture stands beside an enormous twisted brushed-metal installation in an ochre desert. Warm late-afternoon sun, mountain contours, tactile dust and panoramic 65mm fashion film negative space."],
 ["silver-uniform","Silver Uniform","Fashion","visuals/character-casting/chrome-cast03.webp","An adult androgynous fashion model wears precision-cut chrome tailoring and fitted mirrored textiles against a plain aluminium wall. Full-body early-2000s magazine photography, visible stitches, real metal construction and crisp hard light."],
 ["brutalist-runway","Brutalist Runway","Fashion","visuals/hero/pvlab-industrial-fashion-20261027.jpg","A dark-skinned adult model walks through a gigantic unfinished concrete building in architectural broad-shouldered black couture. Wet floors, low side light, dramatic geometry, physically believable clothing and spontaneous fashion movement."],
 ["archive-2001","Archive 2001","Fashion","mood-previews/hd/fashion-editorial-20261011.jpg","Two adult models in minimal black early-2000s tailoring lean casually against a white gallery wall. Hard on-camera flash, cool silver magazine-scan color, precise garment stitching, visible skin texture and unscripted poses."],
@@ -38,7 +39,7 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["synthetic-ritual","Synthetic Ritual","Future","visuals/character-casting/android-inertia.webp","Two metallic humanoid androids and one adult human take part in a silent ceremony inside a minimal brushed-steel room. Asymmetrical architecture, tiny red practical lights, scratches and physical reflections. Serious speculative cinema, no fantasy lasers."],
 ["new-worlds","New Worlds","Future","visuals/invite-concept06-wide-20261030.webp","An adult woman in a huge enveloping black couture coat walks toward a monumental mirrored structure in an empty golden desert. Long shadows, impossible-looking but physically plausible architecture, tactile film-grain science-fiction minimalism."],
 ["berlin-2063","Berlin 2063","Future","visuals/reptare-detail.webp","A grounded post-human Berlin skyline under warm industrial smog. Modified broadcast towers, dense buildings and one person in black on an elevated platform. Analog grain and subdued bronze-gray palette, no holograms or cyberpunk clichés."],
-["hotel-intimacy","Hotel Intimacy","Intimacy","https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/20eaf1d5-832c-4706-aa27-46a47205c1ed.png","An adult dark-haired woman in a simple black bodysuit reclines on rumpled white hotel linens. Overhead documentary framing, scattered personal belongings and music equipment, a tired pensive expression. Monochrome 35mm film, real anatomy and morning daylight."],
+["hotel-intimacy","Hotel Intimacy","Intimacy",HOTEL_EXPLORE_COVER,"A candid fashion editorial in a lived-in hotel room at dusk. An adult woman in an ivory lace slip reclines across white sheets, glancing away from the camera. A champagne flute and scattered Polaroids sit on a tray by the bed. The bedside lamp glows against the dark window. Soft direct flash, warm practical light, believable skin texture and intimate 35mm color."],
 ["private-cinema","Private Cinema","Intimacy","mood-previews/hero/dreamcore-train.webp","An adult woman in a dark silk slip sits awake in an old Paris hotel room. Rain on the window, low bedside lamp and an old black-and-white film on a small television. Quiet mysterious intimacy, worn furnishings, natural film grain."],
 ["room-service","Room Service","Intimacy","visuals/invite-after-fabric-user-approved-20261014.webp","An adult woman in black eveningwear sits by an untouched room-service tray before dawn. Crumpled hotel linen, abandoned high heels and an empty glass. Observational 1960s European art cinema, melancholic expression, soft blue window light."],
 ["silk-morning","Silk Morning","Intimacy","visuals/ivory-motion.webp","An adult woman in an ivory silk dress sits barefoot beside a tall hotel window as natural morning light catches disordered white curtains. Intimate candid 35mm cinematography, real skin and gentle shadow, effortless sensual atmosphere."],
@@ -50,3 +51,27 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["blue-hour","Blue Hour","Atmospheres","mood-previews/hd/explore-hero-reference-20261011.jpg","An adult woman in a minimal black dress stands on an elevated rooftop balcony over a dense city at deep blue dusk. Tiny traffic lights, pale cold sky, striking architectural perspective and imperfect candid film texture."],
 ["golden-dust","Golden Dust","Atmospheres","visuals/silver-daylight-hero.webp","A monumental folded mirror-metal installation in a bone-dry ochre desert in the last minutes of sunset. Tiny black-clad adult figure, powdery air, believable physical reflections, matte analog color and contemplative cinematic space."]
 ].map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:/^https?:\/\//.test(cover)?cover:'./'+cover,prompt})).map(withOwnerInspirationFrames).concat(ROAD_INSPIRATION_SCENES,RAVER_INSPIRATION_SCENE,MIDNIGHT_HEAT_INSPIRATION_SCENE));
+// Exact existing Mood IDs never get an extra scene attachment.
+export function inspirationCatalogMoodId(id){return id==='night-flash'?'night-flash':null;}
+export function inspirationSceneReference(item,example=item){
+  if(!PUBLISHED_INSPIRATION_SCENE_IDS.includes(item.id)||inspirationCatalogMoodId(item.id))return null;
+  return example.sceneReference||item.sceneReference||example.cover||null;
+}
+// Resolve only published exact curated assets, never arbitrary draft URLs.
+export function resolveInspirationSceneReference(id,cover){
+  const scene=INSPIRATION_SCENES.find(item=>item.id===id);
+  if(!scene||!PUBLISHED_INSPIRATION_SCENE_IDS.includes(id)||inspirationCatalogMoodId(id))return null;
+  if(typeof cover==='string'&&cover){
+    const example=(scene.examples||[scene]).find(item=>inspirationSceneReference(scene,item)===cover);
+    return example?{id:scene.id,sceneReference:cover}:null;
+  }
+  return scene.sceneReference?{id:scene.id,sceneReference:scene.sceneReference}:null;
+}
+
+const explorePreviews=new Map([
+  [HOTEL_EXPLORE_COVER,'./visuals/inspiration-sets/explore/hotel-intimacy.webp'],
+  [MIDNIGHT_HEAT_INSPIRATION_SCENE.cover,'./visuals/inspiration-sets/explore/midnight-heat.webp'],
+  [INSPIRATION_SCENES.find(s=>s.id==='eros-lingerie').cover,'./visuals/inspiration-sets/explore/eros.webp'],
+  [INSPIRATION_SCENES.find(s=>s.id==='night-flash').cover,'./mood-previews/night-flash-elevator-expanded.webp']
+]);
+export function explorePhotoPreview(cover){return explorePreviews.get(cover)||cover;}

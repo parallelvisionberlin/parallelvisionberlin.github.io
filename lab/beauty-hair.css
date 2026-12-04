@@ -1,0 +1,31 @@
+#beauty-panel-hair {
+ container-type:inline-size; display:grid; grid-template-rows:auto minmax(0,1fr) auto; gap:6px;
+}
+.beauty-hair-tools { display:flex; align-items:center; justify-content:space-between; gap:6px; }
+.beauty-hair-tools select, .beauty-hair-tools button {
+ min-width:0; max-width:65%; font:inherit; font-size:13px; color:#eee; background:#202121;
+ border:1px solid #444; border-radius:5px; padding:5px 8px;
+}
+.beauty-hair-tools button { display:flex; align-items:center; gap:5px; cursor:pointer; }
+.beauty-hair-tools .beauty-choice-photo { display:none; }
+.beauty-hair-tools .has-source { display:inline-block; width:18px; height:18px; }
+#beauty-panel-hair [hidden] { display:none!important; }
+#beauty-panel-hair .beauty-choice-list {
+ /* Match the Makeup grid, including its separate caption row. */
+ grid-template-rows:none; grid-auto-rows:calc(33.333cqw + 30px); align-content:start;
+ min-height:0; overflow-y:auto; overflow-x:hidden; overscroll-behavior-y:contain;
+ scrollbar-color:#ffffff5a transparent; scrollbar-width:thin;
+}
+#beauty-panel-hair .beauty-choice-list button {
+ display:grid; grid-template-rows:minmax(0,1fr) 29px; gap:0; background:#191a1a;
+}
+#beauty-panel-hair .beauty-choice-list .beauty-choice-photo {
+ background-size:cover; background-position:var(--hair-x,50%) var(--hair-y,0%); background-repeat:no-repeat; border-radius:0;
+}
+#beauty-panel-hair .beauty-choice-name {
+ position:static; align-self:center; background:none; opacity:1; padding:0 5px; line-height:1.1;
+}
+#beauty-hair-summary { color:#ccc; font-size:12px; line-height:1.2; }
+
+#beauty-panel-hair [data-value="silver"] { --hair-y:18%; }
+#beauty-panel-hair [data-value="blunt-bob"] { --hair-y:28%; }

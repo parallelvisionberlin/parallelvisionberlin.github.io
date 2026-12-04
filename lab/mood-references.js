@@ -1,4 +1,5 @@
-import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from './reference-guidance.js?dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&refMode=20261014-contextual-reference1&refOnlyBudget=20261018v1&fisheye=20261020v1&hkBalanced=20261023v1&hkCinema=20261025v1&fallenAngel=20261112a&seedream55=1';
+import {readMoodResource} from './mood-network.js';
+import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from './reference-guidance.js?dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&refMode=20261014-contextual-reference1&refOnlyBudget=20261018v1&fisheye=20261020v1&hkBalanced=20261023v1&hkCinema=20261025v1&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1';
 import {HONG_KONG_VARIANTS,hongKongVariant} from './hong-kong-variants.js?v=20261018-user-originals2&hkRestore=20261018v1&hkCinema=20261025v1';
 
 // These are photographic treatment references, never a replacement Base.
@@ -72,9 +73,9 @@ const HYPER_POP_REFERENCES=Object.freeze([
 // invisible, automatic curated references, not customer-uploaded photos.
 const FALLEN_ANGEL_REFERENCES=Object.freeze([
   {file:'01-apocalyptic-rooftop.png',url:'https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/b259ac39-d73c-4853-b591-f82809e699ea.png',type:'image/png',
-    note:'SCENE AND LIGHT ONLY: build the monumental rooftop, enormous orange sunset, dark industrial city and smoky sky. Use the uploaded person, NOT the red-haired reference woman; never copy her face, hair or body.'},
+    note:'SCENE AND LIGHT ONLY: match the industrial rooftop, smoky amber sky, muted olive shadows, fine grain and small off-centre sun. Match its size and position. The reference woman is not the customer; never copy her face, hair, skin or pose.'},
   {file:'02-physical-feather-wings.png',url:'https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/c6409acb-695d-40d2-ab1b-05a17e077340.png',type:'image/png',
-    note:'WINGS ONLY: transfer the scale and believable layered white feather structure, attach a single natural pair behind the uploaded subject shoulders. Do NOT copy the red-haired woman, her face, pose, dress or black background.'}
+    note:'WINGS ONLY: match the curved ivory wings, irregular overlapping feathers and light on their edges. Attach one pair behind the subject’s shoulders. Do NOT copy the red-haired woman, her face, pose, dress or black background.'}
 ].map(ref=>Object.freeze({...ref,label:Object.freeze({name:'Fallen Angel style - '+ref.file,role:'style',note:ref.note})})));
 
 export function isMoodStyleReference(label){
@@ -88,7 +89,7 @@ export function shouldOmitAutomaticMoodReferencesForInspiration(inspirationMoodI
 }
 
 export function moodReferencePlan(settings){
-  if(settings?.type!=='image'||settings.mode!=='image'||!['hong-kong-nights','dream-blur','fisheye-2000','hyper-pop','80s-film','fallen-angel'].includes(settings.moodId)||!(['seedream55','seedream','seedreamlite','gemini','gemini21'].includes(settings.engine)||(settings.moodId==='fallen-angel'&&['qwen3','krea3'].includes(settings.engine))))
+  if(settings?.type!=='image'||settings.mode!=='image'||!['hong-kong-nights','dream-blur','fisheye-2000','hyper-pop','80s-film','fallen-angel'].includes(settings.moodId)||!(['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21'].includes(settings.engine)||(settings.moodId==='fallen-angel'&&['qwen3','krea3'].includes(settings.engine))))
     return {settings,references:[]};
   const labels=(settings.referenceRoles||[]).map(normalizeReferenceLabel);
   const isHongKong=settings.moodId==='hong-kong-nights';
@@ -147,9 +148,12 @@ export function createMoodReferenceLoader({upload,fetchFile=fetch}){
       const staged=await Promise.all(plan.references.map(async ref=>{
         check();
         if(cache.has(ref.url))return null;
-        const response=await fetchFile(ref.url,{credentials:'omit',signal:AbortSignal.timeout(30000)});
-        if(!response.ok)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not load. Please try again.');
-        const blob=await response.blob();
+        const blob=await readMoodResource(async()=>{
+          check();
+          const response=await fetchFile(ref.url,{credentials:'omit',signal:AbortSignal.timeout(30000)});
+          if(!response.ok)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not load. Please try again.');
+          return response.blob();
+        },'Could not download the Mood reference. Check your connection and try again.');
         if(!blob.size)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference is empty. Please try again.');
         check();
         return new File([blob],ref.label.name,{type:ref.type});

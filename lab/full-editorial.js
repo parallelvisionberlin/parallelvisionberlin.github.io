@@ -3,6 +3,7 @@ import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 if(!window.__PV_LAB_NATIVE__)document.body.classList.add('editorial-web');
 import {takeModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
 import {resolveEditorialWorld,nextEditorialStep,previousEditorialStep,needsStylingChoice} from './editorial-world-presets.js?v=20261111-chrome-desert1';
+import {platformLocation} from './visuals/editorial-directions/platform/catalog.js?v=20261204-1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
 
@@ -35,12 +36,15 @@ const directionSets={
 directionSets.location=[
  {id:'studio-set',name:'Studio',image:sceneAtlas,atlasFrame:0,prompt:'Fashion studio, controlled natural-light set, neutral architecture and believable shadows.'},
  {id:'brutalist',name:'Brutalist',image:sceneAtlas,atlasFrame:1,prompt:'Monumental concrete architecture, real spatial depth, weathered surfaces and directional light.'},
+ platformLocation,
  {id:'desert',name:'Desert',image:sceneAtlas,atlasFrame:2,prompt:'Natural desert terrain, sculptural architectural intervention, warm dust and photographic sunlight.'},
  {id:'industrial-interior',name:'Interior',image:sceneAtlas,atlasFrame:3,prompt:'Industrial interior with plausible structural concrete, quiet shadows and real atmospheric scale.'},
  {id:'abstract-space',name:'Abstract',image:sceneAtlas,atlasFrame:4,prompt:'Minimal abstract installation of tangible sculptural materials in a grounded photographic environment.'},
  {id:'urban',name:'Urban',image:sceneAtlas,atlasFrame:5,prompt:'Contemporary urban environment with natural perspective, lived-in details and credible architectural light.'}
 ];
 const curatedWorld=resolveEditorialWorld(location.search);
+const featuredScenery=new WeakSet();
+let platformCampaign=null;
 let worldLoadPromise=null,worldLoadError=null,worldLoadVersion=0;
 if(curatedWorld)document.body.classList.add('editorial-world-active');
 function applyWorldDefaults(){
@@ -173,9 +177,17 @@ function renderStylingFooter(){
  const desktop=matchMedia('(min-width:801px)').matches;
  const referenceMode=!['upload','describe'].includes($('panel-style').dataset.styleMode);
  const compact=active&&desktop&&referenceMode;
+ const worldSummary=$('direction-summary'),worldControls=$('panel-mood').querySelector('.world-controls');
+ const worldCompact=step===3&&desktop;
+ if(!worldCompact&&worldSummary.parentElement===footer)worldControls.before(worldSummary);
  dock.hidden=!compact;
  if(!compact){
   if(thumbs.parentElement!==staging)staging.append(thumbs);
+  if(worldCompact){
+   if(footer.nextElementSibling!==worldControls)worldControls.before(footer);
+   if(worldSummary.parentElement!==footer)footer.insertBefore(worldSummary,$('step-next'));
+   return;
+  }
   if(footer.parentElement!==document.querySelector('.flow-main')){
    document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
   }
@@ -264,8 +276,53 @@ function groupCover(group){
 const status=(text='',error=false)=>{$('editorial-status').textContent=text;$('editorial-status').classList.toggle('error',error)};
 function preview(file){if(!objectUrls.has(file))objectUrls.set(file,URL.createObjectURL(file));return objectUrls.get(file);}
 function pruneFile(file){const url=objectUrls.get(file);if(url){URL.revokeObjectURL(url);objectUrls.delete(file)} uploaded.delete(file);}
+function platformSelected(){return selectedDirections.location===platformLocation.id}
+function locationFiles(locationId=selectedDirections.location){
+ return locationId===platformLocation.id?files.location.filter(file=>!featuredScenery.has(file)):files.location;
+}
+function referenceCount(kind,locationId=selectedDirections.location){
+ if(kind==='location')return locationFiles(locationId).length+savedRefs.location.length+Number(locationId===platformLocation.id);
+ return files[kind].length+savedRefs[kind].length;
+}
+function totalReferences(locationId=selectedDirections.location){
+ return referenceCount('model')+referenceCount('outfit')+referenceCount('location',locationId);
+}
+function setPlatformLighting(active){
+ for(const id of ['editorial-time','editorial-palette']){
+  const control=$(id);
+  if(active){
+   control.dataset.previousValue=control.value;
+   control.add(new Option('Match location photo','reference'));
+   control.value=platformCampaign.lighting[id]||'reference';
+  }else{
+   platformCampaign.lighting[id]=control.value;
+   control.querySelector('option[value="reference"]').remove();
+   control.value=control.dataset.previousValue;delete control.dataset.previousValue;
+  }
+ }
+}
+function selectEnvironment(id){
+ if(id===selectedDirections.location)return true;
+ const entering=id===platformLocation.id;
+ if(entering||platformSelected()){
+  if(referenceCount('location',id)>2||totalReferences(id)>10){
+   status('Remove a reference before changing environments. The limit is two location photos and ten references in total.',true);return false;
+  }
+  if(entering&&!platformCampaign){
+   const photos=platformLocation.photographs;
+   platformCampaign={reference:photos[Math.floor(Math.random()*photos.length)],file:null,lighting:{}};
+  }
+  setPlatformLighting(entering);
+ }
+ selectedDirections.location=id;
+ renderFiles();
+ return true;
+}
 function wipeResults(){for(const r of results)if(r.url)URL.revokeObjectURL(r.url);results=[];activeJobs=[];progressBatchStart=0;progressBatchSize=4;renderResults();}
 function resetAll(){invalidateQuote();clearTimeout(pollTimeout);submitting=false;uncertain=false;wipeResults();
+ if(platformSelected())setPlatformLighting(false);
+ if(platformCampaign?.file)pruneFile(platformCampaign.file);
+ platformCampaign=null;
  for(const collection of Object.values(files))collection.forEach(pruneFile);files={model:[],outfit:[],location:[]};sampleFiles.clear();modelGroups=[];modelUploadTarget=null;charactersLoadSequence++;
  for(const url of savedCharacterThumbnails.values())URL.revokeObjectURL(url);savedCharacterThumbnails.clear();for(const ref of Object.values(savedRefs).flat())if(ref.url)URL.revokeObjectURL(ref.url);savedRefs={model:[],outfit:[],location:[]};
  for(const id of ['styling-direction','location-direction','editorial-prompt'])$(id).value='';
@@ -305,10 +362,10 @@ function go(next){const previousStep=step;if(next!==1)stopCastingWheelCoast();if
  $('step-next').textContent=({1:'Continue to styling',2:'Continue to location',3:'Continue to review'}[next]||'Next');
  // Use the same split-weight editorial CTA typography in Identity and Styling.
  // Never introduce a second Continue button; reuse #step-next and its handler.
- if(next===1||next===2){
+ if(next===1||next===2||next===3){
   const label=document.createElement('span');label.className='editorial-next-label';
   const verb=document.createElement('span');verb.className='editorial-next-verb';verb.textContent='Continue';
-  const target=document.createElement('span');target.className='editorial-next-target';target.textContent=next===1?' to styling':' to location';
+  const target=document.createElement('span');target.className='editorial-next-target';target.textContent=next===1?' to styling':next===2?' to location':' to review';
   label.append(verb,target);
   const compact=document.createElement('span');compact.className='editorial-next-mobile';compact.textContent='Continue';compact.setAttribute('aria-hidden','true');
   $('step-next').replaceChildren(label,compact);
@@ -326,7 +383,7 @@ function go(next){const previousStep=step;if(next!==1)stopCastingWheelCoast();if
  $('step-next').disabled=next===1&&modelGroups.length===0;
  renderIdentityFooter();renderStylingFooter();invalidateQuote();updateGenerationMotion();
  // The casting track has width 0 on the welcome screen; measure only once Identity is visible.
- if(next===1||next===2)requestAnimationFrame(updateCastCarouselControls);
+ if(next>=1&&next<=3)requestAnimationFrame(updateCastCarouselControls);
  // On first entry from Identity show Chrome in full; keep the user's chosen
  // scroll position when returning from Location or a later editing step.
  if(next===2&&previousStep===1)requestAnimationFrame(()=>{
@@ -386,7 +443,7 @@ function renderFiles(){
  renderModelGroups();
  for(const [kind,id] of [['outfit','outfit-thumbs'],['location','location-thumbs']]){
   const box=$(id);box.replaceChildren();
-  for(const file of files[kind]){const item=document.createElement('div');item.className='thumb';
+  for(const file of kind==='location'?locationFiles():files[kind]){const item=document.createElement('div');item.className='thumb';
    const img=document.createElement('img');img.src=preview(file);img.alt=nameFor(file);item.append(img);
    const remove=document.createElement('button');remove.type='button';remove.setAttribute('aria-label','Remove '+nameFor(file));remove.textContent='×';
    remove.addEventListener('click',()=>{if(submitting)return;files[kind]=files[kind].filter(f=>f!==file);pruneFile(file);invalidateQuote();renderFiles()});item.append(remove);box.append(item)}
@@ -408,8 +465,8 @@ function addFiles(kind,list,groupId=null,label=null){
  const incoming=Array.from(list||[]),limit={model:8,outfit:3,location:2}[kind];
  const accept=incoming.filter(file=>['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<=20*1024*1024&&file.size>0);
  if(accept.length!==incoming.length)status('Use JPG, PNG or WebP photographs under 20 MB each.',true);
- const used=Object.values(files).reduce((n,part)=>n+part.length,0)+Object.values(savedRefs).reduce((n,part)=>n+part.length,0);
- const allowed=Math.min(Math.max(0,limit-files[kind].length-savedRefs[kind].length),Math.max(0,10-used));
+ const used=totalReferences();
+ const allowed=Math.min(Math.max(0,limit-referenceCount(kind)),Math.max(0,10-used));
  const accepted=accept.slice(0,allowed);
  if(kind==='model'&&accepted.length){
   const group=groupId?findModelGroup(groupId):createModelGroup(label||'Your model '+(modelGroups.length+1));
@@ -438,8 +495,11 @@ function updateSeriesSummary(){
  showImage('review-outfit-thumb',source('outfit'));
  $('review-outfit-text').textContent=count('outfit')?count('outfit')+' wardrobe reference'+(count('outfit')===1?'':'s'):$('styling-direction').value.trim()?'Described wardrobe':curatedWorld?'Keep subject styling':'No wardrobe selected';
  const picks=Object.entries(selectedDirections).map(([k,id])=>directionSets[k].find(d=>d.id===id)).filter(Boolean);
- showImage('review-location-thumb',curatedWorld?.hero||source('location')||picks[0]?.image||null);
- $('review-location-text').textContent=curatedWorld?'Chrome Desert / '+count('location')+' environment reference'+(count('location')===1?'':'s'):picks.length?picks.map(d=>d.name).join(' / '):count('location')?count('location')+' uploaded location reference'+(count('location')===1?'':'s'):$('location-direction').value.trim()?'Custom location direction':'Unspecified / natural';
+ const featured=curatedWorld&&!platformSelected();
+ $('editorial-world-preset').hidden=!featured;
+ $('editorial-review-world').hidden=!featured;
+ showImage('review-location-thumb',platformSelected()?platformCampaign.reference.src:curatedWorld?.hero||source('location')||picks[0]?.image||null);
+ $('review-location-text').textContent=featured?'Chrome Desert / '+count('location')+' environment reference'+(count('location')===1?'':'s'):picks.length?picks.map(d=>d.name).join(' / '):count('location')?count('location')+' uploaded location reference'+(count('location')===1?'':'s'):$('location-direction').value.trim()?'Custom location direction':'Unspecified / natural';
 }
 function refreshSampleStates(){
  for(const button of document.querySelectorAll('[data-sample-kind]')){
@@ -475,7 +535,7 @@ async function toggleSample(button){
  finally{button.disabled=false;refreshSampleStates()}
 }
 function renderDirections(){
- const container=$('direction-cards');container.replaceChildren();
+ const container=$('direction-cards'),scroll=container.scrollLeft;container.replaceChildren();
  const list=directionSets[directionTab],active=selectedDirections[directionTab];
  for(const dir of list){
   const selected=dir.id===active,card=document.createElement('button');
@@ -494,7 +554,11 @@ function renderDirections(){
   }
   const name=document.createElement('span');name.textContent=dir.name;
   card.append(name);
-  card.addEventListener('click',()=>{selectedDirections[directionTab]=selected&&directionTab!=='location'?null:dir.id;invalidateQuote();renderDirections()});
+  card.addEventListener('click',()=>{
+   if(directionTab==='location'){if(!selectEnvironment(dir.id))return}
+   else selectedDirections[directionTab]=selected?null:dir.id;
+   invalidateQuote();renderDirections();status('');
+  });
   container.append(card);
  }
  for(const tab of document.querySelectorAll('[data-direction-tab]')){
@@ -504,29 +568,33 @@ function renderDirections(){
  }
  const names=Object.entries(selectedDirections).map(([kind,id])=>directionSets[kind].find(d=>d.id===id)?.name).filter(Boolean);
  $('direction-summary').textContent=names.length?'Selected: '+names.join(' / '):'Choose an environment and optionally a mood or material.';
+ container.scrollLeft=scroll;updateCastCarouselControls();
  updateSeriesSummary();
 }
 function validateStep(){if(step===1&&modelGroups.length<1){status('Add at least one photograph of your model.',true);$('model-drop').focus();return false;}
  if(step===2&&needsStylingChoice(Boolean(curatedWorld),files.outfit.length+savedRefs.outfit.length,$('styling-direction').value)){status('Add a garment image or describe your styling.',true);$('styling-direction').focus();return false;}
  return true;}
-// Curated scenery-only files were cropped from owner originals at publish time.
-async function worldReferenceFile(reference){
+async function worldReferenceFile(reference,worldName='Chrome Desert'){
  const response=await fetch(reference.src,{cache:'force-cache'});
- if(!response.ok)throw new Error('Chrome Desert environment could not load.');
+ if(!response.ok)throw new Error(worldName+' environment could not load.');
  const blob=await response.blob();
- if(blob.type!=='image/jpeg'||blob.size===0||blob.size>20*1024*1024)throw new Error('Chrome Desert scenery file is invalid.');
- return new File([blob],reference.name,{type:'image/jpeg'});
+ if(blob.type!==(reference.type||'image/jpeg')||blob.size===0||blob.size>20*1024*1024)throw new Error(worldName+' scenery file is invalid.');
+ return new File([blob],reference.name,{type:blob.type});
 }
 async function loadWorldReferences(){
  if(!curatedWorld)return;
  if(worldLoadPromise)return worldLoadPromise;
  const token=++worldLoadVersion;worldLoadError=null;
  worldLoadPromise=(async()=>{
-  const references=await Promise.all(curatedWorld.environments.map(worldReferenceFile));
+  const references=await Promise.all(curatedWorld.environments.map(ref=>worldReferenceFile(ref)));
   if(token!==worldLoadVersion)return;
-  if(files.location.length===0)addFiles('location',references);
+  if(files.location.length===0){
+   references.forEach(file=>featuredScenery.add(file));
+   if(platformSelected())files.location.push(...references);
+   else addFiles('location',references);
+  }
  })().catch(error=>{
-  if(token===worldLoadVersion){worldLoadError=error;status(error.message||'Chrome Desert could not load.',true)}
+  if(token===worldLoadVersion){worldLoadError=error;if(!platformSelected())status(error.message||'Chrome Desert could not load.',true)}
  });
  return worldLoadPromise;
 }
@@ -541,9 +609,9 @@ async function api(path,{method='GET',body,headers={}}={}){
 async function fetchBlob(path){const version=epoch;const response=await request(path);if(!response.ok)throw Error('Could not load the saved image.');const blob=await response.blob();if(version!==epoch)throw Error('Account changed');return blob;}
 function getSettings(){
  const moodText=Object.entries(selectedDirections).map(([kind,id])=>directionSets[kind].find(d=>d.id===id)?.prompt||'').filter(Boolean).join(' ');
- const lighting={natural:'Natural daylight with plausible exposure.',golden:'Golden hour, long shadows and warm natural light.',overcast:'Overcast daylight, diffuse shadows.',blue:'Blue hour, believable mixed twilight.',night:'Night, physically plausible practical illumination.'}[$('editorial-time').value]||'';
+ const lighting={reference:'Match the direction, softness and exposure of the light in the Platform photograph.',natural:'Natural daylight with plausible exposure.',golden:'Golden hour, long shadows and warm natural light.',overcast:'Overcast daylight, diffuse shadows.',blue:'Blue hour, believable mixed twilight.',night:'Night, physically plausible practical illumination.'}[$('editorial-time').value]||'';
  const atmosphere={cinematic:'Cinematic contrast without artificial oversharpening.',analogue:'Analogue photographic texture, subtle organic grain.',soft:'Soft diffused contrast and restrained halation.',contrast:'Strong directional contrast, preserved shadow detail.'}[$('editorial-atmosphere').value]||'';
- const palette={natural:'Natural desaturated tonal palette.',mono:'Monochrome photographic palette.',warm:'Warm earthy color relationships.',cool:'Cool mineral color relationships.'}[$('editorial-palette').value]||'';
+ const palette={reference:'Keep the location photograph’s color palette throughout the series.',natural:'Natural desaturated tonal palette.',mono:'Monochrome photographic palette.',warm:'Warm earthy color relationships.',cool:'Cool mineral color relationships.'}[$('editorial-palette').value]||'';
  const identity=80,emphasis=Number($('garment-guide').value),mood=Number($('mood-guide').value);
  const parts=[
   'PV LAB Full Editorial series. Photorealistic high-fashion campaign photography, grounded natural skin texture, convincing fabric and plausible anatomy. Cohesive visual direction across the series, realistic lighting, non-plastic skin and restrained retouching.',
@@ -551,9 +619,9 @@ function getSettings(){
   curatedWorld&&!files.outfit.length&&!savedRefs.outfit.length&&!$('styling-direction').value.trim()
    ?"Keep the chosen subject's own clothing where possible. Do not copy any clothing, face or pose from curated-world scenery photographs."
    :'Translate garment references onto the selected person or cast without copying the original reference wearer. Prioritize believable cloth fit and material detail. Garment importance '+emphasis+' percent as creative guidance.',
-  'Editorial art direction: '+(curatedWorld?curatedWorld.prompt+' ':'')+moodText+' '+lighting+' '+atmosphere+' '+palette+' Mood importance '+mood+' percent as creative guidance.',
+  'Editorial art direction: '+(curatedWorld&&!platformSelected()?curatedWorld.prompt+' ':'')+moodText+' '+lighting+' '+atmosphere+' '+palette+' Mood importance '+mood+' percent as creative guidance.',
   $('styling-direction').value.trim(),$('location-direction').value.trim(),$('editorial-prompt').value.trim(),
-  'Frame one standalone photograph with a considered editorial pose. Maintain the same selected identity or cast, palette, materials and location language across the series; vary framing and body posture naturally between distinct images.'
+  platformSelected()?'Vary the pose and camera angle within the centered, full-length composition.':'Frame one standalone photograph with a considered editorial pose. Maintain the same selected identity or cast, palette, materials and location language across the series; vary framing and body posture naturally between distinct images.'
  ];
  const prompt=parts.filter(Boolean).join('\n');
  if(prompt.length>($('editorial-model').value==='seedreamlite'?2250:3850))throw Error('The editorial direction is too long for distinct shot briefs. Shorten your custom text.');
@@ -588,9 +656,10 @@ function editorialShotPlan(index,total,references,base){
   :'Exactly one adult model appears using all selected views of the same person. No second figure or blended facial features.')
   :'Exactly one adult model appears. All identity photographs are reference views of that same person, not separate people.';
  const shotReferences=[...selected,...other];
- const prompt=base.prompt+'\nCAMPAIGN SHOT '+(index+1)+' OF '+total+': '+editorialShots[index%editorialShots.length]+' '+personInstruction+' Keep the same creative world, wardrobe, location, palette, lighting and photographic treatment across this series. One photograph only, never a collage or contact sheet.';
+ const shots=platformSelected()?platformLocation.shots:editorialShots;
+ const prompt=base.prompt+'\nCAMPAIGN SHOT '+(index+1)+' OF '+total+': '+shots[index%shots.length]+' '+personInstruction+' Keep the same creative world, wardrobe, location, palette, lighting and photographic treatment across this series. One photograph only, never a collage or contact sheet.';
  if(prompt.length>(base.engine==='seedreamlite'?3000:5000))throw Error('The combined shot brief exceeds the selected model prompt limit. Shorten the creative text.');
- return {references:shotReferences,settings:{...base,prompt,referenceRoles:shotReferences.map(({file,role})=>({role,name:nameFor(file),note:''}))}};
+ return {references:shotReferences,settings:{...base,prompt,referenceRoles:shotReferences.map(({file,role,note=''})=>({role,name:nameFor(file),note}))}};
 }
 async function signIn(){if(!clerk)clerk=await loadLabAccount();const href=location.href;openLabSignIn(clerk,{forceRedirectUrl:href,signInForceRedirectUrl:href,signUpForceRedirectUrl:href})}
 async function sync(){
@@ -598,16 +667,17 @@ async function sync(){
  if(prev&&prev!==next){epoch++;uploaded.clear();quote=null;uncertain=false;submitting=false;wipeResults();resetAll();}
  sessionKey=next;
  if(!clerk?.isSignedIn||!next){profile=null;$('editorial-signin').hidden=false;$('editorial-balance').textContent='';return;}
- try{profile=await api('/api/session');$('editorial-signin').hidden=true;if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){profile=null;status('Your account could not be checked: '+error.message,true);}
+ try{profile=await api('/api/session');$('editorial-signin').hidden=true;const characterId=new URLSearchParams(location.search).get('useCharacter');if(characterId){const currentEpoch=epoch;try{const response=await api('/api/packs');if(currentEpoch!==epoch)return;const pack=(response.packs||[]).find(p=>p.id===characterId&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length);if(!pack)throw Error('Character not available in your account.');go(1);setIdentitySource('saved');addSavedCharacter(pack,pack.refs.filter(r=>typeof r.id==='string'&&r.id));const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);}catch(error){if(currentEpoch===epoch)status(error.message,true);}}if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){profile=null;status('Your account could not be checked: '+error.message,true);}
 }
-async function uploadReferences(){
- const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...files.location.map(file=>({file,role:'room'}))];
+async function uploadReferences(platformFile){
+ const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...locationFiles().map(file=>({file,role:'room'}))];
+ if(platformFile)selected.push({file:platformFile,role:'room',note:'Primary location for every campaign shot. Preserve this platform and its surroundings.'});
  const ids=[];
  for(const item of selected){
   let id=uploaded.get(item.file);
   if(!id){const response=await api('/api/uploads',{method:'POST',body:item.file,headers:{'Content-Type':item.file.type,'X-Filename':encodeURIComponent(item.file.name)}});
    if(!response?.id)throw Error('PV LAB did not confirm the uploaded photograph.');id=response.id;uploaded.set(item.file,id);}
-  ids.push({id,role:item.role,groupId:item.groupId||null,file:item.file});
+  ids.push({...item,id});
  }
  for(const [kind,role] of [['model','identity'],['outfit','outfit'],['location','room']])for(const ref of savedRefs[kind])ids.push({id:ref.id,role,groupId:kind==='model'?modelGroups.find(g=>g.saved.includes(ref))?.id||null:null,file:{name:ref.name}});
  return ids;
@@ -701,7 +771,7 @@ function addSavedCharacter(pack,refs){
  if(modelGroups.some(group=>group.origin===pack.name)){status('That character is already in your cast. Use Add reference for another photo.',true);return}
  if(modelGroups.length>=MAX_EDITORIAL_CHARACTERS){showCastLimitNotice();return;}
  const available=4-files.model.length-savedRefs.model.length;
- const used=Object.values(files).reduce((n,part)=>n+part.length,0)+Object.values(savedRefs).reduce((n,part)=>n+part.length,0);
+ const used=totalReferences();
  if(Math.min(available,10-used)<=0){status('Four model reference photos maximum. Remove one before adding another model.',true);return}
  const count=Math.min(available,10-used,2);
  const selected=refs.filter(ref=>!Object.values(savedRefs).flat().some(x=>x.id===ref.id)).slice(0,count);
@@ -733,8 +803,8 @@ async function openSaved(kind){
    row.append(name,detail);container.append(row);
    row.addEventListener('click',async()=>{
     const max={model:8,outfit:3,location:2}[kind];
-    const existing=files[kind].length+savedRefs[kind].length;
-    const used=Object.values(files).reduce((n,part)=>n+part.length,0)+Object.values(savedRefs).reduce((n,part)=>n+part.length,0);
+    const existing=referenceCount(kind);
+    const used=totalReferences();
     const allowed=Math.min(max-existing,10-used,2);
     if(allowed<=0){status('This category already has its maximum reference images.',true);dlg.close();return}
     const refs=pack.refs.filter(r=>typeof r.id==='string'&&r.id&&!Object.values(savedRefs).flat().some(e=>e.id===r.id)).slice(0,allowed);
@@ -769,8 +839,11 @@ async function prepareBatch(){
  if(!remain){go(6);return}
  const revisionId=revision;quoteBusy=true;quoteError=false;syncGenerateAction();
  try{
-  if(curatedWorld){await loadWorldReferences();if(worldLoadError)throw worldLoadError;if(revisionId!==revision)return;}
-  const settings=getSettings();const references=await uploadReferences();if(revisionId!==revision)return;
+  const campaign=platformSelected()?platformCampaign:null;
+  if(campaign&&!campaign.file)campaign.file=await worldReferenceFile(campaign.reference,'Platform');
+  else if(curatedWorld&&!campaign){await loadWorldReferences();if(worldLoadError)throw worldLoadError;}
+  if(revisionId!==revision)return;
+  const settings=getSettings();const references=await uploadReferences(campaign?.file);if(revisionId!==revision)return;
   const plans=Array.from({length:Math.min(4,remain)},(_,i)=>editorialShotPlan(results.length+i,chosenCount,references,settings));
   // Preflight is non-billable. No paid job is submitted until the user presses Generate.
   const quotes=await Promise.all(plans.map(async plan=>{
@@ -938,7 +1011,8 @@ function updateCastCarouselControls(){
  for(const [trackId,prevId,nextId] of [
   ['editorial-cast-track','editorial-cast-prev','editorial-cast-next'],
   ['saved-character-gallery','editorial-saved-prev','editorial-saved-next'],
-  ['outfit-gallery','editorial-outfit-prev','editorial-outfit-next']
+  ['outfit-gallery','editorial-outfit-prev','editorial-outfit-next'],
+  ['direction-cards','editorial-world-prev','editorial-world-next']
  ]){
   const track=$(trackId);if(!track)continue;
   const max=Math.max(0,track.scrollWidth-track.clientWidth);
@@ -950,7 +1024,7 @@ function updateCastCarouselControls(){
 // A single eased target for all desktop vertical wheel deltas. Unlike the
 // old double-movement path, no instant jump or size-dependent velocity tail.
 const castingReducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
-const castingWheelMotion={frame:0,target:0,lastFrame:0};
+const castingWheelMotion={frame:0,target:0,position:0,lastFrame:0};
 function stopCastingWheelCoast(){
  if(castingWheelMotion.frame)cancelAnimationFrame(castingWheelMotion.frame);
  castingWheelMotion.frame=0;castingWheelMotion.lastFrame=0;
@@ -966,20 +1040,20 @@ function coastCastingWheel(now){
  const dt=castingWheelMotion.lastFrame?Math.min(40,Math.max(1,now-castingWheelMotion.lastFrame)):16;
  castingWheelMotion.lastFrame=now;
  castingWheelMotion.target=Math.max(0,Math.min(max,castingWheelMotion.target));
- const distance=castingWheelMotion.target-track.scrollLeft;
+ const distance=castingWheelMotion.target-castingWheelMotion.position;
  if(Math.abs(distance)<.65){
   track.scrollLeft=castingWheelMotion.target;
   stopCastingWheelCoast();return;
  }
- // Frame-rate-independent exponential approach: fast response, gentle finish.
- const eased=track.scrollLeft+distance*(1-Math.exp(-dt/105));
- track.scrollLeft=Math.max(0,Math.min(max,eased));
+ // Keep fractional motion between frames when Chromium rounds scrollLeft to a pixel.
+ castingWheelMotion.position+=distance*(1-Math.exp(-dt/105));
+ track.scrollLeft=castingWheelMotion.position;
  castingWheelMotion.frame=requestAnimationFrame(coastCastingWheel);
 }
 function moveCastCarousel(direction,source){
- if(source==='outfit')stopStylingWheelCoast();else stopCastingWheelCoast();
- const track=$(source==='outfit'?'outfit-gallery':source==='saved'?'saved-character-gallery':'editorial-cast-track');if(!track)return;
- const first=track.querySelector(source==='outfit'?'.atelier-look:not([hidden])':'.atelier-reference:not([hidden])');
+ if(source==='outfit')stopStylingWheelCoast();else if(source!=='world')stopCastingWheelCoast();
+ const track=$(source==='world'?'direction-cards':source==='outfit'?'outfit-gallery':source==='saved'?'saved-character-gallery':'editorial-cast-track');if(!track)return;
+ const first=track.querySelector(source==='world'?'.direction-card':source==='outfit'?'.atelier-look:not([hidden])':'.atelier-reference:not([hidden])');
  const gap=parseFloat(getComputedStyle(track).columnGap)||12;
  const distance=(first?.getBoundingClientRect().width||220)+gap;
  track.scrollBy({left:direction*distance,behavior:castingReducedMotion.matches?'instant':'smooth'});
@@ -999,6 +1073,7 @@ function handleCastingWheel(event){
   track.scrollLeft=Math.max(0,Math.min(max,track.scrollLeft+delta));return;
  }
  if(!castingWheelMotion.frame){
+  castingWheelMotion.position=track.scrollLeft;
   castingWheelMotion.target=track.scrollLeft;
   castingWheelMotion.lastFrame=0;
  }
@@ -1056,7 +1131,8 @@ function setupCastCarousel(){
  for(const [source,trackId,prevId,nextId] of [
   ['casting','editorial-cast-track','editorial-cast-prev','editorial-cast-next'],
   ['saved','saved-character-gallery','editorial-saved-prev','editorial-saved-next'],
-  ['outfit','outfit-gallery','editorial-outfit-prev','editorial-outfit-next']
+  ['outfit','outfit-gallery','editorial-outfit-prev','editorial-outfit-next'],
+  ['world','direction-cards','editorial-world-prev','editorial-world-next']
  ]){
   const track=$(trackId);
   $(prevId).addEventListener('click',()=>moveCastCarousel(-1,source));
@@ -1092,7 +1168,18 @@ function setupCastCarousel(){
   event.preventDefault();
   moveCastCarousel(event.key==='ArrowRight'?1:-1,'outfit');
  });
- window.addEventListener('resize',()=>{updateCastCarouselControls();if(step===2)renderStylingFooter()});
+ const worldTrack=$('direction-cards');
+ worldTrack.addEventListener('keydown',event=>{
+  if(step!==3||!['ArrowLeft','ArrowRight'].includes(event.key)||event.ctrlKey||event.altKey||event.metaKey)return;
+  event.preventDefault();moveCastCarousel(event.key==='ArrowRight'?1:-1,'world');
+ });
+ worldTrack.addEventListener('wheel',event=>{
+  if(step!==3||innerWidth<=800||event.ctrlKey||event.metaKey||!event.deltaY||Math.abs(event.deltaX)>=Math.abs(event.deltaY))return;
+  const max=worldTrack.scrollWidth-worldTrack.clientWidth;
+  if(max<=4||(event.deltaY<0&&worldTrack.scrollLeft<=0)||(event.deltaY>0&&worldTrack.scrollLeft>=max-1))return;
+  event.preventDefault();worldTrack.scrollLeft+=event.deltaY*(event.deltaMode===1?16:event.deltaMode===2?worldTrack.clientWidth:1);
+ },{passive:false});
+ window.addEventListener('resize',()=>{updateCastCarouselControls();if(step===2||step===3)renderStylingFooter()});
  document.addEventListener('keydown',event=>{
   if(step!==1||!['ArrowLeft','ArrowRight'].includes(event.key))return;
   if(event.ctrlKey||event.altKey||event.metaKey)return;
@@ -1156,7 +1243,7 @@ for(const id of ['garment-guide','mood-guide'])$(id).addEventListener('input',()
 
 $('count-options').addEventListener('click',event=>{const b=event.target.closest('[data-count]');if(!b)return;chosenCount=Number(b.dataset.count);invalidateQuote();updateOptions()});
 $('ratio-options').addEventListener('click',event=>{const b=event.target.closest('[data-ratio]');if(!b)return;chosenRatio=b.dataset.ratio;invalidateQuote();updateOptions()});
-for(const tab of document.querySelectorAll('[data-direction-tab]'))tab.addEventListener('click',()=>{directionTab=tab.dataset.directionTab;renderDirections()});
+for(const tab of document.querySelectorAll('[data-direction-tab]'))tab.addEventListener('click',()=>{if(directionTab!==tab.dataset.directionTab)$('direction-cards').scrollLeft=0;directionTab=tab.dataset.directionTab;renderDirections()});
 for(const id of ['editorial-time','editorial-atmosphere','editorial-palette'])$(id).addEventListener('change',()=>{invalidateQuote();updateSeriesSummary()});
 $('download-selected').addEventListener('click',()=>void downloadSelected().catch(e=>status(e.message,true)));
 $('create-variations').addEventListener('click',()=>{if(submitting||uncertain)return;if(results.length>=chosenCount&&chosenCount<12){chosenCount+=4;updateOptions()}go(4);status('Review the next set of four and its real credit price before generating.')});

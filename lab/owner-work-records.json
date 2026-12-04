@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-11-24T22:43:00.000Z",
+  "updatedAt": "2026-12-04T02:39:49.805Z",
   "handoffs": [
     {
       "id": "owner",
@@ -64,6 +64,120 @@
     }
   ],
   "records": [
+    {
+      "id": "soul-id-api-auth-20261127",
+      "title": "Higgsfield Soul ID API authentication",
+      "component": "PV LAB Image Deck / Higgsfield Soul ID",
+      "status": "deployed",
+      "summary": "Soul ID training no longer reuses ordinary Soul 2 Authorization headers. The Worker now sends Higgsfield custom-reference requests with the documented hf-api-key and hf-secret headers derived server-side from the existing HF_CREDENTIALS binding, while standard Soul 2 generation keeps Authorization: Key. No UI, model pricing, customer credit policy or ordinary Soul 2 generation behavior changed.",
+      "nextAction": "No code or deployment blocker remains. A new real Soul ID training request is intentionally not submitted as verification because it is billable and uses real customer identity photos; the next explicitly authorized customer retry is the first live provider-training verification.",
+      "baselineSha": "1ca98f26462918c6413bb1a7f872e7c63c622b82",
+      "reviewedSha": "2644b6f114ac1ffd540a9986f7b8d72bfab25432",
+      "branch": "fix/higgsfield-soul-id-auth-20261127",
+      "files": [
+        "lab-worker/higgsfield.mjs",
+        "tests/lab-higgsfield.test.mjs",
+        ".github/workflows/release-soul-id-auth-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Fix PR #1250",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1250"
+        },
+        {
+          "label": "Guarded release PR #1251",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1251"
+        },
+        {
+          "label": "Production release run",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Soul ID custom-reference authentication headers",
+          "result": "passed",
+          "scope": "Focused Higgsfield unit test verifies hf-api-key/hf-secret only on /v1/custom-references."
+        },
+        {
+          "label": "Ordinary Soul 2 authentication and paid-generation contract",
+          "result": "passed",
+          "scope": "Existing Authorization: Key route, quote and explicit-confirmation behavior preserved."
+        },
+        {
+          "label": "Guarded production release",
+          "result": "passed",
+          "scope": "Worker syntax/tests, pre-deploy bindings snapshot, wrangler deploy --keep-vars, health and post-deploy binding equality."
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "sourceSha": "fdb85ff18574e2dcc6e2c61676ddc4c0bf62427d",
+        "environment": "Cloudflare Worker parallel-vision-lab",
+        "observedAt": "2026-11-27T19:50:10Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139",
+        "limitations": [
+          "No paid Soul ID training was submitted during verification.",
+          "Provider-level success of a fresh real identity training remains to be observed on the next explicitly authorized request."
+        ]
+      },
+      "updatedAt": "2026-11-27T19:50:10Z",
+      "evidence": [
+        {
+          "kind": "deployment",
+          "summary": "Guarded release completed successfully without D1 migrations; production Worker health passed and live bindings matched the pre-deploy snapshot.",
+          "scope": "Higgsfield Soul ID authentication only.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46059306139",
+          "observedAt": "2026-11-27",
+          "limitations": [
+            "No paid generation or training used for deployment verification."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not change ordinary Soul 2 Authorization: Key authentication when repairing Soul ID custom-reference access.",
+        "Do not run paid Soul ID training with customer photos solely as a deployment smoke test without explicit authorization."
+      ]
+    },
+    {
+      "id": "image-quiet-backdrop-20261125",
+      "title": "Quiet Image Studio backdrop",
+      "component": "Image Studio / Inspiration",
+      "status": "in_progress",
+      "summary": "Owner-approved second refined mockup: dark near-black CSS backdrop with subtle petroleum-blue edge glow; no photography or texture. Background only.",
+      "nextAction": "Validate relevant CI, merge, and verify exact Cloudflare production asset; separately verify mobile and signed-in visual behavior.",
+      "baselineSha": "db821123e50c183055f3cdba024830d70b1244b1",
+      "reviewedSha": null,
+      "branch": "fix/image-quiet-background-20261125",
+      "files": [
+        "lab/image-chrome-hero-20261031.css",
+        "lab/studio.html",
+        "tests/lab-first-image-instant-browser.mjs",
+        "tests/lab-public-studio-ui.mjs",
+        "lab/IMAGE-PROMPT-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Scoped checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-PROMPT-WORK-STATE.md"
+        }
+      ],
+      "tests": [],
+      "deployment": {
+        "state": "not_started",
+        "environment": "pvlab.studio",
+        "limitations": [
+          "No production verification yet."
+        ]
+      },
+      "updatedAt": "2026-11-25",
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not redesign cards, header, composer, layout or change generation. Preserve Discreet Mode and History."
+      ]
+    },
     {
       "id": "soul2-maximum-identity-20261123",
       "title": "Soul 2 maximum-identity default",
@@ -980,12 +1094,12 @@
       "id": "owner-operational-workspace",
       "title": "Owner dashboard",
       "component": "Owner workspace",
-      "status": "deployed",
-      "summary": "Published: clear View activity access to existing generated-content review, restored manual Customers Refresh and improved Recent purchases spacing. Approved simplified navigation and existing functions retained.",
-      "nextAction": "Use Customers → View activity for images/videos, prompts and costs. Continue from this verified source; compare relevant main changes before investigating again.",
-      "baselineSha": "e2cd02bce742b157d12308b76908cbacea34b604",
-      "reviewedSha": "01362b3073f7d997d98d7ebd2830ad586d244d77",
-      "branch": "fix/owner-activity-access-20261106",
+      "status": "needs_verification",
+      "summary": "Sales payment rows open the private activity and generated-content dialog by receipt customer ID. Customers retains the corresponding filtered directory when the dialog closes.",
+      "nextAction": "Confirm production publication and a signed-in receipt lookup.",
+      "baselineSha": "38f3dce903a2bba49f5eb7e5d87f01944d6b5640",
+      "reviewedSha": null,
+      "branch": "fix/owner-payment-customer-activity",
       "files": [
         "lab/owner.html",
         "lab/owner.css",
@@ -1007,28 +1121,16 @@
       ],
       "tests": [
         {
-          "label": "Owner browser and private review CI",
+          "label": "Owner regression and approved Image contract",
           "result": "passed",
-          "scope": "45 scoped Node checks plus all seven browser widths320/375/390/430/768/1280/1792. Actual View activity click opens original gallery; private image/video/filter/role controls retained. Actual Refresh preserves search/page, invalidates usage and reads fresh exact-ID Details. Recent purchases geometry passes.",
-          "observedAt": "2026-11-06T14:43:33.901Z",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42235770446"
-        },
-        {
-          "label": "Local affected and promotion checks",
-          "result": "passed",
-          "scope": "78 local checks: affected Owner, private QA/auth/providers/operations/memory/Image contract and all28 promotions checks. Updated obsolete duplicate-table pagination assertion to current bounded one-list contract; no security test removed.",
-          "observedAt": "2026-11-06T14:43:33.901Z"
+          "scope": "57 Node checks plus the real dashboard browser fixture at seven widths. A buyer outside the initial directory opens by receipt ID and remains in Customers after closing activity."
         }
       ],
       "deployment": {
-        "state": "verified",
-        "sourceSha": "5612ae77f49370890d330fc266d2b335788fb11a",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-06T14:43:33.901Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/95372e5f-6897-4adc-b43d-d76f5270a40f",
+        "state": "pending",
+        "environment": "Cloudflare Pages / pvlab.studio",
         "limitations": [
-          "Production asset publication and mocked browser interactions are verified separately; no real signed-in production interaction was independently observed.",
-          "Frontend-only. Worker, authorization, billing, models, campaigns and customer media remain unchanged."
+          "Signed-in customer-specific activity has not been independently observed."
         ]
       },
       "evidence": [
@@ -1086,7 +1188,7 @@
         "Use direct destinations and one customer list. Keep detailed finance and IDs expandable, notifications in the header, and body text at least14px.",
         "No Worker or billing change is needed for this presentation revision."
       ],
-      "updatedAt": "2026-11-06T14:43:33.901Z"
+      "updatedAt": "2026-12-03T18:12:00Z"
     },
     {
       "id": "worker-release-policy",
@@ -1644,11 +1746,11 @@
       "title": "Stable Mood Atlas window",
       "component": "Mood Atlas photobooth",
       "status": "needs_verification",
-      "summary": "Implemented and merged: fixed Mood window size across upload/generation/result/repeat/removal, reserved wait feedback and price line, and a visible Remove photo label. Tests pass; Cloudflare publication remains in progress.",
-      "nextAction": "Check Cloudflare app check 128173023297 for merge 9401a46, then refresh Mood Atlas once and verify CSS v=20261106-stable-flow1 / JS stableFlow=20261106-1. Do not rebuild or repeat passing provider/browser tests.",
-      "baselineSha": "519d9fad57af01fcf836203d24f54e150a3d9455",
-      "reviewedSha": "246e3caf87bf4b69924d8cee274322131a056563",
-      "branch": "fix/mood-atlas-stable-flow-20261106",
+      "summary": "Consolidated PR #1249 with current main 935d12df. Shared Mood pipeline now persists account-scoped quote/job IDs, recovers lost submission responses by read-only exact-quote lookup, retries transient status/result reads and restores pending results when reopening the Mood. Recipes, reference order, models and financial mutation paths preserved. PR #1258 published the dedicated Moods Seedream 5.5 default; Image Deck defaults are outside this change.",
+      "nextAction": "Pass exact-candidate GitHub browser recovery and required checks; merge #1249, verify normal Cloudflare Pages and guarded Worker release, then run one Dream Blur and one Fallen Angel with real signed-in access.",
+      "baselineSha": "1ca98f26462918c6413bb1a7f872e7c63c622b82",
+      "reviewedSha": null,
+      "branch": "fix/mood-preparation-network-recovery",
       "files": [
         ".github/workflows/pv-lab-explore-generate.yml",
         "lab/explore-moods-nav.css",
@@ -1658,7 +1760,17 @@
         "tests/lab-explore-generation.mjs",
         "tests/lab-moods-inline-return.test.mjs",
         "lab/MOODS-FLOW-WORK-STATE.md",
-        "lab/owner-work-records.json"
+        "lab/owner-work-records.json",
+        "lab/app-mood-generation.js",
+        "lab/mood-network.js",
+        "lab/mood-references.js",
+        "tests/lab-mood-references.test.mjs",
+        "tests/lab-mood-preflight-speed.test.mjs",
+        "lab/mood-job-recovery.js",
+        "lab-worker/worker.mjs",
+        "tests/lab-mood-job-recovery.test.mjs",
+        "tests/lab-mood-recovery-browser.mjs",
+        ".github/workflows/release-mood-recovery-worker.yml"
       ],
       "links": [
         {
@@ -1687,17 +1799,34 @@
           "result": "passed",
           "scope": "All five contract checks and Studio syntax pass at 6e6d406; subsequent task integration preserves unrelated Video code and passes all 16 local contracts.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42298450871"
+        },
+        {
+          "label": "Preparation recovery and Image UI",
+          "result": "passed",
+          "scope": "23 local checks. The 390px synthetic browser recovered interrupted reads, preserved the original on upload failure, and avoided replay of an ambiguous submission."
+        },
+        {
+          "label": "Shared pipeline and read recovery",
+          "result": "passed",
+          "scope": "33 local tests including every registered Mood, upload failure, lost submission, persisted recovery, bounded retries, account isolation, approved Image UI, references and private delivery."
+        },
+        {
+          "label": "Worker and financial safeguards",
+          "result": "passed",
+          "scope": "17 focused real Worker tests with synthetic provider, including quote lookup isolation/expiry, submission idempotency, settlement/refunds and unchanged customer ledger across repeated recovery reads."
+        },
+        {
+          "label": "PR #1258 Generate and recovery",
+          "result": "passed",
+          "scope": "22 mocked Generate scenarios and 10 desktop/mobile recovery cases passed. The subsequent separate Image Deck 1.5K assertion also fails on base main.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46205903568"
         }
       ],
       "deployment": {
         "state": "pending",
-        "sourceSha": "9401a465bc1061f94ea4e7fa59893dedb892f4bd",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-06T21:57:56Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/07bab2ba-ab7b-492e-b464-d45d0218306e",
+        "environment": "Cloudflare Pages pvlab-studio",
         "limitations": [
-          "Exact Cloudflare app check 128173023297 is still in_progress; one public DOM read still served the older assets.",
-          "No raw production byte comparison or real signed-in generation journey is claimed."
+          "Verification of the new recovery flow in production pending."
         ]
       },
       "evidence": [
@@ -1744,16 +1873,26 @@
           "limitations": [
             "Pending publication; does not verify the new live behavior."
           ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Verified the actual /moods page, its Explore module and the imported generation module against the reviewed Git blob (SHA-256 008c35ed48f40e2444e02377ed4387649dc41c721db430feaa5bb17abd920f2d). Cloudflare Pages check 141169071126 succeeded for merge 95c33634f5df0955739d277b53db8a851841aba4.",
+          "scope": "Seedream 5.5 Moods default, PR #1258.",
+          "source": "https://pvlab.studio/moods",
+          "limitations": [
+            "No signed-in production generation or wallet debit."
+          ]
         }
       ],
       "blockers": [
-        "Cloudflare publication is still processing. No further application implementation is pending."
+        "Real production browser is signed out; authenticated paid tests require owner sign-in.",
+        "Local Chromium executable absent; download blocked by network. Dedicated desktop/mobile recovery job added to existing GitHub workflow."
       ],
       "doNotRepeat": [
         "No paid generation is required for this layout fix.",
         "Preserve existing pricing, providers, photo assets, quote/submit and approved credit offers."
       ],
-      "updatedAt": "2026-11-06T21:57:56Z"
+      "updatedAt": "2026-11-29T00:23:38.283Z"
     },
     {
       "id": "alter-tabbed-editor",
@@ -4421,12 +4560,12 @@
       "id": "alter-makeup-reference-transfer",
       "title": "ALTER: makeup image references, Seedream 5.5, and Video-like accepted-job handoff",
       "component": "ALTER Studio",
-      "status": "deployed",
-      "summary": "MERGED TO PRODUCTION: ALTER retains all existing approved photos/hero/layout and 20-look archive. All 15 non-Original Makeup cards inject their exact approved makeup WebP as Reference 2 with an explicit makeup-only role, keeping user's photo as authoritative Base Reference 1. Hair/Light/Skin/Color continue as independent prompt options with one shared global Look strength. Seedream 5.5 added; 5 Pro remains default. On Generate the source photo fades into a full-deck Video-inspired optical textile. After provider acceptance, New edit is enabled and cannot resubmit the old quote; confirmed jobs continue polling in Results with an animated status card, private original preserved for Before/After.",
-      "nextAction": "No further code change or merge remains. Cloudflare production deployment completed successfully for merge SHA f4362ccbf2e7087597282b98756fdf4767fb126b. GitHub Actions remained queued globally, and external browser fetch returned inaccessible; do not label UI or paid provider fidelity as independently tested. Optional controlled signed-in user test: makeup reference exactness, hair color, identity, and second draft while prior job runs.",
-      "baselineSha": "a618768b8b359ade058e344eb5a5e3c051e1e06e",
-      "reviewedSha": "f4362ccbf2e7087597282b98756fdf4767fb126b",
-      "branch": "feat/alter-makeup-reference-progress-20261118",
+      "status": "needs_verification",
+      "summary": "MERGED TO PRODUCTION: ALTER retains all existing approved photos/hero/layout and 20-look archive. The original 15 non-Original Makeup cards inject their exact approved makeup WebP as Reference 2 with an explicit makeup-only role, keeping user's photo as authoritative Base Reference 1. Hair/Light/Skin/Color continue as independent prompt options with one shared global Look strength. Seedream 5.5 is now the default (1.5K / Auto). On Generate the source photo fades into a full-deck Video-inspired optical textile. After provider acceptance, New edit is enabled and cannot resubmit the old quote; confirmed jobs continue polling in Results with an animated status card, private original preserved for Before/After. PR #1241 merged and Cloudflare production deployment succeeded: per-source crop anchors for legacy Makeup cards, common crop for square trends, lip-led exceptions, preloading and cache-busted assets. No asset regeneration or pricing logic changes.",
+      "nextAction": "Independently verify the live custom-domain HTML/CSS bytes (20261126-framing1 and 20261126-prewarm1), then inspect all Makeup rows and other categories at desktop and phone widths. CI screenshots show improved Makeup framing; Hair, Skin, Light and Color still use heterogeneous photographic compositions. Do not treat this as a fully verified live visual acceptance or regenerate assets without authorization.",
+      "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
+      "reviewedSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
+      "branch": "fix/alter-preview-framing-20261126",
       "files": [
         "lab/beauty-settings.js",
         "lab/beauty.js",
@@ -4436,12 +4575,32 @@
         "tests/lab-beauty-category-contract.test.mjs",
         "tests/lab-beauty-makeup-expansion.test.mjs",
         "tests/lab-beauty-ui.mjs",
-        "lab/beauty-processing-fabric.js"
+        "lab/beauty-processing-fabric.js",
+        "lab/beauty-category-labels.css",
+        "lab/beauty-approved-20261029.js",
+        "lab/BEAUTY-WORK-STATE.md",
+        "tests/lab-beauty-five-preview-fixes.test.mjs"
       ],
       "links": [
         {
           "label": "PR #1039, changes and CI",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1039"
+        },
+        {
+          "label": "PR #1241, synchronized and merged",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241"
+        },
+        {
+          "label": "Beauty screenshots and browser checks",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809069"
+        },
+        {
+          "label": "Previous ALTER checkpoint",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241#issuecomment-7249714672"
+        },
+        {
+          "label": "Makeup optical centering and responsive checks",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1309"
         }
       ],
       "tests": [
@@ -4459,16 +4618,34 @@
           "label": "GitHub Actions",
           "result": "not_run",
           "scope": "Beauty Studio, approved Image UI, Lab integration and other repository Actions remained queued; no pass claimed."
+        },
+        {
+          "label": "PR #1241 Beauty Studio",
+          "result": "passed",
+          "scope": "Price binding, Worker quote/idempotency, responsive browser and role tests passed on 5cd487a17f3f96a6d29c917910ebd0b672137ad7. Screenshots inspected at 1440 and 390 px.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809069"
+        },
+        {
+          "label": "Approved Image contract and static validation",
+          "result": "passed",
+          "scope": "Both pre-merge checks passed; approved Image contract also passed on merge commit.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809119"
+        },
+        {
+          "label": "Existing broader CI failures",
+          "result": "documented",
+          "scope": "Compared against main b07202ae: same 41 private-lab assertions, public Studio sign-in, motion effects, image reference benchmark and Video History timeout. One prior ALTER assertion now passes. Other broad checks were not treated as visual acceptance.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241"
         }
       ],
       "deployment": {
         "state": "verified",
-        "environment": "Cloudflare Pages pvlab-studio",
-        "sourceSha": "f4362ccbf2e7087597282b98756fdf4767fb126b",
-        "observedAt": "2026-11-18T00:00:24Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/f5fb9d95-9bfd-4cfc-897a-671035b90f58",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "sourceSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
+        "observedAt": "2026-11-29T02:58:56Z",
+        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/c23778ed-f120-4064-824a-7337ba52ee2a",
         "limitations": [
-          "Exact-commit Cloudflare Pages app check succeeded; public-domain byte verification and authenticated UI behavior remain unverified."
+          "Exact merge SHA Cloudflare Pages app check passed. Independent custom-domain asset byte comparison and live visual browser verification unavailable."
         ]
       },
       "evidence": [
@@ -4487,18 +4664,48 @@
           "scope": "Source change and merge reference.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1039",
           "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "summary": "Cloudflare Pages app check 141207101665 completed successfully for the exact main merge SHA.",
+          "scope": "Cloudflare Pages production deployment, not custom-domain byte proof.",
+          "observedAt": "2026-11-29T02:58:56Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe/checks?check_run_id=141207101665",
+          "limitations": [
+            "No direct live CSS bytes or signed-in production verification."
+          ]
+        },
+        {
+          "kind": "fixture",
+          "summary": "Inspected category screenshots at 1440 and 390 px from artifact 15292483198. Makeup crop improved; other categories have differing source compositions.",
+          "scope": "CI fixture visual review, not a live browser or all 30 cards individually.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217809069/artifacts/15292483198",
+          "limitations": [
+            "Makeup screenshots show only the visible scrolled rows; full per-card live review pending."
+          ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Small optical centering adjustment to the published Makeup photography. Public CSS matched the reviewed source and the Makeup gallery and expanded portrait were exercised on the custom domain at 1440 and 390 px.",
+          "scope": "PR #1309, edbb063bdc9a28cff253315db1a04741c2bcdc56",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1309",
+          "limitations": [
+            "Visual presentation only. No signed-in generation or provider call."
+          ]
         }
       ],
       "blockers": [
-        "Full GitHub Actions browser/integration tests remain queued across the repository. No evidence of a failing ALTER test, but no passing run either.",
-        "Direct read-only browser of pvlab.studio is inaccessible; real signed-in and paid two-reference generation not independently executed."
+        "Live custom-domain raw HTML/CSS and rendered visual verification unavailable from this connector session.",
+        "Hair, Skin, Light and Color do not yet have uniform face composition; approved source images preserved. No paid image generation."
       ],
       "doNotRepeat": [
         "Preserve approved 15 makeup images, hero and existing five-tab layout.",
         "Never weaken exact quote validation, submit deduplication, credits or customer privacy to speed the UI.",
-        "Distinguish a GitHub merge from verified production and a real signed-in paid transfer test."
+        "Distinguish a GitHub merge from verified production and a real signed-in paid transfer test.",
+        "Do not repeat PR #1241 synchronization or merge; nine original commits retained.",
+        "Do not modify unrelated CI or pricing to pass ALTER checks."
       ],
-      "updatedAt": "2026-11-18T00:01:00Z"
+      "updatedAt": "2026-12-01"
     },
     {
       "id": "upscaler-shared-design-mov",
@@ -4981,28 +5188,33 @@
     },
     {
       "id": "mobile-inspiration-catalog-regression-20261122",
-      "title": "iPhone Inspiration carousel and Explore all selection regression",
+      "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "in_progress",
-      "summary": "Owner iPhone screenshots on 22 Nov show card rail slipping offscreen, occasional empty rail, and Explore all apparent clipping. Scoped PR #1119 changes phone-only rail to native two-up flex (no JS-driven touch drag), isolates dialog vertical scroll, resets stale restored horizontal offsets, verifies original Mood selection before dismissing catalog, and exposes failure instead of silent no-op. Prompt, image data, saved assets, models, wallet, price and generation unchanged.",
-      "nextAction": "Review PR #1119 relevant Lab tests, first-image and approved-image/UI checks; inspect failures before merge. After merge verify Cloudflare Pages pvlab-studio exact commit publication, then test the real iPhone Safari card swipe/tap, original and concept prompt selection and full catalog scroll. Do not claim a live repair until verified.",
-      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
+      "status": "needs_verification",
+      "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
+      "nextAction": "Verify the reconciled PR, Cloudflare Pages deployment, production asset bytes and live guest gallery. Signed-in lifecycle was exercised with a synthetic session.",
+      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
       "reviewedSha": null,
-      "branch": "fix/mobile-inspiration-touch-catalog-20261122",
+      "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
       "files": [
-        "lab/inspiration-carousel.css",
-        "lab/inspiration-carousel.js",
-        "lab/inspiration-catalog.css",
         "lab/inspiration-catalog.js",
+        "lab/inspiration-catalog.css",
+        "lab/inspiration-approved-cards.js",
+        "lab/inspiration-catalog-data.js",
+        "lab/inspiration-looks.js",
+        "lab/inspiration-owner-scenes.js",
+        "lab/studio-guest-image.js",
+        "lab/lab.js",
+        "lab/image-editorial-deck.js",
         "lab/studio.html",
-        "tests/lab-inspiration-carousel.test.mjs",
-        "tests/lab-inspiration-catalog.test.mjs",
-        "tests/lab-mobile-mood-entry.mjs"
+        "lab/visuals/inspiration-sets/explore",
+        "tests/lab-mobile-mood-entry.mjs",
+        "tests/lab-first-image-instant-browser.mjs"
       ],
       "links": [
         {
-          "label": "PR #1119 iPhone Inspiration interactions",
-          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1119"
+          "label": "Existing Inspiration catalog PR 1229",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1229"
         },
         {
           "label": "Inspiration original work state",
@@ -5011,33 +5223,36 @@
       ],
       "tests": [
         {
-          "label": "Scoped source and touch-browser regression checks",
-          "result": "not_run",
-          "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
+          "label": "Catalog, photography, rotation, approved Image and pricing contracts",
+          "result": "passed",
+          "scope": "52 local assertions across the scoped source suites."
         },
         {
-          "label": "Production native iPhone Safari",
-          "result": "not_run",
-          "scope": "Owner physical device still required after publication, no paid generation."
+          "label": "Rendered editorial gallery and exact photo handoff",
+          "result": "passed",
+          "scope": "320, 390, 820, 1280 and 1536px fit. Stable ordering, filters, keyboard, deferred photos, hover scene, prompt and focus restoration."
+        },
+        {
+          "label": "Signed-in native touch lifecycle in Chromium",
+          "result": "passed",
+          "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
         }
       ],
       "deployment": {
-        "state": "unverified",
+        "state": "pending",
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR code is not production publication.",
-          "Screenshots are evidence of failure, not proof of root cause or repair.",
-          "Physical iOS Safari interaction has not yet been reproduced in a browser connected to the device."
+          "Production release verification pending at the source checkpoint. Physical iPhone and real account session were not exercised."
         ]
       },
       "blockers": [],
       "doNotRepeat": [
-        "Do not change model selection, credits, billing, upload, History, prompts or provider APIs.",
-        "Keep two-up photos and fixed editor, native kinetic touch, and desktop six-up.",
-        "No paid generations for this visual UI regression."
+        "Preserve independent carousel order and curated publication gate.",
+        "Hotel photo and Chrome Skin silver-coat source confirmed.",
+        "Zero paid image generation."
       ],
-      "updatedAt": "2026-11-22",
+      "updatedAt": "2026-12-04",
       "evidence": []
     },
     {
@@ -5442,6 +5657,98 @@
       "updatedAt": "2026-11-24"
     },
     {
+      "id": "full-editorial-platform-location",
+      "title": "Full Editorial Platform location and Location & Mood heading inset",
+      "component": "Full Editorial / Location & Mood",
+      "status": "deployed",
+      "updatedAt": "2026-12-04T02:39:49.805Z",
+      "baselineSha": "7d002a1e497dd382560bad101afce1a6c800de72",
+      "reviewedSha": "2a16c41d720c041c332d31cf9aec111bc79496a7",
+      "branch": "feat/editorial-platform-location",
+      "summary": "Platform is the third Environments card. The alpine cantilever above the lake is its cover. Each campaign pins one of six original scene photos for every quote, batch and variation. The selected photo appears in Review and goes to the server as a room reference. Twelve centered full-body briefs preserve the platform top and leading edge. Desktop banner copy sits 38 px inside the photograph, with a 14 px phone inset.",
+      "nextAction": "Release verification is complete. A real provider output can be evaluated from a subsequent customer-authorized generation.",
+      "files": [
+        "lab/full-editorial-atelier.css",
+        "lab/full-editorial.html",
+        "lab/full-editorial.js",
+        "lab/visuals/editorial-directions/platform/catalog.js",
+        "tests/lab-full-editorial-browser.mjs",
+        "tests/lab-full-editorial-platform-check.mjs",
+        "tests/lab-full-editorial.test.mjs",
+        "tests/lab-chrome-desert-world.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Platform implementation and verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Full Editorial",
+          "url": "https://pvlab.studio/full-editorial"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Full Editorial, Chrome Desert and approved Image contracts",
+          "result": "passed",
+          "scope": "50 targeted Node tests",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Reference binding and full-length shot variants",
+          "result": "passed",
+          "scope": "Twelve distinct normal-entry briefs and four Chrome Desert override briefs. Original WebP bytes reached the mock upload server once per campaign, one room ID persisted through batches, failure and retry. Preflight did not submit a job.",
+          "source": "tests/lab-full-editorial-platform-check.mjs"
+        },
+        {
+          "label": "Location layout, limits and reset",
+          "result": "passed",
+          "scope": "Local 390, 1440 and 1919 px layouts; 38 px desktop and 14 px phone. Two explicit location photos block the preset, one custom photo remains available alongside it. Start over restores regular controls.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Existing Styling/Identity pinned height",
+          "result": "failed",
+          "scope": "Same 307 px / 368 px measurements on unmodified main and the reviewed feature. Independent of Location and Platform.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "sourceSha": "fdc8e625426796d1c59f87997d4f5c3ab7be6910",
+        "environment": "Cloudflare Pages / pvlab-studio / pvlab.studio",
+        "observedAt": "2026-12-04T02:39:49.805Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144773787284",
+        "limitations": [
+          "Public guest navigation and asset identity were checked. No live paid provider output was requested."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Cloudflare confirmed the exact release. Production HTML selects the versioned CSS and JavaScript. The stylesheet, flow JavaScript, scene catalog and all six production photographs matched the reviewed files byte-for-byte.",
+          "scope": "Full Editorial custom domain",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T02:39:49.805Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "A public browser session selected Platform and reached Review at 390 and 1919 px. The actual chosen reference decoded, heading offsets were 14/38 px, and the page stayed within each viewport.",
+          "scope": "Guest Location & Mood and Review; no production generation",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T02:39:49.805Z",
+          "limitations": [
+            "Provider rendering quality is unverified."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use the original photographs in the catalog. Keep a single environment reference fixed across a campaign. Reuse the checked review and upload paths."
+      ]
+    },
+    {
       "id": "estero-estudio",
       "title": "Estero Estudio / Parallel Vision",
       "component": "PV LAB private partner workspace",
@@ -5612,13 +5919,15 @@
           "kind": "deployment",
           "summary": "Final production Worker version 099801f5-1d2c-4b52-9178-20c11d3b1a58. Feature and policy flags active. Health, anonymous-access denial, storage bindings and unchanged billing triggers verified.",
           "scope": "Production release checks and settings. No paid generation or customer-media read.",
-          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601"
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45491230601",
+          "limitations": []
         },
         {
           "kind": "production_asset",
           "summary": "Cloudflare Pages succeeded for the release commit. The complete published quality-review section at /privacy/ matched the reviewed source before Worker activation.",
           "scope": "Public privacy policy and exact Cloudflare production release.",
-          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1"
+          "source": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/d0697f24-43d9-453d-9fd6-c7e4dba8f3a1",
+          "limitations": []
         }
       ],
       "blockers": [
@@ -5635,12 +5944,13 @@
       "title": "PV LAB editorial engine index",
       "component": "PV LAB homepage",
       "status": "needs_verification",
-      "summary": "Insert a monochrome continuously scrolling index below the existing static hero. Model labels mirror the non-hidden Image and Video selectors and available Upscale choices at implementation time. Availability caveat, pause control and reduced-motion wrapping; no external assets or provider changes.",
-      "nextAction": "Verify required CI and landing layout at phone and desktop widths, merge and verify exact Cloudflare Pages release and live behavior.",
+      "summary": "Engine Index above fold verified in six browser viewports in PR #1279; Cloudflare deploy cb8ef905 succeeded and owner screenshot confirms layout. Owner approved quieter editorial treatment: regular muted 19–22px model names, dot separators, hidden category labels, simple heading, slower 160s loop and compact strip. Hero height, artwork, model catalogue and pause/reduced-motion behavior preserved. Quiet refinement merged in PR #1282 after the six targeted browser checks and approved Image contract passed; unrelated legacy Beauty Studio assertion remains. Owner additionally requests a fixed homepage navigation like Runway, without moving the hero or Engine Index. Fixed navigation merged in PR #1284 after six targeted viewport checks passed. Owner confirms quiet banner appearance in screenshot and requests final alignment of ENGINE INDEX with hero copy.",
+      "nextAction": "Verify six viewport checks including exact heading alignment, merge and verify production deployment.",
       "baselineSha": "301791c599b2d410824cdb66c9a6d26ffe9bd464",
-      "branch": "feat/pvlab-engine-marquee-20261124",
+      "branch": "fix/pvlab-engine-index-alignment",
       "files": [
         "lab/index.html",
+        "tests/lab-landing-ui.cjs",
         "lab/owner-work-records.json"
       ],
       "tests": [
@@ -5653,13 +5963,48 @@
           "label": "Approved Image contract and landing browser checks",
           "result": "not_run",
           "scope": "Await hosted CI; no local browser execution in connector session."
+        },
+        {
+          "label": "Above-fold Engine Index geometry, motion and CTA clearance",
+          "result": "not_run",
+          "scope": "Six desktop/tablet/phone viewport assertions added to existing landing browser suite; hosted CI pending."
+        },
+        {
+          "label": "PR #1279 viewport checks and approved Image contract",
+          "result": "passed",
+          "scope": "Six normal-motion viewports passed before legacy unrelated Beauty Studio assertion; approved Image UI contract passed."
+        },
+        {
+          "label": "Quiet strip visual contract",
+          "result": "not_run",
+          "scope": "Six viewport tests now also assert muted regular typography, dot separators, category visibility, height and slower motion."
+        },
+        {
+          "label": "Quiet Engine Index six viewports and approved Image contract",
+          "result": "passed",
+          "scope": "PR #1282 browser suite reached the unchanged legacy Beauty Studio assertion after all six targeted checks; approved Image UI contract passed."
+        },
+        {
+          "label": "Fixed homepage header and pricing anchor",
+          "result": "not_run",
+          "scope": "Six viewport browser checks added for header position during scroll, opaque backdrop, Open studio visibility and anchor offset."
+        },
+        {
+          "label": "Fixed navigation six viewports",
+          "result": "passed",
+          "scope": "PR #1284 log explicitly confirms six responsive homepage checks; approved Image UI contract passed."
+        },
+        {
+          "label": "Engine Index heading alignment",
+          "result": "not_run",
+          "scope": "Assert heading and hero copy left edges differ by no more than one pixel across six viewports."
         }
       ],
       "deployment": {
         "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Branch source only; no live verification."
+          "Owner screenshot confirms quieter Engine Index appearance; fixed navigation merged as f1374411. Final alignment pending CI and deployment."
         ]
       },
       "blockers": [],
@@ -5667,11 +6012,39 @@
         "Preserve approved hero, navigation, cards and generation flows.",
         "Use editorial model names rather than unverified third-party logos. Update static catalogue when public model options change."
       ],
-      "updatedAt": "2026-11-24T21:57:00.000Z",
+      "updatedAt": "2026-12-01",
       "links": [
         {
           "label": "Implementation source",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/2640b34857bacf72844ef1a4c8033bcaf24c899e"
+        },
+        {
+          "label": "Viewport implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/433a6229ea1898ce251a3f1529779381408d1daf"
+        },
+        {
+          "label": "Above-fold release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1279"
+        },
+        {
+          "label": "Quiet strip implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/dd719b404455f9680b49a6a97092b9243e52f002"
+        },
+        {
+          "label": "Quiet strip release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1282"
+        },
+        {
+          "label": "Fixed navigation implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/1ad7faaff75b06db0226a5198ab936f02181aa9f"
+        },
+        {
+          "label": "Fixed navigation release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1284"
+        },
+        {
+          "label": "Heading alignment implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/16a7044ae87f04e0bfc7a367d70de216b9c52937"
         }
       ],
       "evidence": [
@@ -5681,6 +6054,38 @@
           "scope": "Public landing presentation only.",
           "limitations": [
             "Static catalogue snapshot, not a live provider availability check."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Homepage-only responsive hero height reservation; no asset, catalogue, CTA route, generation or billing changes.",
+          "scope": "Public homepage layout",
+          "limitations": [
+            "Browser test execution and live deployment not yet verified."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Refinement limited to existing Engine Index inline stylesheet and heading; no hero geometry or model catalogue changes.",
+          "scope": "Public homepage presentation",
+          "limitations": [
+            "Hosted browser validation pending."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Homepage-only fixed positioning for existing navigation, opaque background, offset for anchors and skip-link layering. No hero height, account logic or studio changes.",
+          "scope": "Public homepage navigation",
+          "limitations": [
+            "Browser validation and deployment pending."
+          ]
+        },
+        {
+          "kind": "source",
+          "summary": "Engine Index heading uses the hero's existing responsive left gutter; no other visual changes.",
+          "scope": "Homepage heading horizontal alignment",
+          "limitations": [
+            "Browser and live verification pending."
           ]
         }
       ]
@@ -5728,9 +6133,897 @@
         {
           "kind": "source",
           "summary": "Three source changes committed on fix/inspiration-history-hit-target-20261124; no payment or backend code touched.",
-          "scope": "Signed-in Inspiration only."
+          "scope": "Signed-in Inspiration only.",
+          "limitations": []
         }
+      ],
+      "links": []
+    },
+    {
+      "id": "gpt-image-integration",
+      "title": "GPT Image in PV LAB",
+      "component": "Image deck and Worker",
+      "status": "deployed",
+      "summary": "GPT Image 2.6 Sunburst via existing SpicyAPI bound quotes, private references, Moods, History and wallet safeguards. Default interface and other models preserved.",
+      "nextAction": "Refresh Image Studio and choose GPT Image 2.6. Integration is live; no further deployment is required. Any real paid output-quality check remains separate.",
+      "baselineSha": "095392af10515623f2c069b79447f02f425fb188",
+      "reviewedSha": "603cd1c42893b11a029c34893f7995cc4807f2c7",
+      "branch": "codex/gpt-image-integration",
+      "files": [
+        "lab/GPT-IMAGE-WORK-STATE.md",
+        "lab-worker/gpt-image.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        ".github/workflows/release-gpt-image-worker.yml"
+      ],
+      "links": [
+        {
+          "label": "Merged PR #1234",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1234"
+        },
+        {
+          "label": "Worker release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824"
+        }
+      ],
+      "tests": [
+        {
+          "label": "GPT Image release safeguards",
+          "result": "passed",
+          "scope": "178 release tests, exact isolated customer debit, independent quotes, duplicate submission, current UI contract; mocked provider boundaries."
+        },
+        {
+          "label": "Baseline comparison",
+          "result": "passed",
+          "scope": "All41 broad unit CI failures reproduce on baseline095392a. Shared Image browser failures match baselinePR1231 exactly. No assertions disabled."
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "pvlab.studio and parallel-vision-lab Worker",
+        "sourceSha": "2a5d79909a810550da6ea0aa5af27e802ba32180",
+        "observedAt": "2026-11-25T12:42:41.256Z",
+        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/b9119a4b-8137-429a-ae3c-8c957bc6e3d5",
+        "limitations": [
+          "No authenticated production browser session or paid output quality test."
+        ]
+      },
+      "updatedAt": "2026-11-25T12:42:41.256Z",
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Repository verifier returned LIVE_VERIFIED for actual production lab.js. SHA256 e32dcbea621be0af9e1efa47530e7554dac5ce75700b64df9a127fc1468a792b. Additional model-labels and reference-guidance files match exact source.",
+          "scope": "Exact live Cloudflare frontend bytes and signed-out Studio entrance.",
+          "source": "lab/GPT-IMAGE-WORK-STATE.md",
+          "observedAt": "2026-11-25T12:41:01.667Z",
+          "limitations": [
+            "Not a signed-in generation or output quality test."
+          ]
+        },
+        {
+          "kind": "production_health",
+          "summary": "Independent health GET returned200 and exact gptImage marker20261125-gpt-image26-v1. Production Worker release45615221824 completed successfully and verified unchanged settings.",
+          "scope": "Worker deployment and public capability health; no paid provider call.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45615221824",
+          "observedAt": "2026-11-25T12:42:41.256Z",
+          "limitations": [
+            "Not a real signed-in generation or visual-quality test."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "No new API key or database migration is required.",
+        "Do not change default image model or redesign deck."
       ]
+    },
+    {
+      "id": "teran-studio",
+      "title": "Teran Studio / reusable partner onboarding",
+      "component": "PV LAB private partner workspace",
+      "status": "in_progress",
+      "summary": "Small private partner desk and reusable deck. Server verifies collaborator email against signed-in, open, current Clerk account. Owner links on desktop/mobile. No unapproved commission, voucher or payout rules.",
+      "nextAction": "Verify PR #1235 partner/role and smoke tests, merge without bypassing checks, verify separate Pages and Worker deployments, then real Tony login/referral attribution; only then send welcome email.",
+      "branch": "feat/teran-studio-activate-20261126",
+      "files": [
+        "lab/teran-studio.html",
+        "lab/partner-deck.js",
+        "lab/partner-deck.css",
+        "lab/partner-link.js",
+        "lab/teran.html",
+        "lab/_redirects",
+        "lab-worker/partner-dashboard.mjs",
+        "lab-worker/worker.mjs",
+        "lab/account-menu.js",
+        "lab/owner.html",
+        "lab/owner.js",
+        "tests/lab-teran-partner.test.mjs",
+        ".github/workflows/release-teran-partner-worker.yml",
+        "lab/TERAN-STUDIO-WORK-STATE.md"
+      ],
+      "links": [
+        {
+          "label": "Activation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1235"
+        },
+        {
+          "label": "Scoped handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/feat/teran-studio-activate-20261126/lab/TERAN-STUDIO-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Partner access, referral, Owner navigation and no-migration release",
+          "result": "not_run",
+          "scope": "Awaiting exact PR checks"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "pvlab.studio Cloudflare Pages and PV LAB Worker",
+        "limitations": [
+          "No real collaborator account or referral code verified."
+        ]
+      },
+      "blockers": [
+        "Production Worker migration guard 0068 must pass before Worker deploy.",
+        "Real verified collaborator sign-in is needed to activate personal attribution."
+      ],
+      "doNotRepeat": [
+        "Do not copy other partner commercial terms.",
+        "Do not claim that a successful merge proves production.",
+        "Do not send an invitation using a guessed referral code."
+      ],
+      "updatedAt": "2026-11-26",
+      "evidence": []
+    },
+    {
+      "id": "private-chatgpt-image-connection",
+      "title": "Private ChatGPT connection for PV LAB images",
+      "component": "Private MCP and generation authorization",
+      "status": "needs_verification",
+      "updatedAt": "2026-11-26",
+      "baselineSha": "7e116c68c6407f7164b80946f8c607a1a6742a3e",
+      "reviewedSha": "1a279a69133ea34f158c9d9d8daadfa4dfa0259d",
+      "branch": "main",
+      "summary": "Implemented and published the private image MCP with one-use owner-session authorization through existing generation/accounting routes. Generation remains disabled: real owner OAuth/ChatGPT access and the choice of a trusted per-request consent mechanism are pending.",
+      "nextAction": "Sign in to the existing production Clerk administrator account; complete the PV LAB Admin OAuth scope/callback/audience and verify real owner tool discovery. Resolve the documented chat-only consent limitation before enabling generation.",
+      "files": [
+        "pvlab-admin-mcp/worker.mjs",
+        "pvlab-admin-mcp/images.mjs",
+        "pvlab-admin-mcp/WORK-STATE.md",
+        "lab-worker/mcp-generation.mjs",
+        "lab-worker/mcp-entry.mjs",
+        "lab-worker/worker.mjs",
+        "lab-worker/migrations/0069-private-mcp-generation.sql",
+        "lab/mcp-approve.html",
+        ".github/workflows/release-private-mcp-images.yml"
+      ],
+      "links": [
+        {
+          "label": "Implementation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1245"
+        },
+        {
+          "label": "4 MiB reference correction",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1246"
+        },
+        {
+          "label": "Verified disabled release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Backend security and existing functionality",
+          "scope": "185 tests including real generation routes, signed mocked owner session, concurrency and spend records with simulated providers.",
+          "result": "passed",
+          "source": "tests/lab-mcp-generation.test.mjs"
+        },
+        {
+          "label": "MCP SDK and admin security",
+          "scope": "17 tests including image blocks, restricted schemas and unchanged read-only administrative tools.",
+          "result": "passed",
+          "source": "pvlab-admin-mcp/test/images.test.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "Existing Cloudflare Lab/admin Workers and pvlab.studio, generation disabled",
+        "sourceSha": "1a279a69133ea34f158c9d9d8daadfa4dfa0259d",
+        "observedAt": "2026-11-26",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422",
+        "limitations": [
+          "Deployment is verified with generation disabled; real owner OAuth and ChatGPT tool access are not verified.",
+          "Fully automatic chat-only consent is not attested by ordinary MCP.",
+          "No real generation or paid request was made."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_health",
+          "summary": "Admin health returned enabled=false; MCP returned HTTP 503. Clerk discovery has pvlab:read and S256, without pvlab:generate.",
+          "scope": "Public HTTP only; no authenticated tool call.",
+          "source": "https://admin-mcp.pvlab.studio/health",
+          "observedAt": "2026-11-26",
+          "limitations": [
+            "Disabled production state; no owner OAuth token."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Final consolidated release succeeded; both Workers and private RPC binding published with existing resources/variables preserved and generation disabled. Approval page assets match reviewed bytes.",
+          "scope": "Deployment and public asset/health evidence; no signed-in user journey.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45913030422",
+          "observedAt": "2026-11-26",
+          "limitations": [
+            "Real owner OAuth and authenticated ChatGPT tools remain unverified."
+          ]
+        }
+      ],
+      "blockers": [
+        "Production Clerk discovery lacks pvlab:generate; Clerk administrator browser session is signed out.",
+        "Real owner OAuth claims and private ChatGPT connection remain unverified.",
+        "Ordinary MCP arguments do not independently attest the user message authorizing a paid batch."
+      ],
+      "doNotRepeat": [
+        "Do not run paid image generations for implementation or setup.",
+        "Do not accept assistant-provided consent or enable automatic provider fallback.",
+        "Reuse the existing Workers, Clerk application, generation routes and accounting."
+      ]
+    },
+    {
+      "id": "magi2-video-spicy",
+      "title": "MAGI-2 video via SpicyAPI",
+      "component": "PV LAB Video Studio and Worker",
+      "status": "deployed",
+      "updatedAt": "2026-11-27T07:19:32.000Z",
+      "baselineSha": "7d1bd5cb84d6e6227057a35f8616d599d9650dc0",
+      "branch": "main",
+      "summary": "MAGI-2 is published through the existing SpicyAPI connection: Text, first/last frame and image/video/audio references, strict SFW filtering, 1080p and 4–30s. Exact live Pages bytes, Worker capability and preserved settings verified; no paid generation was performed.",
+      "nextAction": "Complete. Refresh Video Studio and choose MAGI-2. Real signed-in generation and output quality remain separate from publication verification; do not generate paid samples without an explicit request.",
+      "files": [
+        "lab/MAGI-WORK-STATE.md",
+        "lab-worker/magi.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/video-models.js",
+        "lab/video-model-picker.js",
+        "lab/media-references.js",
+        "tests/lab-magi.test.mjs",
+        "tests/lab-magi-ui.mjs",
+        "tests/lab-seedance.test.mjs",
+        ".github/workflows/release-magi-worker.yml",
+        "tests/lab-video-motion-sound-compact.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Provider catalogue",
+          "url": "https://spicyapi.ai/models/magi-2"
+        },
+        {
+          "label": "Merged implementation PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1247"
+        },
+        {
+          "label": "Verified production release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Scoped backend and money safeguards",
+          "scope": "51 passing checks in local and hosted CI, including real Worker routes with synthetic owner/customer, quotes, drafts, concurrency, expiry, refunds, media limits, finance, lifecycle and approved Image UI contract.",
+          "result": "passed"
+        },
+        {
+          "label": "Owner/customer desktop and phone browser",
+          "scope": "Four passing Chromium cases at 1440px and 390px using actual modules, synthetic authentication and mocked APIs. Covers price review, three modes, limits, policy, optional start prompt and parked references on Text switch.",
+          "result": "passed"
+        },
+        {
+          "label": "Full baseline comparison",
+          "scope": "Candidate 1475 tests: 1433 pass and 42 fail; baseline 7d1bd5c has the same 42 named failures. No new failures or disabled assertions.",
+          "result": "documented"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "sourceSha": "a439e02c5e5e40f5522acca9d7a200f3da3cc55f",
+        "observedAt": "2026-11-27T07:19:32.000Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314",
+        "limitations": [
+          "No paid provider output or actual signed-in production customer journey was performed."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Repository verifier returned LIVE_VERIFIED for live lab.js, SHA256 3db9c8bbacc05ea3d4cc0289211bc96995879bf7addfb902b36234301b017ad5. video-models.js, video-model-picker.js and media-references.js also matched exact source. Cloudflare check 140366125054 succeeded.",
+          "scope": "Exact production commit and public Studio JS bytes, not paid generation.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/45957048314",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "Worker version ea3f4ab3-b57e-44ad-ac92-c005eb8990fd published; magi2=20261127-magi2-spicy-v1 verified by release and independent public browser. All bindings, variables and secret names unchanged.",
+          "scope": "Production deployment, public health and configuration preservation.",
+          "source": "https://parallel-vision-lab.parallelvision.workers.dev/health",
+          "limitations": [
+            "Not a real authenticated quote or paid provider generation."
+          ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Independent signed-out browser at /studio?tool=video loaded the new lab.js cache marker and MAGI-2 option. Guest selection correctly opens Sign in.",
+          "scope": "Public production DOM and existing sign-in boundary.",
+          "source": "https://pvlab.studio/studio?tool=video",
+          "limitations": [
+            "No production sign-in attempted."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use current sand-ai/magi-2 routes rather than old magi/2 aliases.",
+        "MAGI-2 is filtered, never mark uncensored.",
+        "No migration, new key or automatic paid test."
+      ],
+      "reviewedSha": "c14cf0833e4bb63a0ac0afa817a451e1a8f58dfb"
+    },
+    {
+      "id": "image-history-mood-sync-20261128",
+      "title": "Image History Mood metadata recovery",
+      "component": "PV LAB Image Deck / History",
+      "summary": "Read-only recovery of missing historical Mood associations from known reference manifests and unambiguous canonical saved recipe headers, with identical server/client matching before pagination. Explicit saved moodId wins. Filtered empty result is visible only at the end of the archive. No historical writes, generation, credit or provider changes.",
+      "status": "in_progress",
+      "updatedAt": "2026-11-29T02:48:07Z",
+      "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
+      "reviewedSha": "601c3785e85b9ea57c845af353539142081eac89",
+      "branch": "fix/image-history-mood-sync-20261128",
+      "files": [
+        "lab/image-history-mood.js",
+        "lab/image-history-filters.js",
+        "lab-worker/image-gallery-history.mjs",
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/image-studio.css",
+        "lab/studio.html",
+        "tests/lab-image-history-mood-recovery.test.mjs",
+        "tests/lab-history-scroll.test.mjs",
+        ".github/workflows/release-image-gallery-history.yml"
+      ],
+      "links": [
+        {
+          "label": "Fix PR #1259",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1259"
+        }
+      ],
+      "tests": [
+        {
+          "label": "SQLite and client Mood recovery parity",
+          "result": "passed",
+          "scope": "CI: all public Moods, explicit precedence, historical Berlin Rave, pagination, owner isolation, ambiguity and empty state.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217294704/job/141204174274"
+        },
+        {
+          "label": "Approved Image UI contract",
+          "result": "passed",
+          "scope": "PR check at 601c3785.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217294717/job/141204174145"
+        },
+        {
+          "label": "Full unit suite baseline comparison",
+          "result": "failed",
+          "scope": "1455 passed; 42 failed, identical failure names to baseline. Existing loading-button test asserted hidden visibility contrary to current UI; updated to verify actual visible disabled state, not a change to the UI.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46217294704/job/141204174274"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "PV LAB production Pages and Worker",
+        "sourceSha": null,
+        "limitations": [
+          "CI and guarded release have not completed.",
+          "No signed-in production history access in connector."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Original exact moodId filter excludes records without it; Image Studio CSS hid emptyarchive even when filtered.",
+          "scope": "Main source inspected; recovery proposed in PR #1259.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1259",
+          "limitations": [
+            "Actual Berlin Rave record metadata and count not yet inspected."
+          ]
+        }
+      ],
+      "blockers": [
+        "Pending relevant tests and guarded production deployment.",
+        "Authenticated production history verification still required."
+      ],
+      "nextAction": "Confirm corrected loading-button contract and targeted tests, then merge and run guarded no-migration Worker release. Browser CI runner reports unsupported Ubuntu 26.04; compare against base and verify production independently. Account-specific history still needs read-only verification.",
+      "doNotRepeat": [
+        "Do not infer missing Mood associations from ordinary prompt keywords or image appearance.",
+        "No database migration, customer data writes, paid generations, or unrelated changes."
+      ]
+    },
+    {
+      "id": "spicy-reference-network-recovery-20261130",
+      "title": "SpicyAPI reference preparation recovery",
+      "component": "PV LAB shared Image / Moods / ALTER / reference quotes",
+      "status": "deployed",
+      "updatedAt": "2026-11-30T17:36:09.773Z",
+      "summary": "Shared staging now bounds transient connection and HTTP retries at ticket, signed PUT and same-file commit stages, preserves verified owner-scoped reference cache, and distinguishes failures without replaying any paid generation. Image and dedicated Mood quote timeout extended to 150 seconds with versioned assets; staging has a 100-second shared quote budget. An ambiguous ticket response may leave one unused ticket to expire; commit is provider-documented idempotent.",
+      "nextAction": "No publication action remaining. Observe normal customer usage; actual signed-in production reference preparation and paid output were not tested. Do not initiate paid tests without authorization.",
+      "baselineSha": "4c22e9aef06cb9b287484a7d412111222a7ae0c7",
+      "reviewedSha": "3f16c1c3ed1538afe7f45a369a7236a9887a9934",
+      "branch": "fix/spicy-reference-network-recovery-20261130",
+      "files": [
+        "lab-worker/worker.mjs",
+        "lab/lab.js",
+        "lab/app-mood-generation.js",
+        "lab/explore-moods.js",
+        "lab/studio.html",
+        "lab/moods.html",
+        "tests/lab-worker.test.mjs",
+        ".github/workflows/release-spicy-reference-recovery-worker.yml",
+        "tests/lab-seedream-input-pixels.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Candidate branch",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/fix/spicy-reference-network-recovery-20261130"
+        },
+        {
+          "label": "Provider media semantics",
+          "url": "https://docs.spicyapi.ai/docs/media"
+        },
+        {
+          "label": "Existing PR #1264",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1264"
+        },
+        {
+          "label": "Guarded production release and verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Worker reference recovery and financial safeguards",
+          "scope": "179/179 dedicated tests and 1/1 exact 36MP guard passed on merged production source. Mocked funded customer recovery preserves partial batches and prevents paid replay/debits.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647"
+        },
+        {
+          "label": "Approved Image UI and Mood recovery browser",
+          "scope": "Final PR head passed approved Image UI, Mood recovery desktop/mobile and work-state/static checks; Beauty and Video Upscaler checks passed in PR validation.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1264#issuecomment-7286489618"
+        },
+        {
+          "label": "Broad private Lab comparison",
+          "scope": "1462/1502 pass; 40 failure titles exactly match baseline 4c22e9aef06cb9b287484a7d412111222a7ae0c7; zero new failures.",
+          "result": "documented",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46473759055/job/142042278795"
+        },
+        {
+          "label": "Final head mandatory release checks",
+          "scope": "180/180 targeted checks passed; repeated on merged release source; no gates weakened.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46473759056"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Worker parallel-vision-lab and Pages pvlab-studio",
+        "sourceSha": "ce4c994c9510f38c13c5fd057bfbc7024998ec4e",
+        "observedAt": "2026-11-30T17:36:09.773Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647",
+        "limitations": [
+          "No actual signed-in production customer journey or paid provider generation. Historical Cloudflare logs unavailable."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "GitHub source candidate committed on isolated branch.",
+          "scope": "Implementation only",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/7d85b8287796f328cbd725bfd89f7caf17012cc7",
+          "limitations": [
+            "CI and production verification not yet observed."
+          ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "179/179 tests passed in dedicated PR release gate before assertion-only follow-up.",
+          "scope": "Mocked Worker recovery, finance and existing Image/Mood contracts",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46471918928/job/142035752453",
+          "limitations": [
+            "Production steps deliberately skipped on PR.",
+            "Final head needs revalidation."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Guarded release succeeded. Worker version ID 6db7351b-221c-43bf-a0be-0279e8166a9d; production health reported pv-lab-2026-11-30-reference-recovery; all production bindings, variables and secret names preserved. Production Image and Moods quote clients matched reviewed bytes. Migration 0068 verified before deploy; no migrations, paid generations, payments or grants run.",
+          "scope": "Automated production health, deployment and frontend asset verification",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647",
+          "observedAt": "2026-11-30T17:36:09.773Z",
+          "limitations": [
+            "Actual signed-in production customer journey and paid output not verified."
+          ]
+        },
+        {
+          "kind": "documented",
+          "summary": "December 3 incident: provider catalog listed bytedance/seedream-5.5/edit as paused and non-callable (catalog update 18:18:33 UTC). The 18:25 screenshot shows Could not prepare, the pre-dispatch branch; reference failures use a different mandatory prefix. A separate submission handling defect can leave an explicit 50301 refusal uncertain.",
+          "scope": "Public catalog, screenshot and deployed source; see incident branch for release and financial audit.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/fix/seedream55-provider-unavailable-20261203",
+          "limitations": [
+            "The November deployment fields describe PR #1264. The screenshot does not record an upstream HTTP status, response body or customer ledger."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Reuse existing cache, PR #1249 recovery and current candidate; never retry a paid generation or apply unrelated migrations."
+      ]
+    },
+    {
+      "id": "alter-hair-collection",
+      "title": "ALTER Hair collection",
+      "component": "ALTER Studio",
+      "status": "deployed",
+      "updatedAt": "2026-12-01",
+      "baselineSha": "63d981019568557b9a426fb9bfae9572fe4ffba5",
+      "branch": "fix/alter-mobile-hair-controls",
+      "summary": "Mobile Hair displays style and color as independent selections. The preview identifies the type of reference, includes shade swatches and manual navigation alongside swipe, and uses per-image framing. Honey Blonde now uses a new presentation thumbnail and portrait from one master.",
+      "nextAction": "Confirm the reported unintended zoom on physical iOS during the next device check.",
+      "files": [
+        "lab/BEAUTY-WORK-STATE.md",
+        "lab/beauty-hair-references.js",
+        "lab/beauty-hair.css",
+        "lab/beauty-settings.js",
+        "tests/fixtures/alter-hair-collection.json",
+        "tests/lab-beauty-hair.test.mjs",
+        "lab/beauty.html",
+        "tests/lab-beauty-ui.mjs",
+        "lab/beauty-category-labels.css",
+        "lab/beauty-expanded-look.js",
+        "lab/visuals/beauty/atelier/hair-square/28-honey-blonde.webp"
+      ],
+      "links": [
+        {
+          "label": "Verified collection release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1290"
+        },
+        {
+          "label": "Mobile Hair release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1308"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Hair selection and release contracts",
+          "scope": "All 144 style and shade combinations, separate preview and HD mappings, ordered quote IDs and zero strength.",
+          "result": "passed"
+        },
+        {
+          "label": "Beauty responsive and Worker fixtures",
+          "scope": "All five families at 1440 and 390 px. Mocked provider quote and submission bind portrait, makeup, hairstyle and colour.",
+          "result": "passed"
+        },
+        {
+          "label": "Beauty UI and 39 unit tests",
+          "scope": "Responsive selection, style and color independence, quote validity and single submission. Public guest taps and swipes checked at 320 and 390 CSS pixels, desktop at 1440.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46732649293"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Pages / pvlab.studio",
+        "sourceSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900",
+        "observedAt": "2026-12-01",
+        "evidenceUrl": "https://pvlab.studio/beauty",
+        "limitations": [
+          "Chromium with touch emulation. Physical iOS and signed-in generation were not tested."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "PR #1290 collection passed exact production bytes for 67 files and public desktop and phone interaction.",
+          "scope": "Original collection release 4ecdc136d3376118bc561d713c000e11f5d6fb03. Subsequent card layout correction is tracked independently.",
+          "limitations": [
+            "The approved sources are portraits, with some crowns already clipped."
+          ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "PR #1293 card sizing published and verified at c52b6083cd030e5c66d69117fca79d13dc401a8b.",
+          "scope": "All 30 cards at desktop and phone sizes, edge-to-edge and matching Makeup geometry.",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "PR #1297 verified the 30-look default with five optional filters on desktop and mobile.",
+          "scope": "a089001f69df3c134d61de09ea438ced7b788cc9",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Public HTML version and exact CSS, JavaScript and both Honey Blonde WebPs verified.",
+          "scope": "Public Hair editor at 320, 390 and 1440 CSS pixels.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1308",
+          "limitations": [
+            "No paid generations."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
+      ],
+      "reviewedSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900"
+    },
+    {
+      "id": "character-studio-catalog-20261124",
+      "title": "Character Studio / approved Studios menu entry",
+      "component": "PV LAB Character Studio",
+      "status": "needs_verification",
+      "summary": "Discover prepares the authenticated character library and its covers on entry. My Characters reuses pending or completed work. Logout, account switch and page exit discard private data and cancel obsolete work. Create Character uses the approved Cobalt portrait with responsive framing.",
+      "nextAction": "Verify the live Create Character banner on desktop and mobile. Signed-in production library verification requires an existing session.",
+      "baselineSha": "272cf1a52d184182464cb6f045d491b09f6f2cab",
+      "reviewedSha": "94fe01711b8a99b7e215bb0163f7b0a44a3f1c08",
+      "branch": "fix/create-character-cobalt-hero",
+      "files": [
+        "lab/character-studio.html",
+        "lab/character-studio.js",
+        "lab/character-studio-catalog.css",
+        "lab/studios-menu.js",
+        "lab/lab.js",
+        "lab/full-editorial.js",
+        "tests/lab-studios-menu-ui.mjs"
+      ],
+      "links": [
+        {
+          "label": "Character Studio PR #1224",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1224"
+        },
+        {
+          "label": "Canonical release PR #1248",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1248"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Previous verified candidate",
+          "result": "passed",
+          "scope": "193 relevant tests on the prior integrated candidate."
+        },
+        {
+          "label": "Current private packs, Worker, customer protections, account and Soul checks",
+          "result": "passed",
+          "scope": "182 distinct local tests with mocked providers, including a 4-test rerun after script version integration."
+        },
+        {
+          "label": "Browser handoffs and role boundaries",
+          "result": "passed",
+          "scope": "390px and 1440px Character Studio; nine receiving scenarios across Image, Video, Full Editorial, denied foreign packs, text draft and local fixture photo save. No live paid activity."
+        },
+        {
+          "label": "Navigation and internal Retouch",
+          "result": "passed",
+          "scope": "Six shared navigation entry points at 390px and 1440px. Four menu breakpoints. Guest sign-in on five routes at three widths. Both internal Retouch navigation checks and six signed-in Retouch geometry scenarios passed."
+        },
+        {
+          "label": "Static build, owner index, Image contract and Full Editorial",
+          "result": "passed",
+          "scope": "Static build, JS syntax, 22 release/auth/Soul checks and 38 editorial unit/handoff/mobile checks. Verified exactly one Create Character on both viewport sizes."
+        },
+        {
+          "label": "Legacy visual assertions",
+          "result": "failed",
+          "scope": "Pre-existing desktop Styling/Identity size difference on current main. Public guest Image screenshots are byte-identical on current main and the candidate, but differ from the historical fixture. Assertions retained."
+        },
+        {
+          "label": "Discovery framing and session loading follow-up",
+          "result": "passed",
+          "scope": "390 and 1440 px browser checks, private profiles, owner/customer isolation, zero writes, and 8 approved Image contract tests."
+        },
+        {
+          "label": "Automatic library preload and session changes",
+          "result": "passed",
+          "scope": "Browser at 390px/1440px: cover ready before first click, no second list read on tab switches, immediate click on a held request, account change during that request, guest and profile checks. Eight approved UI contract tests."
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "limitations": [
+          "Await merged production deployment and live inspection."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Integrated branch commit; GitHub comparison showed zero commits behind main.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/ff8f45b844431c6056045eebfc4c45fa561acae8",
+          "scope": "Prior Character Studio integration against Nov 26 main",
+          "limitations": []
+        },
+        {
+          "kind": "automated_test",
+          "summary": "Character Studio browser exercised discovery, private profiles, session changes and no paid writes. The public route and synthetic tests were run on the integrated tree.",
+          "scope": "Local browser and scoped fixtures",
+          "limitations": [
+            "Synthetic account. Live credentials and paid provider calls were not used."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "summary": "Previous release #1248 verified live on pvlab.studio.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1248",
+          "scope": "Previous production release a014b0d2",
+          "limitations": [
+            "Real signed-in production library not observed."
+          ]
+        }
+      ],
+      "blockers": [
+        "Real signed-in production session has not been observed."
+      ],
+      "doNotRepeat": [
+        "Do not publish private identity assets in public repository.",
+        "Do not bypass required checks or change billing.",
+        "Keep existing Retouch tool operational."
+      ],
+      "updatedAt": "2026-12-01T23:23:53Z"
+    },
+    {
+      "id": "fallen-angel-portrait-fidelity",
+      "title": "Fallen Angel photographic identity and reference light",
+      "component": "Moods",
+      "status": "deployed",
+      "summary": "The uploaded photo leads identity, skin texture, pose and camera. At every strength the two existing style references supply the skyline, small sun, amber and olive palette, and feather construction.",
+      "nextAction": "Evaluate skin and facial likeness on the next authorized customer render.",
+      "baselineSha": "8601b1dc944246a50b2f5edb22e61952eee0792b",
+      "reviewedSha": "279269cfd4c56fa430c7316eb3b01975e89e38e7",
+      "files": [
+        "lab/moods.js",
+        "lab/mood-references.js",
+        "tests/lab-fallen-angel.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Implementation",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1326"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Fallen Angel recipe and reference contract",
+          "result": "passed",
+          "scope": "5 tests; eight supported engines"
+        },
+        {
+          "label": "Shared Mood handoff, reference and recovery tests",
+          "result": "passed",
+          "scope": "20 tests"
+        },
+        {
+          "label": "Compiled prompts",
+          "result": "passed",
+          "scope": "8 engines at 5 intensity values; source pose, skin, palette, sun, wing roles, user direction and model length limits"
+        }
+      ],
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "source": "https://pvlab.studio/moods",
+          "scope": "Followed live Mood Atlas imports to both generation modules.",
+          "summary": "Cloudflare deployment 78369a37-757c-4c03-b45e-d80753aa25f1 succeeded. Both live SHA-256 values match the reviewed files.",
+          "limitations": [
+            "Confirms deployed prompt and references only."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "No paid generation was needed for prompt validation."
+      ],
+      "updatedAt": "2026-12-03T18:47:36Z",
+      "deployment": {
+        "state": "verified",
+        "environment": "Cloudflare Pages pvlab-studio",
+        "sourceSha": "ef4de49b221973ad47c64116259be09fde421b28",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144505240729",
+        "limitations": [
+          "No paid generation or signed-in visual comparison."
+        ]
+      }
+    },
+    {
+      "id": "pvlab-release-verification-1256",
+      "title": "CI and sequential Worker / Pages publication",
+      "component": "Release",
+      "status": "in_progress",
+      "summary": "The reference benchmark compared identical files on main and unrelated PRs, masking a stale Seedream capability in a downstream browser fixture. Stage reviewed Worker code before either frontend can reach the Pages production branch.",
+      "nextAction": "Validate the reconciled CI candidate, promote each reviewed Worker, then verify the corresponding Pages release on the custom domain.",
+      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "reviewedSha": null,
+      "branch": "fix/ci-reference-benchmark-1256",
+      "files": [
+        ".github/workflows/test-lab-references.yml",
+        ".github/workflows/pvlab-reviewed-worker.yml",
+        ".github/scripts/pvlab-reviewed-worker.mjs",
+        "tests/lab-image-oneclick-ui.mjs",
+        "tests/lab-image-preview-benchmark.mjs"
+      ],
+      "links": [
+        {
+          "label": "Release issue",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256"
+        },
+        {
+          "label": "CI repair",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1257"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Reference browser",
+          "scope": "Nine mocked desktop reference flows with current backend capabilities.",
+          "result": "passed"
+        },
+        {
+          "label": "Image candidate safety",
+          "scope": "281 mandatory and additional fixture tests, including auth, billing, privacy, quotes, jobs and prompt safety.",
+          "result": "passed"
+        },
+        {
+          "label": "Mood recovery",
+          "scope": "Ten mocked interruptions on desktop and phone.",
+          "result": "passed"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Pages and parallel-vision-lab Worker",
+        "sourceSha": null,
+        "limitations": [
+          "A Cloudflare preview is separate from production."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Main and the Image candidate both failed the same unchanged-source benchmark.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47177803219",
+          "scope": "Current release and mocked browser verification",
+          "observedAt": "2026-12-04T02:15:00Z",
+          "limitations": []
+        },
+        {
+          "kind": "fixture",
+          "summary": "The existing reference fixture lacked the Seedream 5.5 configuration capability returned by the real Worker.",
+          "scope": "Current release and mocked browser verification",
+          "observedAt": "2026-12-04T02:15:00Z",
+          "limitations": []
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not use the historical migration workflow to deploy these code-only releases."
+      ],
+      "updatedAt": "2026-12-04T02:15:00Z"
     }
   ]
 }
