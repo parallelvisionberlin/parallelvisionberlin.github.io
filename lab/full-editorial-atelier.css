@@ -2136,7 +2136,7 @@ body.editorial-web #panel-mood #direction-cards:focus-visible{outline:2px solid 
  body.editorial-web #panel-mood .stage-visual{
   height:clamp(216px,calc(27svh - 14px),232px)!important;min-height:0!important;border:0!important;
  }
- body.editorial-web #panel-mood .stage-copy{left:0!important;bottom:clamp(78px,9.2svh,88px)!important;max-width:100%;z-index:4}
+ body.editorial-web #panel-mood .stage-copy{left:38px!important;bottom:clamp(78px,9.2svh,88px)!important;max-width:100%;z-index:4}
  body.editorial-web #panel-mood .stage-copy h2{
   font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;font-weight:700!important;
   font-synthesis:none;font-size:clamp(52px,6.4vw,100px)!important;
