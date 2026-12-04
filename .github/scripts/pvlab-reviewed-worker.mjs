@@ -77,8 +77,18 @@ async function cloudflare(phase){
     const r=await fetch(healthUrl,{cache:'no-store',signal:timeout()});assert.ok(r.ok);
     const data=await r.json();assert.equal(data.ok,true);return data.version;
   };
-  const deployment=await api(script+'/deployments');
-  const versions=deployment.deployments?.[0]?.versions;
+  let deployment=await api(script+'/deployments');
+  let versions=deployment.deployments?.[0]?.versions;
+  // The upload can be live before the deployments metadata advances. Keep the
+  // same binding and 100% traffic assertions; wait only for that metadata.
+  if(phase==='after'){
+    const before=JSON.parse(readFileSync(snapshot,'utf8'));
+    for(let i=0;i<8&&versions?.[0]?.version_id===before.id;i++){
+      await delay(4000);
+      deployment=await api(script+'/deployments');
+      versions=deployment.deployments?.[0]?.versions;
+    }
+  }
   assert.equal(versions?.length,1,'Expected one previous/current Worker version');
   assert.equal(versions[0].percentage,100,'Do not replace a partial traffic rollout');
   assert.ok(versions[0].version_id,'Missing Worker version identifier');

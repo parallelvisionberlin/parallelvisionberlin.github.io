@@ -33,6 +33,7 @@
     "tests/lab-clerk-bootstrap.test.mjs",
     "tests/lab-studio-resume.test.mjs",
     "tests/lab-history-scroll.test.mjs",
-    "tests/lab-viewer-inline.test.mjs"
+    "tests/lab-viewer-inline.test.mjs",
+    "tests/pvlab-worker-propagation.test.mjs"
   ]
 }
