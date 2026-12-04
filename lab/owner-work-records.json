@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-03T19:43:26Z",
+  "updatedAt": "2026-12-04T03:02:47.755Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5188,64 +5188,99 @@
     },
     {
       "id": "mobile-inspiration-catalog-regression-20261122",
-      "title": "iPhone Inspiration carousel and Explore all selection regression",
+      "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "in_progress",
-      "summary": "Owner iPhone screenshots on 22 Nov show card rail slipping offscreen, occasional empty rail, and Explore all apparent clipping. Scoped PR #1119 changes phone-only rail to native two-up flex (no JS-driven touch drag), isolates dialog vertical scroll, resets stale restored horizontal offsets, verifies original Mood selection before dismissing catalog, and exposes failure instead of silent no-op. Prompt, image data, saved assets, models, wallet, price and generation unchanged.",
-      "nextAction": "Review PR #1119 relevant Lab tests, first-image and approved-image/UI checks; inspect failures before merge. After merge verify Cloudflare Pages pvlab-studio exact commit publication, then test the real iPhone Safari card swipe/tap, original and concept prompt selection and full catalog scroll. Do not claim a live repair until verified.",
-      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
-      "reviewedSha": null,
-      "branch": "fix/mobile-inspiration-touch-catalog-20261122",
+      "status": "deployed",
+      "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
+      "nextAction": "Complete. A physical iPhone and real signed-in production session were outside the completed verification.",
+      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
+      "reviewedSha": "6129c5db9fc9a3a9a19a12235dbd15dd556e7b88",
+      "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
       "files": [
-        "lab/inspiration-carousel.css",
-        "lab/inspiration-carousel.js",
-        "lab/inspiration-catalog.css",
         "lab/inspiration-catalog.js",
+        "lab/inspiration-catalog.css",
+        "lab/inspiration-approved-cards.js",
+        "lab/inspiration-catalog-data.js",
+        "lab/inspiration-looks.js",
+        "lab/inspiration-owner-scenes.js",
+        "lab/studio-guest-image.js",
+        "lab/lab.js",
+        "lab/image-editorial-deck.js",
         "lab/studio.html",
-        "tests/lab-inspiration-carousel.test.mjs",
-        "tests/lab-inspiration-catalog.test.mjs",
-        "tests/lab-mobile-mood-entry.mjs"
+        "lab/visuals/inspiration-sets/explore",
+        "tests/lab-mobile-mood-entry.mjs",
+        "tests/lab-first-image-instant-browser.mjs"
       ],
       "links": [
         {
-          "label": "PR #1119 iPhone Inspiration interactions",
-          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1119"
+          "label": "Existing Inspiration catalog PR 1229",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1229"
         },
         {
           "label": "Inspiration original work state",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/INSPIRATION-WORK-STATE.md"
+        },
+        {
+          "label": "Published gallery source",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d"
+        },
+        {
+          "label": "Production Image Studio",
+          "url": "https://pvlab.studio/studio?tool=image"
         }
       ],
       "tests": [
         {
-          "label": "Scoped source and touch-browser regression checks",
-          "result": "not_run",
-          "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
+          "label": "Catalog, photography, rotation, approved Image and pricing contracts",
+          "result": "passed",
+          "scope": "52 local assertions across the scoped source suites."
         },
         {
-          "label": "Production native iPhone Safari",
-          "result": "not_run",
-          "scope": "Owner physical device still required after publication, no paid generation."
+          "label": "Rendered editorial gallery and exact photo handoff",
+          "result": "passed",
+          "scope": "320, 390, 820, 1280 and 1536px fit. Stable ordering, filters, keyboard, deferred photos, hover scene, prompt and focus restoration."
+        },
+        {
+          "label": "Signed-in native touch lifecycle in Chromium",
+          "result": "passed",
+          "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
+        },
+        {
+          "label": "Production gallery",
+          "result": "passed",
+          "scope": "All 22 photographs on both sizes, all seven category filters in editorial sequence, Hotel canonical Scene, Green Haze Mood, close, reopen and scrolling."
+        },
+        {
+          "label": "CI baseline comparison",
+          "result": "documented",
+          "scope": "All 34 private-lab failures match the base. Compact deck geometry, Elements and public gate snapshot failures reproduced on base. Editorial and signed-in touch steps passed on GitHub."
         }
       ],
       "deployment": {
-        "state": "unverified",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "4440c0e4af10fb6c8d5ba29fce088b039f29846d",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR code is not production publication.",
-          "Screenshots are evidence of failure, not proof of root cause or repair.",
-          "Physical iOS Safari interaction has not yet been reproduced in a browser connected to the device."
+          "Production interaction was public on desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
         ]
       },
       "blockers": [],
       "doNotRepeat": [
-        "Do not change model selection, credits, billing, upload, History, prompts or provider APIs.",
-        "Keep two-up photos and fixed editor, native kinetic touch, and desktop six-up.",
-        "No paid generations for this visual UI regression."
+        "Preserve independent carousel order and curated publication gate.",
+        "Hotel photo and Chrome Skin silver-coat source confirmed.",
+        "Zero paid image generation."
       ],
-      "updatedAt": "2026-11-22",
-      "evidence": []
+      "updatedAt": "2026-12-04",
+      "evidence": [
+        {
+          "kind": "deployment",
+          "observedAt": "2026-12-04",
+          "summary": "Cloudflare app check 144781451144 successfully deployed the frontend. The release verifier matched the SHA-256 of the live carousel module to the reviewed file.",
+          "scope": "Scoped verification also matched catalog JS, CSS, photo derivatives and Studio controllers.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+          "limitations": []
+        }
+      ]
     },
     {
       "id": "soul-training-photo-preview-20261122",
@@ -5448,11 +5483,11 @@
       "title": "Full Editorial Styling and Generate match approved Identity",
       "component": "PV LAB Full Editorial / Styling and review",
       "status": "in_progress",
-      "summary": "Styling/Identity desktop differences persisted. PR #1206 corrects a concrete source mismatch overlooked by prior patches: Identity's final portrait rules at <=1550 and >=1551 widths and its latest 235px minimum/50px minimum Continue, instead of Styling's blanket 211–254px cards and forced 260×52px button. Identity itself and paid generation remain untouched.",
-      "nextAction": "Review actual browser CI for PR #1206 (1440 and >=1551px if available), verify desktop Styling vs Identity pinned/card/CTA/underlined upload, merge only scoped CSS after static verification, verify exact main SHA Cloudflare deploy, then visually inspect fresh screenshot. Prior 23:35 screenshot predates 00:08 release and is not a post-release comparison.",
-      "baselineSha": "530f5519b8a3332f71af62814c176fb9d0c2dc03",
-      "reviewedSha": "fab7918d255b8b64e6ee9edccf22e5d6b3e72ff2",
-      "branch": "fix/full-editorial-styling-responsive-canon-20261124",
+      "summary": "The desktop Styling garment count and Continue action sit 8 px below the entire wardrobe row. At 1919 px the 420 px photographs, their labels and the upload tile remain fully visible. The same overlap was reproduced on the main commit immediately before Platform. PR #1330 corrects the row height while retaining the existing photograph dimensions.",
+      "nextAction": "The reported wardrobe overlap is resolved. The earlier Identity and Styling parity investigation remains open: at 1440 × 900 their pinned tiles measure 307 and 368 px. The approved Styling and Location photographs both measure 366 px. Retain the verified footer clearance when addressing that separate comparison.",
+      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
+      "reviewedSha": "ecb1f47018ad70476422522ad7ea905173a4fb5d",
+      "branch": "fix/styling-card-footer-flow",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial-atelier.css",
@@ -5493,6 +5528,10 @@
         {
           "label": "Late responsive canonical Styling correction PR #1206",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
+        },
+        {
+          "label": "Styling garment row / action bar fix and regression",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
         }
       ],
       "tests": [
@@ -5543,16 +5582,28 @@
           "result": "documented",
           "scope": "Manual static tests passed; browser CI queued",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1206"
+        },
+        {
+          "label": "Wardrobe action bar clearance and responsive handoff",
+          "result": "passed",
+          "scope": "50 source and handoff tests; seven local widths (390–1919 px), zero and one garment. Five desktop sizes retain 8 px clearance. Character Studio desktop, phone and account isolation mock checks also passed.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
+        },
+        {
+          "label": "Existing Identity and Styling pinned heights",
+          "result": "failed",
+          "scope": "Same 307 px and 368 px before Platform and after this fix. The early garment footer checks pass at 1919, 1440 and 390. Three separate Image Deck browser checks reproduced the same assertions on the unchanged source.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1330"
         }
       ],
       "deployment": {
-        "state": "not_started",
-        "sourceSha": null,
-        "environment": "Cloudflare Pages / pvlab.studio",
+        "state": "verified",
+        "sourceSha": "5b6b44135e189574257b8e1244382083b54247b3",
+        "environment": "Cloudflare Pages / pvlab-studio / pvlab.studio",
+        "observedAt": "2026-12-04T03:02:47.755Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144783248127",
         "limitations": [
-          "Await exact merged main SHA deployment confirmation.",
-          "Actual rendered browser geometry not yet measured.",
-          "No paid generation used."
+          "Guest browsing verified. This CSS change requires no paid generation or signed-in data."
         ]
       },
       "evidence": [
@@ -5638,6 +5689,22 @@
           "limitations": [
             "Browser tests queued and no production screenshot."
           ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Full Editorial production HTML loads the versioned Styling stylesheet. Its exact bytes match the reviewed CSS, SHA-256 42f5246f2d82e32e2c752b7b2fc9f4b53a2a14824c7817d0f0e8a5bc80b284e7.",
+          "scope": "Styling footer spacing",
+          "source": "https://pvlab.studio/full-editorial?start=1",
+          "observedAt": "2026-12-04T03:02:47.755Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "Six wardrobe photographs decoded. At 1919 px the footer cleared the row by 8 px with zero, one and three garments and after clearing. At 1440 px and on the 1366 px Chrome Desert editing path the clearance was also 8 px. At 390 px the phone footer cleared the cards and Continue advanced.",
+          "scope": "Public Styling selection and navigation",
+          "source": "https://pvlab.studio/full-editorial?start=1",
+          "observedAt": "2026-12-04T03:02:47.755Z",
+          "limitations": []
         }
       ],
       "blockers": [],
@@ -5646,7 +5713,99 @@
         "Do not change pricing/credit quote, provider, form IDs, selected references or reset behavior.",
         "Do not equate a GitHub PR or GitHub Pages success with Cloudflare production publication."
       ],
-      "updatedAt": "2026-11-24"
+      "updatedAt": "2026-12-04T03:02:47.755Z"
+    },
+    {
+      "id": "full-editorial-platform-location",
+      "title": "Full Editorial Platform location and Location & Mood heading inset",
+      "component": "Full Editorial / Location & Mood",
+      "status": "deployed",
+      "updatedAt": "2026-12-04T02:39:49.805Z",
+      "baselineSha": "7d002a1e497dd382560bad101afce1a6c800de72",
+      "reviewedSha": "2a16c41d720c041c332d31cf9aec111bc79496a7",
+      "branch": "feat/editorial-platform-location",
+      "summary": "Platform is the third Environments card. The alpine cantilever above the lake is its cover. Each campaign pins one of six original scene photos for every quote, batch and variation. The selected photo appears in Review and goes to the server as a room reference. Twelve centered full-body briefs preserve the platform top and leading edge. Desktop banner copy sits 38 px inside the photograph, with a 14 px phone inset.",
+      "nextAction": "Release verification is complete. A real provider output can be evaluated from a subsequent customer-authorized generation.",
+      "files": [
+        "lab/full-editorial-atelier.css",
+        "lab/full-editorial.html",
+        "lab/full-editorial.js",
+        "lab/visuals/editorial-directions/platform/catalog.js",
+        "tests/lab-full-editorial-browser.mjs",
+        "tests/lab-full-editorial-platform-check.mjs",
+        "tests/lab-full-editorial.test.mjs",
+        "tests/lab-chrome-desert-world.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Platform implementation and verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Full Editorial",
+          "url": "https://pvlab.studio/full-editorial"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Full Editorial, Chrome Desert and approved Image contracts",
+          "result": "passed",
+          "scope": "50 targeted Node tests",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Reference binding and full-length shot variants",
+          "result": "passed",
+          "scope": "Twelve distinct normal-entry briefs and four Chrome Desert override briefs. Original WebP bytes reached the mock upload server once per campaign, one room ID persisted through batches, failure and retry. Preflight did not submit a job.",
+          "source": "tests/lab-full-editorial-platform-check.mjs"
+        },
+        {
+          "label": "Location layout, limits and reset",
+          "result": "passed",
+          "scope": "Local 390, 1440 and 1919 px layouts; 38 px desktop and 14 px phone. Two explicit location photos block the preset, one custom photo remains available alongside it. Start over restores regular controls.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        },
+        {
+          "label": "Existing Styling/Identity pinned height",
+          "result": "failed",
+          "scope": "Same 307 px / 368 px measurements on unmodified main and the reviewed feature. Independent of Location and Platform.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1329"
+        }
+      ],
+      "deployment": {
+        "state": "verified",
+        "sourceSha": "fdc8e625426796d1c59f87997d4f5c3ab7be6910",
+        "environment": "Cloudflare Pages / pvlab-studio / pvlab.studio",
+        "observedAt": "2026-12-04T02:39:49.805Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/144773787284",
+        "limitations": [
+          "Public guest navigation and asset identity were checked. No live paid provider output was requested."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "production_asset",
+          "summary": "Cloudflare confirmed the exact release. Production HTML selects the versioned CSS and JavaScript. The stylesheet, flow JavaScript, scene catalog and all six production photographs matched the reviewed files byte-for-byte.",
+          "scope": "Full Editorial custom domain",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T02:39:49.805Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_health",
+          "summary": "A public browser session selected Platform and reached Review at 390 and 1919 px. The actual chosen reference decoded, heading offsets were 14/38 px, and the page stayed within each viewport.",
+          "scope": "Guest Location & Mood and Review; no production generation",
+          "source": "https://pvlab.studio/full-editorial",
+          "observedAt": "2026-12-04T02:39:49.805Z",
+          "limitations": [
+            "Provider rendering quality is unverified."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use the original photographs in the catalog. Keep a single environment reference fixed across a campaign. Reuse the checked review and upload paths."
+      ]
     },
     {
       "id": "estero-estudio",
@@ -6678,8 +6837,8 @@
       "component": "PV LAB Character Studio",
       "status": "needs_verification",
       "summary": "Discover and My Characters reuse the Full Editorial Identity geometry and approved casting. Upload Photos saves through the shared private form. Describe uses the existing Image quote and job controller and returns the explicitly reviewed original to Character Studio for naming, consent and save. Full Editorial keeps its draft mounted.",
-      "nextAction": "Reconcile the published Full Editorial Styling geometry with the earlier assertion. Resolve the independent shared Image layout gates, then verify the exact integrated source in Pages, the Worker and a signed-in production journey.",
-      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "nextAction": "Verify the compatible private character Worker, then publish the frontend and verify its versioned assets and public Create workflow on pvlab.studio.",
+      "baselineSha": "ee14fc800919272e5f742ee433f1bf16f59e6284",
       "reviewedSha": null,
       "branch": "feat/character-studio-identity-workspace",
       "files": [
@@ -6695,7 +6854,11 @@
         "tests/lab-character-studio-browser.mjs",
         "lab/character-portrait-handoff.js",
         "lab/image-editorial-deck.js",
-        "tests/lab-elements-smart-browser.mjs"
+        "tests/lab-elements-smart-browser.mjs",
+        "lab/full-editorial-atelier.css",
+        "lab/full-editorial-mobile-casting.css",
+        "tests/lab-video-scene-states.test.mjs",
+        "tests/lab-image-viewer-browser.mjs"
       ],
       "links": [
         {
@@ -6756,14 +6919,29 @@
           "label": "Image and Video use of all eight saved reference photos",
           "result": "passed",
           "scope": "Desktop and phone reference attachment, full saved notes and roles, Base removal/replacement, unsaved draft actions and cached Video inputs. All network inputs mocked. Soul deck parity also passed."
+        },
+        {
+          "label": "Integrated Identity, Styling and Platform campaign",
+          "scope": "Discover matches the real Identity at 390 and 1440 px. Reuses the published #1330 Styling clearance and #1329 Platform campaign and Location banner inset.",
+          "result": "passed"
+        },
+        {
+          "label": "Eight-photo private libraries and handoffs",
+          "scope": "Real UI with synthetic customers checks consent, retry, lost acknowledgment, original IDs, cross-account isolation and draft return. Existing complete Image and Video notes survive the handoff.",
+          "result": "passed"
+        },
+        {
+          "label": "Video History and original downloads",
+          "scope": "Desktop and phone original downloads in landscape, portrait and square shapes. Approved empty-state artwork, one Play marker and lower-right download controls are asserted.",
+          "result": "passed"
         }
       ],
       "deployment": {
-        "state": "blocked",
+        "state": "pending",
         "sourceSha": null,
-        "environment": "Cloudflare Pages pvlab-studio and PV LAB Worker",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
         "limitations": [
-          "Production Create Character still opens Describe by default and links Upload Photos to Image. This candidate has not been published."
+          "Production account-private actions are not exercised by synthetic fixtures."
         ]
       },
       "evidence": [
@@ -6795,17 +6973,13 @@
           ]
         }
       ],
-      "blockers": [
-        "Published 366 px Styling portraits conflict with an older 307 px Identity parity check.",
-        "The independent shared Image layout release gates remain open.",
-        "A real signed-in release journey and production asset version verification depend on a reviewed deployment."
-      ],
+      "blockers": [],
       "doNotRepeat": [
         "Do not publish private identity assets in public repository.",
         "Do not bypass required checks or change billing.",
         "Keep existing Retouch tool operational."
       ],
-      "updatedAt": "2026-12-03T19:43:26Z"
+      "updatedAt": "2026-12-04T02:55:00Z"
     },
     {
       "id": "fallen-angel-portrait-fidelity",
@@ -6869,6 +7043,171 @@
           "No paid generation or signed-in visual comparison."
         ]
       }
+    },
+    {
+      "id": "pvlab-release-verification-1256",
+      "title": "CI and sequential Worker / Pages publication",
+      "component": "Release",
+      "status": "in_progress",
+      "summary": "The reference benchmark compared identical files on main and unrelated PRs, masking a stale Seedream capability in a downstream browser fixture. Stage reviewed Worker code before either frontend can reach the Pages production branch.",
+      "nextAction": "Validate the reconciled CI candidate, promote each reviewed Worker, then verify the corresponding Pages release on the custom domain.",
+      "baselineSha": "a18b3c16d6731742cf18177611a6e7f128bbd7f5",
+      "reviewedSha": null,
+      "branch": "fix/ci-reference-benchmark-1256",
+      "files": [
+        ".github/workflows/test-lab-references.yml",
+        ".github/workflows/pvlab-reviewed-worker.yml",
+        ".github/scripts/pvlab-reviewed-worker.mjs",
+        "tests/lab-image-oneclick-ui.mjs",
+        "tests/lab-image-preview-benchmark.mjs"
+      ],
+      "links": [
+        {
+          "label": "Release issue",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256"
+        },
+        {
+          "label": "CI repair",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1257"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Reference browser",
+          "scope": "Nine mocked desktop reference flows with current backend capabilities.",
+          "result": "passed"
+        },
+        {
+          "label": "Image candidate safety",
+          "scope": "281 mandatory and additional fixture tests, including auth, billing, privacy, quotes, jobs and prompt safety.",
+          "result": "passed"
+        },
+        {
+          "label": "Mood recovery",
+          "scope": "Ten mocked interruptions on desktop and phone.",
+          "result": "passed"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Pages and parallel-vision-lab Worker",
+        "sourceSha": null,
+        "limitations": [
+          "A Cloudflare preview is separate from production."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Main and the Image candidate both failed the same unchanged-source benchmark.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47177803219",
+          "scope": "Current release and mocked browser verification",
+          "observedAt": "2026-12-04T02:15:00Z",
+          "limitations": []
+        },
+        {
+          "kind": "fixture",
+          "summary": "The existing reference fixture lacked the Seedream 5.5 configuration capability returned by the real Worker.",
+          "scope": "Current release and mocked browser verification",
+          "observedAt": "2026-12-04T02:15:00Z",
+          "limitations": []
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not use the historical migration workflow to deploy these code-only releases."
+      ],
+      "updatedAt": "2026-12-04T02:15:00Z"
+    },
+    {
+      "id": "image-reference-budget-recovery",
+      "title": "Image Deck automatic reference prompt compaction",
+      "component": "Image Deck and Worker prompt compiler",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-04T02:48:00Z",
+      "baselineSha": "5b6b44135e189574257b8e1244382083b54247b3",
+      "reviewedSha": null,
+      "branch": "fix/image-reference-prompt-budget",
+      "summary": "Try the existing concise reference map only on overflow. When needed, state repeated automatic role rules once and retain each indexed photo, role, target and note. Keep the existing Mood and other instructions fixed. The same compiler prepares the browser preview and Worker quote.",
+      "nextAction": "Publish and verify the versioned Worker first, then merge and check the frontend bytes on pvlab.studio.",
+      "files": [
+        "lab/reference-guidance.js",
+        "lab/mood-references.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-reference-mode.test.mjs",
+        "tests/lab-worker.test.mjs",
+        "lab-worker/worker.mjs",
+        "lab/image-editorial-deck.js",
+        "tests/lab-image-oneclick-ui.mjs",
+        ".github/workflows/lab-first-image-trial.yml",
+        "tests/lab-berlin-rave-signup-browser.mjs",
+        "tests/lab-reference-preview-stability.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Image Deck handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-PROMPT-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Reference and Worker regression suites",
+          "scope": "172 passing tests across reference modes, preflight, exact prompts, reviewed replacements, approved Image UI and the full mock Worker suite. A real Mood recipe and synthetic photos exercise Seedream 5.5 quote and preview parity.",
+          "result": "passed",
+          "source": "tests/lab-worker.test.mjs"
+        },
+        {
+          "label": "Already-valid prompt compatibility",
+          "scope": "2,132 previously valid outputs were byte-identical across the local comparison matrix of roles, Moods, engines, modes and prompt sizes.",
+          "result": "passed",
+          "source": "lab/reference-guidance.js"
+        },
+        {
+          "label": "Separate baseline failures",
+          "scope": "The additional Mood catalog/Z-Image assertions and three broad browser suites (prompt font, Generate position and dock track) also fail on unchanged main. The checks were retained.",
+          "result": "failed",
+          "source": "tests/lab-moods.test.mjs"
+        },
+        {
+          "label": "Actual Image Deck at 390 and 1440 px",
+          "scope": "The authored direction and both roles survive local compaction. 4,876 characters enable Generate. 5,001 disable it. Only explicit Generate produces one mocked quote and one mocked job.",
+          "result": "passed"
+        },
+        {
+          "label": "Worker safety profile",
+          "scope": "281 mocked customer-safety and profile assertions passed, covering payment, private identity, credits and generation.",
+          "result": "passed"
+        },
+        {
+          "label": "Production entry and signup",
+          "scope": "The released URL returned HTTP 400 at 274 parameters. The 26 active compatibility and release markers return the exact old production module before publication. Sign-up and credit recovery exercised at 320, 390 and 1440 px.",
+          "result": "passed"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio and parallel-vision-lab Worker",
+        "sourceSha": null,
+        "limitations": [
+          "A source commit alone does not publish the shared Worker module."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "fixture",
+          "summary": "The desktop Image Deck reproduced a 5,652-character compiled prompt with two synthetic references. The same typed text, roles and notes now produce 4,991 characters and enable Generate. At 5,001, Generate remains disabled. No generation submitted.",
+          "scope": "Chromium, local owner fixture, Seedream 5.5 and References only",
+          "source": "lab/reference-guidance.js",
+          "limitations": [
+            "Original private draft is unavailable from the screenshot. No paid output or live customer session was used."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not trim authored content or generate a paid image to test the counter."
+      ]
     }
   ]
 }

@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
+import {platformLocation} from '../lab/visuals/editorial-directions/platform/catalog.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const html=read('lab/full-editorial.html');
 const js=read('lab/full-editorial.js');
 const css=read('lab/full-editorial.css');
+test('Platform has six distinct original WebPs, a single cover and twelve full-length variations',()=>{
+ const {photographs,image,shots}=platformLocation;
+ assert.equal(photographs.length,6);
+ assert.ok(photographs.some(photo=>photo.src===image));
+ const originals=photographs.map(photo=>readFileSync(new URL('../lab/'+photo.src,import.meta.url)));
+ assert.ok(originals.every(bytes=>bytes.toString('ascii',8,12)==='WEBP'));
+ assert.equal(new Set(originals.map(bytes=>bytes.toString('base64'))).size,6);
+ assert.equal(new Set(shots).size,12);
+});
 test('Full Editorial has the approved hero and real four-step navigation',()=>{
  assert.match(html,/aria-label="Full Editorial Studio"/);
  assert.match(html,/editorial-hero-art[^>]*><img src="\.\/visuals\/character-casting\/bronze-cast03\.webp"/,'Use original bronze casting photograph for the public hero');
@@ -162,7 +172,7 @@ test('Composition remains visible for zero, one and several selected models',()=
 test('Styling matches Identity rhythm while keeping real wardrobe references and direction',()=>{
  const stage=html.slice(html.indexOf('id="panel-style"'),html.indexOf('id="panel-mood"'));
  const styleCss=read('lab/full-editorial-atelier.css');
- assert.match(html,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
  assert.match(stage,/class="atelier-section-top editorial-styling-top"/);
  assert.match(stage,/id="outfit-gallery"/);
  assert.match(stage,/id="outfit-files"/);
@@ -377,7 +387,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -485,7 +495,7 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(idFix,/@media\(min-width:801px\)/);
  assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
  assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
- assert.match(html,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
  assert.match(html,/full-editorial\.js\?v=20261130-location-deck1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
@@ -535,7 +545,7 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  assert.match(canon,/clamp\(215px,18vw,244px\)!important/);
  assert.match(canon,/@media\(min-width:1551px\)/);
  assert.match(canon,/min\(280px,calc\(\(100% - 64px\)\*\.2\)\)!important/);
- assert.match(source,/full-editorial-atelier\.css\?v=20261130-location-deck2/);
+ assert.match(source,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
 });
 
 test('Styling follows late approved Identity breakpoints rather than only its base 211-254px size',()=>{

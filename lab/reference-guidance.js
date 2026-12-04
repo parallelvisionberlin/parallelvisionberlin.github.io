@@ -92,7 +92,7 @@ export function referenceInstruction(raw,index){
   if(r.role==='object')instruction='Use only the '+(target||'object').toLowerCase()+', including its shape and material. Match the target perspective and lighting. Do not copy people or background.';
   return 'Reference '+(index+1)+' ['+(REFERENCE_ROLES.find(([id])=>id===r.role)?.[1]||r.role)+(target?' / '+target:'')+']: '+instruction+(r.note?' Note: '+r.note:'');
 }
-function compactReferenceInstruction(raw,index){
+function compactReferenceInstruction(raw,index,describedRoles){
   const r=normalizeReferenceLabel(raw),target=REFERENCE_TARGETS[r.role]?.find(([id])=>id===r.target)?.[1];
   if(r.role==='style'&&r.name.startsWith('Fallen Angel style - '))
     return 'Reference '+(index+1)+' [Curated scene / wings]: '+r.note;
@@ -101,11 +101,18 @@ function compactReferenceInstruction(raw,index){
     return 'Reference '+(index+1)+' [Style optics / '+r.name.slice('Dream Blur style - '.length)+']: '+r.note;
   if(r.role==='style'&&r.name.startsWith('Fisheye 2000 style - '))
     return 'Reference '+(index+1)+' [Style optics / '+r.name.slice('Fisheye 2000 style - '.length)+']: '+r.note;
+  const label='Reference '+(index+1)+' ['+(REFERENCE_ROLES.find(([id])=>id===r.role)?.[1]||r.role)+(target?' / '+target:'')+']';
+  const note=r.note?' Note: '+r.note:'';
+  if(describedRoles){
+    const key=r.role+'/'+(r.target||'');
+    if(describedRoles.has(key))return label+note;
+    describedRoles.add(key);
+  }
   let instruction=compactDescriptions[r.role];
   if(r.role==='detail')instruction='Use only the '+(target||'selected detail').toLowerCase()+' as a localized visual reference; match camera and lighting. Do not copy the wearer, overall pose, outfit or scene.';
   if(r.role==='outfit')instruction='Use only the '+(target||'full outfit').toLowerCase()+'. Fit it to the target subject and pose. Do not copy the wearer, face, body, camera or background.';
   if(r.role==='object')instruction='Use only the '+(target||'object').toLowerCase()+' and its shape/materials; match perspective and lighting. Do not copy people or scene.';
-  return 'Reference '+(index+1)+' ['+(REFERENCE_ROLES.find(([id])=>id===r.role)?.[1]||r.role)+(target?' / '+target:'')+']: '+instruction+(r.note?' Note: '+r.note:'');
+  return label+': '+instruction+note;
 }
 // Multiple photographs from one Element are viewpoints of one subject, not
 // independent scene or identity requests. This is not trained LoRA fidelity.
@@ -128,10 +135,10 @@ export function elementContinuityGuidance(labels=[]){
       ' describe '+subject+'. Do not average different angles into a hybrid object, person or room.';
   }).join(' ');
 }
-function elementReferenceInstructions(labels,compact=false){
+function elementReferenceInstructions(labels,compact=false,describedRoles){
   const continuity=elementContinuityGuidance(labels);
   return [...(continuity?[continuity]:[]),
-    ...labels.map((ref,index)=>compact?compactReferenceInstruction(ref,index):referenceInstruction(ref,index))];
+    ...labels.map((ref,index)=>compact?compactReferenceInstruction(ref,index,describedRoles):referenceInstruction(ref,index))];
 }
 export function replacementReferenceGuidance(settings={}){
   const replacement=settings.replacement;
@@ -155,9 +162,10 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   // concise role map. Text-only Dream Blur also needs that map for its four
   // automatic Style photographs, or the verbose no-Base wrapper alone can push
   // the complete provider prompt beyond 5,000 characters.
-  // Custom references-only workflows keep their detailed role map.
+  // Custom references-only workflows start with their detailed role map.
   const roles=labels.map(normalizeReferenceLabel);
-  const reviewedPrompt=compactReviewedReplacementPrompt(direction,roles,settings,replacementReferenceGuidance(settings));
+  const replacement=replacementReferenceGuidance(settings);
+  const reviewedPrompt=compactReviewedReplacementPrompt(direction,roles,settings,replacement);
   if(reviewedPrompt!==null)return reviewedPrompt;
   // Also use the concise role map when a user supplies General/Identity photos
   // in References Only along with the four canonical Dream Blur optical photos.
@@ -171,26 +179,42 @@ export function compileImagePrompt(direction,labels=[],settings={}){
     (hongKongReferenceCount(settings)||(settings.referenceMode!=='references'&&roles.some(ref=>ref.role==='base'))||curatedDreamBlurStyles||curatedFisheyeStyles));
   const autoPersonTransfer=roles[0]?.role==='base'&&!settings?.moodId&&roles.slice(1).some(ref=>ref.role==='identity')&&(!String(direction||'').trim()||String(direction||'').trim()===AUTO_IDENTITY_PERSON_TRANSFER_PROMPT);
   const authored=compact?compileCompactUserImagePrompt(direction,labels,autoPersonTransfer):compileUserImagePrompt(direction,labels,autoPersonTransfer);
-  const replacement=replacementReferenceGuidance(settings);
+  const limit=settings.engine==='seedreamlite'?3000:5000;
   const original=[authored,replacement].filter(Boolean).join('\n\n');
-  let hkGuidance=hongKongReferenceCount(settings)?hongKongReferenceGuidance(labels.length,settings.engine==='seedreamlite'):'';
+  const hkGuidance=hongKongReferenceCount(settings)?hongKongReferenceGuidance(labels.length,settings.engine==='seedreamlite'):'';
   const quality=imageQualityGuidance(direction,labels,settings,original.length+hkGuidance.length);
-  const prompt=quality?[original,quality].filter(Boolean).join('\n\n'):original;
+  const withQuality=quality?[original,quality].filter(Boolean).join('\n\n'):original;
+  const mood=builtInMoodInstructions(labels,settings,withQuality,hkGuidance,limit);
+  const full=mood?[withQuality,mood].filter(Boolean).join('\n\n'):withQuality;
+  if(full.length<=limit||!roles.length||String(direction||'').trim().length>limit)return full;
+
+  // Hold the Mood, optional quality guidance and replacement scope fixed.
+  // Only the automatic reference map may change, including for saved Characters.
+  const assemble=map=>[map,replacement,quality,mood].filter(Boolean).join('\n\n');
+  let shortest=full;
+  if(!compact){
+    const concise=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer));
+    if(concise.length<=limit)return concise;
+    if(concise.length<shortest.length)shortest=concise;
+  }
+  const shared=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer,true));
+  return shared.length<shortest.length?shared:shortest;
+}
+function builtInMoodInstructions(labels,settings,prompt,hkGuidance,limit){
   const count=builtInMoodReferenceCount(settings);
-  if(!count)return prompt;
+  if(!count)return '';
   if(settings.moodId==='hong-kong-nights'){
-    const limit=settings.engine==='seedreamlite'?3000:5000;
     if([prompt,hkGuidance].filter(Boolean).join('\n\n').length>limit)
-      hkGuidance=hongKongReferenceGuidance(labels.length,true);
-    return [prompt,hkGuidance].filter(Boolean).join('\n\n');
+      return hongKongReferenceGuidance(labels.length,true);
+    return hkGuidance;
   }
   const numbers=Array.from({length:count},(_,i)=>labels.length+i+1).join(', ');
   const source=labels.some(r=>r.role==='base')
     ?'The user Base controls identity, body, pose, subject count, framing and location; honor explicitly requested changes.'
     :'These are not Base or identity images. Compose the requested subject and scene independently; user references retain their assigned roles.';
-  if(settings.moodId==='synthetic-romance')return [prompt,'SYNTHETIC ROMANCE BUILT-IN REFERENCES '+numbers+': Anatomy, materials and film atmosphere only. Borrow articulated black-chrome anatomy, connected mechanisms, narrow optical reflections, fine 35mm grain, red practicals, cold-white spill, spatial haze and human tenderness. Apply the selected morphology and intensity to the requested subject. User Base and assigned roles control facial identity, subject count, proportions, pose, crop and camera; allow the mood-requested body reconstruction. These are not Base or identity images. Never import their faces, couple, kiss, embrace, poses, duplicated silhouettes or corridor layout. Follow explicit user direction and Lock Identity.'].filter(Boolean).join('\n\n');
-  if(settings.moodId==='dreamcore')return [prompt,'DREAMCORE BUILT-IN REFERENCES '+numbers+': Style, optical diffusion and atmospheric materials only. Borrow luminous depth, broad soft halation, pearly reflections and physical mist; apply coherently to skin, clothing AND environment at selected intensity. Rough concrete stays rough. User sources and assigned roles control identity and camera, while the mood may recolor garments and rebuild incompatible local supports. Do not copy trains, pools, furniture, clouds, people or layouts. User instructions and assigned roles take priority.'].filter(Boolean).join('\n\n');
-  return [prompt,'BERLIN RAVE BUILT-IN REFERENCES '+numbers+': outfit construction, compatible hair styling and flash ONLY, never identity. '+source+' At every intensity, even 100%, retain source face, skin tone, proportions and human/robot/cyborg anatomy. Dress the source body: robot plating, joints, cables and mechanical limbs remain; never turn them into skin. Match source presentation, not reference gender. Hair cues preserve hairline, texture and character design. Keep the main pose. Never import reference faces, bodies, characters, poses or DJ equipment. Explicit user instructions and assigned reference roles take priority.'].filter(Boolean).join('\n\n');
+  if(settings.moodId==='synthetic-romance')return 'SYNTHETIC ROMANCE BUILT-IN REFERENCES '+numbers+': Anatomy, materials and film atmosphere only. Borrow articulated black-chrome anatomy, connected mechanisms, narrow optical reflections, fine 35mm grain, red practicals, cold-white spill, spatial haze and human tenderness. Apply the selected morphology and intensity to the requested subject. User Base and assigned roles control facial identity, subject count, proportions, pose, crop and camera; allow the mood-requested body reconstruction. These are not Base or identity images. Never import their faces, couple, kiss, embrace, poses, duplicated silhouettes or corridor layout. Follow explicit user direction and Lock Identity.';
+  if(settings.moodId==='dreamcore')return 'DREAMCORE BUILT-IN REFERENCES '+numbers+': Style, optical diffusion and atmospheric materials only. Borrow luminous depth, broad soft halation, pearly reflections and physical mist; apply coherently to skin, clothing AND environment at selected intensity. Rough concrete stays rough. User sources and assigned roles control identity and camera, while the mood may recolor garments and rebuild incompatible local supports. Do not copy trains, pools, furniture, clouds, people or layouts. User instructions and assigned roles take priority.';
+  return 'BERLIN RAVE BUILT-IN REFERENCES '+numbers+': outfit construction, compatible hair styling and flash ONLY, never identity. '+source+' At every intensity, even 100%, retain source face, skin tone, proportions and human/robot/cyborg anatomy. Dress the source body: robot plating, joints, cables and mechanical limbs remain; never turn them into skin. Match source presentation, not reference gender. Hair cues preserve hairline, texture and character design. Keep the main pose. Never import reference faces, bodies, characters, poses or DJ equipment. Explicit user instructions and assigned reference roles take priority.';
 }
 function compileUserImagePrompt(direction,labels=[],autoPersonTransfer=false){
   const prompt=String(direction||'').trim();
@@ -203,16 +227,21 @@ function compileUserImagePrompt(direction,labels=[],autoPersonTransfer=false){
   return [rules,...elementReferenceInstructions(labels),'REQUESTED IMAGE: '+(prompt||defaultDirection)].join('\n');
 }
 
-function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=false){
+function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=false,shareRoleRules=false){
   const prompt=String(direction||'').trim();
   if(!labels.length)return prompt;
   const hasBase=labels.some(r=>r.role==='base');
+  const instructions=elementReferenceInstructions(labels,true,shareRoleRules?new Set():undefined);
   if(!hasBase){
-    const rules='REFERENCE MAP (attached image order). There is no base image. Create a new composition from the direction. Each role provides only its assigned property; General images offer optional cues. Identity defines the face, Body defines body proportions, Pose defines posture. Keep one consistent subject across matching identity references; never import unrelated people or scenes.';
-    return [rules,...elementReferenceInstructions(labels,true),'REQUESTED IMAGE: '+(prompt||'Create a cohesive new image inspired by the supplied photographs; follow assigned roles and compose the scene independently.')].join('\n');
+    const rules=shareRoleRules
+      ?'There is no base image. Compose from the direction. Keep one subject across its matching views.'
+      :'REFERENCE MAP (attached image order). There is no base image. Create a new composition from the direction. Each role provides only its assigned property; General images offer optional cues. Identity defines the face, Body defines body proportions, Pose defines posture. Keep one consistent subject across matching identity references; never import unrelated people or scenes.';
+    return [rules,...instructions,'REQUESTED IMAGE: '+(prompt||'Create a cohesive new image inspired by the supplied photographs; follow assigned roles and compose the scene independently.')].join('\n');
   }
-  const rules=autoPersonTransfer?'REFERENCE MAP (attached image order). No written direction: Identity photos together define the replacement person, including face, skin, hair and supported body shape; Base controls pose, camera, setting, wardrobe and other people. Other explicit roles retain control. Integrate realistic lighting and perspective.':'REFERENCE MAP (attached image order). Base supplies everything else. Each supporting role changes only its named property: Identity sets the face, Body sets proportions, Pose sets posture. General references are optional cues. Respect explicit user edits and match the final perspective and light.';
+  let rules='REFERENCE MAP (attached image order). Base supplies everything else. Each supporting role changes only its named property: Identity sets the face, Body sets proportions, Pose sets posture. General references are optional cues. Respect explicit user edits and match the final perspective and light.';
+  if(shareRoleRules)rules='Edit the Base. Only assigned properties or explicit edits override it. Match its light and perspective.';
+  if(autoPersonTransfer)rules='REFERENCE MAP (attached image order). No written direction: Identity photos together define the replacement person, including face, skin, hair and supported body shape; Base controls pose, camera, setting, wardrobe and other people. Other explicit roles retain control. Integrate realistic lighting and perspective.';
   const hasExplicitRoles=labels.slice(1).some(ref=>ref.role&&ref.role!=='none'&&ref.role!=='base');
   const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:hasExplicitRoles?'Apply the assigned reference properties to the base image; preserve everything else.':AUTO_IMAGE_REINTERPRET_PROMPT;
-  return [rules,...elementReferenceInstructions(labels,true),'REQUESTED IMAGE: '+(prompt||defaultDirection)].join('\n');
+  return [rules,...instructions,'REQUESTED IMAGE: '+(prompt||defaultDirection)].join('\n');
 }

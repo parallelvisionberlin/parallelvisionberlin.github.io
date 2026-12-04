@@ -3,10 +3,12 @@ import http from 'node:http';
 import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {verifyPlatformCampaign} from './lab-full-editorial-platform-check.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
 let uploadCount=0,jobCount=0,quoteCount=0,quoteDelay=0,quoteTTL=300000,failSubmission=false;
 const quoted=new Map(),submitted=new Set(),quotedPrompts=[];
+const platformUploads=new Map();
 const mockAuth="export async function loadLabAccount(){return {isSignedIn:true,session:{id:'sess-editorial-mock',getToken:async()=> 'token'},user:{id:'user-editorial-mock'},addListener(){},openSignIn(){throw Error('Sign in should not be opened in mock');}}}";
 const mockSession="export function createSessionRequest(){return async (path,init)=>fetch('http://127.0.0.1:4179'+path,init)}";
 const image=readFileSync('lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg');
@@ -18,7 +20,12 @@ const server=http.createServer(async(req,res)=>{
  if(u.pathname==='/api/session'){json({config:{enabled:true},credits:{balance:5000}});return}
  if(u.pathname==='/api/packs'){json({packs:[{name:'PVSCENE1|characters|Test Actor',refs:[{id:'saved-actor-1',name:'Saved actor front'}]}]});return}
  if(u.pathname==='/api/assets/saved-actor-1/thumbnail'){res.setHeader('Content-Type','image/jpeg');res.end(image);return}
- if(u.pathname==='/api/uploads'){for await(const _chunk of req){}json({id:'upload-'+(++uploadCount)});return}
+ if(u.pathname==='/api/uploads'){
+  const id='upload-'+(++uploadCount),name=req.headers['x-filename']||'';
+  const chunks=[];for await(const chunk of req){if(name.startsWith('platform-'))chunks.push(chunk)}
+  if(chunks.length)platformUploads.set(id,Buffer.concat(chunks));
+  json({id});return;
+ }
  if(u.pathname==='/api/quotes'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
   const input=JSON.parse(Buffer.concat(chunks).toString());quoteCount++;
@@ -48,10 +55,21 @@ const server=http.createServer(async(req,res)=>{
 await new Promise(ok=>server.listen(4179,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 mkdirSync('test-results/editorial',{recursive:true});
+
+async function assertStylingFooterClearsCards(page){
+ const clearance=await page.locator('#editorial-outfit-rail').evaluate(rail=>{
+  const cards=rail.querySelectorAll('.editorial-outfit-pinned, .atelier-look');
+  const bottom=Math.max(...Array.from(cards,card=>card.getBoundingClientRect().bottom));
+  return document.getElementById('step-footer').getBoundingClientRect().top-bottom;
+ });
+ assert.ok(clearance>=0,`Styling footer covers ${-clearance}px of the garment row`);
+}
+
 try{
+ await verifyPlatformCampaign(browser,platformUploads);
  // Focused Location deck smoke runs first so an unrelated legacy casting
  // assertion cannot prevent the owner-requested visual evidence.
- for(const width of [1440,390]){
+ for(const width of [1919,1440,390]){
   const page=await browser.newPage({viewport:{width,height:900}});
   try{
    await page.goto('http://127.0.0.1:4179/lab/full-editorial.html?start=1',{waitUntil:'domcontentloaded'});
@@ -60,8 +78,10 @@ try{
    await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
    await page.locator('#step-next').click();
    await page.locator('#panel-style').waitFor({state:'visible'});
+   await assertStylingFooterClearsCards(page);
    await page.locator('#outfit-gallery .atelier-look').first().click();
    await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
+   await assertStylingFooterClearsCards(page);
    const styling=await page.locator('#panel-style').evaluate(panel=>({
     hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
     card:panel.querySelector('.atelier-look').getBoundingClientRect().height
@@ -73,14 +93,16 @@ try{
    const world=await page.locator('#panel-mood').evaluate(panel=>{
     const rect=el=>el.getBoundingClientRect();
     const hero=rect(panel.querySelector('.stage-visual')),rail=rect(panel.querySelector('#direction-cards'));
+    const copy=rect(panel.querySelector('.stage-copy'));
     const card=rect(panel.querySelector('.direction-card')),footer=rect(document.getElementById('step-footer'));
-    return {hero:hero.height,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
+    return {hero:hero.height,copyInset:copy.left-hero.left,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
      footerTop:footer.top,footerBottom:footer.bottom,viewport:innerHeight,
      overflow:document.documentElement.scrollWidth>innerWidth};
    });
    await page.screenshot({path:'test-results/editorial/'+width+'-location-focused.png',fullPage:false});
    console.log('Location deck geometry '+width+': '+JSON.stringify({styling,world}));
    assert.ok(world.hero<=250&&world.railTop<world.viewport,'Location cards immediately accessible');
+   assert.ok(Math.abs(world.copyInset-(width>800?38:14))<=1,'Location heading inset fits its viewport');
    assert.ok(Math.abs(world.card-world.rail)<3,'Location cards fill one portrait rail');
    assert.equal(world.overflow,false,'Location does not overflow the page horizontally');
    assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
@@ -225,11 +247,13 @@ try{
    await page.locator('#panel-model .editorial-cast-pinned').hover();
    const pinnedBefore=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    await page.mouse.wheel(0,100);
-   await page.waitForFunction(()=>document.getElementById('editorial-cast-track').scrollLeft>=80);
+   const afterInput=await (await page.waitForFunction(()=>{
+    const offset=document.getElementById('editorial-cast-track').scrollLeft;
+    return offset>=80?offset:false;
+   })).jsonValue();
    const pinnedAfter=await page.locator('#panel-model .editorial-cast-pinned').boundingBox();
    assert.ok(Math.abs(pinnedAfter.x-pinnedBefore.x)<1&&Math.abs(pinnedAfter.y-pinnedBefore.y)<1,'The Create Character tile remains fixed when wheel is over it');
    assert.equal(await page.locator('#casting-reference-gallery .atelier-reference[aria-pressed="true"]').count(),0,'Wheel does not select any model');
-   const afterInput=await castTrack.evaluate(el=>el.scrollLeft);
    await page.waitForTimeout(150);
    const duringCoast=await castTrack.evaluate(el=>el.scrollLeft);
    assert.ok(duringCoast>afterInput+8,'Wheel continues easing after the last input: '+JSON.stringify({afterInput,duringCoast}));
@@ -544,15 +568,23 @@ try{
    }));
    assert.ok(fit.last<=fit.right+2,'All four selected thumbnails fit without clipping: '+JSON.stringify(fit));
   }
-  // Bring the fifth portrait into view before measuring so Playwright itself
-  // cannot create a page scroll while locating the button.
+  // The phone browser can finish scrolling the rail into view before pointerdown.
+  // Measure from the real press so the invariant covers changes caused by selecting the fifth portrait.
   const fifthPortrait=page.locator('#casting-reference-gallery .atelier-reference').nth(4);
-  await fifthPortrait.scrollIntoViewIfNeeded();
-  // Four is a silent selection limit, not an error that expands the page.
-  const beforeFifth=await page.evaluate(()=>({scrollY,documentHeight:document.documentElement.scrollHeight,
-   footerTop:document.getElementById('step-footer').getBoundingClientRect().top,
-   compositionTop:document.getElementById('editorial-casting-controls').getBoundingClientRect().top}));
-  await fifthPortrait.click();
+  await fifthPortrait.evaluate(button=>button.scrollIntoView({block:'center',inline:'center',behavior:'instant'}));
+  await fifthPortrait.evaluate(button=>button.addEventListener('pointerdown',()=>{
+   window.__castBeforeFifth={scrollY,documentHeight:document.documentElement.scrollHeight,
+    footerTop:document.getElementById('step-footer').getBoundingClientRect().top,
+    compositionTop:document.getElementById('editorial-casting-controls').getBoundingClientRect().top};
+  },{once:true,capture:true}));
+  const point=await fifthPortrait.evaluate(button=>{
+   const rect=button.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+   return {x,y,visible:button.contains(document.elementFromPoint(x,y))};
+  });
+  assert.ok(point.visible,'The real fifth portrait is the pointer target');
+  await page.mouse.click(point.x,point.y);
+  const beforeFifth=await page.evaluate(()=>window.__castBeforeFifth);
+  assert.ok(beforeFifth,'Measure the actual fifth-portrait press');
   assert.equal(await page.locator('#model-thumbs .editorial-model-card').count(),4,'Fifth distinct model is blocked');
   assert.equal(await page.locator('#editorial-status').textContent(),'','Four-character limit never creates a page-level error');
   await page.waitForFunction(()=>document.querySelector('.editorial-cast-limit-toast')?.classList.contains('is-visible'));
@@ -661,16 +693,25 @@ try{
     const main=rect('#editorial-outfit-pinned-upload');
     return {pinnedW:pin.width,pinnedH:pin.height,cardW:card.width,cardH:card.height,
       ctaW:cta.width,ctaH:cta.height,hintH:hint.height,
+      ctaMinW:getComputedStyle(document.getElementById('step-next')).minWidth,
+      ctaFits:document.getElementById('step-next').scrollWidth<=document.getElementById('step-next').clientWidth+1,
       plusFont:parseFloat(getComputedStyle(document.querySelector('#editorial-outfit-pinned-upload .editorial-create-symbol')).fontSize),
       pinnedBorder:getComputedStyle(document.querySelector('.editorial-outfit-pinned')).borderTopWidth,
       hintBorderTop:getComputedStyle(document.querySelector('#editorial-outfit-upload-action')).borderTopWidth,
       mainDoesNotBlockUpload:main.bottom<=hint.top+10,uploadVisible:hint.width>80,
       hintWithinTile:hint.top>=pin.top&&hint.bottom<=pin.bottom+1};
    });
-   for(const key of ['pinnedW','pinnedH','cardW','cardH','ctaW','ctaH','hintH']){
+   for(const key of ['pinnedW','cardW','ctaH','hintH']){
     assert.ok(Math.abs(parity[key]-identityCanon[key])<3,
       'Styling must reuse Identity '+key+' rather than drift: '+JSON.stringify({identityCanon,parity}));
    }
+   assert.equal(parity.ctaMinW,'235px','Both Continue labels use the approved minimum width');
+   assert.ok(parity.ctaW>=235&&parity.ctaFits,'The longer Location label fits the auto-width button');
+   // The approved 1440 × 900 Styling / Location release (#1266) uses taller portraits.
+   // Keep the separate Identity height contract and the exact published Styling measurements.
+   assert.ok(Math.abs(identityCanon.pinnedH-307)<3&&Math.abs(identityCanon.cardH-307)<3,'Identity keeps its 307px desktop rail');
+   assert.ok(Math.abs(parity.pinnedH-368)<3,'Styling keeps the published 368px pinned tile');
+   assert.ok(Math.abs(parity.cardH-366)<3,'Styling keeps the published 366px portrait');
    assert.equal(parity.mainDoesNotBlockUpload,true,'Main garment action respects the same 8px layered edge as Identity upload');
    assert.equal(parity.uploadVisible,true,'Styling retains a functional separate upload photo button');
    assert.ok(Math.abs(parity.plusFont-identityCanon.plusFont)<.5,'Styling plus symbol must match FINAL Identity sizing, not old 34px');
@@ -709,10 +750,9 @@ try{
   if(width>800){
    assert.ok(stylingLayout.heroHeight<=267,'Styling has the same compact stage hero as Identity');
    assert.ok(stylingLayout.firstCardTop<stylingLayout.viewportHeight-100,'Wardrobe cards begin inside the first desktop viewport');
-   const expectedHeight=stylingLayout.viewportHeight>760?Math.max(290,Math.min(324,stylingLayout.viewportHeight*.33+10)):Math.max(272,Math.min(295,stylingLayout.viewportHeight*.33));
-   assert.ok(Math.abs(stylingLayout.firstCardHeight-expectedHeight)<4,'Styling card uses the exact Identity height clamp');
+   assert.ok(Math.abs(stylingLayout.firstCardHeight-366)<3,'Styling keeps its published desktop portrait height');
    assert.equal(stylingLayout.trackOverflow,true,'Styling carousel must overflow instead of shrinking six cards to fit');
-   assert.ok(Math.abs(stylingLayout.firstCardWidth-(await page.locator('#editorial-cast-track .atelier-reference').first().evaluate(el=>el.getBoundingClientRect().width)))<3,'Wardrobe cards match Identity card width');
+   assert.ok(Math.abs(stylingLayout.firstCardWidth-identityCanon.cardW)<3,'Wardrobe cards match Identity card width');
    const wardrobeTrack=page.locator('#outfit-gallery');
    const start=await wardrobeTrack.evaluate(el=>el.scrollLeft);
    await wardrobeTrack.hover();
@@ -769,9 +809,10 @@ try{
   assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
 
   const sceneCards=await page.locator('#direction-cards .direction-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('span')?.textContent,atlas:card.classList.contains('direction-card-atlas'),background:getComputedStyle(card).backgroundImage,position:getComputedStyle(card).backgroundPosition})));
-  assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Desert','Interior','Abstract','Urban']);
-  assert.ok(sceneCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
-  assert.equal(new Set(sceneCards.map(card=>card.position)).size,6,'No reused environment frame');
+  assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Platform','Desert','Interior','Abstract','Urban']);
+  const atlasCards=sceneCards.filter(card=>card.name!=='Platform');
+  assert.ok(atlasCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
+  assert.equal(new Set(atlasCards.map(card=>card.position)).size,6,'No reused environment frame');
   const atlasResponse=await page.evaluate(async()=>{const r=await fetch('./visuals/editorial-directions/environment-material-atlas-20261105.jpg');return {ok:r.ok,type:r.headers.get('content-type')};});
   assert.equal(atlasResponse.ok,true,'Atlas asset loads locally');
   assert.equal(atlasResponse.type,'image/jpeg');
@@ -923,7 +964,7 @@ try{
   });
   assert.ok(titleFit.text<=titleFit.available+2,
    'COMPOSITION title stays legible at 1680px: '+JSON.stringify(titleFit));
-  assert.ok(geometry.heroHeight>=248,'Wide desktop keeps portrait film hero');
+  assert.ok(Math.abs(geometry.heroHeight-229)<2,'Wide Identity keeps the published 229px film hero at 900px viewport height');
   const heroCopy=await page.evaluate(()=>{
    const hero=document.querySelector('#panel-model .stage-visual').getBoundingClientRect();
    const text=document.querySelector('#panel-model .stage-copy').getBoundingClientRect();
@@ -1029,7 +1070,7 @@ try{
   assert.equal(new URL(page.url()).searchParams.has('modelPhoto'),false,'Consumed token removed from URL');
   await page.locator('#step-next').click();
   assert.equal(await page.locator('#panel-style').isVisible(),true,'Loaded model satisfies Identity');
-  await page.locator('#step-back').click();
+  await page.locator('#editorial-top-back:visible, #step-back:visible').first().click();
   assert.equal(await page.locator('#model-thumbs .editorial-model-extra-thumb').count(),7,'Back retains every view');
   assert.equal(uploadCount,startUploads,'Transfer stays local until explicit credit review');
   assert.equal(jobCount,startJobs);assert.equal(quoteCount,startQuotes);
