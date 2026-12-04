@@ -589,15 +589,20 @@ try{
    }));
    assert.ok(fit.last<=fit.right+2,'All four selected thumbnails fit without clipping: '+JSON.stringify(fit));
   }
-  // Bring the fifth portrait into view before measuring so Playwright itself
-  // cannot create a page scroll while locating the button.
+  // Resolve the pointer position before measuring. A second locator click can
+  // scroll the page again to center the card, independently of the cast limit.
   const fifthPortrait=page.locator('#casting-reference-gallery .atelier-reference').nth(4);
-  await fifthPortrait.scrollIntoViewIfNeeded();
+  await fifthPortrait.click({trial:true});
+  const fifthPoint=await fifthPortrait.evaluate(card=>{
+   const rect=card.getBoundingClientRect(),x=rect.left+rect.width/2,y=rect.top+rect.height/2;
+   if(!card.contains(document.elementFromPoint(x,y)))throw Error('The fifth portrait must receive the pointer');
+   return {x,y};
+  });
   // Four is a silent selection limit, not an error that expands the page.
   const beforeFifth=await page.evaluate(()=>({scrollY,documentHeight:document.documentElement.scrollHeight,
    footerTop:document.getElementById('step-footer').getBoundingClientRect().top,
    compositionTop:document.getElementById('editorial-casting-controls').getBoundingClientRect().top}));
-  await fifthPortrait.click();
+  await page.mouse.click(fifthPoint.x,fifthPoint.y);
   assert.equal(await page.locator('#model-thumbs .editorial-model-card').count(),4,'Fifth distinct model is blocked');
   assert.equal(await page.locator('#editorial-status').textContent(),'','Four-character limit never creates a page-level error');
   await page.waitForFunction(()=>document.querySelector('.editorial-cast-limit-toast')?.classList.contains('is-visible'));
@@ -969,7 +974,7 @@ try{
   });
   assert.ok(titleFit.text<=titleFit.available+2,
    'COMPOSITION title stays legible at 1680px: '+JSON.stringify(titleFit));
-  assert.ok(geometry.heroHeight>=248,'Wide desktop keeps portrait film hero');
+  assert.equal(geometry.heroHeight,229,'Identity keeps its approved compact banner at 1680 × 900');
   const heroCopy=await page.evaluate(()=>{
    const hero=document.querySelector('#panel-model .stage-visual').getBoundingClientRect();
    const text=document.querySelector('#panel-model .stage-copy').getBoundingClientRect();
@@ -1075,7 +1080,7 @@ try{
   assert.equal(new URL(page.url()).searchParams.has('modelPhoto'),false,'Consumed token removed from URL');
   await page.locator('#step-next').click();
   assert.equal(await page.locator('#panel-style').isVisible(),true,'Loaded model satisfies Identity');
-  await page.locator('#step-back').click();
+  await page.locator('#editorial-top-back:visible, #step-back:visible').first().click();
   assert.equal(await page.locator('#model-thumbs .editorial-model-extra-thumb').count(),7,'Back retains every view');
   assert.equal(uploadCount,startUploads,'Transfer stays local until explicit credit review');
   assert.equal(jobCount,startJobs);assert.equal(quoteCount,startQuotes);
