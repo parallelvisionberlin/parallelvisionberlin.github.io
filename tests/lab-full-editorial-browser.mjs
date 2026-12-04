@@ -3,10 +3,12 @@ import http from 'node:http';
 import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {verifyPlatformCampaign} from './lab-full-editorial-platform-check.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
 let uploadCount=0,jobCount=0,quoteCount=0,quoteDelay=0,quoteTTL=300000,failSubmission=false;
 const quoted=new Map(),submitted=new Set(),quotedPrompts=[];
+const platformUploads=new Map();
 const mockAuth="export async function loadLabAccount(){return {isSignedIn:true,session:{id:'sess-editorial-mock',getToken:async()=> 'token'},user:{id:'user-editorial-mock'},addListener(){},openSignIn(){throw Error('Sign in should not be opened in mock');}}}";
 const mockSession="export function createSessionRequest(){return async (path,init)=>fetch('http://127.0.0.1:4179'+path,init)}";
 const image=readFileSync('lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg');
@@ -18,7 +20,12 @@ const server=http.createServer(async(req,res)=>{
  if(u.pathname==='/api/session'){json({config:{enabled:true},credits:{balance:5000}});return}
  if(u.pathname==='/api/packs'){json({packs:[{name:'PVSCENE1|characters|Test Actor',refs:[{id:'saved-actor-1',name:'Saved actor front'}]}]});return}
  if(u.pathname==='/api/assets/saved-actor-1/thumbnail'){res.setHeader('Content-Type','image/jpeg');res.end(image);return}
- if(u.pathname==='/api/uploads'){for await(const _chunk of req){}json({id:'upload-'+(++uploadCount)});return}
+ if(u.pathname==='/api/uploads'){
+  const id='upload-'+(++uploadCount),name=req.headers['x-filename']||'';
+  const chunks=[];for await(const chunk of req){if(name.startsWith('platform-'))chunks.push(chunk)}
+  if(chunks.length)platformUploads.set(id,Buffer.concat(chunks));
+  json({id});return;
+ }
  if(u.pathname==='/api/quotes'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
   const input=JSON.parse(Buffer.concat(chunks).toString());quoteCount++;
@@ -49,6 +56,7 @@ await new Promise(ok=>server.listen(4179,'127.0.0.1',ok));
 const browser=await chromium.launch({headless:true,args:['--no-sandbox']});
 mkdirSync('test-results/editorial',{recursive:true});
 try{
+ await verifyPlatformCampaign(browser,platformUploads);
  // Focused Location deck smoke runs first so an unrelated legacy casting
  // assertion cannot prevent the owner-requested visual evidence.
  for(const width of [1440,390]){
@@ -73,14 +81,16 @@ try{
    const world=await page.locator('#panel-mood').evaluate(panel=>{
     const rect=el=>el.getBoundingClientRect();
     const hero=rect(panel.querySelector('.stage-visual')),rail=rect(panel.querySelector('#direction-cards'));
+    const copy=rect(panel.querySelector('.stage-copy'));
     const card=rect(panel.querySelector('.direction-card')),footer=rect(document.getElementById('step-footer'));
-    return {hero:hero.height,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
+    return {hero:hero.height,copyInset:copy.left-hero.left,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
      footerTop:footer.top,footerBottom:footer.bottom,viewport:innerHeight,
      overflow:document.documentElement.scrollWidth>innerWidth};
    });
    await page.screenshot({path:'test-results/editorial/'+width+'-location-focused.png',fullPage:false});
    console.log('Location deck geometry '+width+': '+JSON.stringify({styling,world}));
    assert.ok(world.hero<=250&&world.railTop<world.viewport,'Location cards immediately accessible');
+   assert.ok(Math.abs(world.copyInset-(width>800?38:14))<=1,'Location heading inset fits its viewport');
    assert.ok(Math.abs(world.card-world.rail)<3,'Location cards fill one portrait rail');
    assert.equal(world.overflow,false,'Location does not overflow the page horizontally');
    assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
@@ -769,9 +779,10 @@ try{
   assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
 
   const sceneCards=await page.locator('#direction-cards .direction-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('span')?.textContent,atlas:card.classList.contains('direction-card-atlas'),background:getComputedStyle(card).backgroundImage,position:getComputedStyle(card).backgroundPosition})));
-  assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Desert','Interior','Abstract','Urban']);
-  assert.ok(sceneCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
-  assert.equal(new Set(sceneCards.map(card=>card.position)).size,6,'No reused environment frame');
+  assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Platform','Desert','Interior','Abstract','Urban']);
+  const atlasCards=sceneCards.filter(card=>card.name!=='Platform');
+  assert.ok(atlasCards.every(card=>card.atlas&&card.background.includes('environment-material-atlas-20261105.jpg')),'Six spaces use dedicated photographic frames');
+  assert.equal(new Set(atlasCards.map(card=>card.position)).size,6,'No reused environment frame');
   const atlasResponse=await page.evaluate(async()=>{const r=await fetch('./visuals/editorial-directions/environment-material-atlas-20261105.jpg');return {ok:r.ok,type:r.headers.get('content-type')};});
   assert.equal(atlasResponse.ok,true,'Atlas asset loads locally');
   assert.equal(atlasResponse.type,'image/jpeg');
