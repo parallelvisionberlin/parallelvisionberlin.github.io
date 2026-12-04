@@ -1,4 +1,4 @@
-import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1';
+import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1&pastel=20261204';
 // PV LAB first-image Inspiration concepts. Independent of the Moods backend and credit pricing.
 // Existing 8 cards remain untouched; concepts with identical names to existing cards are not duplicated.
 import {ROAD_INSPIRATION_SCENES} from './inspiration-road-scenes.js?v=20261112-road1';
@@ -27,7 +27,7 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["double-exposure","Double Exposure","Analog","visuals/invite-after-fabric-exact.avif","An adult man in thoughtful profile double-exposed with a dim Berlin industrial street and a passing train. Credible in-camera darkroom optics, slight misregistration, blue-gray daylight, muted film grain and spontaneous emotional distance."],
 ["night-flash","Night Flash","Analog","mood-previews/night-flash-elevator-20261010.webp","A spontaneous full-length flash photograph of an adult woman in black leather against a worn deep-red theater curtain. Slight camera shake, direct 35mm flash falloff, real skin texture, flawed exposure, defiant nocturnal editorial."],
 ["tape-memory","Tape Memory","Analog","mood-previews/90s-cinema-record-shop-20261010.webp","An adult music lover surrounded by cassette tapes, vinyl sleeves and old camcorders in a small lived-in apartment. Warm tungsten and faded green CRT light, late-1990s video noise, realistic tape tracking artifacts."],
-["soft-focus","Soft Focus","Analog","mood-previews/soft-pastel-film-portrait-f77111b4.webp","An intimate adult portrait seen through imperfect wet glass. Floating hair, naturally diffused highlights, slightly missed focus, muted rose and amber tones, low-contrast photochemical 1970s film-still character."],
+["soft-pastel-film","Soft Pastel","Analog","mood-bank/2026-10-11/soft-pastel-film/preview.webp","An intimate spring fashion portrait of an adult woman sitting beside a window framed by pink blossoms. Pale blush fabric, natural skin texture, soft window light and creamy highlights on fine-grained 35mm color film. Keep detail in the eyes, skin and shadows."],
 ["tokyo-footbridge","Tokyo Footbridge","Street","mood-references/hong-kong-nights/01-traffic-grain.png","An adult street-fashion subject crosses a narrow footbridge over congested Tokyo traffic. Rainy blue dusk, direct flash on black outerwear, deep compressed urban layers and natural moving cars. Imperfect documentary photography circa 2001."],
 ["berlin-winter","Berlin Winter","Street","mood-previews/hd/polaroid-600-20261011.jpg","Two adult friends stand outside a Berlin subway station at midnight in winter. Heavy charcoal coats, condensed breath, orange kiosk light and gray streetlight. Off-center candid 35mm direct-flash photograph, quietly social and real."],
 ["mexico-heights","Mexico Heights","Street","visuals/open-atmosphere-hd.jpg","An adult person in a black bomber jacket crouches on a broad flat concrete rooftop platform overlooking Mexico City at dusk. Dense sprawling urban architecture, warm smog, wind and a handheld wide lens. Documentary still, not stunt photography."],
@@ -51,14 +51,30 @@ export const INSPIRATION_SCENES=Object.freeze([
 ["blue-hour","Blue Hour","Atmospheres","mood-previews/hd/explore-hero-reference-20261011.jpg","An adult woman in a minimal black dress stands on an elevated rooftop balcony over a dense city at deep blue dusk. Tiny traffic lights, pale cold sky, striking architectural perspective and imperfect candid film texture."],
 ["golden-dust","Golden Dust","Atmospheres","visuals/silver-daylight-hero.webp","A monumental folded mirror-metal installation in a bone-dry ochre desert in the last minutes of sunset. Tiny black-clad adult figure, powdery air, believable physical reflections, matte analog color and contemplative cinematic space."]
 ].map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:/^https?:\/\//.test(cover)?cover:'./'+cover,prompt})).map(withOwnerInspirationFrames).concat(ROAD_INSPIRATION_SCENES,RAVER_INSPIRATION_SCENE,MIDNIGHT_HEAT_INSPIRATION_SCENE));
+// Reviewed public Mood covers for Explore All. These do not enter the welcome carousel.
+export const EXPLORE_MOOD_CARDS=Object.freeze([
+  ["polaroid-600", "Polaroid 600", "Analog", "mood-previews/hd/polaroid-600-20261011.jpg", "An adult woman in black steps into the flash in a dark room. Frame the candid fashion portrait on a single instant print with warm paper edges, soft blue-black shadows and slightly uneven exposure."],
+  ["berlin-rave", "Berlin Rave", "After Hours", "mood-previews/berlin-rave-detail-20261015.webp", "Three adult clubgoers in black leather stand shoulder to shoulder behind the decks. Photograph their different expressions and the shine of the harnesses against pale concrete with direct flash and deep shadows."],
+  ["synthetic-romance", "Synthetic Romance", "Future", "visuals/inspiration-sets/explore/synthetic-romance.webp", "Two figures lean toward each other in a dim industrial corridor. Side profiles, worn dark chrome, thin bars of red practical light and wet reflections on concrete. Hold the space around them in a wide 35mm frame."],
+  ["kodak-gold", "Kodak Gold", "Fashion", "visuals/greenhouse-portrait.webp", "A low-angle fashion portrait under the glass roof of a greenhouse. Ivory fabric catches the afternoon light around the face. Keep the latticework and leaves in the shadows, with warm negative-film color and fine grain."],
+  ["frutiger-aero", "Frutiger Aero", "Atmospheres", "mood-previews/hd/frutiger-aero-20261011.jpg", "Under a blue sky, a woman cradles a translucent aqua sphere among tall green leaves. Show the bubbles suspended inside, the sunlight passing through her sleeves and the reflection of the garden in the curved surface."],
+  ["hyper-pop", "Hyper Pop", "Future", "visuals/reptare-detail.webp", "A close material study of mirrored silver spheres nestled into sculptural white foam. Raking daylight picks out the foam texture and the small landscape reflected in each polished surface."],
+  ["sumi-ink", "Japanese Sumi-e", "Atmospheres", "mood-previews/hd/japanese-sumi-e-20261011.jpg", "A woman with dark hair reclines across an ivory sofa, her chin resting on one hand. Translate the quiet portrait into black sumi ink on warm washi, with dry-brush edges, spare architectural marks and open paper."],
+  ["midnight-reverie", "Midnight Reverie", "After Hours", "visuals/inspiration-sets/explore/midnight-reverie.webp", "A dark-haired woman glances back at night. Slow-sync flash catches her face while cyan shop lights trail across the background. Keep the warm skin, imperfect focus and grain of a handheld film exposure."],
+  ["fallen-angel", "Fallen Angel", "Atmospheres", "visuals/inspiration-sets/explore/fallen-angel.webp", "An adult figure in a flowing ivory dress stands on a rooftop, white wings spread across the frame. A low orange sun catches the feather edges and hair above the dark industrial skyline."]
+].map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:'./'+cover,prompt})));
+
 // Exact existing Mood IDs never get an extra scene attachment.
-export function inspirationCatalogMoodId(id){return id==='night-flash'?'night-flash':null;}
+const catalogMoodIds=new Set(['night-flash','soft-pastel-film',...EXPLORE_MOOD_CARDS.map(item=>item.id)]);
+export function inspirationCatalogMoodId(id){return catalogMoodIds.has(id)?id:null;}
 export function inspirationSceneReference(item,example=item){
   if(!PUBLISHED_INSPIRATION_SCENE_IDS.includes(item.id)||inspirationCatalogMoodId(item.id))return null;
   return example.sceneReference||item.sceneReference||example.cover||null;
 }
 // Resolve only published exact curated assets, never arbitrary draft URLs.
 export function resolveInspirationSceneReference(id,cover){
+  // An existing guest draft may still reference the former Soft Focus scene.
+  if(id==='soft-focus'&&cover==='./mood-previews/soft-pastel-film-portrait-f77111b4.webp')return {id,sceneReference:cover};
   const scene=INSPIRATION_SCENES.find(item=>item.id===id);
   if(!scene||!PUBLISHED_INSPIRATION_SCENE_IDS.includes(id)||inspirationCatalogMoodId(id))return null;
   if(typeof cover==='string'&&cover){

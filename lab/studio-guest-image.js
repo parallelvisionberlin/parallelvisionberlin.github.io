@@ -1,4 +1,4 @@
-import {explorePhotoPreview,resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204';
+import {explorePhotoPreview,inspirationCatalogMoodId,resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {catalogMoodShot,INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204';
 // Public-only Image Studio preview. No authentication, wallet or generation API calls.
@@ -29,7 +29,7 @@ try{
   const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null');
   if(saved&&Number.isFinite(saved.at)&&Date.now()-saved.at<30*60*1000&&saved.at<Date.now()+60000){
     prompt.value=typeof saved.prompt==='string'?saved.prompt.slice(0,5000):'';
-    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)||saved.mood==='night-flash'?saved.mood:'';
+    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)?saved.mood:inspirationCatalogMoodId(saved.mood)||'';
     catalogMood=saved.catalogMood===true;
     const scene=resolveInspirationSceneReference(saved.sceneId,saved.sceneCover);
     guestScene=scene?{id:scene.id,cover:scene.sceneReference}:null;
@@ -71,7 +71,7 @@ window.addEventListener('pv-inspiration-original',event=>{
 window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
   if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden||gate.dataset.guestTool!=='image')return;
-  selected=scene.moodId==='night-flash'?scene.moodId:'';catalogMood=!!selected;
+  selected=inspirationCatalogMoodId(scene.moodId)||'';catalogMood=!!selected;
   guestScene=typeof scene.sceneReference==='string'&&scene.sceneReference?{id:scene.id,cover:scene.sceneReference}:null;
   drawPhotos();
   prompt.value=scene.prompt.slice(0,5000);
