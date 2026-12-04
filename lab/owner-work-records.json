@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T17:20:49Z",
+  "updatedAt": "2026-12-04T18:11:18.189Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7093,9 +7093,9 @@
       "id": "pvlab-release-verification-1256",
       "title": "CI and sequential Worker / Pages publication",
       "component": "Release",
-      "status": "needs_verification",
-      "summary": "Published stability consolidation #1109: five-second cancellation, original acknowledged-task recovery, same-account History retention and guarded foreground restoration. Preserved published Character Studio, Identity Transfer, prompt compression, pricing and approved visuals. Audited 75 open PV LAB PRs and closed 21 older or consolidated candidates with documented reasons.",
-      "nextAction": "Finish a successful existing private image/video original read in an authorized signed-in production session, obtain physical iPhone Chrome confirmation for #1211, and verify Seedream 5.5 through the free authenticated provider catalog. #1051 retains the separate repository-enforcement step. Reuse the published checks and immutable deployment proof.",
+      "status": "deployed",
+      "summary": "Published stability consolidation #1109: five-second cancellation, original acknowledged-task recovery, same-account History retention and guarded foreground restoration. Preserved published Character Studio, Identity Transfer, prompt compression, pricing and approved visuals. Audited 75 open PV LAB PRs and closed 21 older or consolidated candidates with documented reasons. Closed #1256 after real signed-in original image/MP4 downloads and #1211 after the owner confirmed physical iPhone Chrome Inspiration and app return.",
+      "nextAction": "Keep #1051 open for administrator activation and verification of mandatory merge protection; the integration cannot administer branch protection (403). Verify account-specific Seedream 5.5 availability through the free authenticated provider catalog when provider access is available. Preserve the published runtime and passing checks; track the 31 pre-existing broad-suite failures separately.",
       "baselineSha": "a61c38077f45a193bdd5f2f913369dc075ce7c3f",
       "reviewedSha": "aafc95cdd362f6d736fe94f086c20816a19eab4c",
       "branch": "feat/pvlab-pre-submit-cancel-window-20261121",
@@ -7168,19 +7168,29 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47384644750/job/145221635724"
         },
         {
-          "label": "Real private-original and physical iPhone observation",
-          "result": "not_run",
-          "scope": "The available production browser is signed out. Physical iPhone Chrome is not available in the cloud environment."
+          "label": "Signed-in production authentication, History and original downloads",
+          "result": "passed",
+          "scope": "Existing Google-authenticated owner session reached Image/Video History. An existing image loaded at 2048 × 1152; the production image and MP4 Download actions both emitted completed downloads. Inspiration filled its matching prompt. No private asset metadata is persisted.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256",
+          "observedAt": "2026-12-04T18:11:18.189Z"
+        },
+        {
+          "label": "Physical iPhone Chrome confirmation",
+          "result": "documented",
+          "scope": "The owner answered “Todo funciona” after testing Inspiration card selection and background/foreground return in Chrome on his iPhone. This is owner-reported, not a physical device operated by the cloud browser.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1211",
+          "observedAt": "2026-12-04T18:11:18.189Z"
         }
       ],
       "deployment": {
         "state": "verified",
         "sourceSha": "6e817a64a52affa885c79ff7c765455c823f5294",
         "environment": "Cloudflare Worker and pvlab-studio Pages",
-        "observedAt": "2026-12-04T17:16:04Z",
+        "observedAt": "2026-12-04T18:11:18.189Z",
         "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47384644750/job/145221635724",
         "limitations": [
-          "Authenticated private-original success and physical iPhone Chrome are separate from public-asset and fixture verification.",
+          "Image and MP4 originals were downloaded in an existing owner session. Customer billing remains validated by automated fixtures; no real checkout charge/webhook transaction was performed.",
+          "Physical iPhone Chrome success is explicitly owner-reported; cloud WebKit/browser evidence is independent.",
           "No paid generation, payment, database migration or customer balance mutation was used."
         ]
       },
@@ -7239,19 +7249,28 @@
           "limitations": [
             "No paid provider probe or actual signed-in customer operation."
           ]
+        },
+        {
+          "kind": "signed_in_production",
+          "scope": "Production authentication, History, Inspiration and original image/MP4 downloads",
+          "summary": "The existing owner session loaded both histories and completed image/MP4 downloads through the live UI. The owner separately confirmed the iPhone Chrome card/app-return check; issues #1256 and #1211 are closed.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/issues/1256",
+          "observedAt": "2026-12-04T18:11:18.189Z",
+          "limitations": [
+            "Customer credits/checkout are covered by isolated automated checks, not a live payment or webhook transaction.",
+            "Physical iPhone observation is owner-reported. No private asset IDs, prompts, account details or media are committed."
+          ]
         }
       ],
       "blockers": [
-        "Production private-original success remains unobserved without an authorized signed-in QA session.",
-        "Physical iPhone Chrome background/foreground confirmation remains open in #1211.",
         "The free authenticated Seedream 5.5 catalog check requires provider account access; public service status does not establish account-specific availability.",
-        "No active ruleset was returned. The prepared protection payload is not proof of enforced branch protection; #1051 remains open.",
+        "#1051: main is reported protected=false; no active ruleset was returned. Branch-protection read returns integration 403, and no administrative mutation tool is available. The prepared protection payload is not active enforcement.",
         "The broad suite retains 31 pre-existing baseline failures. Mandatory customer-safety and affected browser checks passed."
       ],
       "doNotRepeat": [
         "Do not use the historical migration workflow to deploy these code-only releases."
       ],
-      "updatedAt": "2026-12-04T17:20:49Z"
+      "updatedAt": "2026-12-04T18:11:18.189Z"
     },
     {
       "id": "image-reference-budget-recovery",
