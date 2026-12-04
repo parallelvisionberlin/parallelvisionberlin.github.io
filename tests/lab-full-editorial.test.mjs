@@ -172,7 +172,7 @@ test('Composition remains visible for zero, one and several selected models',()=
 test('Styling matches Identity rhythm while keeping real wardrobe references and direction',()=>{
  const stage=html.slice(html.indexOf('id="panel-style"'),html.indexOf('id="panel-mood"'));
  const styleCss=read('lab/full-editorial-atelier.css');
- assert.match(html,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
  assert.match(stage,/class="atelier-section-top editorial-styling-top"/);
  assert.match(stage,/id="outfit-gallery"/);
  assert.match(stage,/id="outfit-files"/);
@@ -387,7 +387,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -415,7 +415,7 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(rules,/object-position:center 24%!important/);
  assert.match(rules,/#panel-style #outfit-gallery\.editorial-outfit-track/);
  const finalCanon=rules.slice(rules.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
- assert.match(finalCanon,/flex:0 0 clamp\(211px,17vw,254px\)!important/);
+ assert.match(finalCanon,/flex:0 0 var\(--editorial-card-width\)!important/);
  assert.match(rules,/#panel-style #outfit-thumbs \.thumb/);
  assert.match(rules,/width:46px!important;height:50px!important/);
  assert.match(rules,/@media\(max-width:800px\)/);
@@ -495,11 +495,11 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(idFix,/@media\(min-width:801px\)/);
  assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
  assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
- assert.match(html,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
  assert.match(html,/full-editorial\.js\?v=20261130-location-deck1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
- assert.match(approvedCanon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);
+ assert.match(approvedCanon,/grid-template-columns:var\(--editorial-upload-width\) minmax\(0,1fr\)!important/);
  assert.match(outfitFix,/#editorial-outfit-pinned-upload/);
  assert.match(outfitFix,/#styling-selected-thumbs #outfit-thumbs\.outfit-row\{\s*overflow:visible!important/);
  assert.match(outfitFix,/#panel-style \.atelier-reference-note/);
@@ -528,7 +528,7 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  // approved rules are 57px plus, flat borderless pinned tile, 29px rule.
  assert.match(identity,/\.editorial-create-symbol\{font-size:57px;font-weight:200\}/);
  assert.match(identity,/\.editorial-cast-track \.atelier-reference\{[\s\S]*?flex-basis:clamp\(211px,17vw,254px\)!important/);
- assert.match(canon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);
+ assert.match(canon,/grid-template-columns:var\(--editorial-upload-width\) minmax\(0,1fr\)!important/);
  assert.match(canon,/gap:14px!important/);
  assert.match(canon,/border:0!important;border-radius:0!important/);
  assert.match(canon,/font-size:57px!important;font-weight:200!important/);
@@ -536,28 +536,31 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  assert.match(canon,/height:29px!important;min-height:29px!important;max-height:29px!important/);
  assert.match(canon,/border-top:1px solid #373839!important/);
  assert.match(canon,/background:transparent!important/);
- assert.match(canon,/clamp\(211px,17vw,254px\)!important/);
- assert.match(canon,/height:clamp\(290px,calc\(33svh \+ 10px\),324px\)!important/);
- assert.match(canon,/height:clamp\(192px,32svh,238px\)!important/);
+ assert.match(canon,/--editorial-card-width:211px/);
+ assert.match(canon,/--editorial-rail-height:clamp\(290px,calc\(33svh \+ 10px\),324px\)/);
+ assert.match(canon,/--editorial-rail-height:clamp\(192px,32svh,238px\)/);
  assert.match(canon,/min-width:235px!important;max-width:none!important/);
  assert.match(canon,/height:auto!important;min-height:50px!important;max-height:none!important/);
- assert.match(canon,/@media\(min-width:801px\) and \(max-width:1550px\)/);
- assert.match(canon,/clamp\(215px,18vw,244px\)!important/);
+ assert.match(canon,/--editorial-card-width:clamp\(215px,18vw,244px\)/);
+ assert.match(canon,/width:var\(--editorial-card-width\)!important/);
  assert.match(canon,/@media\(min-width:1551px\)/);
- assert.match(canon,/min\(280px,calc\(\(100% - 64px\)\*\.2\)\)!important/);
- assert.match(source,/full-editorial-atelier\.css\?v=20261204-styling-rail-flow1/);
+ assert.match(canon,/--editorial-card-width:min\(280px,calc\(\(100cqw - 64px - var\(--editorial-reserved-width,0px\)\)\/5\)\)/);
+ assert.match(source,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
 });
 
-test('Styling follows late approved Identity breakpoints rather than only its base 211-254px size',()=>{
+test('Identity, Styling and Location share responsive card dimensions and preserve the upload column',()=>{
  const id=read('lab/full-editorial-identity-refresh.css');
  const css=read('lab/full-editorial-atelier.css');
  const canon=css.slice(css.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
  assert.match(id,/@media\(min-width:801px\) and \(max-width:1550px\)/);
  assert.match(id,/@media\(min-width:1551px\)/);
- assert.match(canon,/@media\(min-width:801px\) and \(max-width:1550px\)/);
+ assert.match(canon,/--editorial-card-width:clamp\(215px,18vw,244px\)/);
  assert.match(canon,/@media\(min-width:1551px\)/);
- assert.match(canon,/width:clamp\(215px,18vw,244px\)!important/);
- assert.match(canon,/width:min\(280px,calc\(\(100% - 64px\)\*\.2\)\)!important/);
+ assert.match(canon,/--editorial-upload-width:clamp\(200px,14\.5vw,240px\)/);
+ assert.match(canon,/--editorial-reserved-width:calc\(var\(--editorial-upload-width\) \+ 16px\)/);
+ assert.match(canon,/#editorial-cast-track,#outfit-gallery,#direction-cards\)>:is\(\.atelier-reference,\.atelier-look,\.direction-card\)/);
+ assert.match(canon,/--editorial-rail-height:216px;--editorial-card-width:154px/);
+ assert.match(canon,/grid-template-rows:minmax\(0,1fr\)/);
  assert.match(id,/min-width:235px!important;min-height:50px!important/);
  assert.match(canon,/min-width:235px!important;max-width:none!important/);
  assert.doesNotMatch(canon,/min-width:260px!important/,'Do not force old 260px Styling width');

@@ -542,12 +542,10 @@ function renderDirections(){
   card.type='button';card.className='direction-card'+(selected?' is-selected':'');
   card.setAttribute('aria-pressed',String(selected));
   if(Number.isInteger(dir.atlasFrame)){
-   // Each four-column atlas frame fills the tall card without stretching.
-   const positionX=[3.27,34.42,65.58,96.73][dir.atlasFrame%4];
-   const positionY=dir.atlasFrame<4?0:100;
    card.classList.add('direction-card-atlas');
    card.style.backgroundImage=`url("${dir.image}")`;
-   card.style.backgroundPosition=`${positionX}% ${positionY}%`;
+   card.style.setProperty('--atlas-column',dir.atlasFrame%4);
+   card.style.setProperty('--atlas-row',Math.floor(dir.atlasFrame/4));
   }else{
    const img=document.createElement('img');img.src=dir.image;img.alt='';img.loading='lazy';
    card.append(img);
