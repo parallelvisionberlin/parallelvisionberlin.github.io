@@ -22,13 +22,22 @@ class DB {
  constructor(sql=''){this.db=new DatabaseSync(':memory:');this.db.exec(sql);}
  prepare(sql) {
   const db=this.db;
-  return {bind(...params) {return {
-   first:async()=>db.prepare(sql).get(...params)||null,
-   all:async()=>({results:db.prepare(sql).all(...params)}),
-   run:async()=>({meta:{changes:Number(db.prepare(sql).run(...params).changes)}})
-  };}};
+  return {bind(...params) {
+   const execute=()=>({meta:{changes:Number(db.prepare(sql).run(...params).changes)}});
+   return {
+    first:async()=>db.prepare(sql).get(...params)||null,
+    all:async()=>({results:db.prepare(sql).all(...params)}),
+    run:async()=>execute(),execute
+   };
+  }};
  }
- async batch(statements){this.db.exec('BEGIN');try{const a=[];for(const s of statements)a.push(await s.run());this.db.exec('COMMIT');return a;}catch(e){this.db.exec('ROLLBACK');throw e;}}
+ async batch(statements){
+  this.db.exec('BEGIN');
+  try{
+   const results=statements.map(statement=>statement.execute());
+   this.db.exec('COMMIT');return results;
+  }catch(error){this.db.exec('ROLLBACK');throw error;}
+ }
 }
 function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map(),objectMetadata=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',FAL_KEY:'fal-synthetic-test-key',LAB_MEDIA:{async put(k,value,options){objectMetadata.set(k,options?.customMetadata||{});objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k,options){if(!objects.has(k))return null;const v=objects.get(k),r=options?.range,part=r&&typeof r.offset==='number'?v.slice(r.offset,r.offset+r.length):v;return{body:new Response(part).body,size:v.length,arrayBuffer:async()=>part.slice().buffer};},async head(k){return objects.has(k)?{size:objects.get(k).length}:null;},async delete(k){objects.delete(k);}}};return{env,objects,objectMetadata};}
 let calls=[],quotedRequest=null,createCount=0,providerState='queued',createMode='ok',maxPrice='2.700000';
@@ -1058,6 +1067,37 @@ test('Image role-only edits compile automatically; invalid mappings and oversize
     assert.equal(res.status,400,item.name);assert.match((await res.json()).error,item.match,item.name);
     assert.equal(calls.slice(before).filter(c=>/\/jobs\/(quote|createTask)$|\/common\/upload-url$/.test(new URL(c.url).pathname)).length,0,item.name);
   }
+});
+
+test('Seedream 5.5 quotes the same recovered References-only prompt as the deck and preserves its authored settings',async()=>{
+  const {env}=fixture();await setup(env);
+  const labels=[{name:'scene.png',role:'none',note:'Keep these exact metal reflections.'},
+    {name:'identity.png',role:'identity',note:'Retain the small scar on the left cheek.'}];
+  const ids=[await seedreamTestReference(env,'scene.png',11),await seedreamTestReference(env,'identity.png',12)];
+  const options={...imageSettings,type:'image',mode:'image',engine:'seedream55',referenceMode:'references',
+    resolution:'1.5k',aspectRatio:'16:9',referenceCount:2,exactPrompt:true};
+  const recipe=direction=>prepareMoodPrompt(direction,'midnight-reverie',77,options);
+  const sample=recipe('X');
+  const fixed=compileImagePrompt(sample.prompt,labels,{...options,...sample.metadata}).length-1;
+  const original='Keep the face.\nUse the palette #8b7761, #a99884. '.padEnd(5652-fixed,'.');
+  const mood=recipe(original);assert.equal(mood.error,'');
+  const settings={...options,...mood.metadata,prompt:mood.prompt,referenceRoles:labels};
+  const preview=compileImagePrompt(mood.prompt,labels,settings);
+  assert.ok(preview.includes(mood.prompt)&&preview.length<=5000);
+  const before=calls.length;
+  const response=await req(env,'/api/quotes',{method:'POST',data:{referenceSourceIds:ids,settings}});
+  assert.equal(response.status,200,await response.clone().text());
+  const quote=await response.json();
+  assert.equal(quotedRequest.input.prompt,preview);
+  assert.equal(quote.settings.prompt,mood.prompt);
+  assert.equal(quote.settings.moodOriginalPrompt,original);
+  assert.equal(quote.settings.moodId,'midnight-reverie');
+  assert.equal(quote.settings.moodIntensity,77);
+  assert.deepEqual(quote.settings.referenceSourceIds,ids);
+  assert.deepEqual(quote.settings.referenceRoles,labels);
+  const jobRoutes=calls.slice(before).map(c=>new URL(c.url).pathname).filter(path=>/\/jobs\//.test(path));
+  assert.equal(jobRoutes.length,1);
+  assert.ok(jobRoutes[0].endsWith('/jobs/quote'));
 });
 
 test('Reference uploads retry a transient storage error once with identical bytes and never retry a paid job',async()=>{
@@ -2378,6 +2418,9 @@ test('Gemini 429 batch rejection returns every reserved credit and releases all 
 
 test('maintenance never interrupts a Gemini job before its 180-second provider timeout and grace period',async()=>{
   const {env}=fixture(),db=env.LAB_DB.db,t=Date.now();
+  for(const name of ['0006-customers-billing','0018-anonymous-traffic','0040-agency-enquiries','0045-music-links','0050-music-analytics','0058-music-workspace']){
+    db.exec(readFileSync(new URL('../lab-worker/migrations/'+name+'.sql',import.meta.url),'utf8'));
+  }
   const make=(provider,age)=>{
     const id=crypto.randomUUID();
     db.prepare("INSERT INTO jobs(id,owner_id,params,state,created_at,updated_at) VALUES(?,?,?,'submitting',?,?)")
@@ -2385,9 +2428,10 @@ test('maintenance never interrupts a Gemini job before its 180-second provider t
     return id;
   };
   const youngNano=make('gemini',181000),oldNano=make('gemini',241000),oldSeedream=make('spicy',121000);
-  let task;
-  await worker.scheduled({},env,{waitUntil(p){task=p;}});
-  if(task)await task;
+  const tasks=[];
+  const scheduledTime=Date.UTC(2026,0,1,3,2);
+  await worker.scheduled({scheduledTime},env,{waitUntil(task){tasks.push(task);}});
+  await Promise.all(tasks);
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(youngNano).state,'submitting');
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(oldNano).state,'uncertain');
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(oldSeedream).state,'uncertain');
