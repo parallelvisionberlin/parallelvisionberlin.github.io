@@ -69,11 +69,16 @@ try{
  await verifyPlatformCampaign(browser,platformUploads);
  // Focused Location deck smoke runs first so an unrelated legacy casting
  // assertion cannot prevent the owner-requested visual evidence.
- for(const width of [1919,1440,390]){
-  const page=await browser.newPage({viewport:{width,height:900}});
+ for(const [width,height] of [[1919,910],[1440,900],[1366,720],[768,900],[390,844],[320,640]]){
+  const page=await browser.newPage({viewport:{width,height}});
   try{
    await page.goto('http://127.0.0.1:4179/lab/full-editorial.html?start=1',{waitUntil:'domcontentloaded'});
    await page.locator('#panel-model').waitFor({state:'visible'});
+   const identity=await page.locator('#editorial-cast-track .atelier-reference').first().boundingBox();
+   if(width<=600){
+    const hint=await page.locator('#editorial-cast-empty').boundingBox();
+    assert.ok(hint.width>=120,'The empty casting message has room for a line of text on phones');
+   }
    await page.locator('#editorial-cast-track .atelier-reference').first().click();
    await page.waitForFunction(()=>!document.getElementById('step-next').disabled);
    await page.locator('#step-next').click();
@@ -84,8 +89,16 @@ try{
    await assertStylingFooterClearsCards(page);
    const styling=await page.locator('#panel-style').evaluate(panel=>({
     hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
+    width:panel.querySelector('.atelier-look').getBoundingClientRect().width,
     card:panel.querySelector('.atelier-look').getBoundingClientRect().height
    }));
+   if(width<=600){
+    const tabs=await page.locator('#panel-style .atelier-source-tabs').evaluate(el=>({
+     fits:el.scrollWidth<=el.clientWidth+1,
+     targets:[...el.querySelectorAll('button')].map(tab=>tab.getBoundingClientRect().height)
+    }));
+    assert.ok(tabs.fits&&tabs.targets.every(h=>h>=44),'Phone Styling tabs show their full text and accept a finger tap');
+   }
    await page.locator('#step-next').click();
    await page.locator('#panel-mood').waitFor({state:'visible'});
    await page.evaluate(()=>document.fonts.ready);
@@ -95,7 +108,7 @@ try{
     const hero=rect(panel.querySelector('.stage-visual')),rail=rect(panel.querySelector('#direction-cards'));
     const copy=rect(panel.querySelector('.stage-copy'));
     const card=rect(panel.querySelector('.direction-card')),footer=rect(document.getElementById('step-footer'));
-    return {hero:hero.height,copyInset:copy.left-hero.left,railTop:rail.top,railBottom:rail.bottom,card:card.height,rail:rail.height,
+    return {hero:hero.height,copyInset:copy.left-hero.left,railTop:rail.top,railBottom:rail.bottom,width:card.width,card:card.height,rail:rail.height,
      footerTop:footer.top,footerBottom:footer.bottom,viewport:innerHeight,
      overflow:document.documentElement.scrollWidth>innerWidth};
    });
@@ -105,7 +118,17 @@ try{
    assert.ok(Math.abs(world.copyInset-(width>800?38:14))<=1,'Location heading inset fits its viewport');
    assert.ok(Math.abs(world.card-world.rail)<3,'Location cards fill one portrait rail');
    assert.equal(world.overflow,false,'Location does not overflow the page horizontally');
-   assert.ok(Math.abs(world.card-styling.card)<4,'Location card height matches Styling');
+   for(const stage of [styling,world]){
+    assert.ok(Math.abs(stage.width-identity.width)<1&&Math.abs(stage.card-identity.height)<1,
+     'All three decks have the same photo dimensions at '+width+'px');
+   }
+   const cell=await page.locator('.direction-card-atlas').first().evaluate(card=>{
+    const [imageWidth,imageHeight]=getComputedStyle(card).backgroundSize.split(' ').map(parseFloat);
+    return {width:imageWidth/4,height:imageHeight/2};
+   });
+   assert.ok(Math.abs(cell.width-cell.height)<1&&cell.width>=Math.max(world.width,world.card)-1,
+    'Each location card is filled by one undistorted frame from the four-by-two photo sheet');
+   if(width<=600)assert.ok(Math.abs(styling.hero-world.hero)<1,'Phone Styling and Location keep their compact banners');
    if(width>800){
     assert.ok(world.railBottom<=world.viewport&&world.footerBottom<=world.viewport,'Deck and Continue fit the first viewport');
     assert.ok(world.footerTop>=world.railBottom-1,'Continue follows the cards');
@@ -750,7 +773,8 @@ try{
   if(width>800){
    assert.ok(stylingLayout.heroHeight<=267,'Styling has the same compact stage hero as Identity');
    assert.ok(stylingLayout.firstCardTop<stylingLayout.viewportHeight-100,'Wardrobe cards begin inside the first desktop viewport');
-   assert.ok(Math.abs(stylingLayout.firstCardHeight-366)<3,'Styling keeps its published desktop portrait height');
+   const expectedHeight=stylingLayout.viewportHeight>760?Math.max(290,Math.min(324,stylingLayout.viewportHeight*.33+10)):Math.max(192,Math.min(238,stylingLayout.viewportHeight*.32));
+   assert.ok(Math.abs(stylingLayout.firstCardHeight-expectedHeight)<4,'Styling card uses the exact Identity height clamp');
    assert.equal(stylingLayout.trackOverflow,true,'Styling carousel must overflow instead of shrinking six cards to fit');
    assert.ok(Math.abs(stylingLayout.firstCardWidth-identityCanon.cardW)<3,'Wardrobe cards match Identity card width');
    const wardrobeTrack=page.locator('#outfit-gallery');
@@ -964,7 +988,7 @@ try{
   });
   assert.ok(titleFit.text<=titleFit.available+2,
    'COMPOSITION title stays legible at 1680px: '+JSON.stringify(titleFit));
-  assert.ok(Math.abs(geometry.heroHeight-229)<2,'Wide Identity keeps the published 229px film hero at 900px viewport height');
+  assert.equal(geometry.heroHeight,229,'Identity keeps its approved compact banner at 1680 × 900');
   const heroCopy=await page.evaluate(()=>{
    const hero=document.querySelector('#panel-model .stage-visual').getBoundingClientRect();
    const text=document.querySelector('#panel-model .stage-copy').getBoundingClientRect();
