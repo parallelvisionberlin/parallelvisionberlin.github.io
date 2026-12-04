@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
 import { readFileSync } from 'node:fs';
-import { getNinaAnalyticsSessionDetail, readAnalyticsCalls, berlinTodayStart } from '../src/analytics.js';
+import { getNinaAnalyticsSessionDetail, readAnalyticsCalls, startNinaAnalyticsSession, berlinTodayStart } from '../src/analytics.js';
 
 // Synthetic records only. Execute the production SQL against the actual migrations,
 // not an adapter that returns canned results regardless of query validity.
@@ -38,6 +38,8 @@ function fixture({ fail = null, drop = null } = {}) {
       sqlite.prepare('INSERT INTO signal_credit_transactions VALUES (?, ?, -10, ?, ?, ?, ?, ?)').run('debit-' + id, id, 'debit', 'anam_usage', 'anam-session:live-' + id + ':through:60', 'Synthetic debit', end);
     }
   }
+  // Upgrade populated legacy rows exactly as production does.
+  sqlite.exec(readFileSync(new URL('../migrations/20261204_analytics_conversation_link.sql', import.meta.url), 'utf8'));
   if (drop) sqlite.exec('DROP TABLE ' + drop);
   const queries = [];
   const binding = { prepare(sql) {
@@ -154,6 +156,67 @@ test('an ambiguous historical match stays unlinked rather than exposing a differ
   assert.equal(detail.conversation, null);
   assert.equal(detail.userMessages, null);
   assert.deepEqual(detail.transcript, []);
+}));
+
+test('rapid reconnect excludes the connection that already ended, even if it has messages', () => withFixture({}, async ({ env, sqlite }) => {
+  sqlite.prepare('INSERT INTO conversations VALUES (?, ?, ?, ?)').run('earlier-attempt', 'memory-public-a', at(-625000), at(-612000));
+  const detail = await getNinaAnalyticsSessionDetail(env, PUBLIC_CALL, NOW);
+  assert.equal(detail.conversation.id, 'conversation-public-a');
+  assert.equal(detail.session.transcriptMatch, 'account_and_start_time');
+  sqlite.prepare('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)').run('old', 'earlier-attempt', 'memory-public-a', 'user', 'old call', at(-616000));
+  assert.equal((await getNinaAnalyticsSessionDetail(env, PUBLIC_CALL, NOW)).conversation.id, detail.conversation.id);
+}));
+
+test('two legacy analytics sessions cannot claim the same overlapping conversation', () => withFixture({}, async ({ env }) => {
+  const other = await startNinaAnalyticsSession(env, {
+    visitorId: 'another-tab', user: { id: 'public-a' }, clientEntryId: crypto.randomUUID()
+  }, NOW - 599000);
+  for (const id of [PUBLIC_CALL, other.sessionId]) {
+    const detail = await getNinaAnalyticsSessionDetail(env, id, NOW);
+    assert.equal(detail.session.transcriptMatch, 'ambiguous');
+    assert.equal(detail.conversation, null);
+  }
+}));
+
+test('simultaneous explicit calls, empty transcripts and retries keep their original assignments', () => withFixture({}, async ({ env, sqlite }) => {
+  const [first, second] = [crypto.randomUUID(), crypto.randomUUID()];
+  for (const id of [first, second]) {
+    sqlite.prepare('INSERT INTO conversations VALUES (?, ?, ?, ?)').run(id, 'memory-public-a', at(-2000), null);
+  }
+  sqlite.prepare('INSERT INTO messages VALUES (?, ?, ?, ?, ?, ?)').run('spoken', second, 'memory-public-a', 'user', 'second call', at(100));
+  const input = { visitorId: 'same-browser', user: { id: 'public-a' }, clientEntryId: crypto.randomUUID(), conversationId: first };
+  const input2 = { ...input, clientEntryId: crypto.randomUUID(), conversationId: second };
+  const [one, two, retry] = await Promise.all([input, input2, input].map(call => startNinaAnalyticsSession(env, call, NOW)));
+  assert.equal(retry.sessionId, one.sessionId);
+  const empty = await getNinaAnalyticsSessionDetail(env, one.sessionId, NOW);
+  assert.equal(empty.session.transcriptMatch, 'explicit');
+  assert.equal(empty.conversation.id, first);
+  assert.equal(empty.session.stage, 'empty_transcript');
+  const spoken = await getNinaAnalyticsSessionDetail(env, two.sessionId, NOW);
+  assert.equal(spoken.conversation.id, second);
+  assert.deepEqual(spoken.transcript.map(m => m.content), ['second call']);
+  await assert.rejects(startNinaAnalyticsSession(env, { ...input, conversationId: second }, NOW), /invalid_analytics_entry/);
+  await assert.rejects(startNinaAnalyticsSession(env, { ...input, clientEntryId: crypto.randomUUID() }, NOW), /invalid_analytics_entry/);
+}));
+
+test('account ownership is required on write, duplicate lookup and read; absent IDs stay unlinked', () => withFixture({}, async ({ env, sqlite }) => {
+  const id = crypto.randomUUID();
+  sqlite.prepare('INSERT INTO conversations VALUES (?, ?, ?, ?)').run(id, 'memory-public-b', at(-1000), null);
+  const input = { visitorId: 'memory-public-b', clientEntryId: crypto.randomUUID(), conversationId: id };
+  for (const user of [{ id: 'public-a' }, null]) {
+    await assert.rejects(startNinaAnalyticsSession(env, { ...input, user }, NOW), /invalid_analytics_entry/);
+  }
+  const own = await startNinaAnalyticsSession(env, { ...input, user: { id: 'public-b' } }, NOW);
+  await assert.rejects(startNinaAnalyticsSession(env, { ...input, conversationId: undefined, user: { id: 'public-a' } }, NOW), /invalid_analytics_entry/);
+  const without = await startNinaAnalyticsSession(env, {
+    ...input, user: { id: 'public-a' }, clientEntryId: crypto.randomUUID(), conversationId: null
+  }, NOW - 600000);
+  assert.equal((await getNinaAnalyticsSessionDetail(env, without.sessionId, NOW)).conversation, null);
+  const guest = await startNinaAnalyticsSession(env, { visitorId: 'memory-public-b', clientEntryId: crypto.randomUUID() }, NOW);
+  assert.equal((await getNinaAnalyticsSessionDetail(env, guest.sessionId, NOW)).conversation, null);
+  // Even an inconsistent imported association cannot reveal a different account.
+  sqlite.prepare('UPDATE nina_analytics_sessions SET user_id=?, user_key=? WHERE id=?').run('public-a', 'user:public-a', own.sessionId);
+  assert.equal((await getNinaAnalyticsSessionDetail(env, own.sessionId, NOW)).conversation, null);
 }));
 
 test('Berlin day boundary is preserved in summer, winter and DST transition', () => {

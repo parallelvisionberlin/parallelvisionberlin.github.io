@@ -382,7 +382,7 @@ async function handleNinaAnalyticsStart(request, env, origin) {
   const caller = await authenticateAnalyticsCaller(request, env, body, origin);
   if (caller instanceof Response) return caller;
   try {
-    return jsonResponse(await startNinaAnalyticsSession(env, { ...caller, clientEntryId: body.clientEntryId }), 200, origin);
+    return jsonResponse(await startNinaAnalyticsSession(env, { ...caller, clientEntryId: body.clientEntryId, conversationId: body.conversationId }), 200, origin);
   } catch (error) {
     const invalid = error?.message === "invalid_analytics_entry";
     return jsonResponse({ error: invalid ? "Invalid analytics entry" : "Analytics session unavailable" }, invalid ? 400 : 503, origin);

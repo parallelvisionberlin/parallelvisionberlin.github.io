@@ -2,6 +2,12 @@
 
 This Worker keeps the Anam API key server-side, returns a fresh short-lived session token for Nina's published persona, stores authenticated memory, and maintains the Signal Credits ledger in the existing Cloudflare D1 database. Public visitors remain on browser-only recent memory.
 
+## Analytics transcript linking, December 4, 2026
+
+Apply `20261204_analytics_conversation_link.sql` before releasing this Worker. At analytics start the browser submits the conversation ID returned by the token Worker for that connection. The Worker verifies the authenticated memory owner and enforces one call per conversation. A reconnect gets its own entry. An explicit empty transcript displays zero messages.
+
+Older clients omit the field. The reader accepts a unique account-scoped overlap in both directions. Ambiguous calls stay unlinked. A support correction may persist a verified session link after confirming both IDs, authenticated ownership, diagnostic Anam session and call timing. Only analytics metadata needs to change. Regression coverage is in `test/admin-call-recovery.test.js` and `test/nina-analytics-client.test.js`.
+
 ## Deploy
 
 Run these commands from `anam-token-worker`:
