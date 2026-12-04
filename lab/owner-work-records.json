@@ -5188,28 +5188,33 @@
     },
     {
       "id": "mobile-inspiration-catalog-regression-20261122",
-      "title": "iPhone Inspiration carousel and Explore all selection regression",
+      "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "in_progress",
-      "summary": "Owner iPhone screenshots on 22 Nov show card rail slipping offscreen, occasional empty rail, and Explore all apparent clipping. Scoped PR #1119 changes phone-only rail to native two-up flex (no JS-driven touch drag), isolates dialog vertical scroll, resets stale restored horizontal offsets, verifies original Mood selection before dismissing catalog, and exposes failure instead of silent no-op. Prompt, image data, saved assets, models, wallet, price and generation unchanged.",
-      "nextAction": "Review PR #1119 relevant Lab tests, first-image and approved-image/UI checks; inspect failures before merge. After merge verify Cloudflare Pages pvlab-studio exact commit publication, then test the real iPhone Safari card swipe/tap, original and concept prompt selection and full catalog scroll. Do not claim a live repair until verified.",
-      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
+      "status": "needs_verification",
+      "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
+      "nextAction": "Verify the reconciled PR, Cloudflare Pages deployment, production asset bytes and live guest gallery. Signed-in lifecycle was exercised with a synthetic session.",
+      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
       "reviewedSha": null,
-      "branch": "fix/mobile-inspiration-touch-catalog-20261122",
+      "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
       "files": [
-        "lab/inspiration-carousel.css",
-        "lab/inspiration-carousel.js",
-        "lab/inspiration-catalog.css",
         "lab/inspiration-catalog.js",
+        "lab/inspiration-catalog.css",
+        "lab/inspiration-approved-cards.js",
+        "lab/inspiration-catalog-data.js",
+        "lab/inspiration-looks.js",
+        "lab/inspiration-owner-scenes.js",
+        "lab/studio-guest-image.js",
+        "lab/lab.js",
+        "lab/image-editorial-deck.js",
         "lab/studio.html",
-        "tests/lab-inspiration-carousel.test.mjs",
-        "tests/lab-inspiration-catalog.test.mjs",
-        "tests/lab-mobile-mood-entry.mjs"
+        "lab/visuals/inspiration-sets/explore",
+        "tests/lab-mobile-mood-entry.mjs",
+        "tests/lab-first-image-instant-browser.mjs"
       ],
       "links": [
         {
-          "label": "PR #1119 iPhone Inspiration interactions",
-          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1119"
+          "label": "Existing Inspiration catalog PR 1229",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1229"
         },
         {
           "label": "Inspiration original work state",
@@ -5218,33 +5223,36 @@
       ],
       "tests": [
         {
-          "label": "Scoped source and touch-browser regression checks",
-          "result": "not_run",
-          "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
+          "label": "Catalog, photography, rotation, approved Image and pricing contracts",
+          "result": "passed",
+          "scope": "52 local assertions across the scoped source suites."
         },
         {
-          "label": "Production native iPhone Safari",
-          "result": "not_run",
-          "scope": "Owner physical device still required after publication, no paid generation."
+          "label": "Rendered editorial gallery and exact photo handoff",
+          "result": "passed",
+          "scope": "320, 390, 820, 1280 and 1536px fit. Stable ordering, filters, keyboard, deferred photos, hover scene, prompt and focus restoration."
+        },
+        {
+          "label": "Signed-in native touch lifecycle in Chromium",
+          "result": "passed",
+          "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
         }
       ],
       "deployment": {
-        "state": "unverified",
+        "state": "pending",
         "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR code is not production publication.",
-          "Screenshots are evidence of failure, not proof of root cause or repair.",
-          "Physical iOS Safari interaction has not yet been reproduced in a browser connected to the device."
+          "Production release verification pending at the source checkpoint. Physical iPhone and real account session were not exercised."
         ]
       },
       "blockers": [],
       "doNotRepeat": [
-        "Do not change model selection, credits, billing, upload, History, prompts or provider APIs.",
-        "Keep two-up photos and fixed editor, native kinetic touch, and desktop six-up.",
-        "No paid generations for this visual UI regression."
+        "Preserve independent carousel order and curated publication gate.",
+        "Hotel photo and Chrome Skin silver-coat source confirmed.",
+        "Zero paid image generation."
       ],
-      "updatedAt": "2026-11-22",
+      "updatedAt": "2026-12-04",
       "evidence": []
     },
     {

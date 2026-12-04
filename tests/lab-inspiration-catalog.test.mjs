@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
 import {INSPIRATION_SCENES} from '../lab/inspiration-catalog-data.js';
 import {INSPIRATION_FILTERS,inspirationCategories} from '../lab/inspiration-filter-groups.js';
-import {PUBLISHED_INSPIRATION_SCENE_IDS,INSPIRATION_REVIEW_NOTES} from '../lab/inspiration-approved-cards.js';
+import {PUBLISHED_INSPIRATION_SCENE_IDS,INSPIRATION_REVIEW_NOTES,EXPLORE_INSPIRATION_LAYOUT} from '../lab/inspiration-approved-cards.js';
 
 const read=path=>readFileSync(new URL('../lab/'+path,import.meta.url),'utf8');
 
@@ -110,22 +110,18 @@ test('Inspiration hover frames use verified alternative photographs, not generat
   assert.match(css,/prefers-reduced-motion:reduce/);
 });
 
-test('Inspiration gallery keeps complete portrait cards and scrolls within the dialog',()=>{
+test('Explore has a stable ranked, composition-aware gallery independent of the carousel',()=>{
+  const ids=EXPLORE_INSPIRATION_LAYOUT.map(([id])=>id);
+  assert.deepEqual(ids.slice(0,3),['dream-blur','hong-kong-nights','fashion-editorial']);
+  assert.equal(new Set(ids).size,ids.length);
+  const originals=['dream-blur','90s-cinema','fashion-editorial','fisheye-2000','chrome-couture','hong-kong-nights','dreamcore','80s-film'];
+  assert.deepEqual(new Set(ids),new Set([...originals,...PUBLISHED_INSPIRATION_SCENE_IDS]));
+  const shapes=new Set(EXPLORE_INSPIRATION_LAYOUT.map(([,w,h])=>Math.sign(w-h)));
+  assert.deepEqual(shapes,new Set([-1,0,1]));
   const css=read('inspiration-catalog.css');
-  const js=read('inspiration-catalog.js');
-  assert.match(css,/grid-auto-rows:max-content/);
-  assert.match(css,/align-content:start/);
-  assert.match(css,/flex:1 1 auto;min-height:0/);
-  assert.match(css,/padding:24px 32px 42px/);
-  assert.match(css,/\.pv-inspiration-catalog-scroll\{/);
   assert.match(css,/overflow-x:hidden;overflow-y:auto/);
-  assert.match(css,/display:block;flex:0 0 auto;align-self:stretch/);
-  assert.match(css,/aspect-ratio:3\/4/);
-  assert.match(css,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
-  assert.match(js,/viewAll\.textContent='Explore all'/);
-  assert.match(js,/inspiration-catalog\.css\?v=20261122-touch-audit1/);
+  assert.match(css,/catalog-top\{position:sticky/);
 });
-
 
 test('Inspiration cards do not expose native hover titles, while keeping screen-reader labels',()=>{
   const html=read('studio.html');
@@ -179,10 +175,10 @@ test('Image hero has no floating filter menu; Explore all keeps functional categ
   assert.match(js,/filters\.className='pv-inspiration-catalog-filters'/);
   assert.match(js,/for\(const name of categories\)/);
   assert.match(js,/category!=='All'&&!inspirationCategories\(item\)\.includes\(category\)/);
-  assert.match(js,/button\.onclick=\(\)=>\{category=name;scroller\.scrollTop=0;render\(\);\}/);
-  assert.match(js,/target\?\.click\(\)/);
+  assert.match(js,/button\.onclick=\(\)=>\{category=name;render\(\);resetCatalogScroll\(\);\}/);
+  assert.match(js,/new CustomEvent\('pv-inspiration-original',\{detail\}\)/);
   assert.match(js,/showSelectionError\(\)/);
-  assert.match(js,/dialog\.append\(header,filters,status,scroller\)/);
+  assert.match(js,/top\.append\(header,filters,status\);dialog\.append\(top,scroller\)/);
   assert.match(js,/for\(const item of sorted\.slice\(0,7\)\)/);
   assert.match(js,/installHoverPreview\(button,cover\)/);
   assert.match(css,/\.inspiration-carousel-shell \.pv-inspiration-view-all\{/);
