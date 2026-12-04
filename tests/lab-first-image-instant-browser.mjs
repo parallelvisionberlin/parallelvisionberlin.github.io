@@ -32,6 +32,7 @@ if(mockRole==='guest'){
 // Test-only trigger for transitioning from an empty customer welcome to
 // one saved image without making any paid request or changing production APIs.
 window.__welcomeMockGalleryChanged=()=>syncImageGalleryEmpty();
+window.__welcomeMockSelectedMood=()=>[moodUI.selected(),moodUI.intensity()];
 window.__welcomeMockInspiration=open=>setMoodDiscoveryOpen(open);
 window.__welcomeMockSubmissionPending=()=>imageSubmissionPending;
 window.__welcomeMockHistoryRace=()=>{
@@ -134,6 +135,12 @@ try{
       assert.ok(originalPrompt.length>100&&originalPrompt!==draft,'Original Mood returns editable prompt to signed-in deck');
       await explore.tap();
       await dlg.getByRole('button',{name:'All',exact:true}).tap();
+      for(const [id,intensity] of [['soft-pastel-film',70],['polaroid-600',75],['berlin-rave',80],['synthetic-romance',82],['kodak-gold',60],['frutiger-aero',60],['hyper-pop',75],['sumi-ink',60],['midnight-reverie',82],['fallen-angel',85]]){
+        await dlg.locator('[data-explore-id="'+id+'"]').tap();
+        assert.deepEqual(await p.evaluate(()=>window.__welcomeMockSelectedMood()),[id,intensity]);
+        assert.equal(await p.locator('#image-composer span').evaluateAll(nodes=>nodes.some(s=>s.textContent==='SCENE')),false);
+        await explore.tap();
+      }
       await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
       await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
       await dlg.waitFor({state:'hidden'});

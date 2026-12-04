@@ -1,9 +1,9 @@
 // Image Studio Inspiration expansion. Deliberately separate from Moods.
 // No automatic generation, credit changes, uploads or model/provider changes.
-import {INSPIRATION_SCENES,explorePhotoPreview,inspirationCatalogMoodId,inspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204';
+import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,explorePhotoPreview,inspirationCatalogMoodId,inspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204';
 import {HOTEL_EXPLORE_COVER,OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1&explore=20261204';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
-import {PUBLISHED_INSPIRATION_SCENE_IDS,EXPLORE_INSPIRATION_LAYOUT} from './inspiration-approved-cards.js?v=20261121-curated1&explore=20261204';
+import {PUBLISHED_INSPIRATION_SCENE_IDS,EXPLORE_INSPIRATION_LAYOUT} from './inspiration-approved-cards.js?v=20261121-curated1&explore=20261204&pastel=20261204';
 import {MOOD_INSPIRATION_SHOTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204';
 const categories=INSPIRATION_FILTERS;
 const priority=['lost-highway','desert-stop','raver','eros-lingerie','hotel-intimacy','post-human','desert-sculptures','chrome-skin','berlin-club','italian-1963','tokyo-4am','red-room'];
@@ -19,7 +19,7 @@ const originals=[...document.querySelectorAll('#pv-guest-cards > [data-guest-moo
 const existingNames=new Set(originals.map(item=>item.title.toLowerCase()));
 // Publication is a display-only gate. Do not delete draft prompt recipes or data.
 const publishedSceneIds=new Set(PUBLISHED_INSPIRATION_SCENE_IDS);
-const entries=[...originals,...sorted.filter(item=>publishedSceneIds.has(item.id)&&!existingNames.has(item.title.toLowerCase()))];
+const entries=[...originals,...sorted.filter(item=>publishedSceneIds.has(item.id)&&!existingNames.has(item.title.toLowerCase())),...EXPLORE_MOOD_CARDS];
 const byId=new Map(entries.map(item=>[item.id,item]));
 function photo(item,deferred=false){
   const img=document.createElement('img');

@@ -121,13 +121,24 @@ async function verifyEditorialCatalog(){
     }
     await page.setViewportSize({width:1536,height:1024});
     await dialog.getByRole('button',{name:'Atmospheres',exact:true}).click();
-    assert.deepEqual(await cards.evaluateAll(ns=>ns.map(n=>n.dataset.exploreId)),['dream-blur','dreamcore']);
+    assert.deepEqual(await cards.evaluateAll(ns=>ns.map(n=>n.dataset.exploreId)),['dream-blur','frutiger-aero','dreamcore','sumi-ink','fallen-angel']);
     await dialog.getByRole('button',{name:'All',exact:true}).click();
     assert.equal(await dialog.evaluate(d=>d.scrollTop),0);
     const green=dialog.locator('[data-explore-id="hong-kong-nights"]');
     await green.focus();
     await page.keyboard.press('Enter');
     assert.match(await page.locator('#pv-guest-prompt').inputValue(),/rain-covered window/);
+    for(const id of ["soft-pastel-film", "polaroid-600", "berlin-rave", "synthetic-romance", "kodak-gold", "frutiger-aero", "hyper-pop", "sumi-ink", "midnight-reverie", "fallen-angel"]){
+      await explore.click();
+      const card=dialog.locator('[data-explore-id="'+id+'"]');
+      await card.focus();
+      await page.keyboard.press('Enter');
+      const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+      assert.equal(draft.mood,id);
+      assert.equal(draft.catalogMood,true);
+      assert.equal(draft.sceneCover,null);
+      assert.equal(draft.prompt,await page.locator('#pv-guest-prompt').inputValue());
+    }
     await explore.click();
     const desert=dialog.locator('[data-explore-id="desert-sculptures"]');
     await desert.hover();
@@ -207,7 +218,7 @@ try{
       await page.locator('#gate .pv-inspiration-view-all').tap();
       const dlg=page.locator('dialog.pv-inspiration-catalog');
       assert.equal(await dlg.isVisible(),true);
-      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),22);
+      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),31);
       const bottom=await dlg.evaluate(el=>{
         el.scrollTop=el.scrollHeight;
         const last=el.querySelector('.pv-inspiration-catalog-card:last-child').getBoundingClientRect();
