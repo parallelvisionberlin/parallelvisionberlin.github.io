@@ -34,6 +34,15 @@ if(mockRole==='guest'){
 window.__welcomeMockGalleryChanged=()=>syncImageGalleryEmpty();
 window.__welcomeMockInspiration=open=>setMoodDiscoveryOpen(open);
 window.__welcomeMockSubmissionPending=()=>imageSubmissionPending;
+window.__welcomeMockHistoryRace=()=>{
+  const previousPage=historyHasPage,previousMood=historyMoodFilter;
+  try{
+    historyHasPage=false;historyMoodFilter='dream-blur';
+    syncImageGalleryEmpty();
+    showWelcomeStart({customer:customerMode,balanceCredits:200});
+    return {panelHidden:$('lab-welcome-start').hidden,galleryHidden:$('image-gallery-empty').hidden};
+  }finally{historyHasPage=previousPage;historyMoodFilter=previousMood;syncImageGalleryEmpty();}
+};
 window.__welcomeMockReady=true;
 `;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png',
@@ -84,6 +93,70 @@ await context.route('https://**/*',async route=>{
   return send({error:'Unmocked '+path},404);
 });
 try{
+  if(process.argv.includes('--inspiration-toggle-only')){
+    // Same signed-in Studio, auth/API mocks and real touch surface as the
+    // full regression; isolate navigation from pre-existing layout failures.
+    const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    const p=await mobile.newPage();
+    const localErrors=[];
+    p.on('pageerror',error=>localErrors.push(error.message));
+    let paid=0;
+    await mobile.route('https://**/*',async route=>{
+      const url=new URL(route.request().url());
+      if(route.request().method()==='POST'&&url.pathname==='/api/jobs')paid++;
+      return route.fulfill({contentType:'application/json',body:JSON.stringify({jobs:[],activeJobs:[],packs:[],products:[],next:null,concurrency:{image:4,video:1}})});
+    });
+    try{
+      await p.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
+      await p.waitForFunction(()=>window.__welcomeMockReady===true);
+      await p.evaluate(()=>{
+        const card=document.createElement('article');
+        card.className='card';card.dataset.kind='image';card.dataset.state='queued';
+        card.dataset.deletable='false';card.textContent='Queued';
+        document.getElementById('history').append(card);
+        document.getElementById('lab-welcome-start').hidden=true;
+        window.__welcomeMockGalleryChanged();
+      });
+      const prompt=p.locator('#image-composer-prompt'),toggle=p.locator('#history-moods-toggle');
+      const draft='Natural afternoon daylight, casual iPhone photograph, realistic skin.';
+      await prompt.fill(draft);await prompt.blur();
+      await toggle.tap();
+      await p.locator('#lab-welcome-presets').waitFor({state:'visible'});
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      assert.deepEqual(await p.evaluate(()=>window.__welcomeMockHistoryRace()),{panelHidden:false,galleryHidden:false});
+      assert.equal(await prompt.inputValue(),draft);
+      const explore=p.locator('#lab-welcome-start .pv-inspiration-view-all'),dlg=p.locator('dialog.pv-inspiration-catalog');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'Fashion',exact:true}).tap();
+      await dlg.locator('.pv-inspiration-catalog-card[aria-label="Select Chrome Couture"]').tap();
+      await dlg.waitFor({state:'hidden'});
+      const originalPrompt=await prompt.inputValue();
+      assert.ok(originalPrompt.length>100&&originalPrompt!==draft,'Original Mood returns editable prompt to signed-in deck');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'All',exact:true}).tap();
+      await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
+      await dlg.waitFor({state:'hidden'});
+      const scenePrompt=await prompt.inputValue();
+      assert.ok(scenePrompt.length>100&&scenePrompt!==originalPrompt,'Scrolled scene returns editable prompt to signed-in deck');
+      await p.waitForFunction(()=>[...document.querySelectorAll('#image-composer span')].some(s=>s.textContent==='SCENE'),null,{timeout:8000});
+      await explore.tap();
+      await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      await dlg.waitFor({state:'hidden'});
+      await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      assert.equal(await prompt.inputValue(),scenePrompt,'Resume preserves the signed-in prompt');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      await dlg.waitFor({state:'hidden'});
+      await toggle.tap();
+      await p.locator('#history').waitFor({state:'visible'});
+      assert.equal(await p.locator('#history .card[data-state="queued"]').count(),1,'History card remains mounted');
+      assert.equal(await prompt.inputValue(),scenePrompt);
+      assert.equal(paid,0,'No selection or return action submits a job');
+      assert.deepEqual(localErrors,[]);
+      console.log('SIGNED_IN_MOBILE_INSPIRATION_LIFECYCLE_OK=1');
+    }finally{await mobile.close();}
+  }else{
   // A flow-height change must not reframe the public artwork on editor focus.
   // Compare actual painted pixels away from text/cards at two desktop sizes.
   for(const viewport of [{width:1920,height:900},{width:1280,height:720}]){
@@ -952,6 +1025,7 @@ try{
     'Mobile History resumes after closing Inspiration without losing results');
   assert.deepEqual(errors,[]);
   console.log('FIRST_IMAGE_INSTANT_QUOTED_GENERATE_OK=1');
+  }
 }finally{
   await context.close();
   await browser.close();

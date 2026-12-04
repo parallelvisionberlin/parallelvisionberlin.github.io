@@ -5188,64 +5188,99 @@
     },
     {
       "id": "mobile-inspiration-catalog-regression-20261122",
-      "title": "iPhone Inspiration carousel and Explore all selection regression",
+      "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "in_progress",
-      "summary": "Owner iPhone screenshots on 22 Nov show card rail slipping offscreen, occasional empty rail, and Explore all apparent clipping. Scoped PR #1119 changes phone-only rail to native two-up flex (no JS-driven touch drag), isolates dialog vertical scroll, resets stale restored horizontal offsets, verifies original Mood selection before dismissing catalog, and exposes failure instead of silent no-op. Prompt, image data, saved assets, models, wallet, price and generation unchanged.",
-      "nextAction": "Review PR #1119 relevant Lab tests, first-image and approved-image/UI checks; inspect failures before merge. After merge verify Cloudflare Pages pvlab-studio exact commit publication, then test the real iPhone Safari card swipe/tap, original and concept prompt selection and full catalog scroll. Do not claim a live repair until verified.",
-      "baselineSha": "56284a65443abd8509736d5713fd8b4a5320764f",
-      "reviewedSha": null,
-      "branch": "fix/mobile-inspiration-touch-catalog-20261122",
+      "status": "deployed",
+      "summary": "Near-full-screen gallery curated independently of the carousel. Dream Blur, Green Haze and Flash Leather open the sequence. Hotel Intimacy uses the owner-approved archived ivory-slip hotel photograph at position eight. Chrome Skin retains the silver-coat portrait matching the mockup. All 22 approved cards remain browsable.",
+      "nextAction": "Complete. A physical iPhone and real signed-in production session were outside the completed verification.",
+      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
+      "reviewedSha": "6129c5db9fc9a3a9a19a12235dbd15dd556e7b88",
+      "branch": "fix/mobile-inspiration-catalog-lifecycle-20261125",
       "files": [
-        "lab/inspiration-carousel.css",
-        "lab/inspiration-carousel.js",
-        "lab/inspiration-catalog.css",
         "lab/inspiration-catalog.js",
+        "lab/inspiration-catalog.css",
+        "lab/inspiration-approved-cards.js",
+        "lab/inspiration-catalog-data.js",
+        "lab/inspiration-looks.js",
+        "lab/inspiration-owner-scenes.js",
+        "lab/studio-guest-image.js",
+        "lab/lab.js",
+        "lab/image-editorial-deck.js",
         "lab/studio.html",
-        "tests/lab-inspiration-carousel.test.mjs",
-        "tests/lab-inspiration-catalog.test.mjs",
-        "tests/lab-mobile-mood-entry.mjs"
+        "lab/visuals/inspiration-sets/explore",
+        "tests/lab-mobile-mood-entry.mjs",
+        "tests/lab-first-image-instant-browser.mjs"
       ],
       "links": [
         {
-          "label": "PR #1119 iPhone Inspiration interactions",
-          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1119"
+          "label": "Existing Inspiration catalog PR 1229",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1229"
         },
         {
           "label": "Inspiration original work state",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/INSPIRATION-WORK-STATE.md"
+        },
+        {
+          "label": "Published gallery source",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d"
+        },
+        {
+          "label": "Production Image Studio",
+          "url": "https://pvlab.studio/studio?tool=image"
         }
       ],
       "tests": [
         {
-          "label": "Scoped source and touch-browser regression checks",
-          "result": "not_run",
-          "scope": "Phone native two-card geometry, real button tap, catalog bottom scroll, editable prompt and retained desktop/nav behavior."
+          "label": "Catalog, photography, rotation, approved Image and pricing contracts",
+          "result": "passed",
+          "scope": "52 local assertions across the scoped source suites."
         },
         {
-          "label": "Production native iPhone Safari",
-          "result": "not_run",
-          "scope": "Owner physical device still required after publication, no paid generation."
+          "label": "Rendered editorial gallery and exact photo handoff",
+          "result": "passed",
+          "scope": "320, 390, 820, 1280 and 1536px fit. Stable ordering, filters, keyboard, deferred photos, hover scene, prompt and focus restoration."
+        },
+        {
+          "label": "Signed-in native touch lifecycle in Chromium",
+          "result": "passed",
+          "scope": "Synthetic session. Queued History item, refresh, original Mood and exact Scene, close/reopen, resume and return. Zero job submissions."
+        },
+        {
+          "label": "Production gallery",
+          "result": "passed",
+          "scope": "All 22 photographs on both sizes, all seven category filters in editorial sequence, Hotel canonical Scene, Green Haze Mood, close, reopen and scrolling."
+        },
+        {
+          "label": "CI baseline comparison",
+          "result": "documented",
+          "scope": "All 34 private-lab failures match the base. Compact deck geometry, Elements and public gate snapshot failures reproduced on base. Editorial and signed-in touch steps passed on GitHub."
         }
       ],
       "deployment": {
-        "state": "unverified",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "4440c0e4af10fb6c8d5ba29fce088b039f29846d",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "PR code is not production publication.",
-          "Screenshots are evidence of failure, not proof of root cause or repair.",
-          "Physical iOS Safari interaction has not yet been reproduced in a browser connected to the device."
+          "Production interaction was public on desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
         ]
       },
       "blockers": [],
       "doNotRepeat": [
-        "Do not change model selection, credits, billing, upload, History, prompts or provider APIs.",
-        "Keep two-up photos and fixed editor, native kinetic touch, and desktop six-up.",
-        "No paid generations for this visual UI regression."
+        "Preserve independent carousel order and curated publication gate.",
+        "Hotel photo and Chrome Skin silver-coat source confirmed.",
+        "Zero paid image generation."
       ],
-      "updatedAt": "2026-11-22",
-      "evidence": []
+      "updatedAt": "2026-12-04",
+      "evidence": [
+        {
+          "kind": "deployment",
+          "observedAt": "2026-12-04",
+          "summary": "Cloudflare app check 144781451144 successfully deployed the frontend. The release verifier matched the SHA-256 of the live carousel module to the reviewed file.",
+          "scope": "Scoped verification also matched catalog JS, CSS, photo derivatives and Studio controllers.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/4440c0e4af10fb6c8d5ba29fce088b039f29846d",
+          "limitations": []
+        }
+      ]
     },
     {
       "id": "soul-training-photo-preview-20261122",
@@ -7023,7 +7058,7 @@
       "component": "Image Deck and Worker prompt compiler",
       "status": "needs_verification",
       "updatedAt": "2026-12-04T02:48:00Z",
-      "baselineSha": "1fb32b76f56d090fff7ac86a7ac0bbd91d3255f6",
+      "baselineSha": "5b6b44135e189574257b8e1244382083b54247b3",
       "reviewedSha": null,
       "branch": "fix/image-reference-prompt-budget",
       "summary": "Try the existing concise reference map only on overflow. When needed, state repeated automatic role rules once and retain each indexed photo, role, target and note. Keep the existing Mood and other instructions fixed. The same compiler prepares the browser preview and Worker quote.",
