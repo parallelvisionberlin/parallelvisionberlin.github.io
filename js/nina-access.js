@@ -1917,10 +1917,10 @@ function clearNinaAnalyticsHeartbeat() {
   ninaAnalyticsHeartbeatTimer = null;
 }
 
-function ninaAnalyticsRequest(path, body, keepalive = false) {
+function ninaAnalyticsRequest(path, body, keepalive = false, headers = ninaAnalyticsHeaders) {
   return fetch(`${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}${path}`, {
     method: "POST",
-    headers: ninaAnalyticsHeaders || { "Content-Type": "application/json" },
+    headers: headers || { "Content-Type": "application/json" },
     body: JSON.stringify({ visitorId: ninaVisitorId, ...body }),
     keepalive
   });
@@ -1930,12 +1930,16 @@ async function startNinaAnalyticsSession() {
   if (!ninaAnalyticsEntryId || ninaAnalyticsSessionId) return ninaAnalyticsSessionId;
   if (ninaAnalyticsStartPromise) return ninaAnalyticsStartPromise;
   const entryId = ninaAnalyticsEntryId;
+  const conversationId = ninaServerConversationId || null;
   ninaAnalyticsStartPromise = (async () => {
     try {
-      ninaAnalyticsHeaders = await authenticationHeaders();
-      const response = await ninaAnalyticsRequest("/api/nina/analytics/start", { clientEntryId: entryId });
+      const headers = await authenticationHeaders();
+      if (entryId !== ninaAnalyticsEntryId) return "";
+      ninaAnalyticsHeaders = headers;
+      const response = await ninaAnalyticsRequest("/api/nina/analytics/start", { clientEntryId: entryId, conversationId });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || entryId !== ninaAnalyticsEntryId || typeof data.sessionId !== "string") return "";
+      if (!response.ok || typeof data.sessionId !== "string") return "";
+      if (entryId !== ninaAnalyticsEntryId) return data.sessionId; // The pending end owns this response.
       ninaAnalyticsSessionId = data.sessionId;
       clearNinaAnalyticsHeartbeat();
       ninaAnalyticsHeartbeatTimer = setInterval(() => {
@@ -1964,13 +1968,15 @@ async function startNinaAnalyticsSession() {
 
 function endNinaAnalyticsSession(reason = "ended") {
   clearNinaAnalyticsHeartbeat();
-  const sessionId = ninaAnalyticsSessionId;
+  const idOrPendingStart = ninaAnalyticsSessionId || ninaAnalyticsStartPromise;
   const clientEntryId = ninaAnalyticsEntryId;
+  const headers = ninaAnalyticsHeaders;
   ninaAnalyticsSessionId = "";
   ninaAnalyticsEntryId = "";
   ninaAnalyticsStartPromise = null;
-  if (!sessionId || !clientEntryId) return Promise.resolve(null);
-  return ninaAnalyticsRequest("/api/nina/analytics/end", { sessionId, clientEntryId, reason }, true)
+  if (!idOrPendingStart || !clientEntryId) return Promise.resolve(null);
+  return Promise.resolve(idOrPendingStart).then(sessionId => sessionId
+    ? ninaAnalyticsRequest("/api/nina/analytics/end", { sessionId, clientEntryId, reason }, true, headers) : null)
     .catch(error => logDevelopmentError("Nina analytics end unavailable.", error));
 }
 
