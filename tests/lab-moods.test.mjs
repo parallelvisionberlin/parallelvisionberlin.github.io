@@ -797,7 +797,6 @@ test('Saved Mood never recompiles its curated base to fit additional user direct
 import {createHash} from 'node:crypto';
 import {CINEMA_90S,CINEMA_90S_REFERENCES,CINEMA_90S_STYLE_ENGINES} from '../lab/cinema-90s.js';
 import {moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from '../lab/mood-references.js';
-import {compileImagePrompt} from '../lab/reference-guidance.js';
 import {soul2Parameters,soul2Input} from '../lab-worker/higgsfield.mjs';
 import {soulNightFlashQuoteMatches} from '../lab/night-flash-soul.js';
 test('90s Cinema V2 requires the exact two approved original assets',()=>{
