@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T15:44:12Z",
+  "updatedAt": "2026-12-05T16:56:27Z",
   "handoffs": [
     {
       "id": "owner",
@@ -4590,7 +4590,7 @@
       "summary": "The uploaded photograph is the authoritative base of every ALTER portrait edit. The previous ALTER request selected references-only mode, which caused the Worker to strip the base role and compile conflicting guidance. The candidate selects base mode for one or multiple inputs, validates ordered roles and notes on the returned quote, and preserves source lip shape for custom lipstick. Existing approved preset photographs and their order are retained.",
       "nextAction": "Review the focused pull request and its Beauty checks. After publication, verify the served controller and settings module. Photographic likeness for a real output has not been measured.",
       "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
-      "reviewedSha": null,
+      "reviewedSha": "f9da8979afcf0ef21b558b229cb0418c1b20a3fe",
       "branch": "fix/alter-use-upload-as-base-20261205",
       "files": [
         "lab/beauty-settings.js",
@@ -4628,6 +4628,10 @@
         {
           "label": "Makeup optical centering and responsive checks",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1309"
+        },
+        {
+          "label": "ALTER authoritative base photo fix",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1350"
         }
       ],
       "tests": [
@@ -4668,6 +4672,12 @@
           "label": "Base-mode regression and quote integrity",
           "result": "passed",
           "scope": "Five settings tests, three relevant atelier settings tests and three Worker quote/submission tests passed with mocks. With the prior settings, the new lip-edit and four-reference assertions both failed."
+        },
+        {
+          "label": "ALTER browser and provider request checks on the fix",
+          "result": "passed",
+          "scope": "GitHub Beauty passed the price binding, Worker quote/submission, desktop and phone checks on f9da8979afcf0ef21b558b229cb0418c1b20a3fe.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47538004364/job/145729686993"
         }
       ],
       "deployment": {
@@ -4741,7 +4751,7 @@
         "Do not repeat PR #1241 synchronization or merge; nine original commits retained.",
         "Do not modify unrelated CI or pricing to pass ALTER checks."
       ],
-      "updatedAt": "2026-12-05T15:44:12Z"
+      "updatedAt": "2026-12-05T16:56:27Z"
     },
     {
       "id": "upscaler-shared-design-mov",
@@ -5227,11 +5237,11 @@
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
       "status": "deployed",
-      "summary": "Explore All is published and independently verified with 31 approved cards covering all 18 public Moods. Existing masonry, curated order, Soft Pastel and Hotel Intimacy are preserved. The approved native Dreamcore pool photograph now delivers at 648 by 1080 through a versioned Explore preview URL. The expanded existing browser acceptance passed every Mood at desktop and mobile widths.",
-      "nextAction": "Published and verified. Exact higher-resolution Midnight Reverie and Dreamcore train masters remain the two source dependencies. The approved current frames remain available while those originals are recovered.",
-      "baselineSha": "7192d9d8c7fc4cd9b1e53278adf4845f11773d2b",
-      "reviewedSha": "e93178e920b1a007a8245b2b60b6d0b9dec4eee3",
-      "branch": "fix/explore-native-photo-acceptance",
+      "summary": "Future and Film & Analog now keep a stable gallery width at the scrollbar threshold. The fix is published and verified on pvlab.studio.",
+      "nextAction": "The flicker fix is verified. The higher-resolution Midnight Reverie and Dreamcore train originals remain separate open asset dependencies.",
+      "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
+      "reviewedSha": "9bfcfaad5f1b820fe6a83707d91a91cb073e5141",
+      "branch": "fix/stabilize-inspiration-gallery",
       "files": [
         "lab/inspiration-catalog.js",
         "lab/inspiration-catalog.css",
@@ -5280,6 +5290,10 @@
         {
           "label": "Returning-browser delivery version",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1339"
+        },
+        {
+          "label": "Inspiration scrollbar fix and verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1351"
         }
       ],
       "tests": [
@@ -5343,17 +5357,29 @@
           "observedAt": "2026-12-05T02:36:41.122Z",
           "scope": "Cloudflare succeeded for the exact merged source. The release verifier returned LIVE_VERIFIED. All four changed module/photo deliveries matched reviewed source hashes. The photo independently decoded at 648 by 1080. A returning production browser loaded the new URL, rendered the approved pool with transform none, and selected its exact prompt with zero retained Scene attachments.",
           "source": "https://pvlab.studio/studio?tool=image"
+        },
+        {
+          "label": "Filtered masonry at the scrollbar threshold",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "scope": "Both filters alternated widths over all 39 observed intervals on production desktop and phone-sized Chromium. In local Chromium, both held one width over all 39 intervals with the permanent native scroll track. The full catalog browser suite passed across 2 to 5 columns, along with all 22 catalog and approved Image UI assertions."
+        },
+        {
+          "label": "Production scroll stability",
+          "result": "passed",
+          "observedAt": "2026-12-05T16:06:55Z",
+          "scope": "Both Future and Film & Analog stayed at a single width for all 39 sampled frame intervals at desktop and phone-sized overflow thresholds. Guest Chromium accessed the public Studio. No jobs submitted.",
+          "source": "https://pvlab.studio/studio?tool=image"
         }
       ],
       "deployment": {
         "state": "verified",
-        "sourceSha": "3531181984712a150b4562274647d6e73446f505",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-12-05T02:36:41.122Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/3531181984712a150b4562274647d6e73446f505",
+        "sourceSha": "23843fdbaf67833b26b2bc4b8eaf2f61e7780fdd",
+        "observedAt": "2026-12-05T16:06:55Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145735721830",
         "limitations": [
-          "Production interaction used desktop Chromium and responsive phone frames. Account and generation acceptance used isolated mocks.",
-          "Native Midnight Reverie and exact Dreamcore train masters remain unlocated. Wider CI retains documented legacy failures."
+          "Guest Chromium on desktop and responsive phone-sized viewports."
         ]
       },
       "blockers": [
@@ -5369,7 +5395,7 @@
         "Dreamcore pool native source already exists under mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png. Reuse it without another asset copy.",
         "The pool image response allows four hours of browser caching. Preserve the existing versioned Explore preview and its import chain when updating this photograph."
       ],
-      "updatedAt": "2026-12-05T02:36:41.122Z",
+      "updatedAt": "2026-12-05T16:06:55Z",
       "evidence": [
         {
           "kind": "deployment",
@@ -5434,6 +5460,14 @@
           "limitations": [
             "Mobile coverage used responsive Chromium frames. Generation and authenticated acceptance used existing isolated mocks."
           ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "The Studio import chain delivered the reviewed carousel module, gallery module and stylesheet. CSS SHA-256 b401f3067d74a367ec42c9a200dc115dd52db3a19746bba70faccbec67d3595d.",
+          "scope": "Custom domain, both category filters",
+          "observedAt": "2026-12-05T16:06:55Z",
+          "source": "https://pvlab.studio/studio?tool=image",
+          "limitations": []
         }
       ]
     },
