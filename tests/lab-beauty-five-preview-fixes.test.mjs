@@ -28,5 +28,5 @@ test('ALTER preserves all other approved Light/Color reference pictures and orig
   assert.equal(catalog[category][0].image,null);
   for(const [id,filename] of Object.entries(old[category]))assert.equal(catalog[category].find(x=>x.id===id)?.image,'./visuals/beauty/atelier/'+filename);
  }
- assert.equal((html.match(/data-beauty-original/g)||[]).length,5);
+ assert.equal((html.match(/data-beauty-original/g)||[]).length,6);
 });
