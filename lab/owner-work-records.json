@@ -8074,6 +8074,84 @@
         "Reuse the shared casting and styling card sizes. Keep the character assignment boxes below the wardrobe gallery.",
         "The original full-length reference supplies the garment to the generation model. The alternate close-up is a browsing asset."
       ]
+    },
+    {
+      "id": "public-image-pv-still-one-click",
+      "title": "One-click PV Still generation for public Image Deck customers",
+      "component": "Image / PV Still / customer generation",
+      "status": "needs_verification",
+      "summary": "Generate reuses the signed-in customer’s single-use server quotes for the displayed batch total. A single click starts the existing cancellation window and submits each selected image once. A missing character is an optional setting. Generic PV Still settings no longer refer to Nina.",
+      "nextAction": "Check the protected PR and production publication. A real billed customer generation was not part of this QA.",
+      "updatedAt": "2026-12-05T15:59:43Z",
+      "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
+      "reviewedSha": null,
+      "branch": "fix/public-pv-still-one-click",
+      "files": [
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/higgsfield-ui.js",
+        "tests/lab-night-flash-soul-ui.mjs",
+        "tests/lab-soul-commercial-pricing.test.mjs",
+        "tests/lab-assets-ui.cjs"
+      ],
+      "links": [
+        {
+          "label": "Public Image Deck one-click change",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1352"
+        },
+        {
+          "label": "Public Worker confirmation and credit protections",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1341"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Public customer and owner Image Deck",
+          "result": "passed",
+          "scope": "Chromium at 390 and 1440 px with simulated APIs. Includes the public two-image, 14-credit base-photo case without a character, rapid double click, cancellation, insufficient balance, partial quote, and uncertain first result. An expired displayed 14-credit quote changing to 16 requires a fresh Generate click and can still be cancelled.",
+          "source": "tests/lab-night-flash-soul-ui.mjs"
+        },
+        {
+          "label": "Pricing, Higgsfield, Night Flash and Image UI",
+          "result": "passed",
+          "scope": "35 provider-free checks on the candidate."
+        },
+        {
+          "label": "Public Worker confirmation",
+          "result": "passed",
+          "scope": "Two customer integration cases, base-photo and text-only. Verified single debit, definite rejection with refund, and idempotent replay with a simulated provider.",
+          "source": "tests/lab-worker.test.mjs"
+        },
+        {
+          "label": "Protected customer safety suite",
+          "result": "passed",
+          "scope": "All 376 auth, billing, upload and generation checks passed with isolated fixtures. All four safety-runner self-checks also passed.",
+          "source": "scripts/pvlab-release-safety.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab.studio",
+        "sourceSha": null,
+        "limitations": [
+          "Local browser checks used simulated customer and provider responses."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "automated_test",
+          "summary": "The focused public one-click test failed on the old implementation and passed on the candidate.",
+          "scope": "Mocked desktop and phone customer flow.",
+          "source": "tests/lab-night-flash-soul-ui.mjs",
+          "limitations": []
+        }
+      ],
+      "blockers": [
+        "Broader browser suites reproduced baseline assertions for deck geometry, font sizing, and historic video loading. These cover separate behavior."
+      ],
+      "doNotRepeat": [
+        "Do not issue a paid PV Still generation to verify the confirmation UI."
+      ]
     }
   ]
 }

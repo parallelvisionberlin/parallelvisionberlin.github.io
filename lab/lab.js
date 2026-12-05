@@ -31,7 +31,7 @@ import {createCustomerImagePricing} from './customer-image-pricing.js?v=20261016
 import {customerImagePriceKey,pricedBoundQuotes,imageAutoRatio} from './image-credit-preview.js?v=20261010-customer-credits1&imageRatio=20261016-inherit1';
 import {captureReferralCode,claimReferral} from './referral-capture.js?v=20261010-referrals1';
 captureReferralCode();
-import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1';
+import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1&publicStill=1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261127-magi2-v1&previous=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
 import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-effects-posters1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261127-magi2-v1&previous=20261111-spicy-extend1';
@@ -1235,7 +1235,7 @@ async function fetchCustomerImagePrice(s,check){
       const quote=await api('/api/higgsfield/quote',{method:'POST',body:{...inputs,settings:selected}});
       check();
       if(quote.settings?.characterId!==selected.characterId||quote.sourceId!==inputs.sourceId||!soulNightFlashQuoteMatches(selected,quote.settings))
-        throw new Error('The Soul 2 quote does not match the selected identity or photograph.');
+        throw new Error('The PV Still price does not match the selected character or photograph.');
       quotes.push(quote);
     }
     const priced=pricedBoundQuotes({quotes},count,'Higgsfield');
@@ -1438,7 +1438,7 @@ function syncUpscaleSourceChip(){
   }
   $('app').classList.toggle('pv-upscale-source-ready',ready&&videoUpscaler?.mode()!=='video');
 }
-function update(){syncReferenceRemovalState();syncVideoFrameCards();syncSeedanceExtendReferenceHelp();mediaRefs.syncBillable();syncUpscaleSourceChip();$('app').classList.toggle('extension-loaded',tool==='video'&&mode==='extend'&&mediaRefs.labels('video').length>0);if(tool==='video'&&['extend','transform'].includes(mode))$('video-ref-count').textContent=mediaRefs.labels('video').length+' / 1';$('save').textContent=tool==='video'?'Save draft':tool==='upscale'?'Save upscale draft':'Save draft';$('clear').textContent=tool==='image'?'Reset editor':'Clear';if($('soul-base-preview')){$('soul-base-preview').hidden=!sourceUrl;if(sourceUrl)$('soul-base-preview').src=sourceUrl;else $('soul-base-preview').removeAttribute('src');$('soul-base-name').textContent=file?.name||'';}const current=settings(),p=resultSettings||current,ratio=p.aspectRatio==='auto'?(p.mode==='reference'?'adaptive':'source ratio'):p.aspectRatio,imageName=p.mode==='upscale'?'Upscale':imageModelLabel(p),resolution=p.resolution==='native'?'native':String(p.resolution||'').toUpperCase();$('settings-summary').textContent=p.mode==='upscale'?upscaleName(p)+' / '+upscaleSize(p)+' / source ratio':p.type==='image'?imageName+' / '+resolution+' / '+ratio:`${videoLabel(p)} / ${p.duration}s / ${p.resolution} / ${ratio}`;$('save').disabled=!owner||!hasInput()||busy||seedanceExtendReferencesBlocked();$('clear').disabled=(!file&&!lastFile&&!references.length&&!mediaRefs.count()&&!resultUrl&&!$('prompt').value.trim()&&!(tool==='video'&&selectedVideoJob))||busy;const provider=currentProvider(),ready=provider==='openrouter'?config.openrouterEnabled:provider==='higgsfield'?config.higgsfieldEnabled:provider==='gemini'?config.geminiEnabled:provider==='fal'?config.falEnabled:config.enabled,soulBlocked=tool==='image'&&imageEngine==='soul'&&(!config.soulTrainingEnabled||!soul.ready()||(isReinterpret()&&!soul.reinterpretReady()));$('generate').disabled=!owner||seedanceExtendReferencesBlocked()||(tool==='video'&&mode==='transform'&&customerMode&&!config.videoTransformCustomerEnabled)||!hasInput()||(tool!=='upscale'&&!isReinterpret()&&imageEngine!=='soulpro'&&!current.prompt&&!(tool==='video'&&engine==='magi2'&&mode==='start')&&!(usesReferenceGuidance()&&references.length>0))||busy||imageSubmissionPending||customerPriceIntentPending||(tool==='image'&&fastImageHandoff.has(currentImageSubmissionKey()))||submissionBlocked()||soulBlocked||soulNightFlashUnavailable()||(tool==='image'&&moodUI.invalid(...imageMoodArguments()))||(tool==='upscale'&&((!isFalUpscale()&&upscaleQuoteNeedsCheck)||upscaleManualReviewRequired));$('generate').textContent=ready?(tool==='image'?'Generate':tool==='upscale'?'Upscale':'Generate'):(provider==='openrouter'?'Connect OpenRouter':provider==='higgsfield'?'Higgsfield API not connected':provider==='gemini'?'Gemini API not connected':provider==='fal'?'FAL API not connected':'Connect generation provider');$('generation-help').textContent=tool==='image'&&imageEngine==='qwen3'?'Qwen Image 3.0 · text or up to 3 image references · 2K by default. SpicyAPI returns a bound quote including references.':tool==='image'&&imageEngine==='zspicy'?'Z-Image Spicy · text-to-image only · up to 1536 pixels per side. A bound SpicyAPI quote appears before generation.':tool==='image'&&imageEngine==='seedreamlite'?'Seedream 5 Lite · 2K · up to 10 photo references · live SpicyAPI quote.':tool==='image'&&imageEngine==='flash'?'Seedream Flash · $0.018 estimated per image · OpenRouter. '+(config.openrouterEnabled?'':'Add OPENROUTER_API_KEY in the Worker secrets to connect. '):tool==='image'&&imageEngine==='kling'?'Kling V3 · $0.028 estimated per image · FAL. Text or one base image; 1K / 2K.':isSoul2()?'PV Soul uses one base image and an optional trained Soul ID, NOT multiple reference photos. '+(hf.current()?'Selected identity: '+hf.current().name+'. ':'NO SOUL ID: results will not preserve Nina. ')+(customerMode?'Soul 2 uses PV Lab credits at its confirmed live quote.':'Generate starts one image after checking the live Higgsfield price, within your spending limit.'):tool==='image'&&imageEngine==='soulpro'?(soulProIdentity.configured?(soulProModel==='ideogram45'?'One base image only. Nina identity loads automatically. Ideogram Precise keeps edit_precision=high; selected quality estimate: '+({very_low:'$0.008',low:'$0.03',medium:'$0.06',high:'$0.22'}[soulProQuality]||'$0.06')+' per image.':'One base image only. Nina identity loads automatically. Kontext Max uses the base plus up to 3 identity refs because its total image limit is 4. Estimate: $0.08 per image.'):'Set Nina identity once, then every Soul Pro render needs only one base image.'):tool==='image'&&imageEngine==='fal'?'Controlled Pose uses FAL DWPose + FLUX EasyControl. One Pose role and 1–4 Identity roles are required. Preview Pose is a small separate fal.ai compute charge.':tool==='image'&&imageEngine==='soul'?(isReinterpret()?'One base photograph and a separately trained Soul identity. High fidelity may keep the original face; lower it for more change. The live provider quote controls the charge.':'PV Soul Text uses your trained Qwen Image 2512 identity. The live provider quote is authoritative.'):tool==='image'&&imageEngine==='gemini'?(imageProcessing==='batch'?'Batch uses the same Nano Banana Pro model at 50% of standard API price. It runs asynchronously and can take minutes or hours; Google targets completion within 24 hours.':'Normal sends Nano Banana Pro immediately. 1K/2K are estimated at $0.134 per image and 4K at $0.24; Google billing is authoritative.'):(tool==='image'?'Generate starts one paid image at the live provider price, within your daily spending limit. No price-review popup.':tool==='upscale'?'Upscale starts one paid upscaling job. You can check its live price above first; there is no extra price-review popup.':'A live quote appears before any paid video.')+' Some providers may charge content refusals; check the model billing terms. Final settlement is authoritative. Inputs over 10 MiB need a working copy; the Lab prepares it automatically and keeps the original. Saving a draft does not generate or charge.';for(const el of document.querySelectorAll('.controls input,.controls select,.controls textarea,.mode-tab,.tool-tab'))el.disabled=busy;updateReferenceGuidance();updateUpscaleModel();updateUpscalePrice();applyCustomerVideoAccess();applyVideoCreditPrice();applyVideoInputAction();applyVideoUploadReadyGate();applyCustomerImagePriceToGenerate();syncImageComposer();videoModelPicker.sync();frameMaker?.sync();videoUpscaler?.sync();syncUpscaleQueueBlock();}
+function update(){syncReferenceRemovalState();syncVideoFrameCards();syncSeedanceExtendReferenceHelp();mediaRefs.syncBillable();syncUpscaleSourceChip();$('app').classList.toggle('extension-loaded',tool==='video'&&mode==='extend'&&mediaRefs.labels('video').length>0);if(tool==='video'&&['extend','transform'].includes(mode))$('video-ref-count').textContent=mediaRefs.labels('video').length+' / 1';$('save').textContent=tool==='video'?'Save draft':tool==='upscale'?'Save upscale draft':'Save draft';$('clear').textContent=tool==='image'?'Reset editor':'Clear';if($('soul-base-preview')){$('soul-base-preview').hidden=!sourceUrl;if(sourceUrl)$('soul-base-preview').src=sourceUrl;else $('soul-base-preview').removeAttribute('src');$('soul-base-name').textContent=file?.name||'';}const current=settings(),p=resultSettings||current,ratio=p.aspectRatio==='auto'?(p.mode==='reference'?'adaptive':'source ratio'):p.aspectRatio,imageName=p.mode==='upscale'?'Upscale':imageModelLabel(p),resolution=p.resolution==='native'?'native':String(p.resolution||'').toUpperCase();$('settings-summary').textContent=p.mode==='upscale'?upscaleName(p)+' / '+upscaleSize(p)+' / source ratio':p.type==='image'?imageName+' / '+resolution+' / '+ratio:`${videoLabel(p)} / ${p.duration}s / ${p.resolution} / ${ratio}`;$('save').disabled=!owner||!hasInput()||busy||seedanceExtendReferencesBlocked();$('clear').disabled=(!file&&!lastFile&&!references.length&&!mediaRefs.count()&&!resultUrl&&!$('prompt').value.trim()&&!(tool==='video'&&selectedVideoJob))||busy;const provider=currentProvider(),ready=provider==='openrouter'?config.openrouterEnabled:provider==='higgsfield'?config.higgsfieldEnabled:provider==='gemini'?config.geminiEnabled:provider==='fal'?config.falEnabled:config.enabled,soulBlocked=tool==='image'&&imageEngine==='soul'&&(!config.soulTrainingEnabled||!soul.ready()||(isReinterpret()&&!soul.reinterpretReady()));$('generate').disabled=!owner||seedanceExtendReferencesBlocked()||(tool==='video'&&mode==='transform'&&customerMode&&!config.videoTransformCustomerEnabled)||!hasInput()||(tool!=='upscale'&&!isReinterpret()&&imageEngine!=='soulpro'&&!current.prompt&&!(tool==='video'&&engine==='magi2'&&mode==='start')&&!(usesReferenceGuidance()&&references.length>0))||busy||imageSubmissionPending||customerPriceIntentPending||(tool==='image'&&fastImageHandoff.has(currentImageSubmissionKey()))||submissionBlocked()||soulBlocked||soulNightFlashUnavailable()||(tool==='image'&&moodUI.invalid(...imageMoodArguments()))||(tool==='upscale'&&((!isFalUpscale()&&upscaleQuoteNeedsCheck)||upscaleManualReviewRequired));$('generate').textContent=ready?(tool==='image'?'Generate':tool==='upscale'?'Upscale':'Generate'):(provider==='openrouter'?'Connect OpenRouter':provider==='higgsfield'?'Higgsfield API not connected':provider==='gemini'?'Gemini API not connected':provider==='fal'?'FAL API not connected':'Connect generation provider');$('generation-help').textContent=tool==='image'&&imageEngine==='qwen3'?'Qwen Image 3.0 · text or up to 3 image references · 2K by default. SpicyAPI returns a bound quote including references.':tool==='image'&&imageEngine==='zspicy'?'Z-Image Spicy · text-to-image only · up to 1536 pixels per side. A bound SpicyAPI quote appears before generation.':tool==='image'&&imageEngine==='seedreamlite'?'Seedream 5 Lite · 2K · up to 10 photo references · live SpicyAPI quote.':tool==='image'&&imageEngine==='flash'?'Seedream Flash · $0.018 estimated per image · OpenRouter. '+(config.openrouterEnabled?'':'Add OPENROUTER_API_KEY in the Worker secrets to connect. '):tool==='image'&&imageEngine==='kling'?'Kling V3 · $0.028 estimated per image · FAL. Text or one base image; 1K / 2K.':isSoul2()?'PV Still accepts an optional base photo and an optional trained character. '+(hf.current()?'Selected character: '+hf.current().name+'. ':'')+(customerMode?'Generate uses the verified credit total for your selection.':'Generate checks the live price against your spending limit.'):tool==='image'&&imageEngine==='soulpro'?(soulProIdentity.configured?(soulProModel==='ideogram45'?'One base image only. Nina identity loads automatically. Ideogram Precise keeps edit_precision=high; selected quality estimate: '+({very_low:'$0.008',low:'$0.03',medium:'$0.06',high:'$0.22'}[soulProQuality]||'$0.06')+' per image.':'One base image only. Nina identity loads automatically. Kontext Max uses the base plus up to 3 identity refs because its total image limit is 4. Estimate: $0.08 per image.'):'Set Nina identity once, then every Soul Pro render needs only one base image.'):tool==='image'&&imageEngine==='fal'?'Controlled Pose uses FAL DWPose + FLUX EasyControl. One Pose role and 1–4 Identity roles are required. Preview Pose is a small separate fal.ai compute charge.':tool==='image'&&imageEngine==='soul'?(isReinterpret()?'One base photograph and a separately trained Soul identity. High fidelity may keep the original face; lower it for more change. The live provider quote controls the charge.':'PV Soul Text uses your trained Qwen Image 2512 identity. The live provider quote is authoritative.'):tool==='image'&&imageEngine==='gemini'?(imageProcessing==='batch'?'Batch uses the same Nano Banana Pro model at 50% of standard API price. It runs asynchronously and can take minutes or hours; Google targets completion within 24 hours.':'Normal sends Nano Banana Pro immediately. 1K/2K are estimated at $0.134 per image and 4K at $0.24; Google billing is authoritative.'):(tool==='image'?'Generate starts one paid image at the live provider price, within your daily spending limit. No price-review popup.':tool==='upscale'?'Upscale starts one paid upscaling job. You can check its live price above first; there is no extra price-review popup.':'A live quote appears before any paid video.')+' Some providers may charge content refusals; check the model billing terms. Final settlement is authoritative. Inputs over 10 MiB need a working copy; the Lab prepares it automatically and keeps the original. Saving a draft does not generate or charge.';for(const el of document.querySelectorAll('.controls input,.controls select,.controls textarea,.mode-tab,.tool-tab'))el.disabled=busy;updateReferenceGuidance();updateUpscaleModel();updateUpscalePrice();applyCustomerVideoAccess();applyVideoCreditPrice();applyVideoInputAction();applyVideoUploadReadyGate();applyCustomerImagePriceToGenerate();syncImageComposer();videoModelPicker.sync();frameMaker?.sync();videoUpscaler?.sync();syncUpscaleQueueBlock();}
 function options(id,values,value){$(id).replaceChildren(...values.map(v=>new Option(v==='auto'?'Follow reference':v==='source'?'Source':v.toUpperCase(),v)));$(id).value=value;}
 function syncDefaultRatio(force=false){
   const select=$('ratio'),values=[...select.options].map(o=>o.value);
@@ -1544,7 +1544,7 @@ function setTool(value){
   $('start-mode').hidden=(image&&imageEngine!=='soulpro')||video&&mode!=='start';$('reference-mode').hidden=upscale||video&&mode!=='reference'||image&&['soul','soulpro','zspicy'].includes(imageEngine);
   $('last-upload').hidden=upscale||image&&imageEngine==='soulpro';$('start-label').textContent=upscale?'Image to upscale':image&&imageEngine==='soulpro'?'Base image':'Start frame';
   $('upscale-info').hidden=!upscale;$('prompt').hidden=upscale;$('prompt-label').hidden=upscale;$('resolution-control').hidden=image&&(imageEngine==='soul'&&!isReinterpret()||imageEngine==='fal'||imageEngine==='soulpro');$('ratio-control').hidden=upscale||image&&imageEngine==='soulpro';
-  $('mode-heading').textContent=upscale?'03 / Image Upscale':image&&imageEngine==='soulpro'?'02 / PV Soul Pro · Nina Reinterpret':image?'02 / Text to Image + Reference Edit':'01 / Image to Video';
+  $('mode-heading').textContent=upscale?'03 / Image Upscale':isSoul2()?'02 / PV Still':image&&imageEngine==='soulpro'?'02 / PV Soul Pro · Nina Reinterpret':image?'02 / Text to Image + Reference Edit':'01 / Image to Video';
   $('engine-name').textContent=upscale?'BYTEDANCE SEEDVR2':image?(imageEngine==='gptimage'?'GPT IMAGE 2.6':imageEngine==='gemini21'?'NANO BANANA 2.1':imageEngine==='gemini'?'NANO BANANA PRO':imageEngine==='soulpro'?'PV SOUL PRO':imageEngine==='soul'?'PV SOUL':imageEngine==='fal'?'CONTROLLED POSE · FAL':imageEngine==='seedream55'?'SEEDREAM 5.5':imageEngine==='seedreamlite'?'SEEDREAM 5 LITE':imageEngine==='qwen3'?'QWEN IMAGE 3.0':imageEngine==='zspicy'?'Z-IMAGE SPICY':'SEEDREAM 5.0 PRO'):'WAN 3.0';
   $('prompt-label').textContent=image?'Image direction':'Motion direction';$('prompt').maxLength=image?(imageEngine==='seedreamlite'?3000:5000):6000;
   $('prompt').placeholder=image?(imageEngine==='zspicy'?'Describe an original image from words. This model does not accept photographs.':'Describe the image. Add references for identity, wardrobe, a room or an object, or start with text only.'):'One clear action, one camera move, light, atmosphere and sound.';
@@ -2626,7 +2626,7 @@ function syncImageComposer(){
     modelButton.removeAttribute('title');
     modelButton.removeAttribute('aria-description');
   }
-  const soulHint=isSoul2()?(customerMode?'Review the live price before generating. ':'Generate starts one image after checking the live price. ')+'PV Soul accepts one base image and one optional trained Soul ID; use Seedream for multiple reference photos.':'';
+  const soulHint=isSoul2()?'Generate starts the selected images after checking the live price. PV Still accepts one base photo and an optional trained character.':'';
   const description=message||(!generateDisabled?soulHint:'');
   if(description)generate.setAttribute('aria-description',description);
   else generate.removeAttribute('aria-description');
@@ -4496,6 +4496,7 @@ async function submitQuotedGeneration(q, expectedEpoch=epoch) {
   }
   // Retain the same quote ID through the session-safe request helper. Never reprice/retry a paid task here.
   const data=await api(q.provider==='Higgsfield'&&q.settings?.type==='image'?'/api/higgsfield/generate':'/api/jobs',{method:'POST',body:{quoteId:q.id,confirm:true}});
+  if(!data?.job?.id)throw new Error('No generation record returned. Check History before retrying.');
   if(q.settings?.type==='image'&&moodDiscoveryOpen)setMoodDiscoveryOpen(false);
   if($('quote-dialog').open)$('quote-dialog').close();
   resetPreview();setActive(data.job);surfaceHistoryJob(data.job);
@@ -6684,13 +6685,19 @@ async function submitImageSnapshot(){
   // and submits once. No additional click or speculative customer price.
   const priceEpoch=epoch;
   const snapshot=customerMode?imageCreditQuoteSnapshot():null;
+  const displayedStillPrice=snapshot?.provider==='higgsfield'?customerImagePricing.current():null;
   let customerPriced=customerMode?customerImagePricing?.consume(snapshot?.key):null;
   if(customerMode&&!customerPriced){
     if(!customerGenerationReady||!snapshot?.key||!customerImageProviderReady())return;
     customerPriceIntentPending=true;update();
     try{
-      await customerImagePricing.readyForClick(snapshot.key);
+      const refreshedPrice=await customerImagePricing.readyForClick(snapshot.key);
       if(!owner||epoch!==priceEpoch)return;
+      if(displayedStillPrice?.status==='ready'&&displayedStillPrice.key===snapshot.key&&refreshedPrice.credits!==displayedStillPrice.credits){
+        customerPriceIntentPending=false;update();
+        notify('The price is now '+refreshedPrice.credits.toLocaleString()+' credits. Press Generate to use the updated total.');
+        return;
+      }
       customerPriced=customerImagePricing.consume(snapshot.key);
       if(!customerPriced)throw new Error('The live image price expired. Nothing was charged.');
       $('generate').dataset.credits=(customerPriced.kind==='server-estimate'?'~':'')+
@@ -6812,8 +6819,9 @@ async function submitImageSnapshot(){
       }
     }else if(provider==='higgsfield'){
       // Price checking does not submit a paid job. Keep the compose settings frozen in this quote.
-      feedback.phase('Checking live price','No image has been generated or charged.');
+      if(!customerMode)feedback.phase('Checking live price','No image has been generated or charged.');
       const cached=customerPriced?.kind==='bound'&&customerPriced.provider==='higgsfield'&&customerPriced.count===requested?customerPriced.quotes:null;
+      if(customerMode&&!cached)throw new Error('The PV Still price changed. Check the updated total and try again.');
       const quotes=cached?[...cached]:[];
       if(!cached)for(let i=0;i<requested;i++){
         check();quotes.push(await api('/api/higgsfield/quote',{method:'POST',body:{...inputs,settings:selected}}));
@@ -6822,10 +6830,27 @@ async function submitImageSnapshot(){
       if(quotes.length!==requested||new Set(quotes.map(q=>q?.id)).size!==requested)
         throw new Error('PV Still did not return independent prices for every image. Nothing submitted.');
       for(const q of quotes){
-        if(!q?.id||q.provider!=='Higgsfield'||q.settings?.provider!=='higgsfield'||(q.settings.characterId||'')!==(selected.characterId||'')||q.sourceId!==inputs.sourceId||!soulNightFlashQuoteMatches(selected,q.settings)||!Number.isFinite(q.estimatedUsd)||q.estimatedUsd<=0||!Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now())throw new Error('Higgsfield price review did not match your selected image and identity. Nothing generated.');
-        if(customerMode&&(!Number.isSafeInteger(q.creditCost)||q.creditCost<1))throw new Error('No verified PV LAB credit price was returned for Soul 2. Nothing submitted.');
+        if(!q?.id||q.provider!=='Higgsfield'||q.settings?.provider!=='higgsfield'||(q.settings.characterId||'')!==(selected.characterId||'')||q.sourceId!==inputs.sourceId||!soulNightFlashQuoteMatches(selected,q.settings)||!Number.isFinite(q.estimatedUsd)||q.estimatedUsd<=0||!Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now())throw new Error('The PV Still price does not match your selected photo or character. Nothing submitted.');
+        if(customerMode&&(!Number.isSafeInteger(q.creditCost)||q.creditCost<1))throw new Error('No verified credit price was returned for PV Still. Nothing submitted.');
       }
-      if(ownerAccount&&!customerMode){
+      if(customerMode){
+        // Generate authorizes only the individually bound quotes behind its displayed batch total.
+        const total=quotes.reduce((sum,q)=>sum+q.creditCost,0);
+        if(total!==customerPriced.credits)throw new Error('The PV Still total changed. Check the updated price and try again.');
+        await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
+        check();
+        if(quotes.some(q=>q.expiresAt<=Date.now()))throw new Error('The PV Still price expired. Nothing submitted.');
+        for(const q of quotes){
+          check();
+          if(q.expiresAt<=Date.now())throw new Error('The PV Still price expired. No further images submitted.');
+          feedback.phase('Submitting');
+          dispatched=true;
+          const job=await submitQuotedGeneration(q,sessionEpoch);
+          dispatched=false;submitted++;feedback.accept();
+          if(['failed','uncertain','resolved'].includes(job.status))return;
+        }
+        return;
+      }else if(ownerAccount){
         for(const q of quotes){
           check();
           if(Date.now()>=q.expiresAt)throw new Error('Quote expired. Nothing further submitted.');
@@ -6837,17 +6862,18 @@ async function submitImageSnapshot(){
           }
         }
       }else{
-      const q=quotes[0],totalCredits=quotes.reduce((sum,quote)=>sum+(quote.creditCost||0),0);
-      const totalUsd=quotes.reduce((sum,quote)=>sum+quote.estimatedUsd,0);
-      feedback.finish();feedback=null;
-      currentQuote=quotes.length===1?q:{...q,imageQuotes:quotes,expiresAt:Math.min(...quotes.map(quote=>quote.expiresAt))};
-      $('quote-settings').textContent='PV Soul 2 / '+(q.settings.characterName||'NO SOUL ID')+' / '+q.settings.resolution.toUpperCase()+' / '+q.settings.aspectRatio+' / '+(q.sourceId?'Base photo':'Text to image');
-      $('confirm-generation').textContent='Confirm & generate';
-      $('quote-price').textContent=quotes.length===1?(customerMode?q.creditCost.toLocaleString()+' credits':money(q.estimatedUsd)):(customerMode?totalCredits.toLocaleString()+' credits':money(totalUsd));
-      $('quote-limit').textContent=customerMode?'Total for '+quotes.length+' image'+(quotes.length===1?'':'s')+': '+totalCredits.toLocaleString()+' credits. The live price was checked.':'Live estimate for '+quotes.length+' image'+(quotes.length===1?'':'s')+': '+money(totalUsd)+' USD.';
-      $('quote-expiry').textContent='Valid until '+new Date(currentQuote.expiresAt).toLocaleTimeString()+'. '+quotes.length+' image'+(quotes.length===1?'':'s')+'. No generation or charge yet.';
-      $('quote-notice').textContent=q.notice||'';$('confirm-generation').disabled=false;$('quote-dialog').showModal();
-      return;
+        // Keep explicit review for older sessions without an owner or customer role.
+        const q=quotes[0];
+        const totalUsd=quotes.reduce((sum,quote)=>sum+quote.estimatedUsd,0);
+        feedback.finish();feedback=null;
+        currentQuote=quotes.length===1?q:{...q,imageQuotes:quotes,expiresAt:Math.min(...quotes.map(quote=>quote.expiresAt))};
+        $('quote-settings').textContent='PV Still / '+(q.settings.characterName||'No character selected')+' / '+q.settings.resolution.toUpperCase()+' / '+q.settings.aspectRatio+' / '+(q.sourceId?'Base photo':'Text to image');
+        $('confirm-generation').textContent='Confirm & generate';
+        $('quote-price').textContent=money(totalUsd);
+        $('quote-limit').textContent='Live estimate for '+quotes.length+' image'+(quotes.length===1?'':'s')+': '+money(totalUsd)+' USD.';
+        $('quote-expiry').textContent='Valid until '+new Date(currentQuote.expiresAt).toLocaleTimeString()+'. '+quotes.length+' image'+(quotes.length===1?'':'s')+'. No generation or charge yet.';
+        $('quote-notice').textContent=q.settings.characterName?'Selected character: '+q.settings.characterName+'.':'';$('confirm-generation').disabled=false;$('quote-dialog').showModal();
+        return;
       }
     }else if(provider==='fal'){
       const path=selected.engine==='krea3'?'/api/fal/krea-3':selected.engine==='soul'&&selected.trainer==='krea2'?'/api/fal/krea':selected.engine==='soulpro'?'/api/fal/soul-pro':'/api/fal/controlled-pose';
