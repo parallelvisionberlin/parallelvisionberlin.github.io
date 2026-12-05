@@ -33,13 +33,18 @@
 }
 #beauty-form .beauty-photo-caption strong{font-size:clamp(22px,1.8vw,30px)}
 #beauty-form .beauty-photo-caption p{font-size:14px;margin:6px auto 10px}
-#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))) #beauty-change-photo{
-  position:absolute;inset:-72px 0 0;width:100%;height:100%;min-height:100px;
-  opacity:0;
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) .beauty-photo-caption strong{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);
 }
-#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))) #beauty-change-photo:focus-visible{
-  opacity:1;position:relative;inset:auto;width:auto;height:auto;min-height:40px;
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) .beauty-photo-caption{
+  display:flex;flex-direction:column;align-items:center;
 }
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) #beauty-change-photo{
+  order:-1;min-width:0;min-height:44px;background:transparent;color:#fff;
+  padding:4px 12px;font-size:clamp(22px,1.8vw,30px);line-height:1.2;
+}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) #beauty-change-photo .beauty-arrow{display:none}
+#beauty-form .beauty-photo-caption #beauty-change-photo:focus-visible{outline:2px solid white;outline-offset:3px}
 #beauty-form .beauty-left-settings{
   grid-column:1;grid-row:2;align-self:end;justify-self:start;z-index:4;
   display:flex;flex-direction:row;align-items:end;gap:12px;
@@ -58,7 +63,10 @@
 #beauty-form .beauty-model-thumb{width:29px;height:34px;flex-basis:29px}
 #beauty-form:has(#beauty-photo-preview:not([hidden])) .beauty-left-settings,
 #beauty-form:has(#beauty-result:not([hidden])) .beauty-left-settings{align-self:end}
-#beauty-form:has(#beauty-result:not([hidden])) .beauty-photo{padding-bottom:64px}
+#beauty-form:has(#beauty-photo-preview:not([hidden])) .beauty-photo,
+#beauty-form:has(#beauty-result:not([hidden])) .beauty-photo{margin-bottom:70px}
+#beauty-form:has(#beauty-photo-preview:not([hidden])) .beauty-left-settings,
+#beauty-form:has(#beauty-result:not([hidden])) .beauty-left-settings{margin-bottom:8px}
 #beauty-form .beauty-edit-panel{
   grid-column:2;grid-row:1 / 3;align-self:stretch;top:0;width:100%;height:clamp(600px,71vh,780px);
   min-height:0;max-height:none;margin:0;padding:16px;gap:10px;
@@ -125,3 +133,11 @@
   #beauty-form .beauty-edit-panel .beauty-direction textarea{font-size:16px}
   #beauty-workspace .beauty-looks-list>button{flex-basis:224px;width:224px}
 }
+
+/* Use the exact same card geometry without changing the existing crop anchors. */
+#beauty-form #beauty-panel-makeup .beauty-choice-list,
+#beauty-form #beauty-panel-hair .beauty-choice-list{height:100%;max-height:100%}
+#beauty-form .beauty-preset-group .beauty-choice-list>button[aria-pressed=true]::after{display:none}
+#beauty-form .beauty-preset-group .beauty-choice-list>button[aria-pressed=true] .beauty-choice-photo{border:0}
+#beauty-form .beauty-preset-group .beauty-choice-list>button[aria-pressed=true]{outline:1px solid #f5f3ed;outline-offset:-2px}
+#beauty-form .beauty-preset-group .beauty-choice-list>button[aria-pressed=true] .beauty-choice-name{padding-bottom:9px}
