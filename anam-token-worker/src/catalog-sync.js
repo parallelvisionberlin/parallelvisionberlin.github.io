@@ -11,6 +11,25 @@ const manual={
     {query:'Current public website roster',terms:['Current public website roster','Alejandro']}]
 };
 const minute=60000;
+const berlinClock=new Intl.DateTimeFormat('en-GB',{timeZone:'Europe/Berlin',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',hourCycle:'h23'});
+function berlinParts(ms) {
+  return Object.fromEntries(berlinClock.formatToParts(new Date(ms)).filter(p=>p.type!=='literal').map(p=>[p.type,Number(p.value)]));
+}
+function berlinDay(ms) {
+  const {year,month,day}=berlinParts(ms);
+  return Date.UTC(year,month-1,day);
+}
+// 06:00 is outside Berlin's DST transition hours. Derive the offset
+// at the target date, not the current date, to handle both clock changes.
+export function nextDailyCatalogCheck(now) {
+  const day=berlinDay(now);
+  function atSix(utcDay) {
+    const nominal=utcDay+6*60*minute;
+    return nominal-(berlinParts(nominal).hour-6)*60*minute;
+  }
+  const today=atSix(day);
+  return today>now?today:atSix(day+24*60*minute);
+}
 const filename=hash=>'06_Parallel_Vision_Public_Catalog_'+hash+'.md';
 const belongs=d=>d && d.knowledgeFolderId===folder;
 const looksManaged=d=>/^06_Parallel_Vision_.*(?:Catalog|Artists_Releases)/i.test(d.filename);
@@ -96,8 +115,8 @@ function catalogInventory(docs,s) {
 export async function reconcile(job,api,collect=collectCatalog,now=Date.now()) {
   const {state:s,save,control}=job;
   const checkedAtStart=!!s.pending;
-  const finish=async(status,delay=30,mode=null)=>{
-    s.status=status;s.checked=now;s.next=now+delay*minute;await save(true,mode || (control==='retry'?'run':null));
+  const finish=async(status,delay=null,mode=null)=>{
+    s.status=status;s.checked=now;s.next=delay===null?nextDailyCatalogCheck(now):now+delay*minute;await save(true,mode || (control==='retry'?'run':null));
   };
   if(s.retire) {
     const docs=await api.list();catalogInventory(docs,s);
@@ -110,21 +129,21 @@ export async function reconcile(job,api,collect=collectCatalog,now=Date.now()) {
       insist(!after.some(x=>x.id===d.id),'retirement_pending');
     }
     s.retire=null;
-    return finish(control==='rollback'?'rolled_back':'synchronized',5,control==='rollback'?'pause':null);
+    return finish(control==='rollback'?'rolled_back':'synchronized',null,control==='rollback'?'pause':null);
   }
   if(!s.pending) {
     const target=control==='rollback'?s.previous:await collect();
     insist(target?.body && target.probes?.length,'no_rollback_version');
     if(s.active.hash===target.hash) {
       // Detect out-of-band deletions and conflicting manual replacements without per-poll Anam calls.
-      if(now-(s.auditedAt||s.active.verifiedAt||0)>=24*60*minute) {
+      if(berlinDay(now)>berlinDay(s.auditedAt||s.active.verifiedAt||0)) {
         catalogInventory(await api.list(),s);
         insist(await prove(api,s.active),'active_retrieval_failed');
         s.auditedAt=now;
       }
-      return finish('unchanged',30,control==='rollback'?'pause':null);
+      return finish('unchanged',null,control==='rollback'?'pause':null);
     }
-    if(s.rejected===target.hash && control!=='retry')return finish('candidate_rejected',60);
+    if(s.rejected===target.hash && control!=='retry')return finish('candidate_rejected');
     // Two production observations prevent cutover during a partially propagated website release.
     if(control!=='rollback' && s.observed!==target.hash) {s.observed=target.hash;return finish('confirming_publication',5);}
     s.pending={...target,id:null,filename:filename(target.hash),attempted:false,misses:0,rollback:control==='rollback'};
@@ -149,7 +168,7 @@ export async function reconcile(job,api,collect=collectCatalog,now=Date.now()) {
     await save();await api.remove(d.id);
     insist(!(await api.list()).some(x=>x.id===d.id),'candidate_cleanup_pending');
     if(!p.obsolete)s.rejected=p.hash;
-    s.pending=null;s.observed=null;return finish(p.obsolete?'source_changed':'candidate_rejected',p.obsolete?5:60);
+    s.pending=null;s.observed=null;return finish(p.obsolete?'source_changed':'candidate_rejected',p.obsolete?5:null);
   }
   if(d.status!=='READY')return finish('indexing',5);
   if(!await prove(api,p)) {p.misses++;return finish('validating_retrieval',5);}
@@ -189,11 +208,11 @@ export async function lookupSyncedCatalog(query,env) {
 
 export async function publicCatalogResponse(path,env) {
   let row;
-  try {row=await env.NINA_MEMORY_DB.prepare(`SELECT state,control FROM ${table} WHERE id=1`).first();}
+  try {row=await env.NINA_MEMORY_DB.prepare(`SELECT state,control,next FROM ${table} WHERE id=1`).first();}
   catch {return Response.json({status:'unavailable'},{status:503});}
   const s=row?JSON.parse(row.state):initial();
   if(path==='/catalog/status')return Response.json({status:s.status,control:row?.control,checkedAt:s.checked?new Date(s.checked).toISOString():null,
-    activeHash:s.active.hash,lastRetrievalVerifiedAt:s.auditedAt?new Date(s.auditedAt).toISOString():null,artists:s.active.artists,releases:s.active.releases,discrepancies:s.active.alerts||[]},{headers:{'Cache-Control':'no-store'}});
+    nextCheckAt:row?.control==='pause'||!row?.next?null:new Date(row.next).toISOString(),activeHash:s.active.hash,lastRetrievalVerifiedAt:s.auditedAt?new Date(s.auditedAt).toISOString():null,artists:s.active.artists,releases:s.active.releases,discrepancies:s.active.alerts||[]},{headers:{'Cache-Control':'no-store'}});
   if(!s.active.artists)return new Response('Public catalog awaiting verification.',{status:503});
   return new Response(s.active.body,{headers:{'Content-Type':'text/markdown; charset=utf-8','Cache-Control':'public, max-age=60','ETag':'"'+s.active.hash+'"'}});
 }
