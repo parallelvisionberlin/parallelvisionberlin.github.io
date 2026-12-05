@@ -21,7 +21,7 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
  const context=await browser.newContext({viewport:{width,height},hasTouch:width<=390,reducedMotion:motion}),page=await context.newPage();
  page.setDefaultTimeout(10000);
  await context.addInitScript(value=>{window.__beautyRole=value},role);
- const calls=[],quotes=[],jobs=[],errors=[],sources=new Map(),missingSources=new Set();let submits=0,uploads=0,delayOldResult=false;
+ const calls=[],quotes=[],jobs=[],errors=[],sources=new Map(),missingSources=new Set();let submits=0,uploads=0;
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('https://**/*',async route=>{
   const request=route.request(),url=new URL(request.url());
@@ -50,10 +50,13 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
    submits++;const body=request.postDataJSON();assert.equal(body.confirm,true);const q=quotes.find(q=>q.id===body.quoteId);assert.ok(q);
    if(submitFailure)return route.abort('failed');
    const job={id:'job-'+submits,status:pendingJob?'queued':'completed',outputId:pendingJob?null:'output-'+submits,createdAt:Date.now(),settings:q.settings};jobs.unshift(job);result={job};
-  }else if(url.pathname==='/api/jobs')result={jobs,activeJobs:[]};
+  }else if(url.pathname==='/api/jobs'){
+   result={jobs,activeJobs:jobs.filter(job=>['submitting','queued','running','saving'].includes(job.status))};
+  }else if(url.pathname.startsWith('/api/jobs/')){
+   result={job:jobs.find(job=>job.id===url.pathname.split('/').pop())};
+  }
   else if(url.pathname.startsWith('/api/assets/')){
    const id=url.pathname.split('/').pop();
-   if(delayOldResult&&id==='photo-1')await new Promise(done=>setTimeout(done,1100));
    if(missingSources.has(id))return route.fulfill({status:404,contentType:'application/json',body:'{}'});
    return route.fulfill({status:200,...(sources.get(id)||{contentType:'image/webp',body:photo})});
   }
@@ -61,7 +64,7 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
  });
  await page.goto(base+'/lab/beauty.html');await page.waitForFunction(()=>!!window.__beautyAccount);
  if(role!=='guest')await page.locator('#beauty-account').waitFor({state:'visible'});
- return {context,page,calls,quotes,jobs,errors,sources,missingSources,delayOldResult:()=>{delayOldResult=true},get submits(){return submits},get uploads(){return uploads}};
+ return {context,page,calls,quotes,jobs,errors,sources,missingSources,get submits(){return submits},get uploads(){return uploads}};
 }
 const input={name:'portrait.webp',mimeType:'image/webp',buffer:photo};
 async function testPhoto(page,width,height,colour){
@@ -838,25 +841,45 @@ try{
   assert.equal(s.quotes.at(-1).settings.aspectRatio,'1:1','Explicit ratio overrides the photo shape');
   await page.locator('#beauty-generate').click();await page.waitForFunction(()=>document.querySelectorAll('#beauty-history button').length===2);
   await page.locator('#beauty-generate').click({trial:true});
-  await page.locator('#beauty-history button').nth(1).click();
-  await page.waitForFunction(()=>document.querySelector('#beauty-result').dataset.beforeSourceId==='photo-1');
-  assert.equal(await page.locator('#beauty-photo-preview').evaluate(image=>image.naturalWidth),900,'History must not replace the current upload');
-  await page.locator('.beauty-before-image').evaluate(image=>image.decode());
-  assert.deepEqual(await page.locator('.beauty-before-image').evaluate(image=>[image.naturalWidth,image.naturalHeight]),[600,900],'History fetches the actual original photograph');
-  const oldSourceRequest=page.waitForRequest('**/api/assets/photo-1');
-  s.delayOldResult();await page.locator('#beauty-history button').nth(1).click();await oldSourceRequest;
-  await page.locator('#beauty-history button').nth(0).click();
-  await page.waitForTimeout(1300);
-  assert.match(await page.locator('#beauty-download').getAttribute('download'),/job-2/,'A delayed older image cannot replace the newer selection');
-   assert.equal(await page.locator('#beauty-result').getAttribute('data-before-source-id'),'photo-2','History comparison must keep the new job original rather than the previously selected job original');
+  const saved=page.locator('#beauty-history button').nth(1),viewer=page.locator('#beauty-zoom-dialog');
+  const image=page.locator('#beauty-zoom-image'),download=page.locator('#beauty-zoom-download');
+  const compare=page.locator('#beauty-zoom-compare'),sourceRequests=()=>s.calls.filter(call=>call.path==='/api/assets/photo-1').length;
+  const deckUrl=await page.locator('#beauty-result-image').getAttribute('src'),beforeRequests=sourceRequests();
+  if(width===390)await saved.tap();else await saved.click();
+  await viewer.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-download').download.includes('job-1'));
+  const output=await download.getAttribute('href');
+  assert.equal(await image.getAttribute('src'),output,'The viewer shows the selected output');
+  assert.equal(sourceRequests(),beforeRequests,'Opening an output does not need its original');
+  await compare.click();
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-image').naturalWidth===600);
+  assert.deepEqual(await image.evaluate(el=>[el.naturalWidth,el.naturalHeight]),[600,900],'Comparison uses the original of the selected job');
+  assert.equal(await download.getAttribute('href'),output,'Download still refers to the generated output while viewing its original');
+  await compare.click();
+  assert.equal(await image.getAttribute('src'),output);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.activeElement===document.querySelectorAll('#beauty-history button')[1]);
+  assert.equal(await page.locator('#beauty-result-image').getAttribute('src'),deckUrl);
+  assert.equal(await page.locator('#beauty-result').getAttribute('data-before-source-id'),'photo-2');
+  assert.equal(await page.locator('#beauty-photo-preview').evaluate(el=>el.naturalWidth),900,'The editor retains its upload and comparison');
+
   s.missingSources.add('photo-1');
-  await page.locator('#beauty-history button').nth(1).click();
-  await page.waitForFunction(()=>document.querySelector('#beauty-download').download.includes('job-1'));
-  assert.equal(await slider.isVisible(),false,'Unavailable original hides the comparison without substituting another person');
-  assert.equal(await page.locator('#beauty-result-image').isVisible(),true,'Saved output remains available without its original');
+  await saved.click();
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-download').download.includes('job-1'));
+  const missing=page.waitForResponse(response=>response.url().endsWith('/api/assets/photo-1')&&response.status()===404);
+  await compare.click();await missing;
+  await page.waitForFunction(()=>{
+   const button=document.querySelector('#beauty-zoom-compare');
+   return button.hidden||button.disabled||document.querySelector('#beauty-zoom-dialog').textContent.toLowerCase().includes('unavailable');
+  });
+  assert.equal(await image.getAttribute('src'),await download.getAttribute('href'),'An unavailable original leaves the saved output visible and downloadable');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await page.screenshot({path:'test-results/beauty-missing-original-'+width+'.png',fullPage:true});
-  assert.equal(s.submits,2,'History selection never generates');await s.context.close();
+  assert.equal(s.submits,2,'Opening, comparing and closing a saved image never submits a job');
+  await page.evaluate(()=>window.__beautyAccount.signOut());
+  await viewer.waitFor({state:'hidden'});
+  assert.equal(await image.getAttribute('src'),null);
+  assert.equal(await download.getAttribute('href'),null);
+  assert.deepEqual(s.errors,[]);await s.context.close();
  }
  // The approved generation reference stays independent of the new presentation assets.
  {
@@ -915,10 +938,49 @@ try{
   await page.waitForFunction(()=>!!document.querySelector('#beauty-history button img'));
   assert.equal(await page.locator('#beauty-result').isVisible(),false,'Background completion does not replace new draft');
   await page.locator('#beauty-history button').first().click();
-  await page.waitForFunction(()=>document.querySelector('#beauty-result').dataset.beforeSourceId==='photo-1');
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-dialog').open&&document.querySelector('#beauty-zoom-download').download.includes('job-1'));
+  assert.equal(await page.locator('#beauty-result').isVisible(),false,'Viewing a saved result does not replace a new draft');
   assert.equal(await page.locator('#beauty-photo-preview').evaluate(el=>el.naturalWidth),900,'New draft is preserved independently of completed job');
   assert.equal(s.submits,1);
   assert.deepEqual(s.errors,[]);await s.context.close();
+ }
+ // A delayed gallery asset, a history refresh and a live completion can overlap.
+ {
+  const s=await scenario({role:'customer',width:390,height:844,pendingJob:true}),{page}=s;
+  await page.locator('#beauty-photo').setInputFiles(input);
+  await page.getByRole('button',{name:'Generate · 23 credits'}).waitFor();
+  const settings=s.quotes[0].settings,createdAt=Date.now();
+  const saved={id:'saved-fast',status:'completed',outputId:'fast-output',createdAt,settings};
+  s.jobs.push({...saved,id:'saved-slow',outputId:'slow-output'},saved);
+  let releaseSlow;
+  const slow=new Promise(resolve=>{releaseSlow=resolve;});
+  await page.route('**/api/assets/slow-output',async route=>{await slow;await route.fallback();});
+  await page.locator('#beauty-generate').click();
+  const history=page.locator('#beauty-history button'),viewer=page.locator('#beauty-zoom-dialog'),download=page.locator('#beauty-zoom-download');
+  const pending=history.nth(0),slowTile=history.nth(1),fastTile=history.nth(2);
+  await pending.waitFor();
+  assert.equal(await pending.isDisabled(),true,'Queued results are status tiles');
+  await slowTile.tap();
+  await viewer.waitFor({state:'visible'});
+  await page.locator('#beauty-zoom-close').tap();
+  await viewer.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#beauty-processing').isVisible(),true);
+  assert.equal(await page.locator('#beauty-generate').textContent(),'New edit');
+  await fastTile.tap();
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-download').download.includes('saved-fast'));
+  const visibleOutput=await download.getAttribute('href');
+  const staleFinished=page.waitForResponse('**/api/assets/slow-output');
+  releaseSlow();await staleFinished;
+  s.jobs[0].status='completed';s.jobs[0].outputId='output-1';
+  await page.waitForFunction(()=>document.querySelector('#beauty-download').download.includes('job-1')&&!document.querySelector('#beauty-result').hidden);
+  await page.waitForFunction(()=>document.querySelectorAll('#beauty-history button img').length===3);
+  assert.equal(await viewer.isVisible(),true,'Job completion leaves the selected gallery image open');
+  assert.equal(await page.locator('#beauty-zoom-image').getAttribute('src'),visibleOutput);
+  assert.equal(await download.getAttribute('href'),visibleOutput,'The selected output survives thumbnail refresh and older requests');
+  assert.equal(await page.evaluate(async url=>(await fetch(url)).ok,visibleOutput),true,'The open output stays downloadable across history refresh');
+  await page.locator('#beauty-zoom-close').tap();
+  assert.equal(await page.locator('#beauty-processing').isVisible(),false,'The editor shows the completed active job on return');
+  assert.equal(s.submits,1);assert.deepEqual(s.errors,[]);await s.context.close();
  }
  // The homepage uses the real new menu, retaining its original Fashion URL.
  {

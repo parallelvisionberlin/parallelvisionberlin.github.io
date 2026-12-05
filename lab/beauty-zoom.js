@@ -1,65 +1,134 @@
-/* ALTER completed-result viewer. Uses the existing private output blob URL only. */
-(()=>{
- 'use strict';
- const $=id=>document.getElementById(id);
- const result=$('beauty-result'),resultImage=$('beauty-result-image'),open=$('beauty-zoom-open');
- const dialog=$('beauty-zoom-dialog'),image=$('beauty-zoom-image'),stage=$('beauty-zoom-stage');
- const inputDownload=$('beauty-download'),modalDownload=$('beauty-zoom-download');
- const zoomIn=$('beauty-zoom-in'),zoomOut=$('beauty-zoom-out'),fit=$('beauty-zoom-fit'),levelText=$('beauty-zoom-level');
- if(!result||!resultImage||!open||!dialog||!image||!stage||!inputDownload||!modalDownload||!zoomIn||!zoomOut||!fit||!levelText)return;
- const levels=[0,1,1.5,2,3];let level=0;
- const applyZoom=()=>{
-  if(!dialog.open||!image.naturalWidth||!image.naturalHeight)return;
-  const scale=level===0?Math.min(1,stage.clientWidth/image.naturalWidth,stage.clientHeight/image.naturalHeight):levels[level];
-  image.style.width=Math.max(1,Math.round(image.naturalWidth*scale))+'px';
-  image.style.height='auto';
-  levelText.textContent=level===0?'Fit':Math.round(levels[level]*100)+'%';
-  zoomOut.disabled=level===0;zoomIn.disabled=level===levels.length-1;
-  requestAnimationFrame(()=>{
-   if(!dialog.open)return;
-   stage.scrollLeft=Math.max(0,(stage.scrollWidth-stage.clientWidth)/2);
-   stage.scrollTop=Math.max(0,(stage.scrollHeight-stage.clientHeight)/2);
-  });
- };
- const setLevel=value=>{level=Math.max(0,Math.min(levels.length-1,value));applyZoom();};
- open.addEventListener('click',()=>{
-  if(result.hidden||!resultImage.getAttribute('src')||!inputDownload.getAttribute('href'))return;
-  level=0;
-  image.src=resultImage.src;modalDownload.href=inputDownload.href;modalDownload.download=inputDownload.download;
-  dialog.showModal();
-  const original=image.src;
-  image.decode().then(()=>{if(dialog.open&&image.src===original)applyZoom();}).catch(()=>{
-   if(dialog.open&&image.src===original)dialog.close();
-  });
+/* ALTER's full-size viewer. History previews own their URLs independently of the editor. */
+const $=id=>document.getElementById(id);
+const result=$('beauty-result'),resultImage=$('beauty-result-image'),open=$('beauty-zoom-open');
+const dialog=$('beauty-zoom-dialog'),image=$('beauty-zoom-image'),stage=$('beauty-zoom-stage');
+const inputDownload=$('beauty-download'),modalDownload=$('beauty-zoom-download');
+const zoomIn=$('beauty-zoom-in'),zoomOut=$('beauty-zoom-out'),fit=$('beauty-zoom-fit'),levelText=$('beauty-zoom-level');
+const compare=$('beauty-zoom-compare'),notice=$('beauty-zoom-status');
+const levels=[0,1,1.5,2,3];
+let level=0,view=null;
+
+function applyZoom(){
+ if(!dialog.open||!image.naturalWidth||!image.naturalHeight)return;
+ const scale=level===0?Math.min(1,stage.clientWidth/image.naturalWidth,stage.clientHeight/image.naturalHeight):levels[level];
+ image.style.width=Math.max(1,Math.round(image.naturalWidth*scale))+'px';
+ levelText.textContent=level===0?'Fit':Math.round(levels[level]*100)+'%';
+ zoomOut.disabled=level===0;zoomIn.disabled=level===levels.length-1;
+ requestAnimationFrame(()=>{
+  if(!dialog.open)return;
+  stage.scrollLeft=Math.max(0,(stage.scrollWidth-stage.clientWidth)/2);
+  stage.scrollTop=Math.max(0,(stage.scrollHeight-stage.clientHeight)/2);
  });
- zoomIn.addEventListener('click',()=>setLevel(level+1));
- zoomOut.addEventListener('click',()=>setLevel(level-1));
- fit.addEventListener('click',()=>setLevel(0));
- $('beauty-zoom-close')?.addEventListener('click',()=>dialog.close());
- dialog.addEventListener('click',event=>{if(event.target===dialog)dialog.close();});
- dialog.addEventListener('keydown',event=>{
-  if(event.target instanceof HTMLButtonElement && (event.key===' '||event.key==='Enter'))return;
-  if(event.key==='+'||event.key==='='){event.preventDefault();setLevel(level+1);}
-  if(event.key==='-'){event.preventDefault();setLevel(level-1);}
-  if(event.key==='0'){event.preventDefault();setLevel(0);}
- });
- const clearPreview=()=>{
-  image.removeAttribute('src');image.style.removeProperty('width');
-  modalDownload.removeAttribute('href');modalDownload.removeAttribute('download');
- };
- dialog.addEventListener('close',()=>{
-  clearPreview();
-  if(open.isConnected&&!result.hidden)open.focus({preventScroll:true});
- });
- // Account sign-out or result replacement clears the private image synchronously
- // before closing the modal, rather than leaving a reference until the close event.
- const keepCurrent=()=>{
-  if(dialog.open&&(result.hidden||!resultImage.getAttribute('src')||resultImage.src!==image.src)){
-   clearPreview();
-   dialog.close();
+}
+function setLevel(value){level=Math.max(0,Math.min(levels.length-1,value));applyZoom();}
+function message(text=''){notice.textContent=text;notice.hidden=!text;}
+function clearPreview(){
+ image.removeAttribute('src');image.style.removeProperty('width');
+ modalDownload.removeAttribute('href');modalDownload.removeAttribute('download');modalDownload.hidden=true;
+ for(const url of view?.urls||[])URL.revokeObjectURL(url);
+ view=null;
+ compare.hidden=true;compare.disabled=false;compare.textContent='Show original';
+ level=0;levelText.textContent='Fit';zoomOut.disabled=true;zoomIn.disabled=true;
+ message();
+}
+export function closeResultViewer(){
+ if(dialog.open)dialog.close();
+ finishPreview();
+}
+function finishPreview(){
+ const trigger=view?.trigger;
+ clearPreview();
+ if(!trigger)return;
+ if(trigger.isConnected&&!trigger.disabled)trigger.focus({preventScroll:true});
+ else if(trigger.dataset.resultId){
+  // Polling may have replaced the history row while the preview was open.
+  const refreshed=$('beauty-history').querySelector('[data-result-id="'+CSS.escape(trigger.dataset.resultId)+'"]');
+  (refreshed||$('beauty-refresh')).focus({preventScroll:true});
+ }
+}
+function beginPreview(trigger){
+ clearPreview();
+ view={trigger,urls:[]};
+ dialog.showModal();
+ return view;
+}
+function current(entry){return dialog.open&&view===entry;}
+function displayOutput(url,filename){
+ view.output=url;
+ image.alt='Generated ALTER result at selectable zoom';image.src=url;
+ modalDownload.href=url;modalDownload.download=filename;modalDownload.hidden=false;
+}
+export async function openSavedResult({trigger,loadOutput,filename,loadOriginal}){
+ const entry=beginPreview(trigger);
+ message('Loading image…');
+ try{
+  const blob=await loadOutput();
+  if(!current(entry))return;
+  const url=URL.createObjectURL(blob);
+  entry.urls.push(url);
+  displayOutput(url,filename(blob));
+  await image.decode();
+  if(!current(entry))return;
+  message();
+  entry.loadOriginal=loadOriginal;compare.hidden=!loadOriginal;
+  applyZoom();
+ }catch{
+  if(current(entry)){
+   image.removeAttribute('src');modalDownload.removeAttribute('href');modalDownload.hidden=true;
+   message('This image could not be opened. Close the viewer and try again.');
   }
- };
- new MutationObserver(keepCurrent).observe(result,{attributes:true,attributeFilter:['hidden']});
- new MutationObserver(keepCurrent).observe(resultImage,{attributes:true,attributeFilter:['src']});
- window.addEventListener('resize',()=>{if(dialog.open)applyZoom();});
-})();
+ }
+}
+open.addEventListener('click',()=>{
+ if(result.hidden||!resultImage.getAttribute('src')||!inputDownload.getAttribute('href'))return;
+ beginPreview(open);
+ displayOutput(resultImage.src,inputDownload.download);
+});
+image.addEventListener('load',applyZoom);
+image.addEventListener('error',()=>{
+ if(view?.trigger===open&&image.getAttribute('src')===view.output)closeResultViewer();
+});
+compare.addEventListener('click',async()=>{
+ const entry=view;
+ if(!entry?.loadOriginal||compare.disabled)return;
+ if(image.src===entry.original){
+  image.alt='Generated ALTER result at selectable zoom';image.src=entry.output;compare.textContent='Show original';
+  return;
+ }
+ compare.disabled=true;
+ try{
+  if(!entry.original){
+   message('Loading original…');
+   const blob=await entry.loadOriginal();
+   if(!current(entry))return;
+   entry.original=URL.createObjectURL(blob);entry.urls.push(entry.original);
+   const original=new Image();original.src=entry.original;await original.decode();
+   if(!current(entry))return;
+  }
+  message();
+  image.alt='Original photograph';image.src=entry.original;compare.textContent='Show result';
+ }catch{
+  if(current(entry)){compare.hidden=true;message('The original photograph is unavailable.');}
+ }finally{
+  if(current(entry))compare.disabled=false;
+ }
+});
+zoomIn.addEventListener('click',()=>setLevel(level+1));
+zoomOut.addEventListener('click',()=>setLevel(level-1));
+fit.addEventListener('click',()=>setLevel(0));
+$('beauty-zoom-close').addEventListener('click',closeResultViewer);
+dialog.addEventListener('click',event=>{if(event.target===dialog)closeResultViewer();});
+dialog.addEventListener('keydown',event=>{
+ if(event.target instanceof HTMLButtonElement&&(event.key===' '||event.key==='Enter'))return;
+ if(event.key==='+'||event.key==='='){event.preventDefault();setLevel(level+1);}
+ if(event.key==='-'){event.preventDefault();setLevel(level-1);}
+ if(event.key==='0'){event.preventDefault();setLevel(0);}
+});
+dialog.addEventListener('close',()=>{if(!dialog.open&&view)finishPreview();});
+// Only the foreground result borrows its URL from the editor.
+function keepCurrent(){
+ if(view?.trigger===open&&(result.hidden||resultImage.getAttribute('src')!==view.output))closeResultViewer();
+}
+new MutationObserver(keepCurrent).observe(result,{attributes:true,attributeFilter:['hidden']});
+new MutationObserver(keepCurrent).observe(resultImage,{attributes:true,attributeFilter:['src']});
+window.addEventListener('resize',applyZoom);
