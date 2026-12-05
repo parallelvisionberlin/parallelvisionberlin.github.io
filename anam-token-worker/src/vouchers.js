@@ -32,10 +32,6 @@ const isoExpiration = value => {
   return new Date(timestamp).toISOString();
 };
 
-function changes(result) {
-  return Number(result?.meta?.changes ?? result?.changes ?? 0);
-}
-
 export async function findCreditUser(env, query) {
   const term = typeof query === "string" ? query.normalize("NFKC").trim() : "";
   if (!term || term.length > 254) throw new VoucherError("invalid_user_query", "Enter an email or internal user ID");
@@ -100,9 +96,9 @@ export async function redeemVoucher(env, userId, rawCode, now = new Date()) {
   const code = codeValue(rawCode);
   await getSignalCreditBalance(env, userId);
   const redemption = { id: crypto.randomUUID(), at: now.toISOString() };
-  let result;
+  let insertError;
   try {
-    result = await env.NINA_MEMORY_DB.prepare(`
+    await env.NINA_MEMORY_DB.prepare(`
       INSERT INTO voucher_redemptions
         (id, voucher_id, user_id, credit_amount, previous_balance, resulting_balance, redeemed_at)
       SELECT ?, v.id, ?, v.credit_amount, a.balance, a.balance + v.credit_amount, ?
@@ -114,10 +110,19 @@ export async function redeemVoucher(env, userId, rawCode, now = new Date()) {
         AND (SELECT COUNT(*) FROM voucher_redemptions used WHERE used.voucher_id = v.id) < v.maximum_redemptions
     `).bind(redemption.id, userId, redemption.at, userId, code, redemption.at, userId).run();
   } catch (error) {
-    if (String(error?.message || error).toLowerCase().includes("unique")) throw new VoucherError("already_redeemed", "You already redeemed this code", 409);
-    throw error;
+    insertError = error;
   }
-  if (changes(result) !== 1) {
+  // The committed receipt is authoritative, not the driver's affected-row count
+  // (which can include trigger writes). Confirm this exact attempt, never grant again.
+  const receipt = await env.NINA_MEMORY_DB.prepare(`
+    SELECT credit_amount FROM voucher_redemptions WHERE id = ? AND user_id = ?
+  `).bind(redemption.id, userId).first();
+  if (receipt) {
+    const account = await getSignalCreditBalance(env, userId);
+    return { code, balance: account.balance, creditAmount: Number(receipt.credit_amount) };
+  }
+  if (insertError && !String(insertError?.message || insertError).toLowerCase().includes("unique")) throw insertError;
+  {
     const voucher = await env.NINA_MEMORY_DB.prepare(`
       SELECT id, is_active, expires_at, maximum_redemptions,
              (SELECT COUNT(*) FROM voucher_redemptions WHERE voucher_id = vouchers.id) AS redemption_count,
@@ -131,8 +136,6 @@ export async function redeemVoucher(env, userId, rawCode, now = new Date()) {
     if (Number(voucher.redemption_count) >= Number(voucher.maximum_redemptions)) throw new VoucherError("voucher_limit_reached", "Voucher redemption limit reached", 409);
     throw new VoucherError("redemption_failed", "Unable to redeem voucher", 409);
   }
-  const account = await getSignalCreditBalance(env, userId);
-  return { code, balance: account.balance };
 }
 
 function normalizeGrant(row) {
