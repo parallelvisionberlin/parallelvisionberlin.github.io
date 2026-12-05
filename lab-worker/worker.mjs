@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-05-pv-still-confirm';
+export const VERSION='pv-lab-2026-12-05-editorial-reference-verification';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -262,7 +262,21 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',
     else if(!result)message='SpicyAPI returned an unexpected response (HTTP '+r.status+'). Check the request status before retrying.';
     else message=typeof result.msg==='string'&&result.msg?('SpicyAPI: '+result.msg):'Provider rejected the request. Check its console for details.';
     const e=new HttpError(unavailable?503:definite?422:502,message);e.definite=definite;
-    if(referenceOperation){e.referenceHttpStatus=r.status;e.referenceRetryable=!definite&&[408,500,502,503,504].includes(r.status);e.referenceFailure='http';}
+    if(referenceOperation){
+      // A commit conflict can also mean expired or rejected. Only poll a busy verifier.
+      const busyMessage=/verification (?:is )?(?:busy|(?:already )?(?:running|in progress))|(?:already|currently) (?:being verified|verifying)|verifier is busy/i.test(result?.msg||'');
+      const commitBusy=path.endsWith('/commit')&&(r.status===429||
+        (busyMessage&&(r.ok||[409,500,502,503,504].includes(r.status))));
+      e.referenceHttpStatus=r.status;
+      e.referenceCode=Number.isSafeInteger(code)?code:null;
+      e.referenceRetryable=commitBusy||(!definite&&[408,500,502,503,504].includes(r.status));
+      e.referenceFailure=commitBusy?'verification_busy':'http';
+      if(commitBusy){
+        const header=r.headers.get('Retry-After')?.trim()||'';
+        const delay=/^\d+$/.test(header)?Number(header)*1000:Date.parse(header)-now();
+        e.referenceRetryAfterMs=Number.isNaN(delay)?0:Math.max(0,delay);
+      }
+    }
     throw e;
   }
   return result.data;
@@ -925,19 +939,52 @@ function validUploadUrl(value) {
 // ignores idempotency keys on ticket creation; committing the same file is idempotent.
 // https://docs.spicyapi.ai/docs/media and https://docs.spicyapi.ai/docs/idempotency
 async function referencePreparationStep(stage,deadline,operation) {
-  for(let attempt=1;attempt<=2;attempt++){
+  for(let attempt=1;;attempt++){
     const remaining=deadline-now();
     if(remaining<=0)throw new Error(stage+' exceeded the reference preparation time limit.');
     try{return await operation(Math.min(20000,remaining));}
     catch(error){
-      const retry=error?.referenceRetryable===true&&attempt===1&&deadline-now()>1000;
-      // Log only fixed stage names, attempt number and classified status.
+      const busy=error?.referenceFailure==='verification_busy';
+      const delay=busy?Math.max(1000*2**(attempt-1),error.referenceRetryAfterMs):500;
+      const retry=error?.referenceRetryable===true&&attempt<(busy?4:2)&&delay<=10000&&deadline-now()>delay+500;
       console.warn('PV LAB reference preparation',{stage,attempt,outcome:retry?'retry':'failed',
-        kind:error?.referenceFailure||'rejected',httpStatus:error?.referenceHttpStatus||null});
-      if(!retry)throw new Error(stage+': '+cleanProviderDetail(error?.message||'Provider request failed.'));
-      await new Promise(resolve=>setTimeout(resolve,500));
+        kind:error?.referenceFailure||'rejected',httpStatus:error?.referenceHttpStatus||null,
+        providerCode:error?.referenceCode??null,delayMs:retry?delay:null});
+      if(!retry){
+        if(busy)throw new HttpError(503,'Your photos are still being verified. Try checking the price again in a moment. No generation was submitted and no credits were used.');
+        const failure=new Error(stage+': '+cleanProviderDetail(error?.message||'Provider request failed.'));
+        failure.referenceExpired=stage==='Upload commit'&&(error?.referenceHttpStatus===404||
+          (error?.referenceHttpStatus===409&&/expired/i.test(error.message)));
+        throw failure;
+      }
+      await new Promise(resolve=>setTimeout(resolve,delay));
     }
   }
+}
+async function transferReference(bytes,a,key,deadline,reference){
+  const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
+  if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
+    !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
+    !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
+    throw new Error('Provider did not return a usable upload ticket.');
+  const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
+  if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
+    headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
+  // Retry only identical bytes, signed URL and headers; never retry task creation.
+  await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
+    let put;
+    try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+    catch(error){
+      const e=new Error('The provider upload connection failed.');
+      e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+    }
+    try{await put.body?.cancel();}catch{}
+    if(!put.ok){
+      const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
+      e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+    }
+  });
+  return {fileId:ticket.fileId,expiresAt:Date.parse(ticket.expiresAt)};
 }
 async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn=[],forceFresh=false,deadline=now()+100000) {
   const assets=[...(ids.length?await sources(env,owner,ids,max):[]),...builtIn];
@@ -972,40 +1019,39 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
             fail(400,'Seedream accepts at most 36 megapixels per input image. PV Lab must prepare a resized working copy first. Reload the editor and try again. No paid generation was submitted.');
         }
         const existing=await first(env,
-          'SELECT uri FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
-          owner,providerKeyFingerprint,referenceKey,now()+15*60000);
-        if(!forceFresh&&existing&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
-        const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
-        if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
-          !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
-          !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
-          throw new Error('Provider did not return a usable upload ticket.');
-        const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
-        if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
-          headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
-        // Retry only identical bytes, signed URL and headers; never retry task creation.
-        await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
-          let put;
-          try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+          'SELECT uri,expires_at FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
+          owner,providerKeyFingerprint,referenceKey,now());
+        if(!forceFresh&&existing?.expires_at>now()+15*60000&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
+        // A bare file ID records a successful PUT awaiting verification. It is never a model input.
+        const pending=!forceFresh&&/^fil_[A-Za-z0-9_-]{8,128}$/.test(existing?.uri||'');
+        const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
+        const upload=()=>transferReference(bytes,a,key,deadline,reference);
+        let ticket=pending?{fileId:existing.uri,expiresAt:existing.expires_at}:await upload();
+        const commit=()=>referencePreparationStep('Upload commit',deadline,timeoutMs=>vendorRequest('/files/'+ticket.fileId+'/commit',key,undefined,undefined,'POST',timeoutMs));
+        let committed;
+        try{
+          try{committed=await commit();}
           catch(error){
-            const e=new Error('The provider upload connection failed.');
-            e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+            if(!pending||!error.referenceExpired)throw error;
+            ticket=await upload();committed=await commit();
           }
-          try{await put.body?.cancel();}catch{}
-          if(!put.ok){
-            const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
-            const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
-            e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+        }catch(error){
+          if(error instanceof HttpError&&error.status===503){
+            // A concurrent verifier may already have published a ready URI. Keep that winner.
+            try{await run(env,`INSERT INTO lab_spicy_reference_cache(owner_id,provider_key_fingerprint,ref_key,uri,expires_at,touched_at) VALUES(?,?,?,?,?,?)
+              ON CONFLICT(owner_id,provider_key_fingerprint,ref_key) DO UPDATE SET uri=excluded.uri,expires_at=excluded.expires_at,touched_at=excluded.touched_at
+              WHERE lab_spicy_reference_cache.uri NOT LIKE 'spicy://%' OR lab_spicy_reference_cache.expires_at<=?`,
+              owner,providerKeyFingerprint,referenceKey,ticket.fileId,ticket.expiresAt,now(),now()+15*60000);}catch{}
           }
-        });
-        const committed=await referencePreparationStep('Upload commit',deadline,timeoutMs=>vendorRequest('/files/'+encodeURIComponent(ticket.fileId)+'/commit',key,undefined,undefined,'POST',timeoutMs));
+          throw error;
+        }
         if(!committed||committed.status!=='ready'||committed.fileId!==ticket.fileId||
           committed.bytes!==bytes.length||committed.contentType!==a.mime||!FILE_URI.test(committed.uri||'')||
           committed.uri!=='spicy://f/'+ticket.fileId||!Number.isFinite(Date.parse(committed.expiresAt))||
           Date.parse(committed.expiresAt)<=now()+600000)throw new Error('Provider has not verified a usable reference upload.');
         if(typeof committed.sha256!=='string'||committed.sha256.toLowerCase()!==digest)
           throw new Error('Provider reference checksum does not match the original image.');
-        // Never cache quote prices, only owner-scoped verified reference URIs.
+        // Only a fully verified URI can replace the pending file ID and be used for pricing.
         // A failed cache write must not block the already verified image transfer.
         try{
           await run(env,
@@ -1019,7 +1065,7 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
   const attempts=await Promise.allSettled(Array.from({length:Math.min(3,assets.length)},()=>work()));
   const failure=attempts.find(r=>r.status==='rejected');
   // Validation failures must remain actionable 400s, not generic provider 502s.
-  if(failure?.reason instanceof HttpError&&failure.reason.status===400)throw failure.reason;
+  if(failure?.reason instanceof HttpError&&[400,503].includes(failure.reason.status))throw failure.reason;
   if(failure){
     const detail=cleanProviderDetail(failure.reason?.message||'Upload timed out.').replace(/\s*No (?:new )?generation was submitted(?: by this request)?\./gi,'');
     fail(502,'Reference preparation failed: '+detail+' No generation was submitted.');

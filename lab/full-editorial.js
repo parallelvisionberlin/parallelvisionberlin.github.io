@@ -602,7 +602,11 @@ async function api(path,{method='GET',body,headers={}}={}){
  if(body!==undefined){if(body instanceof Blob)init.body=body;else{init.headers['Content-Type']='application/json';init.body=JSON.stringify(body)}}
  const res=await request(path,init);const data=await res.json().catch(()=>({}));
  if(version!==epoch)throw Error('Your account changed. Sign in again.');
- if(!res.ok)throw Error(data.error||'PV LAB returned HTTP '+res.status);
+ if(!res.ok){
+  if(path==='/api/quotes'&&/^Reference preparation failed:/i.test(data.error||''))
+   throw Error('We couldn’t verify all your photos. Your selections are still here. Try checking the price again. No credits were used.');
+  throw Error(data.error||'PV LAB returned HTTP '+res.status);
+ }
  return data;
 }
 async function fetchBlob(path){const version=epoch;const response=await request(path);if(!response.ok)throw Error('Could not load the saved image.');const blob=await response.blob();if(version!==epoch)throw Error('Account changed');return blob;}
@@ -859,7 +863,7 @@ function syncGenerateAction(){
  const ready=quote&&quote.revision===revision&&quote.quotes.every(validQuote);
  $('editorial-generate').disabled=Boolean(submitting||uncertain||(profile&&!ready&&!quoteError));
  $('editorial-generate').setAttribute('aria-busy',String(quoteBusy));
- $('editorial-cost').textContent=ready?quote.quotes.reduce((sum,q)=>sum+q.creditCost,0).toLocaleString()+' credits':!profile?'Sign in to see credit cost':quoteError?'Credit cost unavailable. Click Generate to try again.':'Checking credits…';
+ $('editorial-cost').textContent=ready?quote.quotes.reduce((sum,q)=>sum+q.creditCost,0).toLocaleString()+' credits':!profile?'Sign in to see credit cost':quoteError?'Credit cost unavailable. Select Generate editorial to check the price again.':'Checking credits…';
  const remaining=Math.max(0,chosenCount-results.length);
  $('editorial-batch-note').textContent=remaining>4?'Next 4 of '+remaining+' images. Generate each set separately.':'';
 }
@@ -882,11 +886,15 @@ async function prepareBatch(){
   const settings=getSettings();const references=await uploadReferences(campaign?.file);if(revisionId!==revision)return;
   const plans=Array.from({length:Math.min(4,remain)},(_,i)=>editorialShotPlan(results.length+i,chosenCount,references,settings));
   // Preflight is non-billable. No paid job is submitted until the user presses Generate.
-  const quotes=await Promise.all(plans.map(async plan=>{
+  // Each shot reuses the previous shot's verified photos. Concurrent cold quotes
+  // would each acquire tickets for the same wardrobe before the cache is ready.
+  const quotes=[];
+  for(const plan of plans){
+   if(revisionId!==revision)return;
    const response=await api('/api/quotes',{method:'POST',body:{sourceId:null,lastSourceId:null,referenceSourceIds:plan.references.map(r=>r.id),settings:plan.settings,count:1}});
    if(Array.isArray(response.quotes)&&response.quotes.length!==1)throw Error('Expected one quote per campaign photograph.');
-   return Array.isArray(response.quotes)?response.quotes[0]:response;
-  }));
+   quotes.push(Array.isArray(response.quotes)?response.quotes[0]:response);
+  }
   if(revisionId!==revision)return;
   if(quotes.length!==plans.length||quotes.some((q,i)=>!validQuote(q)||q.settings.engine!==plans[i].settings.engine||q.settings.resolution!==plans[i].settings.resolution||q.settings.aspectRatio!==plans[i].settings.aspectRatio||q.settings.prompt!==plans[i].settings.prompt))throw Error('The server did not return a complete, matching credit quote.');
   quote={quotes,remaining:remain,settings,revision:revisionId};

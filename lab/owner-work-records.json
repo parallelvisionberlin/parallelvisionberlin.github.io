@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T03:52:15Z",
+  "updatedAt": "2026-12-05T04:27:06Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6741,14 +6741,14 @@
     {
       "id": "spicy-reference-network-recovery-20261130",
       "title": "SpicyAPI reference preparation recovery",
-      "component": "PV LAB shared Image / Moods / ALTER / reference quotes",
-      "status": "deployed",
-      "updatedAt": "2026-11-30T17:36:09.773Z",
-      "summary": "Shared staging now bounds transient connection and HTTP retries at ticket, signed PUT and same-file commit stages, preserves verified owner-scoped reference cache, and distinguishes failures without replaying any paid generation. Image and dedicated Mood quote timeout extended to 150 seconds with versioned assets; staging has a 100-second shared quote budget. An ambiguous ticket response may leave one unused ticket to expire; commit is provider-documented idempotent.",
-      "nextAction": "No publication action remaining. Observe normal customer usage; actual signed-in production reference preparation and paid output were not tested. Do not initiate paid tests without authorization.",
-      "baselineSha": "4c22e9aef06cb9b287484a7d412111222a7ae0c7",
-      "reviewedSha": "3f16c1c3ed1538afe7f45a369a7236a9887a9934",
-      "branch": "fix/spicy-reference-network-recovery-20261130",
+      "component": "PV LAB shared reference preparation / Full Editorial",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-05T04:27:06Z",
+      "summary": "Full Editorial now sequences its per-shot quotes. Busy same-file verification has bounded backoff and resumes an already transferred file after a short-lived interruption. Only fully verified owner-scoped references reach pricing.",
+      "nextAction": "Confirm production Worker and Pages deployment and distinguish fixture coverage from signed-in production behavior.",
+      "baselineSha": "de770721abae0a56618a5cad56da0d9cc7860e45",
+      "reviewedSha": null,
+      "branch": "fix/full-editorial-reference-verification",
       "files": [
         "lab-worker/worker.mjs",
         "lab/lab.js",
@@ -6758,7 +6758,9 @@
         "lab/moods.html",
         "tests/lab-worker.test.mjs",
         ".github/workflows/release-spicy-reference-recovery-worker.yml",
-        "tests/lab-seedream-input-pixels.test.mjs"
+        "tests/lab-seedream-input-pixels.test.mjs",
+        "lab/full-editorial.js",
+        "lab/full-editorial.html"
       ],
       "links": [
         {
@@ -6802,16 +6804,19 @@
           "scope": "180/180 targeted checks passed; repeated on merged release source; no gates weakened.",
           "result": "passed",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46473759056"
+        },
+        {
+          "label": "December 5 Full Editorial recovery",
+          "result": "passed",
+          "scope": "Local desktop 1440 and touch 390 Chromium, signed ordinary customer with synthetic provider. Two identities, two garments, Studio / Hong Kong Nights, four 3:4 shot quotes. Selection retention, four original transfers, no job or debit. Worker regression includes late verification, permanent rejection and retry exhaustion.",
+          "source": "tests/lab-worker.test.mjs"
         }
       ],
       "deployment": {
-        "state": "verified",
+        "state": "pending",
         "environment": "Cloudflare Worker parallel-vision-lab and Pages pvlab-studio",
-        "sourceSha": "ce4c994c9510f38c13c5fd057bfbc7024998ec4e",
-        "observedAt": "2026-11-30T17:36:09.773Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647",
         "limitations": [
-          "No actual signed-in production customer journey or paid provider generation. Historical Cloudflare logs unavailable."
+          "December 5 publication and a live customer session require independent verification."
         ]
       },
       "evidence": [
@@ -6851,6 +6856,15 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/fix/seedream55-provider-unavailable-20261203",
           "limitations": [
             "The November deployment fields describe PR #1264. The screenshot does not record an upstream HTTP status, response body or customer ledger."
+          ]
+        },
+        {
+          "kind": "documented",
+          "summary": "Read-only production job and generation-ledger audit completed for the reported December 5 incident window. Telemetry API returned HTTP 403. No upstream HTTP status is asserted for the individual attempt.",
+          "scope": "Production financial audit and Worker telemetry permissions.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47478248001",
+          "limitations": [
+            "No customer identifiers, reference photos, or prompts are included."
           ]
         }
       ],
