@@ -5164,10 +5164,10 @@
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
       "status": "needs_verification",
-      "summary": "The published Explore All implementation already covers 18 public Moods in 31 approved cards. Independent desktop and mobile-frame selection verified every photograph and prompt. The follow-up restores the existing Dreamcore pool preview from its approved native archive and extends the existing browser acceptance to all 18 Moods.",
-      "nextAction": "Complete follow-up CI, merge and verify the native Dreamcore pool delivery on pvlab.studio. Exact higher-resolution Midnight Reverie and Dreamcore train sources remain unlocated.",
-      "baselineSha": "c149aadef94310bb625ec08ddeb9ccde8f575c9c",
-      "reviewedSha": null,
+      "summary": "The 31-card Explore All gallery covers all 18 Moods and passed individual desktop/mobile-frame photograph and prompt verification. PR 1338 merged the native-source Dreamcore pool preview and complete responsive browser acceptance. A versioned Explore preview URL addresses the observed four-hour browser cache.",
+      "nextAction": "Publish and verify the scoped Dreamcore pool cache correction, then record the exact Cloudflare deployment and live bytes. Exact higher-resolution Midnight Reverie and Dreamcore train sources remain unlocated.",
+      "baselineSha": "7192d9d8c7fc4cd9b1e53278adf4845f11773d2b",
+      "reviewedSha": "63cf17c5349fda07d9d859a40ac1b6b57507683b",
       "branch": "fix/explore-native-photo-acceptance",
       "files": [
         "lab/inspiration-catalog.js",
@@ -5186,7 +5186,8 @@
         "tests/lab-inspiration-catalog.test.mjs",
         "tests/lab-dream-blur.test.mjs",
         "lab/mood-previews/dreamcore-pool-card-20261122.webp",
-        "lab/INSPIRATION-WORK-STATE.md"
+        "lab/INSPIRATION-WORK-STATE.md",
+        "lab/inspiration-carousel.js"
       ],
       "links": [
         {
@@ -5208,6 +5209,10 @@
         {
           "label": "All public Moods and Soft Pastel",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1333"
+        },
+        {
+          "label": "Native Dreamcore photograph and complete Mood verification",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1338"
         }
       ],
       "tests": [
@@ -5240,9 +5245,17 @@
         },
         {
           "label": "Expanded all-Mood browser acceptance",
-          "result": "not_run",
+          "result": "passed",
           "observedAt": "2026-12-05",
-          "scope": "The existing editorial-catalog browser test now selects all 18 public Moods at 1536px and 390px, checks exact photo-prompt associations and verifies the 648 by 1080 Dreamcore pool hover asset. Await the normal PR workflow."
+          "scope": "The existing editorial-catalog browser step passed all 18 Moods at 1536px and 390px, exact photo-prompt associations and 648 by 1080 native pool hover delivery. The subsequent signed-in Inspiration/resume step passed.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47466829598/job/145505597789"
+        },
+        {
+          "label": "Documented wider CI baseline",
+          "result": "documented",
+          "observedAt": "2026-12-05",
+          "scope": "Private-lab retained exactly the prior reviewed release's 31 failing test names, zero additions. Public Studio visual, Motion stylesheet and Video History assertions retained existing failures. The same compact-deck height assertion was already failing on PR 1333. Relevant catalog and signed-in Inspiration steps passed.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1338#issuecomment-7430220794"
         }
       ],
       "deployment": {
@@ -5301,6 +5314,16 @@
           "source": "lab/INSPIRATION-WORK-STATE.md",
           "limitations": [
             "A native higher-resolution source for Midnight Reverie and the exact Dreamcore train composition remains unlocated."
+          ]
+        },
+        {
+          "kind": "documented",
+          "observedAt": "2026-12-05",
+          "summary": "The unversioned pool photograph response allows a four-hour browser cache. Reuse the existing Explore preview map to version delivery while retaining canonical source references and prompt matching.",
+          "scope": "Dreamcore pool preview freshness after the native photograph update.",
+          "source": "lab/INSPIRATION-WORK-STATE.md",
+          "limitations": [
+            "Cache-correction browser acceptance and exact production deployment still pending."
           ]
         }
       ]

@@ -85,6 +85,7 @@ export function resolveInspirationSceneReference(id,cover){
 }
 
 const explorePreviews=new Map([
+  ['./mood-previews/dreamcore-pool-card-20261122.webp','./mood-previews/dreamcore-pool-card-20261122.webp?v=20261205-native1'],
   [HOTEL_EXPLORE_COVER,'./visuals/inspiration-sets/explore/hotel-intimacy.webp'],
   [MIDNIGHT_HEAT_INSPIRATION_SCENE.cover,'./visuals/inspiration-sets/explore/midnight-heat.webp'],
   [INSPIRATION_SCENES.find(s=>s.id==='eros-lingerie').cover,'./visuals/inspiration-sets/explore/eros.webp'],
