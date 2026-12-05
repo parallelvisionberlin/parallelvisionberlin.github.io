@@ -1,6 +1,6 @@
 // Image Studio Inspiration expansion. Deliberately separate from Moods.
 // No automatic generation, credit changes, uploads or model/provider changes.
-import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,explorePhotoPreview,inspirationCatalogMoodId,inspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204';
+import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,explorePhotoPreview,inspirationCatalogMoodId,inspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204&dreamcorePool=20261205-native1';
 import {HOTEL_EXPLORE_COVER,OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1&explore=20261204';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
 import {PUBLISHED_INSPIRATION_SCENE_IDS,EXPLORE_INSPIRATION_LAYOUT} from './inspiration-approved-cards.js?v=20261121-curated1&explore=20261204&pastel=20261204';
