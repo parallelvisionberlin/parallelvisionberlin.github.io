@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
+import {createHash} from 'node:crypto';
 import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,inspirationCatalogMoodId,inspirationSceneReference,resolveInspirationSceneReference} from '../lab/inspiration-catalog-data.js';
 import {INSPIRATION_FILTERS,inspirationCategories} from '../lab/inspiration-filter-groups.js';
 import {PUBLISHED_INSPIRATION_SCENE_IDS,INSPIRATION_REVIEW_NOTES,EXPLORE_INSPIRATION_LAYOUT} from '../lab/inspiration-approved-cards.js';
@@ -247,6 +248,12 @@ test('Dreamcore uses the supplied train cover and pool hover in both frontend Im
   assert.ok(existsSync(new URL('../lab/'+cover,import.meta.url)));
   assert.ok(existsSync(new URL('../lab/'+hover,import.meta.url)));
   assert.doesNotMatch(html,/Choose Cloud Spa|>Cloud Spa</);
+});
+
+test('Dreamcore pool preview retains the approved native source and delivery bytes',()=>{
+  const digest=path=>createHash('sha256').update(readFileSync(new URL('../lab/'+path,import.meta.url))).digest('hex');
+  assert.equal(digest('mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png'),'8482920b5a5548c131c08ceff071373e1e9b9049ccbcf4fe55403a86e9b5a446');
+  assert.equal(digest('mood-previews/dreamcore-pool-card-20261122.webp'),'cdcff1fded11184c18e4382510488a6d312bad5a5d23ba4f82d835bf9e143ff7');
 });
 
 

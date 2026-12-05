@@ -1,3 +1,27 @@
+## Explore All completion, 2026-12-05
+
+- Baseline `c149aadef94310bb625ec08ddeb9ccde8f575c9c` includes the completed stability and ALTER releases.
+- PRs #1229 and #1333 already published the approved masonry, 31 cards, all 18 public Moods, Soft Pastel, curated reading order and Hotel Intimacy in eighth position.
+- This follow-up reuses the published implementation. The application change replaces the existing Dreamcore pool preview with a derivative of its archived approved original.
+- Source `mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png` is 1448 × 1086. SHA-256 `8482920b5a5548c131c08ceff071373e1e9b9049ccbcf4fe55403a86e9b5a446`.
+- Delivery `mood-previews/dreamcore-pool-card-20261122.webp` becomes 648 × 1080 and 85,304 bytes. SHA-256 `cdcff1fded11184c18e4382510488a6d312bad5a5d23ba4f82d835bf9e143ff7`.
+- The derivative retains the approved right-hand waterfall composition and existing 3:5 delivery ratio. The gallery keeps its established 3:4 card and crop.
+- Existing Mood, prompt, Scene, layout and generation controllers retain their reviewed bytes. Hotel Intimacy keeps its approved ivory-slip photograph and canonical Scene reference.
+- All 18 public Moods were individually selected on the production desktop and 390px responsive layout. Every decoded photograph supplied its matching prompt and cleared stale Scene references.
+- Verified Moods include Dream Blur, Green Haze, Flash Leather, Fisheye 2000, 90s Cinema, Polaroid 600, Hyper Pop, Sunset, Frutiger Aero, Dreamcore, Midnight Reverie, Japanese Sumi-e, Soft Pastel, Berlin Rave, Fallen Angel, Kodak Gold, Synthetic Romance and Night Flash.
+- Fisheye's default and hover photographs each supply their own approved prompt. Hover selection is intentional.
+- All seven category filters plus All matched the approved card sets in both layouts. Hotel Intimacy and Chrome Skin retained their correct Scene attachments. Selecting a public Mood cleared the attachment.
+- Responsive widths 1536, 1363, 820, 390 and 320px retained 5/4/3/2 columns, deferred offscreen images, stable dimensions and zero horizontal overflow. All 31 card rectangles remained fixed on hover, with image transforms set to none.
+- Actual production screenshots were compared with the approved photographic assets. The higher-resolution pool derivative was then visually checked in the local Studio and supplied the exact existing pool prompt.
+- Before the follow-up, all 36 checked production modules and cover assets matched the baseline source bytes. This includes all 31 unique initial covers.
+- The existing browser acceptance now checks every public Mood at desktop and mobile widths, exact photograph-to-prompt handoff and native pool delivery dimensions. A source contract preserves both approved source and delivery digests.
+- Local scoped source/UI/reference tests passed 45/45. Browser CI and publication of this follow-up are pending at this checkpoint.
+- Midnight Reverie's recovered owner original `libfile_5e5a638cf1ac8191b633cb7a0b253192` is the same 399 × 668 file already archived in the repository. The clean 381 × 597 delivery remains appropriate. The recovered 1080 × 1350 copies derive from that small original and provide no additional native detail.
+- A higher-resolution clean source for the exact approved Dreamcore train card remains unlocated. Recovered Dreamcore packages contain branded posters or different pool/architecture frames.
+- Production interaction used desktop Chromium and responsive mobile frames. Account and generation checks remain the existing mocked acceptance. No paid image generation or provider request was used.
+- Remaining source dependencies are the exact native Midnight Reverie and Dreamcore train photographs. Preserve the approved current frames until those originals are recovered.
+- Publication evidence and the final follow-up PR will be recorded here after deployment verification.
+
 ## Mobile native swipe inertia, 2026-11-18
 - User-approved phone Image Studio Inspiration swipes: retain the existing two-up card imagery/sizes and fixed Generate deck, but stop forced card snapping so finger swipes carry native iOS momentum.
 - Same PR #1040: `inspiration-carousel.css` now scopes free kinetic scrolling to <=680px for both signed-out and signed-in Inspiration; `studio.html` refreshes only that stylesheet cache version.

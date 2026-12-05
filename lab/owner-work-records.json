@@ -5163,12 +5163,12 @@
       "id": "mobile-inspiration-catalog-regression-20261122",
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "deployed",
-      "summary": "Explore All contains 31 approved cards covering all 18 public Moods. The 16-card carousel retains its order. Soft Pastel uses the matching 1800 × 1350 archive cover. The approved Hotel Intimacy photograph remains eighth.",
-      "nextAction": "Complete. Midnight Reverie uses a clean crop of the available 399 × 668 Mood source. A higher-resolution copy can replace it if the owner recovers the same frame.",
-      "baselineSha": "37c8faef7abb34982f663891c3fd84f2ddf7698e",
-      "reviewedSha": "f5f6c449256f28dc89e88d6d23ce15796546f3a4",
-      "branch": "fix/explore-soft-pastel",
+      "status": "needs_verification",
+      "summary": "The published Explore All implementation already covers 18 public Moods in 31 approved cards. Independent desktop and mobile-frame selection verified every photograph and prompt. The follow-up restores the existing Dreamcore pool preview from its approved native archive and extends the existing browser acceptance to all 18 Moods.",
+      "nextAction": "Complete follow-up CI, merge and verify the native Dreamcore pool delivery on pvlab.studio. Exact higher-resolution Midnight Reverie and Dreamcore train sources remain unlocated.",
+      "baselineSha": "c149aadef94310bb625ec08ddeb9ccde8f575c9c",
+      "reviewedSha": null,
+      "branch": "fix/explore-native-photo-acceptance",
       "files": [
         "lab/inspiration-catalog.js",
         "lab/inspiration-catalog.css",
@@ -5184,7 +5184,9 @@
         "tests/lab-mobile-mood-entry.mjs",
         "tests/lab-first-image-instant-browser.mjs",
         "tests/lab-inspiration-catalog.test.mjs",
-        "tests/lab-dream-blur.test.mjs"
+        "tests/lab-dream-blur.test.mjs",
+        "lab/mood-previews/dreamcore-pool-card-20261122.webp",
+        "lab/INSPIRATION-WORK-STATE.md"
       ],
       "links": [
         {
@@ -5223,23 +5225,47 @@
           "label": "Live desktop and mobile layouts",
           "result": "passed",
           "scope": "31 decoded covers per layout, 18 public Moods, 16 carousel entries, seven filters, all ten new or corrected Mood handoffs, retained Hotel Scene and no job submissions."
+        },
+        {
+          "label": "Complete public Mood and responsive verification",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "scope": "All 18 published Moods individually selected in production desktop and 390px responsive Chromium. Exact decoded-photo prompts matched source, with no retained Scene. All seven filters plus All matched source IDs in both views. Hotel and Chrome Skin Scene handoff passed. Widths 320 to 1536px and hover geometry were checked."
+        },
+        {
+          "label": "Scoped source and image contracts",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "scope": "45 existing and expanded unit/UI/reference assertions, browser test syntax and git diff check passed. The native pool crop was visually reviewed in local Studio with its exact existing prompt."
+        },
+        {
+          "label": "Expanded all-Mood browser acceptance",
+          "result": "not_run",
+          "observedAt": "2026-12-05",
+          "scope": "The existing editorial-catalog browser test now selects all 18 public Moods at 1536px and 390px, checks exact photo-prompt associations and verifies the 648 by 1080 Dreamcore pool hover asset. Await the normal PR workflow."
         }
       ],
       "deployment": {
-        "state": "verified",
-        "sourceSha": "c360d72e437f5c5a66e7e0dbb17ed2f0e7408e0f",
+        "state": "pending",
+        "sourceSha": null,
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
         "limitations": [
-          "Production interaction used desktop Chromium and an emulated touch phone. Authenticated History ran with a synthetic session."
+          "Production interaction used desktop Chromium and responsive phone frames. Real paid generation was not submitted.",
+          "Native Midnight Reverie and exact Dreamcore train masters remain unlocated."
         ]
       },
-      "blockers": [],
+      "blockers": [
+        "Exact higher-resolution Midnight Reverie and Dreamcore train originals remain unlocated. Existing approved photographs are retained."
+      ],
       "doNotRepeat": [
         "Preserve independent carousel order and curated publication gate.",
         "Hotel photo and Chrome Skin silver-coat source confirmed.",
-        "Zero paid image generation."
+        "Zero paid image generation.",
+        "PRs 1229 and 1333 already publish the approved 31-card masonry, all 18 Moods, Soft Pastel and Hotel Intimacy. Reuse those controllers.",
+        "Recovered Midnight Reverie 1080 by 1350 files are enlarged derivatives of the archived 399 by 668 original.",
+        "Dreamcore pool native source already exists under mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png. Reuse it without another asset copy."
       ],
-      "updatedAt": "2026-12-04",
+      "updatedAt": "2026-12-05",
       "evidence": [
         {
           "kind": "deployment",
@@ -5256,6 +5282,26 @@
           "scope": "Explore All, Soft Pastel and full public Mood coverage.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/c360d72e437f5c5a66e7e0dbb17ed2f0e7408e0f",
           "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "observedAt": "2026-12-05T01:55:00.410Z",
+          "summary": "All 36 checked production modules and unique initial covers matched the current baseline bytes. All 31 covers decoded across the checked responsive layouts.",
+          "scope": "Existing Explore All at c149aadef94310bb625ec08ddeb9ccde8f575c9c, before the native pool preview update.",
+          "source": "https://pvlab.studio/studio?tool=image",
+          "limitations": [
+            "The new pool derivative still requires publication."
+          ]
+        },
+        {
+          "kind": "source",
+          "observedAt": "2026-12-05",
+          "summary": "Recovered owner Midnight Reverie original is byte-identical to the archived 399 by 668 PNG. Recovered larger copies are enlarged derivatives. The approved 1448 by 1086 Dreamcore pool source matches the current hover photograph.",
+          "scope": "Original asset recovery and exact matching of existing approved photographs.",
+          "source": "lab/INSPIRATION-WORK-STATE.md",
+          "limitations": [
+            "A native higher-resolution source for Midnight Reverie and the exact Dreamcore train composition remains unlocated."
+          ]
         }
       ]
     },
