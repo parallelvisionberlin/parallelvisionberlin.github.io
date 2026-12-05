@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T14:36:00Z",
+  "updatedAt": "2026-12-05T15:36:51Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7911,6 +7911,47 @@
       ],
       "updatedAt": "2026-12-05T14:13:26Z",
       "reviewedSha": "1b62e35c6d6f16ab700ebe08ca5b565ebc3c2272"
+    },
+    {
+      "id": "full-editorial-default-model",
+      "title": "Full Editorial default image model",
+      "component": "PV LAB Full Editorial",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-05T15:36:51Z",
+      "summary": "New Full Editorial sessions select Seedream 5.5 at the existing 1K resolution. Seedream 5 Pro, Lite and Flash remain available in the same menu.",
+      "nextAction": "Verify the four-shot browser quote, CI and production HTML on the linked branch pull request.",
+      "baselineSha": "f9048261dcd4bc3af3f41b5657a4bb1b3b5cff58",
+      "branch": "fix/full-editorial-default-seedream55",
+      "files": [
+        "lab/full-editorial.html",
+        "tests/lab-full-editorial-browser.mjs"
+      ],
+      "links": [
+        {
+          "label": "Change and release checks",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pulls?q=head%3Afix/full-editorial-default-seedream55"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Full Editorial and approved Image UI",
+          "scope": "Both source contract suites passed all 42 tests against the changed markup.",
+          "result": "passed",
+          "source": "tests/lab-full-editorial.test.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Pages pvlab-studio",
+        "limitations": [
+          "Publication is tracked on the change pull request."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Use mocked quote requests for model-default verification."
+      ]
     }
   ]
 }
