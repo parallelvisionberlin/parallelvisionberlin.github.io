@@ -1,0 +1,127 @@
+/* Compact ALTER workspace: owner-approved 5 December composition.
+ * Preserve all preset assets, catalog order, native controls and expanded dialog.
+ * The clean approved fabric master is pending: no screenshot/UI burned into canvas.
+ */
+#beauty-workspace .beauty-editor-grid{
+  display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr);gap:14px 26px;height:auto;min-height:0;
+  background:transparent;overflow:visible;align-items:stretch;
+}
+#beauty-workspace .beauty-editor-grid::before{content:none}
+#beauty-form .beauty-editorial-heading{display:contents}
+#beauty-form .beauty-editorial-heading h1{
+  grid-column:1;grid-row:1;align-self:center;margin:0 0 2px;padding:0 8px;
+  font-size:clamp(28px,2.7vw,46px);font-weight:500;line-height:1.15;letter-spacing:-.04em;
+}
+#beauty-form .beauty-editorial-heading .beauty-back{display:none}
+#beauty-form .beauty-photo{
+  grid-column:1;grid-row:2;align-self:stretch;height:auto;min-height:420px;max-height:none;
+  margin:0;padding:0;border:1px solid #ffffff24;border-radius:12px;background:#141413;position:relative;
+}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) {
+  background:var(--alter-approved-material,none) center/cover no-repeat,#141413;
+}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) .beauty-photo-tile{
+  width:100%;height:100%;max-height:none;min-height:0;inset:0;transform:none;
+  background:transparent;border:0;border-radius:inherit;
+}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) #beauty-photo-empty{
+  top:calc(50% - 88px);width:64px;height:64px;border-radius:12px;background:#1119;
+}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) .beauty-photo-caption{
+  top:50%;left:50%;transform:translate(-50%,-12%);padding:0;width:90%;
+}
+#beauty-form .beauty-photo-caption strong{font-size:clamp(22px,1.8vw,30px)}
+#beauty-form .beauty-photo-caption p{font-size:14px;margin:6px auto 10px}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))) #beauty-change-photo{
+  position:absolute;inset:-72px 0 0;width:100%;height:100%;min-height:100px;
+  opacity:0;
+}
+#beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))) #beauty-change-photo:focus-visible{
+  opacity:1;position:relative;inset:auto;width:auto;height:auto;min-height:40px;
+}
+#beauty-form .beauty-left-settings{
+  grid-column:1;grid-row:2;align-self:end;justify-self:start;z-index:4;
+  display:flex;flex-direction:row;align-items:end;gap:12px;
+  max-width:calc(100% - 32px);width:min(560px,calc(100% - 32px));margin:0 16px 16px;
+  padding:0;border:0;pointer-events:none;
+}
+#beauty-form .beauty-left-settings label{pointer-events:auto;position:relative;min-width:0}
+#beauty-form .beauty-left-settings label>span:first-child,
+#beauty-form .beauty-left-model small{
+  position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;margin:0;
+}
+#beauty-form .beauty-left-model{flex:1.75}
+#beauty-form .beauty-left-setting{flex:1;border:1px solid #ffffff35;background:#131313d9;border-radius:10px;padding:0 12px;height:44px}
+#beauty-form .beauty-left-setting select{width:100%;flex:1;padding-right:20px}
+#beauty-form .beauty-model-control{border-radius:10px;height:44px;min-height:44px;background:#131313d9}
+#beauty-form .beauty-model-thumb{width:29px;height:34px;flex-basis:29px}
+#beauty-form:has(#beauty-photo-preview:not([hidden])) .beauty-left-settings,
+#beauty-form:has(#beauty-result:not([hidden])) .beauty-left-settings{align-self:end}
+#beauty-form:has(#beauty-result:not([hidden])) .beauty-photo{padding-bottom:64px}
+#beauty-form .beauty-edit-panel{
+  grid-column:2;grid-row:1 / 3;align-self:stretch;top:0;width:100%;height:clamp(600px,71vh,780px);
+  min-height:0;max-height:none;margin:0;padding:16px;gap:10px;
+  grid-template-rows:34px 38px minmax(0,1fr) 28px auto 48px;
+  border-radius:14px;background:#101010;border:1px solid #ffffff19;box-shadow:none;
+  backdrop-filter:none;
+}
+#beauty-form .beauty-edit-heading #beauty-reference-open{
+  height:34px;padding:0 4px;background:none;border:0;
+}
+#beauty-form .beauty-edit-heading strong{font-size:25px;letter-spacing:-.03em}
+#beauty-form .beauty-tabs{background:none;border-bottom:1px solid #ffffff16;border-radius:0}
+#beauty-form .beauty-tabs [aria-selected=true]{border-radius:12px;background:#f2eee7;color:#111}
+#beauty-form .beauty-preset-group{container-type:inline-size}
+#beauty-form .beauty-preset-group .beauty-choice-list{
+  --card-gap:10px;
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;
+  grid-auto-rows:auto;align-content:start;gap:var(--card-gap);
+  min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-gutter:stable;
+}
+#beauty-form .beauty-preset-group .beauty-choice-list>button{
+  display:block;position:relative;aspect-ratio:1;width:100%;height:auto;min-height:0;
+  border:1px solid transparent;border-radius:10px;overflow:hidden;isolation:isolate;
+}
+#beauty-form .beauty-preset-group .beauty-choice-list>button .beauty-choice-photo{
+  width:100%;height:100%;border-radius:inherit;
+}
+#beauty-form .beauty-preset-group .beauty-choice-list>button .beauty-choice-name{
+  position:absolute;inset:auto 0 0;text-align:left;opacity:1;
+  background:linear-gradient(transparent,#000b);color:white;
+  padding:22px 9px 9px;font-size:clamp(11px,1vw,15px);line-height:1.16;white-space:normal;
+}
+#beauty-form .beauty-preset-group .beauty-choice-list>button[aria-pressed=true]{
+  border-color:#f5f3ed;box-shadow:inset 0 0 0 1px #f5f3ed;
+}
+#beauty-form .beauty-edit-panel .beauty-direction{gap:4px;font-size:12px}
+#beauty-form .beauty-edit-panel .beauty-direction textarea{
+  min-height:42px;height:42px;font-size:14px;background:#161616;border-radius:8px;
+}
+#beauty-form .beauty-edit-panel #beauty-generate{background:#f3eee6;color:#111;height:48px;min-height:48px}
+#beauty-workspace .beauty-looks{margin-top:0;padding-top:18px;border-top:1px solid #ffffff17}
+#beauty-workspace .beauty-looks-heading strong{font-size:20px}
+#beauty-workspace .beauty-looks-kicker{display:none}
+#beauty-workspace .beauty-looks-list>button{flex-basis:calc((100% - 48px)/4);width:calc((100% - 48px)/4);min-width:210px}
+#beauty-workspace .beauty-looks-list>button:hover .beauty-look-photo{transform:none}
+@media(min-width:701px) and (max-width:1000px){
+  #beauty-workspace .beauty-editor-grid{grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px}
+  #beauty-form .beauty-left-settings{gap:6px;margin:0 8px 8px;max-width:calc(100% - 16px);width:calc(100% - 16px)}
+  #beauty-form .beauty-edit-panel{padding:10px}
+  #beauty-form .beauty-preset-group .beauty-choice-list{gap:6px}
+}
+@media(max-width:700px){
+  #beauty-workspace .beauty-editor-grid{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto auto;gap:12px}
+  #beauty-form .beauty-editorial-heading h1{grid-column:1;grid-row:1;font-size:30px;padding:0}
+  #beauty-form .beauty-photo{grid-column:1;grid-row:2;min-height:340px}
+  #beauty-form .beauty-left-settings{grid-column:1;grid-row:2;gap:6px;max-width:calc(100% - 16px);width:calc(100% - 16px);margin:0 8px 8px}
+  #beauty-form .beauty-left-settings select{font-size:16px}
+  #beauty-form .beauty-model-thumb{display:none}
+  #beauty-form .beauty-left-setting{padding:0 7px}
+  #beauty-form .beauty-edit-panel{grid-column:1;grid-row:3;height:clamp(570px,85vh,700px);padding:12px;gap:8px}
+  #beauty-form .beauty-tabs button{font-size:12px}
+  #beauty-form .beauty-preset-group .beauty-choice-list{gap:6px}
+  #beauty-form .beauty-preset-group .beauty-choice-list>button .beauty-choice-name{font-size:11px;padding:17px 5px 5px}
+  #beauty-form .beauty-edit-panel .beauty-direction textarea{font-size:16px}
+  #beauty-workspace .beauty-looks-list>button{flex-basis:224px;width:224px}
+}
