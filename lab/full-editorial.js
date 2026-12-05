@@ -3,7 +3,8 @@ import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 // Browser-only casting presentation; native app keeps its existing layout.
 if(!window.__PV_LAB_NATIVE__)document.body.classList.add('editorial-web');
 import {takeModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
-import {resolveEditorialWorld,nextEditorialStep,previousEditorialStep,needsStylingChoice} from './editorial-world-presets.js?v=20261111-chrome-desert1';
+import {resolveEditorialWorld,nextEditorialStep,previousEditorialStep} from './editorial-world-presets.js?v=20261111-chrome-desert1';
+import {createEditorialWardrobe} from './editorial-wardrobe-ui.js?v=20261205-1';
 import {platformLocation} from './visuals/editorial-directions/platform/catalog.js?v=20261204-1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1';
 import {createSessionRequest} from './session-request.js?v=20261015-canonical-studio1';
@@ -57,12 +58,110 @@ function applyWorldDefaults(){
 }
 let clerk=null,profile=null,sessionKey='',epoch=0,step=0,directionTab='location',selectedDirections={location:null,moods:null,material:null};
 let chosenCount=4,chosenRatio='3:4',castComposition='mixed',quote=null,quoteBusy=false,quoteError=false,quoteTimer=null,quoteExpiryTimer=null,submitting=false,uncertain=false,pollTimeout=null;
-let files={model:[],outfit:[],location:[]},savedRefs={model:[],outfit:[],location:[]},uploaded=new Map(),results=[],targetCount=4,activeJobs=[],revision=0,progressBatchStart=0,progressBatchSize=4;
+let files={model:[],location:[]},savedRefs={model:[],location:[]},uploaded=new Map(),results=[],targetCount=4,activeJobs=[],revision=0,progressBatchStart=0,progressBatchSize=4;
 const objectUrls=new Map(),sampleFiles=new Map(),savedCharacterThumbnails=new Map();
 const MAX_EDITORIAL_CHARACTERS=4;
 let castLimitNoticeTimer=null;
 let castLimitNoticeFrame=null;
 let modelGroups=[],modelGroupSerial=0,modelUploadTarget=null,charactersLoadSequence=0;
+let activeWardrobeId=null,wardrobeUploadTarget=null,uploadLookSerial=0;
+const uploadedLooks=new Map();
+const catalogFiles=new Map();
+const originalWardrobe={id:'original',name:'Original outfit',original:true,refs:[]};
+function activeWardrobeGroup(){
+ return findModelGroup(activeWardrobeId)||(modelGroups.length===1?modelGroups[0]:null);
+}
+function wardrobeTarget(groupId){
+ const group=groupId?findModelGroup(groupId):activeWardrobeGroup();
+ if(!group)status('Choose the character you want to style.',true);
+ return group;
+}
+function sourceKey(ref){return ref.catalog?.image||ref.file||ref.id}
+function wardrobeRefs(groups=modelGroups){
+ const unique=new Map();
+ for(const group of groups)for(const ref of group.wardrobe?.refs||[])unique.set(sourceKey(ref),ref);
+ return [...unique.values()];
+}
+function wardrobeImage(look){
+ const ref=look?.refs[0];
+ return ref?.catalog?.image||(ref?.file?preview(ref.file):ref?.url)||null;
+}
+function releaseWardrobe(look){
+ const live=new Set([...wardrobeRefs(),...[...uploadedLooks.values()].flatMap(item=>item.refs)]);
+ for(const ref of look?.refs||[]){
+  if(live.has(ref))continue;
+  if(ref.file)pruneFile(ref.file);
+  if(ref.url)URL.revokeObjectURL(ref.url);
+ }
+}
+function missingWardrobe(){return modelGroups.find(group=>!group.wardrobe)}
+function renderWardrobe(){
+ if(!findModelGroup(activeWardrobeId))activeWardrobeId=null;
+ const active=activeWardrobeGroup(),locked=submitting||uncertain;
+ const input=$('styling-direction'),description=active?.wardrobe?.description||'';
+ if(input.value!==description)input.value=description;
+ input.disabled=locked||!active;
+ $('add-outfits').disabled=locked||!active;
+ const uploads=[...uploadedLooks.values()].map(look=>({id:look.id,name:look.name,thumbnail:wardrobeImage(look)}));
+ wardrobeUI.render({activeCharacterId:active?.id||null,locked,uploads,characters:modelGroups.map(group=>{
+  const look=group.wardrobe;
+  return {id:group.id,name:group.name,thumbnail:groupCover(group),look:look?{
+   id:look.id,name:look.name,original:Boolean(look.original),thumbnail:wardrobeImage(look),description:look.description||''
+  }:null};
+ })});
+ if(step===2)$('step-next').disabled=locked||Boolean(missingWardrobe());
+}
+function selectWardrobeCharacter(id){
+ if(submitting||uncertain||!findModelGroup(id))return;
+ activeWardrobeId=id;status('');renderWardrobe();renderStylingFooter();
+}
+function setWardrobe(id,look){
+ if(submitting||uncertain)return false;
+ const group=wardrobeTarget(id);if(!group)return false;
+ const previous=group.wardrobe;
+ group.wardrobe=look;
+ if(totalReferences()>10){
+  group.wardrobe=previous;
+  status('This look would exceed ten photographs in one shot. Remove a reference or choose solo compositions.',true);
+  return false;
+ }
+ releaseWardrobe(previous);invalidateQuote();renderWardrobe();renderStylingFooter();updateSeriesSummary();status('');return true;
+}
+function describeWardrobe(){
+ const group=wardrobeTarget();if(!group||submitting||uncertain)return;
+ const description=$('styling-direction').value;
+ let look=group.wardrobe;
+ if(!look||look.id==='described')look=description.trim()?{id:'described',name:'Described look',refs:[]}:null;
+ if(look)look={...look,description};
+ setWardrobe(group.id,look);
+}
+function requestOutfitUpload(){
+ if(submitting||uncertain)return;
+ const target=wardrobeTarget();if(!target)return;
+ wardrobeUploadTarget=target.id;$('outfit-files').click();
+}
+function assignWardrobeUpload(list,id){
+ const group=wardrobeTarget(id);if(!group||submitting||uncertain)return;
+ const batch=Array.from(list||[]);
+ if(!batch.length)return;
+ if(batch.length>3||batch.some(file=>!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>20*1024*1024)){
+  status('Select up to three JPG, PNG or WebP photographs under 20 MB each for this look.',true);return;
+ }
+ const name=batch[0].name.replace(/\.[^.]+$/,'')+(batch.length>1?' + '+(batch.length-1):'');
+ const look={id:'upload-'+(++uploadLookSerial),name,refs:batch.map(file=>({file}))};
+ uploadedLooks.set(look.id,look);
+ if(!setWardrobe(group.id,look))uploadedLooks.delete(look.id);
+}
+const wardrobeUI=createEditorialWardrobe({
+ selectLook(look,id){
+  const name=look.title.toLowerCase().replace(/\b[a-z]/g,letter=>letter.toUpperCase());
+  setWardrobe(id,{id:look.id,name,refs:[{catalog:look}]});
+ },
+ selectUpload(lookId,id){const look=uploadedLooks.get(lookId);if(look)setWardrobe(id,look)},
+ keepOriginal(id){setWardrobe(id,originalWardrobe)},
+ clearLook(id){setWardrobe(id,null)},
+ setActiveCharacter:selectWardrobeCharacter
+});
 const nameFor = (file)=>file?.name?.slice(0,120)||'Reference';
 function effectiveCastMode(){return modelGroups.length>1?'cast':'one';}
 // The approved portraits need different focal points in very wide Composition
@@ -170,9 +269,10 @@ function renderIdentityFooter(){
 // existing responsive footer placement without overlaying the image rail.
 function renderStylingFooter(){
  const active=step===2,dock=$('editorial-footer-styling');
+ $('wardrobe-controls').hidden=!active;
  const footer=$('step-footer'),thumbs=$('outfit-thumbs');
  const staging=$('styling-selection-home'),holder=$('styling-selected-thumbs');
- const total=files.outfit.length+savedRefs.outfit.length;
+ const total=modelGroups.filter(group=>group.wardrobe).length;
  // Keep the phone's existing form/footer placement. This change is the
  // owner-approved desktop Identity layout, not a mobile workflow redesign.
  const desktop=matchMedia('(min-width:801px)').matches;
@@ -203,10 +303,10 @@ function renderStylingFooter(){
   document.querySelector('.flow-main').insertBefore(footer,$('editorial-status'));
  }
  if(thumbs.parentElement!==holder)holder.append(thumbs);
- $('styling-selection-count').textContent=total+' / 3 garments selected';
+ $('styling-selection-count').textContent=total+' / '+modelGroups.length+' styled';
  $('styling-clear-outfits').hidden=!total;
  const add=$('styling-footer-add');
- add.hidden=!total||total>=3;
+ add.hidden=!activeWardrobeGroup();
  add.disabled=submitting;
 }
 // Responsive casting feedback without changing the document height.
@@ -237,7 +337,7 @@ function showCastLimitNotice(){
 }
 function createModelGroup(name,origin='upload'){
  if(modelGroups.length>=MAX_EDITORIAL_CHARACTERS)return null;
- const group={id:'cast-'+(++modelGroupSerial),name:name||'Your model',origin,files:[],saved:[]};
+ const group={id:'cast-'+(++modelGroupSerial),name:name||'Your model',origin,files:[],saved:[],wardrobe:curatedWorld?originalWardrobe:null};
  modelGroups.push(group);return group;
 }
 function findModelGroup(id){return modelGroups.find(group=>group.id===id)}
@@ -254,7 +354,7 @@ function removeModelGroup(id){
   savedRefs.model=savedRefs.model.filter(x=>x!==ref);
   if(ref.url)URL.revokeObjectURL(ref.url);
  }
- modelGroups=modelGroups.filter(g=>g!==group);
+ modelGroups=modelGroups.filter(g=>g!==group);releaseWardrobe(group.wardrobe);
  invalidateQuote();renderFiles();
 }
 function removeModelReference(groupId,reference){
@@ -265,7 +365,7 @@ function removeModelReference(groupId,reference){
   group.saved=group.saved.filter(r=>r!==reference);savedRefs.model=savedRefs.model.filter(r=>r!==reference);
   if(reference.url)URL.revokeObjectURL(reference.url);
  }
- if(!group.files.length&&!group.saved.length)modelGroups=modelGroups.filter(g=>g!==group);
+ if(!group.files.length&&!group.saved.length){modelGroups=modelGroups.filter(g=>g!==group);releaseWardrobe(group.wardrobe)}
  invalidateQuote();renderFiles();
 }
 function modelGroupReferences(group){return [...group.saved.map(ref=>({kind:'saved',value:ref})),...group.files.map(file=>({kind:'file',value:file}))]}
@@ -285,8 +385,18 @@ function referenceCount(kind,locationId=selectedDirections.location){
  if(kind==='location')return locationFiles(locationId).length+savedRefs.location.length+Number(locationId===platformLocation.id);
  return files[kind].length+savedRefs[kind].length;
 }
+function referenceLoad(groups,locationId=selectedDirections.location){
+ const identities=groups.reduce((n,group)=>n+group.files.length+group.saved.length,0);
+ return identities+wardrobeRefs(groups).length+referenceCount('location',locationId);
+}
 function totalReferences(locationId=selectedDirections.location){
- return referenceCount('model')+referenceCount('outfit')+referenceCount('location',locationId);
+ if(castComposition!=='alternating')return referenceLoad(modelGroups,locationId);
+ return Math.max(referenceLoad([],locationId),...modelGroups.map(group=>referenceLoad([group],locationId)));
+}
+function modelReferenceSpace(groupId){
+ if(castComposition!=='alternating')return 10-totalReferences();
+ const target=findModelGroup(groupId);
+ return 10-referenceLoad(target?[target]:[]);
 }
 function setPlatformLighting(active){
  for(const id of ['editorial-time','editorial-palette']){
@@ -324,9 +434,18 @@ function resetAll(){invalidateQuote();clearTimeout(pollTimeout);submitting=false
  if(platformSelected())setPlatformLighting(false);
  if(platformCampaign?.file)pruneFile(platformCampaign.file);
  platformCampaign=null;
- for(const collection of Object.values(files))collection.forEach(pruneFile);files={model:[],outfit:[],location:[]};sampleFiles.clear();modelGroups=[];modelUploadTarget=null;charactersLoadSequence++;
- for(const url of savedCharacterThumbnails.values())URL.revokeObjectURL(url);savedCharacterThumbnails.clear();for(const ref of Object.values(savedRefs).flat())if(ref.url)URL.revokeObjectURL(ref.url);savedRefs={model:[],outfit:[],location:[]};
+ const oldWardrobes=[...modelGroups.map(group=>group.wardrobe),...uploadedLooks.values()];modelGroups=[];uploadedLooks.clear();
+ for(const look of oldWardrobes)releaseWardrobe(look);
+ activeWardrobeId=null;wardrobeUploadTarget=null;catalogFiles.clear();uploaded=new Map();
+ const savedDialog=$('saved-elements-dialog');if(savedDialog.open)savedDialog.close();
+ $('saved-elements-list').replaceChildren();
+ for(const collection of Object.values(files))collection.forEach(pruneFile);files={model:[],location:[]};sampleFiles.clear();modelUploadTarget=null;charactersLoadSequence++;
+ for(const url of savedCharacterThumbnails.values())URL.revokeObjectURL(url);savedCharacterThumbnails.clear();for(const ref of Object.values(savedRefs).flat())if(ref.url)URL.revokeObjectURL(ref.url);savedRefs={model:[],location:[]};
  for(const id of ['styling-direction','location-direction','editorial-prompt'])$(id).value='';
+ $('panel-style').dataset.styleMode='reference';
+ for(const tab of document.querySelectorAll('[data-style-view]')){
+  const selected=tab.dataset.styleView==='reference';tab.classList.toggle('is-selected',selected);tab.setAttribute('aria-pressed',String(selected));
+ }
  $('garment-guide').value='70';$('mood-guide').value='60';
  chosenCount=4;chosenRatio='3:4';castComposition='mixed';selectedDirections={location:null,moods:null,material:null};directionTab='location';for(const id of ['editorial-time','editorial-atmosphere','editorial-palette'])$(id).selectedIndex=0;
  worldLoadVersion++;worldLoadPromise=null;worldLoadError=null;applyWorldDefaults();
@@ -382,7 +501,7 @@ function go(next){const previousStep=step;if(next!==1)stopCastingWheelCoast();if
   }
  }
  $('step-next').disabled=next===1&&modelGroups.length===0;
- renderIdentityFooter();renderStylingFooter();invalidateQuote();updateGenerationMotion();
+ renderIdentityFooter();renderStylingFooter();renderWardrobe();invalidateQuote();updateGenerationMotion();
  // The casting track has width 0 on the welcome screen; measure only once Identity is visible.
  if(next>=1&&next<=3)requestAnimationFrame(updateCastCarouselControls);
  // On first entry from Identity show Chrome in full; keep the user's chosen
@@ -442,9 +561,8 @@ function renderModelGroups(){
 }
 function renderFiles(){
  renderModelGroups();
- for(const [kind,id] of [['outfit','outfit-thumbs'],['location','location-thumbs']]){
-  const box=$(id);box.replaceChildren();
-  for(const file of kind==='location'?locationFiles():files[kind]){const item=document.createElement('div');item.className='thumb';
+ const kind='location',box=$('location-thumbs');box.replaceChildren();
+  for(const file of locationFiles()){const item=document.createElement('div');item.className='thumb';
    const img=document.createElement('img');img.src=preview(file);img.alt=nameFor(file);item.append(img);
    const remove=document.createElement('button');remove.type='button';remove.setAttribute('aria-label','Remove '+nameFor(file));remove.textContent='×';
    remove.addEventListener('click',()=>{if(submitting)return;files[kind]=files[kind].filter(f=>f!==file);pruneFile(file);invalidateQuote();renderFiles()});item.append(remove);box.append(item)}
@@ -453,8 +571,7 @@ function renderFiles(){
    const remove=document.createElement('button');remove.type='button';remove.textContent='×';remove.setAttribute('aria-label','Remove saved '+ref.name);
    remove.addEventListener('click',()=>{if(submitting)return;savedRefs[kind]=savedRefs[kind].filter(r=>r!==ref);if(ref.url)URL.revokeObjectURL(ref.url);invalidateQuote();renderFiles()});item.append(remove);
    const badge=document.createElement('small');badge.className='saved-badge';badge.textContent='ELEMENT';item.append(badge);box.append(item)}
- }
- renderStylingFooter();updateSeriesSummary();refreshSampleStates();
+ renderWardrobe();renderStylingFooter();updateSeriesSummary();refreshSampleStates();
 }
 function openModelPicker(target=null){
  if(submitting)return;
@@ -463,11 +580,11 @@ function openModelPicker(target=null){
 }
 function addFiles(kind,list,groupId=null,label=null){
  if(submitting)return;
- const incoming=Array.from(list||[]),limit={model:8,outfit:3,location:2}[kind];
+ const incoming=Array.from(list||[]),limit=kind==='model'?8:2;
  const accept=incoming.filter(file=>['image/jpeg','image/png','image/webp'].includes(file.type)&&file.size<=20*1024*1024&&file.size>0);
  if(accept.length!==incoming.length)status('Use JPG, PNG or WebP photographs under 20 MB each.',true);
- const used=totalReferences();
- const allowed=Math.min(Math.max(0,limit-referenceCount(kind)),Math.max(0,10-used));
+ const space=kind==='model'?modelReferenceSpace(groupId):10-totalReferences();
+ const allowed=Math.min(Math.max(0,limit-referenceCount(kind)),Math.max(0,space));
  const accepted=accept.slice(0,allowed);
  if(kind==='model'&&accepted.length){
   const group=groupId?findModelGroup(groupId):createModelGroup(label||'Your model '+(modelGroups.length+1));
@@ -478,7 +595,7 @@ function addFiles(kind,list,groupId=null,label=null){
   group.files.push(...accepted);
  }
  files[kind].push(...accepted);
- if(accept.length>allowed)status('Reference limit reached: eight model photos, three garments and two locations, with ten references maximum.',true);
+ if(accept.length>allowed)status('Reference limit reached. Choose up to eight identity photos and two locations, with ten references per shot.',true);
  invalidateQuote();renderFiles();
 }
 
@@ -493,8 +610,9 @@ function updateSeriesSummary(){
  const count=kind=>files[kind].length+savedRefs[kind].length;
  showImage('review-model-thumb',source('model'));
  model.textContent=modelGroups.length?(modelGroups.length+' model'+(modelGroups.length===1?'':'s')+' / '+count('model')+' reference photo'+(count('model')===1?'':'s')+(modelGroups.length>1?' / '+({mixed:'Solo + group',alternating:'Solo only',together:'Group only'}[castComposition]):'')):'No model selected';
- showImage('review-outfit-thumb',source('outfit'));
- $('review-outfit-text').textContent=count('outfit')?count('outfit')+' wardrobe reference'+(count('outfit')===1?'':'s'):$('styling-direction').value.trim()?'Described wardrobe':curatedWorld?'Keep subject styling':'No wardrobe selected';
+ const styled=modelGroups.filter(group=>group.wardrobe).length;
+ showImage('review-outfit-thumb',modelGroups.map(group=>wardrobeImage(group.wardrobe)).find(Boolean));
+ $('review-outfit-text').textContent=styled?styled+' of '+modelGroups.length+' models assigned':'No wardrobe selected';
  const picks=Object.entries(selectedDirections).map(([k,id])=>directionSets[k].find(d=>d.id===id)).filter(Boolean);
  const featured=curatedWorld&&!platformSelected();
  $('editorial-world-preset').hidden=!featured;
@@ -510,28 +628,23 @@ function refreshSampleStates(){
 }
 async function toggleSample(button){
  if(submitting||button.disabled)return;
- const kind=button.dataset.sampleKind,existing=sampleFiles.get(button);
- if(existing&&files[kind]?.includes(existing)){
-  if(kind==='model'){
-   const group=modelGroups.find(g=>g.files.includes(existing));
-   if(group)removeModelGroup(group.id);
-  }else{
-   files[kind]=files[kind].filter(f=>f!==existing);pruneFile(existing);invalidateQuote();renderFiles();
-  }
-  status(kind==='model'?'':'Reference removed.');return;
+ const existing=sampleFiles.get(button);
+ if(existing&&files.model.includes(existing)){
+  const group=modelGroups.find(g=>g.files.includes(existing));
+  if(group)removeModelGroup(group.id);
+  status('');return;
  }
- if(kind==='model'&&modelGroups.length>=MAX_EDITORIAL_CHARACTERS){showCastLimitNotice();return;}
- const limit={model:8,outfit:3}[kind],num=files[kind].length+savedRefs[kind].length;
- if(num>=limit){status('You can select up to '+limit+' '+(kind==='model'?'model photos':'wardrobe references')+'.',true);return}
+ if(modelGroups.length>=MAX_EDITORIAL_CHARACTERS){showCastLimitNotice();return;}
+ if(referenceCount('model')>=8){status('You can select up to eight model photographs.',true);return}
  button.disabled=true;
  try{
   const response=await fetch(new URL(button.dataset.sampleSrc,location.href),{credentials:'same-origin'});
   if(!response.ok)throw Error('Reference photograph is unavailable.');
   const blob=await response.blob();
   const type=['image/jpeg','image/png','image/webp'].includes(blob.type)?blob.type:(button.dataset.sampleSrc.endsWith('.jpg')?'image/jpeg':'image/webp');
-  const file=new File([blob],kind+'-reference-'+Date.now()+'.'+(type==='image/jpeg'?'jpg':type==='image/png'?'png':'webp'),{type});
-  const before=files[kind].length;addFiles(kind,[file],null,kind==='model'?button.dataset.sampleLabel.replace(/ portrait$/i,''):null);
-  if(files[kind].includes(file)&&files[kind].length>before){sampleFiles.set(button,file);renderFiles();status(kind==='model'?'':'Added to your styling.')}
+  const file=new File([blob],'model-reference-'+Date.now()+'.'+(type==='image/jpeg'?'jpg':type==='image/png'?'png':'webp'),{type});
+  addFiles('model',[file],null,button.dataset.sampleLabel.replace(/ portrait$/i,''));
+  if(files.model.includes(file)){sampleFiles.set(button,file);renderFiles();status('')}
  }catch(error){status(error.message,true)}
  finally{button.disabled=false;refreshSampleStates()}
 }
@@ -571,7 +684,7 @@ function renderDirections(){
  updateSeriesSummary();
 }
 function validateStep(){if(step===1&&modelGroups.length<1){status('Add at least one photograph of your model.',true);$('model-drop').focus();return false;}
- if(step===2&&needsStylingChoice(Boolean(curatedWorld),files.outfit.length+savedRefs.outfit.length,$('styling-direction').value)){status('Add a garment image or describe your styling.',true);$('styling-direction').focus();return false;}
+ if(step===2&&missingWardrobe()){selectWardrobeCharacter(missingWardrobe().id);status('Choose a look or keep the original outfit for each character.',true);return false;}
  return true;}
 async function worldReferenceFile(reference,worldName='Chrome Desert'){
  const response=await fetch(reference.src,{cache:'force-cache'});
@@ -619,11 +732,11 @@ function getSettings(){
  const parts=[
   'PV LAB Full Editorial series. Photorealistic high-fashion campaign photography, grounded natural skin texture, convincing fabric and plausible anatomy. Cohesive visual direction across the series, realistic lighting, non-plastic skin and restrained retouching.',
   'Preserve the recognizable facial identity from identity reference photographs as faithfully as the model can; use them for facial features, not the original pose or background. Identity importance '+identity+' percent as creative guidance.',
-  curatedWorld&&!files.outfit.length&&!savedRefs.outfit.length&&!$('styling-direction').value.trim()
+  curatedWorld&&modelGroups.every(group=>group.wardrobe?.original)
    ?"Keep the chosen subject's own clothing where possible. Do not copy any clothing, face or pose from curated-world scenery photographs."
    :'Translate garment references onto the selected person or cast without copying the original reference wearer. Prioritize believable cloth fit and material detail. Garment importance '+emphasis+' percent as creative guidance.',
   'Editorial art direction: '+(curatedWorld&&!platformSelected()?curatedWorld.prompt+' ':'')+moodText+' '+lighting+' '+atmosphere+' '+palette+' Mood importance '+mood+' percent as creative guidance.',
-  $('styling-direction').value.trim(),$('location-direction').value.trim(),$('editorial-prompt').value.trim(),
+  $('location-direction').value.trim(),$('editorial-prompt').value.trim(),
   platformSelected()?'Vary the pose and camera angle within the centered, full-length composition.':'Frame one standalone photograph with a considered editorial pose. Maintain the same selected identity or cast, palette, materials and location language across the series; vary framing and body posture naturally between distinct images.'
  ];
  const prompt=parts.filter(Boolean).join('\n');
@@ -648,21 +761,41 @@ const editorialShots=[
 // One immutable shot direction and reference subset per quote, not four
 // provider calls sharing the same prompt.
 function editorialShotPlan(index,total,references,base){
- const other=references.filter(r=>r.role!=='identity');
  const cast=modelGroups.length>1;
- const grouped=modelGroups.map(group=>references.filter(r=>r.role==='identity'&&r.groupId===group.id));
- const first=index%grouped.length,groupShot=cast&&(castComposition==='together'||(castComposition==='mixed'&&index%4===3));
- const selected=groupShot?grouped.flat():grouped[first];
- const groupSize=grouped.length;
+ const groupShot=cast&&(castComposition==='together'||(castComposition==='mixed'&&index%4===3));
+ const participants=groupShot?modelGroups:[modelGroups[index%modelGroups.length]];
+ const groupSize=participants.length;
+ const identities=participants.flatMap(group=>references.filter(ref=>ref.role==='identity'&&ref.groupId===group.id));
+ const garmentKeys=new Set(wardrobeRefs(participants).map(sourceKey));
+ const garments=references.filter(ref=>ref.role==='outfit'&&garmentKeys.has(ref.key));
+ const shotReferences=[...identities,...garments,...references.filter(ref=>ref.role==='room')];
+ if(shotReferences.length>10)throw Error('A shot exceeds ten reference photographs. Reduce the reference views or choose solo compositions.');
+ const imageNumbers=refs=>refs.map(ref=>'Image '+(shotReferences.indexOf(ref)+1)).join(', ');
+ const originalPhotos=new Set();
+ const wardrobeDirections=participants.map(group=>{
+  const look=group.wardrobe;if(!look)throw Error('Choose a look or keep the original outfit for '+group.name+'.');
+  const identityPhotos=identities.filter(ref=>ref.groupId===group.id);
+  const identity=imageNumbers(identityPhotos);
+  if(look.original)originalPhotos.add(identityPhotos[0]);
+  const keys=new Set(look.refs.map(sourceKey));
+  const garment=imageNumbers(garments.filter(ref=>keys.has(ref.key)));
+  const clothing=look.original?'keep the original outfit shown in '+imageNumbers(identityPhotos.slice(0,1)):
+   garment?'wear '+(look.refs[0]?.catalog?.title||look.name)+' from '+garment+'; transfer the clothing only, never the wearer':'use the described styling';
+  return 'Model '+(modelGroups.indexOf(group)+1)+' ('+group.name+', identity '+identity+'): '+clothing+'. '+(look.description||'');
+ }).join('\n');
  const personInstruction=cast?(groupShot
   ?'Exactly '+groupSize+' distinct adult models appear together in the same coherent photograph. Each model may have multiple reference views. Preserve each individual identity without blending, adding, or swapping faces.'
   :'Exactly one adult model appears using all selected views of the same person. No second figure or blended facial features.')
   :'Exactly one adult model appears. All identity photographs are reference views of that same person, not separate people.';
- const shotReferences=[...selected,...other];
  const shots=platformSelected()?platformLocation.shots:editorialShots;
- const prompt=base.prompt+'\nCAMPAIGN SHOT '+(index+1)+' OF '+total+': '+shots[index%shots.length]+' '+personInstruction+' Keep the same creative world, wardrobe, location, palette, lighting and photographic treatment across this series. One photograph only, never a collage or contact sheet.';
+ const prompt=base.prompt+'\n'+wardrobeDirections+'\nCAMPAIGN SHOT '+(index+1)+' OF '+total+': '+shots[index%shots.length]+' '+personInstruction+' Keep the same creative world, wardrobe, location, palette, lighting and photographic treatment across this series. One photograph only, never a collage or contact sheet.';
  if(prompt.length>(base.engine==='seedreamlite'?3000:5000))throw Error('The combined shot brief exceeds the selected model prompt limit. Shorten the creative text.');
- return {references:shotReferences,settings:{...base,prompt,referenceRoles:shotReferences.map(({file,role,note=''})=>({role,name:nameFor(file),note}))}};
+ // The stock Identity role excludes clothing. Assign both properties to the first
+ // view for Keep Original; other views still reinforce facial identity only.
+ const referenceRoles=shotReferences.map(ref=>originalPhotos.has(ref)
+  ?{role:'custom',name:nameFor(ref.file),note:'IDENTITY FIRST: Preserve this model’s recognizable facial identity, facial structure, natural eye shape and color, hairline, hair and skin. Keep the original visible clothing on this person. Allow the requested pose, background and lighting to change.'}
+  :{role:ref.role,name:nameFor(ref.file),note:ref.note||''});
+ return {references:shotReferences,settings:{...base,prompt,referenceRoles}};
 }
 async function signIn(){if(!clerk)clerk=await loadLabAccount();const href=location.href;openLabSignIn(clerk,{forceRedirectUrl:href,signInForceRedirectUrl:href,signUpForceRedirectUrl:href})}
 async function sync(){
@@ -681,18 +814,47 @@ async function sync(){
  const version=epoch;
  try{profile=await api('/api/session');$('editorial-signin').hidden=true;const characterId=new URLSearchParams(location.search).get('useCharacter');if(characterId){const currentEpoch=epoch;try{const response=await api('/api/packs');if(currentEpoch!==epoch)return;const pack=(response.packs||[]).find(p=>p.id===characterId&&typeof p.name==='string'&&p.name.startsWith('PVSCENE1|characters|')&&Array.isArray(p.refs)&&p.refs.length);if(!pack)throw Error('Character not available in your account.');go(1);setIdentitySource('saved');addSavedCharacter(pack,pack.refs.filter(r=>typeof r.id==='string'&&r.id));const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);}catch(error){if(currentEpoch===epoch)status(error.message,true);}}if(step===4)invalidateQuote();if($('panel-model').dataset.modelMode==='saved')void showSavedCharacters();const credits=profile?.credits?.balance??profile?.balanceCredits??profile?.wallet?.balance;if(Number.isSafeInteger(credits))$('editorial-balance').textContent=credits.toLocaleString()+' credits';}catch(error){if(version!==epoch)return;profile=null;status('Your account could not be checked: '+error.message,true);}
 }
-async function uploadReferences(platformFile){
- const selected=[...modelGroups.flatMap(group=>group.files.map(file=>({file,role:'identity',groupId:group.id}))),...files.outfit.map(file=>({file,role:'outfit'})),...locationFiles().map(file=>({file,role:'room'}))];
- if(platformFile)selected.push({file:platformFile,role:'room',note:'Primary location for every campaign shot. Preserve this platform and its surroundings.'});
- const ids=[];
- for(const item of selected){
-  let id=uploaded.get(item.file);
-  if(!id){const response=await api('/api/uploads',{method:'POST',body:item.file,headers:{'Content-Type':item.file.type,'X-Filename':encodeURIComponent(item.file.name)}});
-   if(!response?.id)throw Error('PV LAB did not confirm the uploaded photograph.');id=response.id;uploaded.set(item.file,id);}
-  ids.push({...item,id});
+async function fileForCatalog(look){
+ let pending=catalogFiles.get(look.image);
+ if(!pending){
+  pending=(async()=>{
+   const response=await fetch(new URL(look.image,location.href),{credentials:'same-origin'});
+   if(!response.ok)throw Error('The wardrobe photograph could not load. Try checking the price again.');
+   const blob=await response.blob();
+   if(!blob.size||blob.size>20*1024*1024||blob.type!=='image/jpeg')throw Error('The wardrobe photograph could not be verified.');
+   return new File([blob],look.id+'.jpg',{type:'image/jpeg'});
+  })();
+  catalogFiles.set(look.image,pending);
+  pending.catch(()=>{if(catalogFiles.get(look.image)===pending)catalogFiles.delete(look.image)});
  }
- for(const [kind,role] of [['model','identity'],['outfit','outfit'],['location','room']])for(const ref of savedRefs[kind])ids.push({id:ref.id,role,groupId:kind==='model'?modelGroups.find(g=>g.saved.includes(ref))?.id||null:null,file:{name:ref.name}});
- return ids;
+ return pending;
+}
+async function uploadReferences(platformFile,revisionId){
+ const cache=uploaded;
+ // Use the same ordered views as the cast portrait, including a saved
+ // Character with additional uploads. Its first view defines Keep Original.
+ const selected=modelGroups.flatMap(group=>modelGroupReferences(group).map(({kind,value})=>({
+  groupId:group.id,role:'identity',...(kind==='saved'?{id:value.id,file:{name:value.name}}:{file:value})
+ })));
+ for(const ref of wardrobeRefs()){
+  const file=ref.catalog?await fileForCatalog(ref.catalog):ref.file||{name:ref.name};
+  selected.push({file,id:ref.id,key:sourceKey(ref),role:'outfit'});
+ }
+ selected.push(...locationFiles().map(file=>({file,role:'room'})),
+  ...savedRefs.location.map(ref=>({id:ref.id,file:{name:ref.name},role:'room'})));
+ if(platformFile)selected.push({file:platformFile,role:'room',note:'Primary location for every campaign shot. Preserve this platform and its surroundings.'});
+ for(const item of selected){
+  if(revisionId!==revision)return [];
+  if(item.id)continue;
+  let id=cache.get(item.file);
+  if(!id){
+   const response=await api('/api/uploads',{method:'POST',body:item.file,headers:{'Content-Type':item.file.type,'X-Filename':encodeURIComponent(item.file.name)}});
+   if(!response?.id)throw Error('PV LAB did not confirm the uploaded photograph.');
+   id=response.id;cache.set(item.file,id);
+  }
+  item.id=id;
+ }
+ return selected;
 }
 
 // The editor owns the files and unsaved cast in memory. Keep that document alive
@@ -811,10 +973,10 @@ function addSavedCharacter(pack,refs){
  if(modelGroups.some(group=>group.origin===pack.name)){status('That character is already in your cast. Use Add reference for another photo.',true);return}
  if(modelGroups.length>=MAX_EDITORIAL_CHARACTERS){showCastLimitNotice();return;}
  const available=4-files.model.length-savedRefs.model.length;
- const used=totalReferences();
- if(Math.min(available,10-used)<=0){status('Four model reference photos maximum. Remove one before adding another model.',true);return}
- const count=Math.min(available,10-used,2);
- const selected=refs.filter(ref=>!Object.values(savedRefs).flat().some(x=>x.id===ref.id)).slice(0,count);
+ const space=modelReferenceSpace(null);
+ if(Math.min(available,space)<=0){status('Four model reference photos maximum. Remove one before adding another model.',true);return}
+ const count=Math.min(available,space,2);
+ const selected=refs.filter(ref=>![...Object.values(savedRefs).flat(),...wardrobeRefs()].some(x=>x.id===ref.id)).slice(0,count);
  if(!selected.length){status('These saved views are already selected.',true);return}
  const group=createModelGroup(name,pack.name);
  for(const ref of selected){
@@ -830,6 +992,7 @@ function addSavedCharacter(pack,refs){
 
 const elementTypes={model:'characters',outfit:'outfits',location:'locations'};
 async function openSaved(kind){
+ const target=kind==='outfit'?wardrobeTarget():null;if(kind==='outfit'&&!target)return;
  if(!profile){await signIn();return}
  const dlg=$('saved-elements-dialog'),container=$('saved-elements-list');container.replaceChildren();dlg.showModal();
  const loading=document.createElement('p');loading.textContent='Loading private '+elementTypes[kind]+'…';container.append(loading);
@@ -842,12 +1005,31 @@ async function openSaved(kind){
    const detail=document.createElement('small');detail.textContent=pack.refs.length+' saved view'+(pack.refs.length===1?'':'s');
    row.append(name,detail);container.append(row);
    row.addEventListener('click',async()=>{
-    const max={model:8,outfit:3,location:2}[kind];
+    if(kind==='outfit'){
+     if(!findModelGroup(target.id)||submitting||uncertain)return;
+     const previous=wardrobeRefs();
+     const seen=new Set([...savedRefs.model,...savedRefs.location].map(ref=>ref.id));
+     const refs=[];
+     for(const r of pack.refs){
+      if(!r.id||typeof r.id!=='string'||seen.has(r.id))continue;
+      seen.add(r.id);refs.push(previous.find(ref=>ref.id===r.id)||{id:r.id,name:r.name||name.textContent,url:null});
+      if(refs.length===3)break;
+     }
+     if(!refs.length){status('No usable wardrobe photographs are available in this outfit.',true);return}
+     if(!setWardrobe(target.id,{id:'saved:'+pack.id,name:name.textContent,refs}))return;
+     dlg.close();
+     for(const ref of refs)if(!ref.url)void fetchBlob('/api/assets/'+encodeURIComponent(ref.id)+'/thumbnail').then(blob=>{
+      if(!wardrobeRefs().includes(ref)||ref.url)return;
+      ref.url=URL.createObjectURL(blob);renderFiles();
+     }).catch(()=>{});
+     return;
+    }
+    const max={model:8,location:2}[kind];
     const existing=referenceCount(kind);
     const used=totalReferences();
     const allowed=Math.min(max-existing,10-used,2);
     if(allowed<=0){status('This category already has its maximum reference images.',true);dlg.close();return}
-    const refs=pack.refs.filter(r=>typeof r.id==='string'&&r.id&&!Object.values(savedRefs).flat().some(e=>e.id===r.id)).slice(0,allowed);
+    const refs=pack.refs.filter(r=>typeof r.id==='string'&&r.id&&![...Object.values(savedRefs).flat(),...wardrobeRefs()].some(e=>e.id===r.id)).slice(0,allowed);
     for(const r of refs){
      const record={id:r.id,name:r.name||name.textContent,role:kind,url:null};savedRefs[kind].push(record);
      void fetchBlob('/api/assets/'+encodeURIComponent(r.id)+'/thumbnail').then(blob=>{if(!savedRefs[kind].includes(record))return;record.url=URL.createObjectURL(blob);renderFiles()}).catch(()=>{});
@@ -883,7 +1065,8 @@ async function prepareBatch(){
   if(campaign&&!campaign.file)campaign.file=await worldReferenceFile(campaign.reference,'Platform');
   else if(curatedWorld&&!campaign){await loadWorldReferences();if(worldLoadError)throw worldLoadError;}
   if(revisionId!==revision)return;
-  const settings=getSettings();const references=await uploadReferences(campaign?.file);if(revisionId!==revision)return;
+  if(missingWardrobe()){go(2);selectWardrobeCharacter(missingWardrobe().id);status('Choose a look or keep the original outfit for each character.',true);return}
+  const settings=getSettings();const references=await uploadReferences(campaign?.file,revisionId);if(revisionId!==revision)return;
   const plans=Array.from({length:Math.min(4,remain)},(_,i)=>editorialShotPlan(results.length+i,chosenCount,references,settings));
   // Preflight is non-billable. No paid job is submitted until the user presses Generate.
   // Each shot reuses the previous shot's verified photos. Concurrent cold quotes
@@ -1039,7 +1222,7 @@ $('editorial-top-back').addEventListener('click',()=>{if(!submitting){go(previou
 $('step-next').addEventListener('click',()=>{if(submitting)return;if(step===4)return;if(validateStep()){go(nextEditorialStep(step,Boolean(curatedWorld)));status('')}});
 $('editorial-generate').addEventListener('click',()=>void generateEditorial().catch(error=>status(error.message,true)));
 $('editorial-reset').addEventListener('click',()=>{if(submitting){status('A paid generation is running. Open History before starting another.',true);return}resetAll()});
-for(const b of document.querySelectorAll('[data-sample-kind]'))b.addEventListener('click',()=>void toggleSample(b));
+for(const b of document.querySelectorAll('[data-sample-kind="model"]'))b.addEventListener('click',()=>void toggleSample(b));
 for(const b of document.querySelectorAll('[data-source-view]'))b.addEventListener('click',()=>setIdentitySource(b.dataset.sourceView));
 for(const b of document.querySelectorAll('[data-style-view]'))b.addEventListener('click',()=>{
  stopStylingWheelCoast();
@@ -1252,19 +1435,10 @@ $('model-drop').addEventListener('click',()=>openModelPicker());
 $('model-drop').addEventListener('dragover',event=>event.preventDefault());
 $('model-drop').addEventListener('drop',event=>{event.preventDefault();addFiles('model',event.dataTransfer.files)});
 
-$('add-outfits').addEventListener('click',()=>$('outfit-files').click());
-$('editorial-outfit-pinned-upload').addEventListener('click',()=>$('outfit-files').click());
-$('editorial-outfit-upload-action').addEventListener('click',()=>$('outfit-files').click());
-$('styling-footer-add').addEventListener('click',()=>$('outfit-files').click());
-$('styling-clear-outfits').addEventListener('click',()=>{
- if(submitting)return;
- for(const file of [...files.outfit])pruneFile(file);
- files.outfit=[];
- for(const ref of savedRefs.outfit)if(ref.url)URL.revokeObjectURL(ref.url);
- savedRefs.outfit=[];
- invalidateQuote();renderFiles();status('');
-});
-for(const button of document.querySelectorAll('[data-cast-composition]'))button.addEventListener('click',()=>{if(submitting)return;castComposition=button.dataset.castComposition;invalidateQuote();renderCastingControls();updateSeriesSummary()});
+for(const id of ['add-outfits','editorial-outfit-pinned-upload','editorial-outfit-upload-action','styling-footer-add'])$(id).addEventListener('click',requestOutfitUpload);
+$('styling-clear-outfits').addEventListener('click',()=>{if(activeWardrobeGroup())setWardrobe(activeWardrobeGroup().id,null)});
+for(const button of document.querySelectorAll('[data-cast-composition]'))button.addEventListener('click',()=>{if(submitting||uncertain)return;const previous=castComposition;castComposition=button.dataset.castComposition;
+ if(totalReferences()>10){castComposition=previous;status('A group photograph would exceed ten references. Remove a reference before changing composition.',true);return}invalidateQuote();renderCastingControls();updateSeriesSummary()});
 $('editorial-mobile-upload').addEventListener('click',()=>openModelPicker());
 $('editorial-mobile-search').addEventListener('click',()=>{
  const toggle=$('editorial-mobile-search'),panel=$('panel-model');
@@ -1281,8 +1455,14 @@ $('saved-location').addEventListener('click',()=>void openSaved('location'));
 $('saved-elements-close').addEventListener('click',()=>$('saved-elements-dialog').close());
 $('add-location').addEventListener('click',()=>$('location-files').click());
 $('model-files').addEventListener('change',event=>{const target=modelUploadTarget;modelUploadTarget=null;addFiles('model',event.target.files,target);event.target.value=''});
-for(const [kind,id] of [['outfit','outfit-files'],['location','location-files']])$(id).addEventListener('change',event=>{addFiles(kind,event.target.files);event.target.value=''});
-for(const id of ['styling-direction','location-direction','editorial-prompt','editorial-model','editorial-resolution'])$(id).addEventListener('input',()=>{invalidateQuote();updateSeriesSummary()});
+$('outfit-files').addEventListener('change',event=>{
+ const target=wardrobeUploadTarget||activeWardrobeGroup()?.id;wardrobeUploadTarget=null;
+ if(target&&findModelGroup(target))assignWardrobeUpload(event.target.files,target);
+ event.target.value='';
+});
+$('location-files').addEventListener('change',event=>{addFiles('location',event.target.files);event.target.value=''});
+$('styling-direction').addEventListener('input',describeWardrobe);
+for(const id of ['location-direction','editorial-prompt','editorial-model','editorial-resolution'])$(id).addEventListener('input',()=>{invalidateQuote();updateSeriesSummary()});
 for(const id of ['garment-guide','mood-guide'])$(id).addEventListener('input',()=>{invalidateQuote();refreshSliderLabels()});
 
 $('count-options').addEventListener('click',event=>{const b=event.target.closest('[data-count]');if(!b)return;chosenCount=Number(b.dataset.count);invalidateQuote();updateOptions()});
@@ -1315,3 +1495,4 @@ if(modelPhoto){
  }catch(error){go(1);status(error.message,true)}
 }
 try{clerk=await loadLabAccount();await sync();clerk.addListener(()=>void sync())}catch(error){status('The account service is temporarily unavailable. You can still build your concept. '+error.message,true)}
+
