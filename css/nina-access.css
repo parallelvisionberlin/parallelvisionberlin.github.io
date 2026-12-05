@@ -2655,4 +2655,51 @@ body #ninaOverlay .nina-intro:has(.nina-balance-buy) #ninaEligibilityStatus { bo
 .nina-commerce-offers { display: grid; gap: .45rem; }
 .nina-commerce-offers button:disabled { opacity: .55; }
 
-.nina-credits-purchase-panel { max-height: calc(100dvh - 32px); overflow-y: auto; }
+/* Nina credits: use the approved PV LAB modal geometry, not a narrow phone-style sheet. */
+.nina-credits-purchase { padding: clamp(12px, 3vh, 30px); overscroll-behavior: contain; }
+.nina-credits-purchase-panel {
+  width: min(790px, 100%);
+  max-height: calc(100dvh - 32px);
+  padding: clamp(26px, 3vw, 36px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 12px;
+  background: #0c0c0d;
+  box-shadow: 0 28px 90px rgba(0,0,0,.7);
+}
+.nina-credits-purchase-title { margin-top: 12px; font-size: clamp(21px, 2.7vw, 28px); }
+.nina-credits-purchase-lead { margin-top: 10px; font-size: 15px !important; }
+.nina-credits-pack-list { margin-top: 20px; }
+.nina-commerce-summary { margin: 0 0 12px; color: rgba(255,255,255,.62); font: 12px/1.5 Inter, sans-serif; }
+.nina-commerce-offers { gap: 8px; }
+.nina-credits-pack,
+.nina-credits-pack.nina-credits-pack-featured {
+  min-height: 76px;
+  padding: 14px 20px;
+  border: 1px solid rgba(255,255,255,.17);
+  border-radius: 8px;
+  background: rgba(255,255,255,.012);
+  gap: 14px;
+  transform: none;
+}
+.nina-credits-pack.nina-credits-pack-featured {
+  border-color: rgba(255,255,255,.68);
+  background: rgba(255,255,255,.075);
+}
+.nina-credits-pack-copy { gap: 3px; }
+.nina-credits-pack-time { font-size: 19px; }
+.nina-credits-pack-title { font-size: 11px; }
+.nina-credits-pack strong { font-size: 20px; white-space: nowrap; }
+.nina-credits-pack:hover,
+.nina-credits-pack:focus-visible { transform: none; border-color: rgba(255,255,255,.66); background: rgba(255,255,255,.055); }
+.nina-credits-about summary { padding: 13px 2px; }
+.nina-credits-purchase-panel .nina-credits-purchase-close { border-radius: 50%; }
+@media (max-width: 560px) {
+  .nina-credits-purchase { padding: 10px; align-items: end; }
+  .nina-credits-purchase-panel { width: 100%; max-height: calc(100dvh - 20px); padding: 26px 18px 20px; border-radius: 10px; }
+  .nina-credits-pack,.nina-credits-pack.nina-credits-pack-featured { min-height: 70px; padding: 12px 14px; gap: 10px; }
+  .nina-credits-pack strong { font-size: 17px; }
+  .nina-credits-pack-time { font-size: 17px; }
+  .nina-credits-purchase-lead { font-size: 14px !important; }
+}
+
