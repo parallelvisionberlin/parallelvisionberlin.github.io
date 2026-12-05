@@ -1,6 +1,6 @@
 import { personalContinuityMessages } from './nina-meta-context.js';
 import { workspaceEnabled } from './memory-controls.js';
-import { lookupCatalog } from './catalog.js';
+import { lookupSyncedCatalog } from './catalog-sync.js';
 import { currentAgreements } from './agreements.js';
 
 // Identify server-to-server calls honestly. Generic HTTP client signatures can
@@ -96,7 +96,7 @@ export async function catalogWebhook(request,env) {
   const scope=await authorizeToolSession(env,token);if(!scope)return json({error:'Session unavailable'},401);
   const body=await request.json().catch(()=>null);
   if(!body||typeof body.query!=='string'||body.query.length<2||body.query.length>160||Object.keys(body).some(k=>k!=='query'))return json({error:'Provide a search phrase only'},400);
-  try{return json(await lookupCatalog(body.query));}catch{return json({error:'Catalog temporarily unavailable'},502);}
+  try{return json(await lookupSyncedCatalog(body.query,env));}catch{return json({error:'Catalog temporarily unavailable'},502);}
 }
 
 
