@@ -2291,13 +2291,14 @@ function syncImageReferences(){
     tray.hidden=true;return;
   }
   const items=isSoul2()?[]:references.filter((ref,i)=>!ref.elementId||references.findIndex(other=>other.elementId===ref.elementId)===i);
-  if((imageEngine==='soulpro'||isReinterpret())&&sourceUrl)items.unshift({thumbUrl:sourceUrl,file:{name:'Base image'},isBase:true});
+  if((imageEngine==='soulpro'||isReinterpret())&&sourceUrl)items.unshift({thumbUrl:sourceUrl,file,width:sourceWidth,height:sourceHeight,isBase:true});
   const renderKey=JSON.stringify([imageEngine,imageReferenceMode,usesReferenceGuidance(),isSoul2(),
     items.map(ref=>[ref.thumbUrl||ref.url,ref.url,ref.role,ref.file?.name,!!ref.isBase,ref.elementId||'',ref.elementName||'',ref.elementCount||0,ref.inspirationSceneId||''])]);
   if(renderKey===composerReferenceRenderKey&&tray.childElementCount===items.length){
     // Maintain the upload lock but do not reset already decoded thumbnail elements.
-    for(const tile of tray.children){
-      if(!tile.hasAttribute('role'))tile.draggable=!busy&&!tile.classList.contains('composer-element-tile');
+    for(const [i,ref] of items.entries()){
+      const tile=tray.children[i];
+      if(!ref.isBase&&!ref.elementId)tile.draggable=!busy;
       const role=tile.querySelector('.composer-reference-role');if(role)role.disabled=busy;
       const remove=tile.querySelector('.composer-reference-remove');if(remove)remove.disabled=busy;
     }
@@ -2314,15 +2315,16 @@ function syncImageReferences(){
     img.src=ref.thumbUrl||ref.url;img.alt=(ref.isBase?'Base image':'Image reference '+(i+1));
     // Working previews are already reduced, local assets; display them immediately.
     img.loading='eager';img.decoding='async';img.draggable=false;
-    // Reference previews must remain reachable in the visible floating Image
-    // deck. The older side rail can be hidden without losing the read-only
-    // original/preview action. Soul's Base replacement retains its own flow.
-    if(!ref.isBase&&!ref.elementId){
+    if(!ref.elementId&&(!ref.isBase||isSoul2())){
       img.tabIndex=0;
       img.setAttribute('role','button');
-      img.setAttribute('aria-label','Preview input reference '+(i+1));
-      const preview=()=>{if(owner&&!busy&&references.includes(ref))
-        viewReference(ref,references.indexOf(ref));};
+      img.setAttribute('aria-label',ref.isBase?'Preview base image':'Preview input reference '+(i+1));
+      const preview=()=>{
+        if(!owner||busy)return;
+        if(ref.isBase&&ref.thumbUrl!==sourceUrl)return;
+        const index=ref.isBase?i:references.indexOf(ref);
+        if(index>=0)viewReference(ref,index);
+      };
       img.addEventListener('click',event=>{event.stopPropagation();preview();});
       img.addEventListener('keydown',event=>{
         if(event.key!=='Enter'&&event.key!==' ')return;
@@ -2365,7 +2367,7 @@ function syncImageReferences(){
       role.onchange=()=>{if(role.value==='base'){setBaseReference(ref);return;}ref.role=role.value;ref.roleExplicit=true;ref.target=role.value==='outfit'?'full':'';if(referencesOnly())ref.nonBaseRole=ref.role;autoPreview=null;renderReferences();update();};tile.append(role);
     }
 
-    if(ref.isBase){
+    if(ref.isBase&&!isSoul2()){
       tile.tabIndex=0;tile.setAttribute('role','button');tile.setAttribute('aria-label','Replace base image');
       tile.onclick=()=>{if(!busy)$('soul-base-image').click();};
       tile.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();tile.click();}};
@@ -3940,8 +3942,12 @@ function viewReference(item,index){
   if(!owner)return;
   $('input-preview-title').textContent='Reference '+(index+1)+' / Input';
   $('input-preview-description').textContent=item.file.name+' / '+item.width+' × '+item.height+' pixels in the original. Display preview only, not a generated result.';
-  $('input-preview-image').src=item.url;
-  $('input-preview-dialog').showModal();
+  const dialog=$('input-preview-dialog');
+  // A PV Still source has a reduced thumbnail. Open its original File on demand.
+  const url=item.url||URL.createObjectURL(item.file);
+  if(!item.url)dialog.addEventListener('close',()=>release(url),{once:true});
+  $('input-preview-image').src=url;
+  dialog.showModal();
 }
 $('input-preview-dialog').addEventListener('close',()=>{$('input-preview-image').removeAttribute('src');});
 

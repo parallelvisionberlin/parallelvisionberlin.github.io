@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T12:53:00Z",
+  "updatedAt": "2026-12-05T14:13:26Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7825,6 +7825,60 @@
       "doNotRepeat": [
         "No reason to regenerate the original private photograph, change account balances, or raise the JSON limit."
       ]
+    },
+    {
+      "id": "pv-still-source-preview",
+      "title": "PV Still attached source opens original photograph",
+      "component": "Image Deck / PV Still",
+      "status": "needs_verification",
+      "summary": "Clicking or pressing Enter or Space on the attached PV Still source opens the shared Image input viewer with the original local photograph. The separate + and remove controls retain their own actions.",
+      "nextAction": "Verify the protected pull request, Cloudflare publication and the versioned production module.",
+      "baselineSha": "aae1786f371a27c418f618d1f50391785c9024d3",
+      "branch": "fix/image-deck-pv-still-reference-preview",
+      "files": [
+        "lab/lab.js",
+        "lab/studio.html",
+        "tests/lab-reference-preview-stability.test.mjs"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Reference preview regression and approved Image contract",
+          "result": "passed",
+          "scope": "5 reference-preview tests and 8 approved Image UI tests.",
+          "source": "tests/lab-reference-preview-stability.test.mjs"
+        },
+        {
+          "label": "Desktop and touch browser verification",
+          "result": "passed",
+          "scope": "Chromium at 1440×900 and 390×844. Mouse and touch expanded a 3000×2000 original. The + opened upload, remove cleared the attachment, keyboard preview worked and switching Seedream to PV Still and back preserved the original. All account and provider calls mocked. Zero generation attempts."
+        },
+        {
+          "label": "Deck parity",
+          "result": "passed",
+          "scope": "All 20 geometry comparisons passed.",
+          "source": "tests/lab-soul-deck-parity-ui.mjs"
+        },
+        {
+          "label": "Existing baseline differences",
+          "result": "documented",
+          "scope": "The same guest font-size, focused resolution-control position, 64px layout assertion and historic script-version pin fail on unchanged main and the candidate."
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "pvlab.studio / Cloudflare Pages",
+        "sourceSha": null,
+        "limitations": [
+          "Production verification follows merge."
+        ]
+      },
+      "evidence": [],
+      "blockers": [],
+      "doNotRepeat": [
+        "Reuse the shared read-only input viewer and keep the + as a distinct upload action."
+      ],
+      "updatedAt": "2026-12-05T14:13:26Z"
     }
   ]
 }
