@@ -120,7 +120,7 @@ test('Explore has a stable ranked, composition-aware gallery independent of the 
   const shapes=new Set(EXPLORE_INSPIRATION_LAYOUT.map(([,w,h])=>Math.sign(w-h)));
   assert.deepEqual(shapes,new Set([-1,0,1]));
   const css=read('inspiration-catalog.css');
-  assert.match(css,/overflow-x:hidden;overflow-y:auto/);
+  assert.match(css,/overflow-x:hidden;overflow-y:scroll/);
   assert.match(css,/catalog-top\{position:sticky/);
 });
 

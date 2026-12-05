@@ -5216,12 +5216,12 @@
       "id": "mobile-inspiration-catalog-regression-20261122",
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "deployed",
-      "summary": "Explore All is published and independently verified with 31 approved cards covering all 18 public Moods. Existing masonry, curated order, Soft Pastel and Hotel Intimacy are preserved. The approved native Dreamcore pool photograph now delivers at 648 by 1080 through a versioned Explore preview URL. The expanded existing browser acceptance passed every Mood at desktop and mobile widths.",
-      "nextAction": "Published and verified. Exact higher-resolution Midnight Reverie and Dreamcore train masters remain the two source dependencies. The approved current frames remain available while those originals are recovered.",
-      "baselineSha": "7192d9d8c7fc4cd9b1e53278adf4845f11773d2b",
-      "reviewedSha": "e93178e920b1a007a8245b2b60b6d0b9dec4eee3",
-      "branch": "fix/explore-native-photo-acceptance",
+      "status": "needs_verification",
+      "summary": "The filtered Explore All gallery could resize every frame when its content just fit the dialog. A permanent native vertical scroll track stabilizes the masonry width. Studio versions the corrected stylesheet for returning sessions.",
+      "nextAction": "Verify the reviewed gallery fix on the production domain after merge. The two outstanding native photographs are tracked separately in the Inspiration handoff.",
+      "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
+      "reviewedSha": null,
+      "branch": "fix/stabilize-inspiration-gallery",
       "files": [
         "lab/inspiration-catalog.js",
         "lab/inspiration-catalog.css",
@@ -5333,17 +5333,20 @@
           "observedAt": "2026-12-05T02:36:41.122Z",
           "scope": "Cloudflare succeeded for the exact merged source. The release verifier returned LIVE_VERIFIED. All four changed module/photo deliveries matched reviewed source hashes. The photo independently decoded at 648 by 1080. A returning production browser loaded the new URL, rendered the approved pool with transform none, and selected its exact prompt with zero retained Scene attachments.",
           "source": "https://pvlab.studio/studio?tool=image"
+        },
+        {
+          "label": "Filtered masonry at the scrollbar threshold",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "scope": "Both filters alternated widths over all 39 observed intervals on production desktop and phone-sized Chromium. In local Chromium, both held one width over all 39 intervals with the permanent native scroll track. The full catalog browser suite passed across 2 to 5 columns, along with all 22 catalog and approved Image UI assertions."
         }
       ],
       "deployment": {
-        "state": "verified",
-        "sourceSha": "3531181984712a150b4562274647d6e73446f505",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-12-05T02:36:41.122Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/3531181984712a150b4562274647d6e73446f505",
+        "state": "pending",
+        "environment": "Cloudflare Pages pvlab-studio",
+        "sourceSha": null,
         "limitations": [
-          "Production interaction used desktop Chromium and responsive phone frames. Account and generation acceptance used isolated mocks.",
-          "Native Midnight Reverie and exact Dreamcore train masters remain unlocated. Wider CI retains documented legacy failures."
+          "This entry covers the gallery scrollbar fix. Production verification follows merge."
         ]
       },
       "blockers": [
@@ -5359,7 +5362,7 @@
         "Dreamcore pool native source already exists under mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png. Reuse it without another asset copy.",
         "The pool image response allows four hours of browser caching. Preserve the existing versioned Explore preview and its import chain when updating this photograph."
       ],
-      "updatedAt": "2026-12-05T02:36:41.122Z",
+      "updatedAt": "2026-12-05T15:56:17Z",
       "evidence": [
         {
           "kind": "deployment",
