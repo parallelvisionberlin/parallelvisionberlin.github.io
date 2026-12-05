@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T16:57:32Z",
+  "updatedAt": "2026-12-05T18:16:44Z",
   "handoffs": [
     {
       "id": "owner",
@@ -8011,13 +8011,13 @@
       "id": "full-editorial-cast-wardrobe",
       "title": "Full Editorial character wardrobe and detail photographs",
       "component": "Full Editorial / Styling",
-      "status": "needs_verification",
-      "updatedAt": "2026-12-05",
+      "status": "deployed",
+      "updatedAt": "2026-12-05T18:16:44Z",
       "baselineSha": "f977b51757e0c691b3788303c370d47340792720",
-      "reviewedSha": null,
-      "branch": "feat/full-editorial-assigned-wardrobe",
+      "reviewedSha": "a715500e780576405b75bb77272a8d74d36f0608",
+      "branch": "main",
       "summary": "Styling restores the five curated collections and thirty outfit references. Each cast member has one wardrobe assignment below the shared-size gallery. Hover and keyboard focus preview that outfit’s alternate close-up. The quote uses the original reference photograph and binds the outfit to the corresponding character in each shot.",
-      "nextAction": "Verify Cloudflare publication and the custom-domain asset bytes after merge. An authenticated provider render is separately scoped.",
+      "nextAction": "If image fidelity needs evaluation, obtain separate approval for a billed generation with the chosen cast and looks.",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial.js",
@@ -8032,6 +8032,14 @@
         {
           "label": "Approved wardrobe catalog history",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/4756575377454cf36ecdb2147062645e0187da1f/lab/visuals/editorial-wardrobe"
+        },
+        {
+          "label": "Wardrobe feature PR #1356",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1356"
+        },
+        {
+          "label": "Cloudflare Pages publication check",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145775286587"
         }
       ],
       "tests": [
@@ -8041,14 +8049,30 @@
           "result": "passed",
           "observedAt": "2026-12-05",
           "source": "tests/lab-full-editorial-wardrobe-check.mjs"
+        },
+        {
+          "label": "Four distinct character and wardrobe assignments",
+          "scope": "Desktop and phone Chromium with isolated APIs. All four group quotes used the four ordered identity and garment pairs plus their location. Four solo quotes each used exactly the assigned pair and the same location. Compiled Seedream 5.5 prompts retained the mapping.",
+          "result": "passed",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1356"
+        },
+        {
+          "label": "Published signed-out desktop wardrobe flow",
+          "scope": "Silver and Copper, all five collections and 30 looks, featured and collection detail photos, original clothing, reassignment and the final review. Review showed Cobalt Collapse for Silver and Orbital Gold for Copper, Seedream 5.5 at 1K and the sign-in prompt for pricing.",
+          "result": "passed",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://pvlab.studio/full-editorial.html?start=1"
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "verified",
         "environment": "pvlab.studio",
-        "sourceSha": null,
+        "sourceSha": "a715500e780576405b75bb77272a8d74d36f0608",
+        "observedAt": "2026-12-05T18:16:44Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145775286587",
         "limitations": [
-          "Awaiting reviewed production release."
+          "The public desktop check used a signed-out session. Phone interaction and quote routing were verified against local Chromium fixtures. No paid output was generated."
         ]
       },
       "evidence": [
@@ -8066,6 +8090,32 @@
           "source": "tests/lab-full-editorial-wardrobe-check.mjs",
           "limitations": [
             "Browser fixture, independent of a paid generation."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Cloudflare Pages pvlab-studio",
+          "summary": "Cloudflare published the merged feature commit in deployment 557d6de2-cbd1-4cb3-a983-05ea5eca0195.",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145775286587",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "scope": "Full Editorial HTML, wardrobe controller, UI, catalog, CSS and 60 photographs",
+          "summary": "Compared public asset bytes with the reviewed release. All 30 full looks and 30 detail images matched. The HTML matched reviewed source SHA-256 cd0ea776fb25634b033935a4c34c9cfe48543306ed7c7668daac812100c679ae. Some responses append Cloudflare's analytics script.",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://pvlab.studio/full-editorial.html?start=1",
+          "limitations": []
+        },
+        {
+          "kind": "documented",
+          "scope": "Signed-out production interaction in desktop Chrome",
+          "summary": "Verified the assigned wardrobe per character through Review, including reassignment and original clothing. The public flow requested sign-in for pricing.",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://pvlab.studio/full-editorial.html?start=1",
+          "limitations": [
+            "Authenticated production quotation and final image fidelity were not tested."
           ]
         }
       ],
