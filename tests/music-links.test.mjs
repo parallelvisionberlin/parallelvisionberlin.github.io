@@ -4,7 +4,9 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {musicAdminRoute,musicPublicRoute,pruneMusicEvents,validateRelease} from '../lab-worker/music-links.mjs';
-import {validateLinks,slugify,metaDetails,MUSIC_PIXEL,newId,SERVICES} from '../links/shared.mjs';
+import {validateLinks,slugify,metaDetails,MUSIC_PIXEL,newId,SERVICES,contentTypeOf,PLAYLIST_CATALOGUE} from '../links/shared.mjs';
+import {displayDescription} from '../links/release-view.mjs';
+import {loadSmartLinksAccount,createSmartLinksAuthRecovery} from '../links/account-bootstrap.mjs';
 const NOW=Date.parse('2026-10-30T12:00:00Z'),BASE='https://parallel-vision-lab.parallelvision.workers.dev/api/music';
 const fixtureRelease=(change={})=>({id:crypto.randomUUID(),title:'Test Release',artist:'Artist',slug:'test-release',catalogue:'PV999',description:'A new single.',artworkUrl:'https://parallelvisionlabel.com/cover.jpg',audioUrl:'',releaseDate:'2026-11-06',links:[{service:'spotify',url:'https://open.spotify.com/track/example'}],pixelId:'',status:'draft',...change});
 function fixture(t){
@@ -57,6 +59,144 @@ test('draft create, publish, edit and archive preserve public visibility and sta
   await f.admin('/releases/'+saved.id,{method:'POST',data:{...saved,status:'archived'}});
   await assert.rejects(()=>f.pub('/releases/'+saved.slug),e=>e.status===404);
   assert.equal((await(await f.admin('/dashboard')).json()).releases.find(x=>x.id===saved.id).status,'archived');
+});
+test('Smart Links reuses its first-party Clerk session without a second login',async()=>{
+  const signed={session:{id:'existing-owner-session'}};
+  let fallback=0;
+  assert.equal(await loadSmartLinksAccount({
+    primary:async()=>signed,
+    importFallback:async()=>{fallback++;throw Error('must not load');},
+    hostname:'parallelvisionlabel.com',returnUrl:'https://parallelvisionlabel.com/links/'
+  }),signed);
+  assert.equal(fallback,0);
+});
+test('Safari recovery can hydrate an existing Clerk session without Clerk UI',async()=>{
+  const prior=Object.assign(Error('UI unavailable'),{code:'AUTH_UI'});
+  let usedKey='',receivedOptions;
+  class Clerk{
+    constructor(key){usedKey=key;}
+    async load(options){receivedOptions=options;this.session={id:'existing-owner-session'};}
+  }
+  const account=await loadSmartLinksAccount({
+    primary:async()=>{throw prior;},
+    importFallback:async()=>({Clerk}),
+    getUI:()=>undefined,
+    hostname:'parallelvisionlabel.com',returnUrl:'https://parallelvisionlabel.com/links/'
+  });
+  assert.equal(account.session.id,'existing-owner-session');
+  assert.match(usedKey,/^pk_live_/);
+  assert.equal(receivedOptions.signInFallbackRedirectUrl,'https://parallelvisionlabel.com/links/');
+  assert.equal('ui' in receivedOptions,false);
+});
+test('Safari recovery never presents an inert login when both UI and session are unavailable',async()=>{
+  const prior=Object.assign(Error('UI unavailable'),{code:'AUTH_UI'});
+  class Clerk{async load(){this.session=null;}}
+  await assert.rejects(loadSmartLinksAccount({
+    primary:async()=>{throw prior;},importFallback:async()=>({Clerk}),
+    getUI:()=>undefined,hostname:'parallelvisionlabel.com',returnUrl:'https://parallelvisionlabel.com/links/'
+  }),error=>error===prior);
+});
+test('Smart Links account startup retries after failure and signs in only if session is absent',async()=>{
+  const states=[],errors=[],accounts=[],signed={session:{id:'same-session'}};
+  let attempts=0;
+  const ctl=createSmartLinksAuthRecovery({
+    load:async()=>{if(++attempts===1)throw Error('network');return signed;},
+    onReady:a=>accounts.push(a),onFailure:e=>errors.push(e.message),onBusy:state=>states.push(state)
+  });
+  assert.equal(await ctl.connect(),null);
+  assert.equal(await ctl.connect({interactive:true}),signed);
+  assert.equal(attempts,2);assert.deepEqual(states,[true,false,true,false]);
+  assert.deepEqual(errors,['network']);assert.deepEqual(accounts,[signed]);
+  let opened=0;const ctl2=createSmartLinksAuthRecovery({
+    load:async()=>({session:null,openSignIn:()=>{opened++;}}),
+    onReady:()=>{},onFailure:e=>{throw e;},onBusy:()=>{}
+  });
+  await ctl2.connect({interactive:true});assert.equal(opened,1);
+});
+test('mobile Smart Links does not double-tap zoom and offers usable retry after bootstrap error',()=>{
+  const dashboard=readFileSync(new URL('../links/dashboard.mjs',import.meta.url),'utf8');
+  const css=readFileSync(new URL('../links/dashboard.css',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../links/index.html',import.meta.url),'utf8');
+  assert.match(dashboard,/authRecovery\.connect\(\{interactive:true\}\)/);
+  assert.match(dashboard,/Tap Retry sign-in/);
+  assert.match(dashboard,/\$\('signin'\)\.disabled=busy/);
+  assert.match(css,/\.dashboard-page \.auth-gate[^\n]*touch-action:manipulation/);
+  assert.match(css,/font-size:16px/);
+  assert.match(html,/dashboard\.mjs\?v=20261120-authrecovery1/);
+});
+test('music workspace live metrics auto-refresh only when active and without interrupting edits',()=>{
+  const dashboard=readFileSync(new URL('../links/dashboard.mjs',import.meta.url),'utf8');
+  const html=readFileSync(new URL('../links/index.html',import.meta.url),'utf8');
+  assert.match(dashboard,/function refreshWhenStale\(\)/);
+  assert.match(dashboard,/document\.visibilityState==='hidden'/);
+  assert.match(dashboard,/editor\.open\|\|saving\|\|uploading/);
+  assert.match(dashboard,/Date\.now\(\)-lastDashboardRefreshAt>=60000/);
+  assert.match(dashboard,/window\.setInterval\?\.\(refreshWhenStale,60000\)/);
+  assert.match(html,/dashboard\.mjs\?v=20261120-authrecovery1/);
+});
+test('published smart link titles open public pages and successful publish closes the editor',()=>{
+  const controller=readFileSync(new URL('../links/dashboard.mjs',import.meta.url),'utf8');
+  const stylesheet=readFileSync(new URL('../links/dashboard.css',import.meta.url),'utf8');
+  assert.match(controller,/if\(release\.status==='published'\)\{\s*const link=el\('a','smart-link-title-link',release\.title\)/);
+  assert.match(controller,/link\.href=publicLanding\(release\)/);
+  assert.match(controller,/link\.target='_blank';link\.rel='noopener noreferrer'/);
+  assert.match(controller,/else title\.textContent=release\.title/);
+  assert.match(controller,/const closeAfterPublish=event\.submitter\?\.id==='save-release'&&data\.status==='published'/);
+  assert.match(controller,/if\(closeAfterPublish&&revision===generation&&editor\.open\)\{editor\.close\(\);editing=null/);
+  assert.match(stylesheet,/\.release-identity \.smart-link-title-link/);
+});
+test('playlist smart links persist, publish, and remain editable without a Worker migration',async t=>{
+  const f=fixture(t),input=fixtureRelease({slug:'house-after-dark',title:'House After Dark',artist:'Parallel Vision',catalogue:PLAYLIST_CATALOGUE,releaseDate:'',status:'published',links:[{service:'spotify',url:'https://open.spotify.com/playlist/37i9dQZF1DX0XUsuxWHRQd'}]});
+  assert.equal(contentTypeOf(input),'playlist');assert.equal(contentTypeOf(fixtureRelease()),'release');
+  const response=await f.admin('/releases',{method:'POST',data:input});assert.equal(response.status,201);
+  let saved=(await response.json()).release;assert.equal(contentTypeOf(saved),'playlist');
+  assert.equal(saved.links[0].service,'spotify');assert.equal(saved.catalogue,PLAYLIST_CATALOGUE);
+  const publicRelease=(await(await f.pub('/releases/house-after-dark')).json()).release;
+  assert.equal(contentTypeOf(publicRelease),'playlist');
+  saved=(await(await f.admin('/releases/'+saved.id,{method:'POST',data:{...saved,description:'A curated selection of house music.'}})).json()).release;
+  assert.equal(contentTypeOf(saved),'playlist');assert.equal(saved.description,'A curated selection of house music.');
+  const creator=readFileSync(new URL('../links/index.html',import.meta.url),'utf8');
+  const renderer=readFileSync(new URL('../links/release-view.mjs',import.meta.url),'utf8');
+  assert.match(creator,/name="contentType" value="playlist"/);
+  assert.match(renderer,/Listen to the playlist/);assert.match(renderer,/Open playlist/);
+});
+test('public playlist copy removes redundant curator sentence and desktop type stays restrained',()=>{
+  const playlist={title:'House After Dark',artist:'Parallel Vision',description:'Hypnotic house from Berlin. Curated by Parallel Vision.'};
+  assert.equal(displayDescription(playlist,true),'Hypnotic house from Berlin.');
+  assert.equal(displayDescription(playlist,false),playlist.description);
+  assert.equal(displayDescription({...playlist,description:'Curated by Parallel Vision.'},true),'');
+  assert.equal(displayDescription({...playlist,description:'Late-night selections.'},true),'Late-night selections.');
+  const css=readFileSync(new URL('../links/release.css',import.meta.url),'utf8');
+  assert.match(css,/grid-template-columns:minmax\(0,600px\) minmax\(0,620px\)/);
+  assert.match(css,/\.release-page \.release-title\{font-size:clamp\(36px,3\.1vw,54px\)/);
+  assert.doesNotMatch(css,/\.release-page \.playlist-frame\{\s*display:flex/);
+});
+test('House After Dark has a clean public alias and legacy playlist records render as playlists',()=>{
+  const alias=readFileSync(new URL('../house-after-dark/index.html',import.meta.url),'utf8');
+  const publicPage=readFileSync(new URL('../listen/listen.mjs',import.meta.url),'utf8');
+  const dashboard=readFileSync(new URL('../links/dashboard.mjs',import.meta.url),'utf8');
+  const css=readFileSync(new URL('../links/release.css',import.meta.url),'utf8');
+  assert.match(alias,/data-release-slug="house-after-dark"/);
+  assert.match(alias,/https:\/\/parallelvisionlabel\.com\/house-after-dark\//);
+  assert.match(publicPage,/params\.get\('release'\)\|\|root\.dataset\?\.releaseSlug/);
+  assert.match(dashboard,/const publicLanding=record=>/);
+  assert.doesNotMatch(css,/\.release-page \.playlist-frame\{\s*display:flex;flex-direction:column/);
+  assert.equal(contentTypeOf({slug:'house-after-dark',catalogue:'',releaseDate:'',links:[{service:'spotify',url:'https://open.spotify.com/playlist/abcdef12345'}]}),'playlist');
+  assert.equal(contentTypeOf({slug:'stay-low',catalogue:'PV013',links:[{service:'spotify',url:'https://open.spotify.com/track/abcdef12345'}]}),'release');
+});
+test('link creator keeps inherited Meta pixel optional with a clear alternate-pixel setting',()=>{
+  const creator=readFileSync(new URL('../links/index.html',import.meta.url),'utf8');
+  const controller=readFileSync(new URL('../links/dashboard.mjs',import.meta.url),'utf8');
+  const view=readFileSync(new URL('../links/release-view.mjs',import.meta.url),'utf8');
+  const layout=readFileSync(new URL('../links/release.css',import.meta.url),'utf8');
+  assert.match(creator,/Meta Pixel/);
+  assert.match(creator,/Use a different pixel for this smart link/);
+  assert.doesNotMatch(creator.slice(creator.indexOf('<dialog id="editor"')),/name="pixelId"[^>]*pattern=/);
+  assert.match(controller,/function pixelInput/);
+  assert.match(controller,/function syncPixelInfo/);
+  assert.match(view,/playlist-frame/);
+  assert.match(layout,/\.playlist-frame \.listening-dock/);
+  assert.match(layout,/\.instagram-link\{width:32px/);
 });
 test('duplicates and create retries cannot create additional records',async t=>{
   const f=fixture(t),input=fixtureRelease();await f.admin('/releases',{method:'POST',data:input});
@@ -134,19 +274,46 @@ test('Meta compatibility parameters retain artist, track and the Spotify service
   const details=metaDetails({id:'release',title:'Stay Low',artist:'Alejandro Molinari'},'spotify');
   assert.equal(details.artist,'Alejandro Molinari');assert.equal(details.track,'Stay Low');assert.equal(details.music_service,'spotify');
 });
-async function publicBrowser({consent=null,releaseOverrides={}}={}){
+async function publicBrowser({consent=null,releaseOverrides={},aliasSlug=''}={}){
   const elements=new Map(),scripts=[],sent=[],stored=new Map(consent?[['pv-music-meta-consent-v1',consent]]:[]),calls=[];let click,presave;
   function element(){return {hidden:true,content:'',href:'',className:'',dataset:{},listeners:{},children:[],append(...items){this.children.push(...items);},replaceChildren(){this.children=[];},addEventListener(name,fn){this.listeners[name]=fn;}};}
   const get=id=>{if(!elements.has(id))elements.set(id,element());return elements.get(id);};
+  if(aliasSlug)get('release').dataset.releaseSlug=aliasSlug;
   const buttons=['denied','granted'].map(choice=>{const e=element();e.dataset.consent=choice;return e;});
-  const doc={getElementById:get,querySelector:s=>get(s),querySelectorAll:()=>buttons,createElement:()=>element(),head:{append(script){scripts.push(script);}},referrer:''};
+  const doc={getElementById:get,querySelector:s=>get(s),querySelectorAll:()=>buttons,createElement:tag=>{const e=element();if(tag==='img')e.decode=async()=>{calls.push('artwork-decoded');};return e;},head:{append(script){scripts.push(script);}},referrer:''};
   const release={id:crypto.randomUUID(),slug:'test',title:'Single',artist:'Artist',links:[{service:'spotify',url:'https://open.spotify.com/track/x'}],url:'https://parallelvisionlabel.com/listen/?release=test',...releaseOverrides};
-  const win={};
-  const context={createMeasurementTransport:()=>({send(url,data){sent.push({url,data});},flush(){}}),API:'https://api.example',SLUG:/^[a-z]+$/,metaDetails,newId,renderRelease(root,r,{onClick,onPresave}){click=onClick;presave=onPresave;},document:doc,window:win,location:{search:'?release=test&utm_source=meta&utm_campaign=test',hostname:'parallelvisionlabel.com'},localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},navigator:{sendBeacon(url,data){sent.push({url,data});return true;}},crypto,URL,URLSearchParams,AbortSignal,Blob,Date,fetch:async()=>new Response(JSON.stringify({release,tracking:{pixelId:MUSIC_PIXEL,clickEvent:'MusicLinkClick'}})),Response,Error};
+  const win={},requests=[];
+  const context={createMeasurementTransport:()=>({send(url,data){sent.push({url,data});},flush(){}}),API:'https://api.example',SLUG:/^[a-z0-9]+(?:-[a-z0-9]+)*$/,metaDetails,newId,contentTypeOf,renderRelease(root,r,{onClick,onPresave}){calls.push('rendered');click=onClick;presave=onPresave;},document:doc,window:win,location:{search:aliasSlug?'?utm_source=meta&utm_campaign=test':'?release=test&utm_source=meta&utm_campaign=test',hostname:'parallelvisionlabel.com'},localStorage:{getItem:k=>stored.get(k),setItem:(k,v)=>stored.set(k,v)},navigator:{sendBeacon(url,data){sent.push({url,data});return true;}},crypto,URL,URLSearchParams,AbortSignal,Blob,Date,fetch:async url=>{requests.push(url);return new Response(JSON.stringify({release,tracking:{pixelId:MUSIC_PIXEL,clickEvent:'MusicLinkClick'}}));},Response,Error};
   let source=readFileSync(new URL('../listen/listen.mjs',import.meta.url),'utf8').replace(/^import .*;\n/gm,'');
   await vm.runInNewContext('(async()=>{'+source+'})()',context);
-  return {elements,scripts,sent,stored,buttons,click,presave,get,win,calls};
+  return {elements,scripts,sent,stored,buttons,click,presave,get,win,calls,requests};
 }
+test('short playlist landing loads the original record and preserves Meta UTMs',async()=>{
+  const browser=await publicBrowser({
+    aliasSlug:'house-after-dark',
+    releaseOverrides:{slug:'house-after-dark',title:'House After Dark',artist:'Parallel Vision',catalogue:'',releaseDate:'',links:[{service:'spotify',url:'https://open.spotify.com/playlist/123abc'}]}
+  });
+  assert.equal(browser.requests.length,1);
+  assert.match(browser.requests[0],/\/api\/music\/public\/releases\/house-after-dark$/);
+  assert.equal(browser.get('link[rel="canonical"]').href,'https://parallelvisionlabel.com/house-after-dark/');
+  assert.equal(browser.sent[0].data.source,'meta');
+  assert.equal(browser.sent[0].data.campaign,'test');
+  browser.click('spotify');assert.equal(browser.sent[1].data.service,'spotify');
+  assert.equal(browser.win.fbq.queue.filter(a=>a[0]==='trackSingleCustom').length,1);
+});
+test('public landing decodes artwork before revealing desktop layout without delaying measurement',async()=>{
+  const browser=await publicBrowser({releaseOverrides:{artworkUrl:'https://cdn.example.com/cover.jpg'}});
+  assert.deepEqual(browser.calls,['artwork-decoded','rendered']);
+  assert.equal(browser.sent.length,1);
+  assert.equal(browser.get('release').className,'release-stage');
+  const layout=readFileSync(new URL('../links/release.css',import.meta.url),'utf8');
+  assert.match(layout,/\.release-frame\{[^}]*display:grid;grid-template-columns:minmax\(0,600px\) minmax\(0,620px\)/);
+  assert.doesNotMatch(layout,/\.release-page \.playlist-frame\{\s*display:flex/);
+  for(const path of ['../listen/index.html','../house-after-dark/index.html']){
+    const html=readFileSync(new URL(path,import.meta.url),'utf8');
+    assert.match(html,/class="release-stage is-loading"/);
+  }
+});
 test('public listener starts Pixel without a prompt and does not invent a saved consent choice',async()=>{
   const browser=await publicBrowser();assert.equal(browser.scripts.length,1);assert.equal(browser.sent.length,1);
   assert.equal(browser.get('meta-consent').hidden,true);assert.equal(browser.stored.size,0);
@@ -154,7 +321,11 @@ test('public listener starts Pixel without a prompt and does not invent a saved 
   assert.equal(browser.win.fbq.queue.filter(a=>a[0]==='init').length,1);
   assert.equal(browser.win.fbq.queue.filter(a=>a[0]==='trackSingle').length,2);
   browser.click('spotify');const events=browser.win.fbq.queue.filter(a=>a[0]==='trackSingleCustom');
-  assert.equal(events.length,1);assert.equal(events[0][2],'MusicLinkClick');assert.equal(events[0][3].music_service,'spotify');
+  assert.equal(events.length,1);
+  assert.equal(events[0][1],MUSIC_PIXEL);
+  assert.equal(events[0][2],'MusicLinkClick');
+  assert.equal(events[0][3].music_service,'spotify');
+  assert.deepEqual(events[0][3].content_ids,[browser.sent[0].data.releaseId]);
 });
 test('manual tracking settings revoke future Meta clicks and can re-enable without duplicate init',async()=>{
   const browser=await publicBrowser();

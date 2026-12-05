@@ -1,9 +1,10 @@
+import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {localizePrices} from './local-currency.js?v=20261102-1';
 import {metaConsentGranted,metaPixelIdentifiers,trackLabEvent,trackLabRegistration} from './meta-pixel.js?v=20261101-cookies1';
 import {readProviderPolicyDetails,setProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {loadLabAccount} from './native-account.js?v=20261103-browser-bootstrap1&studioAuth=20261015-1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1&closure=20261021-immediate1';
-import {accountIdentity,createAccountMenu,referralsAvailable} from './account-menu.js?v=20261030-robin-partner1';
+import {accountIdentity,createAccountMenu,referralsAvailable} from './account-menu.js?v=20261126-teran1';
 import {captureReferralCode,claimReferral} from './referral-capture.js?v=20261010-referrals1';
 
 captureReferralCode();
@@ -225,8 +226,8 @@ async function loadReferrals(){
     $('referrals-status').textContent='';
   }catch(error){if(current===referralRevision&&accountRevision===revision){referralLoaded=false;$('referrals-status').textContent=error.message;}}
 }
-$('account-signin').onclick=()=>clerk?.openSignIn();
-$('account-gate-signin').onclick=()=>clerk?.isSignedIn?void refresh():clerk?.openSignIn();
+$('account-signin').onclick=()=>openLabSignIn(clerk);
+$('account-gate-signin').onclick=()=>clerk?.isSignedIn?void refresh():openLabSignIn(clerk);
 $('account-signout').onclick=async()=>{++revision;clearPrivateView();try{await clerk?.signOut();await refresh();}catch(error){status(error.message);}};
 $('account-refresh').onclick=()=>void refresh();
 $('account-portal').onclick=()=>void openPayment('/api/billing/portal');

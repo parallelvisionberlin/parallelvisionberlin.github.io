@@ -1,14 +1,15 @@
+import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createOwnerCustomersUI} from './owner-customers-ui.js?v=20261106-activity3';
 import {createOwnerWorkspace} from './owner-workspace-ui.js?v=20261106-activity3';
 import {createOwnerOperationsUI} from './owner-operations-ui.js?v=20261106-activity3';
 import {createOwnerPayoutNotice} from './partner-payouts.js?v=20261028-cost1';
 import {loadLabAccount} from './native-account.js?v=20261012-unified-header1&studioAuth=20261015-1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
-import {createOwnerProviderUI} from './owner-providers-ui.js?v=20261014-v2-finance1';
+import {createOwnerProviderUI} from './owner-providers-ui.js?v=20261124-no-arrows1';
 import {createOwnerAcquisitionUI} from './owner-acquisition-ui.js?v=20261106-activity3';
 import {renderOwnerPagination} from './owner-pagination.js?v=20261025-paged1';
 import {createOwnerGenerationReviewUI} from './owner-generation-review-ui.js?v=20261017-v1';
-import {createOwnerCustomerInspectionUI} from './owner-customer-inspection-ui.js?v=20261102-quality1';
+import {createOwnerCustomerInspectionUI} from './owner-customer-inspection-ui.js?v=20261124-refpreview2&charViews=1';
 import {createOwnerAuthGuard} from './owner-auth-guard.js?v=20261017-stability1';
 const $=id=>document.getElementById(id);
 const apiBase='https://parallel-vision-lab.parallelvision.workers.dev';
@@ -36,7 +37,8 @@ function rowInto(tbody,items,values,emptyMessage='Nothing to show yet.'){
     for(const cell of values){
       const td=document.createElement('td');
       const data=cell(item);
-      if(typeof data==='string'||typeof data==='number')td.textContent=String(data);
+      if(data instanceof Node)td.append(data);
+      else if(typeof data==='string'||typeof data==='number')td.textContent=String(data);
       else if(data&&typeof data==='object'){
         const strong=document.createElement('strong');strong.textContent=data.primary||'—';td.append(strong);
         if(data.secondary){const small=document.createElement('small');small.textContent=data.secondary;td.append(small);}
@@ -483,6 +485,29 @@ function paintRecentActivity(){
     emphasis:'+'+formatNumber(payment.credits)+' credits',at:payment.paidAt
   }));
 }
+function paymentCustomerCell(payment){
+  if(!payment.customerId)return payment.email||'—';
+  const identity=document.createDocumentFragment();
+  const name=activityElement('strong','',payment.email||payment.customerId);
+  identity.append(name);
+  if(payment.email)identity.append(activityElement('small','',payment.customerId));
+  const button=activityElement('button','owner-customer-open','View activity');
+  button.type='button';
+  button.setAttribute('aria-label','View activity and generated content for '+name.textContent);
+  button.addEventListener('click',()=>{
+    if(!profile?.owner)return;
+    clearTimeout(searchTimer);
+    customerPage=1;
+    $('owner-search').value=payment.customerId;
+    const hash='#owner-customers-section';
+    if(location.hash!==hash)history.pushState(null,'',hash);
+    workspace.route(hash,{scroll:true});
+    void refreshDashboard();
+    void openCustomerActivity({id:payment.customerId,email:payment.email});
+  });
+  identity.append(button);
+  return identity;
+}
 function render(data){
   const s=data.summary||{};
   $('owner-total-accounts').textContent=formatNumber(s.accounts);
@@ -507,7 +532,7 @@ function render(data){
     onPage:next=>{customerPage=next;void refreshDashboard({scrollCustomers:true});}
   });
   rowInto($('owner-payments'),data.payments||[],[
-    p=>({primary:p.email||p.customerId,secondary:p.email?p.customerId:''}),
+    paymentCustomerCell,
     p=>p.kind==='subscription'?'Subscription invoice':'One-time purchase',
     p=>'+'+formatNumber(p.credits),
     p=>formatDate(p.paidAt),
@@ -623,7 +648,7 @@ async function refreshSession(){
   payoutNotice.clear();
   for(const id of ['owner-notifications-dialog','owner-system-dialog','owner-reference-dialog'])if($(id)?.open)$(id).close();
   operationsUI.clear();acquisitionUI.clear();customerUI.clear();reportLoads.clear();
-  for(const link of document.querySelectorAll('[data-owner-vitolas],[data-owner-bellini],[data-owner-robin],[data-owner-agency]'))link.hidden=true;
+  for(const link of document.querySelectorAll('[data-owner-vitolas],[data-owner-bellini],[data-owner-robin],[data-owner-amatista],[data-owner-estero],[data-owner-teran],[data-owner-agency]'))link.hidden=true;
   const current=++revision;fetchSerial++;generationReviewUI.close();profile=null;
   voucherRecipientsObserver?.disconnect();voucherRecipientsObserver=null;voucherRecipientsGeneration++;$('owner-dashboard').hidden=true;$('owner-gate').hidden=true;$('owner-agency-link').hidden=true;
   trafficSerial++;trafficAudienceData=null;$('owner-traffic-content').hidden=true;
@@ -637,7 +662,7 @@ async function refreshSession(){
   try{
     const result=await call('/api/session');if(current!==revision)return;
     if(result.owner!==true)throw Error('This page is reserved for the PV LAB owner account.');
-    profile=result;$('owner-agency-link').hidden=false;for(const link of document.querySelectorAll('[data-owner-vitolas],[data-owner-bellini],[data-owner-robin],[data-owner-agency]'))link.hidden=false;await refreshDashboard();workspace.reset();
+    profile=result;$('owner-agency-link').hidden=false;for(const link of document.querySelectorAll('[data-owner-vitolas],[data-owner-bellini],[data-owner-robin],[data-owner-amatista],[data-owner-estero],[data-owner-teran],[data-owner-agency]'))link.hidden=false;await refreshDashboard();workspace.reset();
   }catch(error){if(current===revision){$('owner-dashboard').hidden=true;status(error.message);}}
 }
 async function copyLink(url,button){
@@ -718,7 +743,7 @@ for(const button of document.querySelectorAll('[data-recent-filter]'))button.add
   paintRecentActivity();
 });
 $('owner-quick-search').addEventListener('click',()=>{
-  if(!profile?.owner){clerk?.openSignIn();return;}
+  if(!profile?.owner){openLabSignIn(clerk);return;}
   if(location.hash!=='#owner-customers-section')history.pushState(null,'','#owner-customers-section');
   workspace.route('#owner-customers-section',{scroll:true});
   $('owner-search').focus({preventScroll:true});
@@ -831,7 +856,7 @@ for(const preset of document.querySelectorAll('[data-credit-preset]'))preset.add
   $('owner-voucher-credits').value=preset.dataset.creditPreset;updateVoucherEstimate();
 });
 updateVoucherEstimate();
-$('owner-signin').addEventListener('click',()=>clerk?.openSignIn());
+$('owner-signin').addEventListener('click',()=>openLabSignIn(clerk));
 try{clerk=await loadLabAccount();
   const onClerkAuthUpdate=createOwnerAuthGuard({
     getClerk:()=>clerk,

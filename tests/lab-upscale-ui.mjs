@@ -13,7 +13,7 @@ const boot=source.indexOf("try{clerk=await loadLabAccount();");
 const bootEnd=source.indexOf("\n// Soul composer:",boot);
 assert.ok(boot>0&&bootEnd>boot,'Preserve the current image composer after replacing only Clerk bootstrap');
 const testSource=source.slice(0,boot)+source.slice(bootEnd)+
-  `clerk={session:{getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;customerMode=new URLSearchParams(location.search).has('customer');ownerAccount=!customerMode;customerGenerationReady=true;customerBillingReady=true;customerCreditBalance=1000;userId='test';if(customerMode)wallet.connect({customer:true,balanceCredits:1000,billingReady:true});config={enabled:true,falEnabled:true,concurrency:{image:4,video:1}};$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();update();window.__labTest={lock,animateImage,settled:()=>!busy&&!imageSubmissionPending&&!fastImageHandoff.active()};`;
+  `clerk={session:{getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;customerMode=new URLSearchParams(location.search).has('customer');ownerAccount=!customerMode;customerGenerationReady=true;customerBillingReady=true;customerCreditBalance=1000;userId='test';if(customerMode)wallet.connect({customer:true,balanceCredits:1000,billingReady:true});config={enabled:true,falEnabled:true,concurrency:{image:4,video:1}};$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();update();window.__labTest={lock,animateImage,syncHistory,settled:()=>!busy&&!imageSubmissionPending&&!fastImageHandoff.active()};`;
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;const path=resolve('.','.'+pathname+(pathname.endsWith('/')?'index.html':''));if(!path.startsWith(resolve('.')+sep)||!existsSync(path)){res.writeHead(404).end();return;}res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png','.svg':'image/svg+xml','.webp':'image/webp','.jpg':'image/jpeg','.woff2':'font/woff2'})[extname(path)]||'text/plain');res.end(pathname==='/lab/lab.js'?testSource:readFileSync(path));});
 await new Promise(r=>server.listen(4178,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});
@@ -21,8 +21,8 @@ const ORIGIN='http://127.0.0.1:4178',API='https://parallel-vision-lab.parallelvi
 const sourceId='10000000-0000-4000-8000-000000000001',outputId='10000000-0000-4000-8000-000000000002';
 let png,passed=0;
 const ok=name=>{passed++;console.log('PASS '+name);};
-async function workspace(jobs=[],width=1440,{quoteTtlMs=180000,quoteDelayMs=0,quoteTransform=null,customer=false,submitMode='ok'}={}){
- const context=await browser.newContext({viewport:{width,height:1000},hasTouch:width<781,isMobile:width<781,acceptDownloads:true});const page=await context.newPage();const requests=[],uploads=[],quotes=new Map(),quoteResponses=[];let count=3,quoteCount=88;
+async function workspace(jobs=[],width=1440,{height=1000,quoteTtlMs=180000,quoteDelayMs=0,quoteTransform=null,customer=false,submitMode='ok'}={}){
+ const context=await browser.newContext({viewport:{width,height},hasTouch:width<781,isMobile:width<781,acceptDownloads:true});const page=await context.newPage();page.setDefaultTimeout(15000);page.setDefaultNavigationTimeout(20000);const requests=[],uploads=[],quotes=new Map(),quoteResponses=[];let count=3,quoteCount=88;
  page.on('dialog',async d=>{await d.accept();});
  const errors=[];page.on('pageerror',e=>errors.push(e.message));
  await context.route('https://**/*',async route=>{
@@ -59,15 +59,16 @@ async function workspace(jobs=[],width=1440,{quoteTtlMs=180000,quoteDelayMs=0,qu
  });
  await page.goto(ORIGIN+'/lab/studio.html?tool=image'+(customer?'&customer=1':''));await page.waitForFunction(()=>!!window.__labTest);
  if(!png)png=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');x.fillStyle='#353b40';x.fillRect(0,0,320,320);x.fillStyle='#aaa49a';x.fillRect(70,70,180,180);return c.toDataURL('image/png').split(',')[1];}),'base64');
- return {page,context,requests,uploads,quotes:quoteResponses,errors,historyJobs:()=>structuredClone(jobs)};
+ return {page,context,requests,uploads,quotes:quoteResponses,errors,historyJobs:()=>structuredClone(jobs),setJobs:list=>{jobs=structuredClone(list);}};
 }
 const countPaid=x=>x.requests.filter(r=>r.path==='/api/jobs'&&r.method==='POST').length;
 const quoteRequests=x=>x.requests.filter(r=>r.path==='/api/quotes');
-const uploadSmall=async page=>{
+const uploadSmall=async (page,{expectEnabled=true}={})=>{
  const chooser=page.waitForEvent('filechooser');
  await page.getByRole('button',{name:'Upload an image to upscale',exact:true}).click();
  await (await chooser).setFiles({name:'test-scene.png',mimeType:'image/png',buffer:png});
- await page.waitForFunction(()=>!document.querySelector('#generate').disabled);
+ await page.waitForFunction(()=>!document.querySelector('#preview').hidden&&document.querySelector('#preview').naturalWidth>0&&window.__labTest.settled());
+ assert.equal(await page.locator('#generate').isEnabled(),expectEnabled);
  assert.equal(await page.locator('#preview').isVisible(),true);
  assert.match(await page.locator('#filemeta').innerText(),/320 × 320/);
 };
@@ -136,7 +137,161 @@ const seedModel={engine:'seedvr2',model:'fal-ai/seedvr/upscale/image',credits:10
 const precisionModel={engine:'topaz-precision',model:'topaz/upscale/image/precision',quality:'Standard V2',credits:37};
 const wonderModel={engine:'topaz-wonder',model:'topaz/upscale/image/generative',quality:'Wonder 3.5',credits:37};
 
+async function verifyPhotographicLayout(){
+ let x;
+  // Use a real PV LAB photographic JPG, not just the synthetic pixel fixture.
+  // The expanded Precision card is the tallest normal loaded state.
+  const photographicFixture='lab/visuals/upscaler-chrome-wool-option-1.jpg';
+  assert.ok(existsSync(photographicFixture),'Approved Upscaler photographic fixture exists');
+  for(const [width,height] of [[1920,910],[1440,740],[1024,520],[390,844]]){
+   x=await workspace([],width,{height});await x.page.click('#tool-upscale');
+   const inspectorStyle=()=>x.page.evaluate(()=>{
+    const origin=document.querySelector('#app>.workspace>.controls').getBoundingClientRect();
+    const rect=selector=>{const el=document.querySelector(selector),r=el.getBoundingClientRect();return {x:r.x-origin.x,y:r.y-origin.y,width:r.width,height:r.height,font:getComputedStyle(el).fontSize};};
+    const body=document.querySelector('#app>.workspace>.controls>.controls-body');
+    return {title:rect('.pv-upscale-workspace-intro h2'),model:rect('#upscale-model-trigger'),scale:rect('#upscale-scale'),format:rect('#output-format'),action:rect('#generate'),overflow:getComputedStyle(body).overflowY,bodyHeight:body.clientHeight,scrollHeight:body.scrollHeight};
+   });
+   const emptyInspector=await inspectorStyle();
+   if(width>=781){
+    assert.equal(emptyInspector.overflow,'visible','Empty inspector uses page scroll too');
+    assert.ok(emptyInspector.scrollHeight<=emptyInspector.bodyHeight+1,'Empty controls need no nested scroll');
+   }
+   const chooser=x.page.waitForEvent('filechooser');
+   await x.page.getByRole('button',{name:'Upload an image to upscale',exact:true}).click();
+   await (await chooser).setFiles({
+     name:'pv-lab-editorial-photo.jpg',mimeType:'image/jpeg',buffer:readFileSync(photographicFixture)
+   });
+   await x.page.waitForFunction(()=>{
+     const img=document.getElementById('preview');
+     return img&&!img.hidden&&img.naturalWidth>0&&document.getElementById('app').classList.contains('pv-upscale-source-ready')&&window.__labTest.settled();
+   });
+   const loadedInspector=await inspectorStyle();
+   for(const key of ['title','model','scale','format','action']){
+    assert.deepEqual(loadedInspector[key],emptyInspector[key],'Upload preserves '+key+' geometry and type at '+width+'px');
+   }
+   await selectModel(x.page,/Topaz Standard V2/);
+   for(const quality of ['Standard V2','High Fidelity V3']){
+    await selectQuality(x.page,quality,{touch:width===390});
+    const g=await x.page.evaluate(()=>{
+      const body=document.querySelector('#app>.workspace>.controls>.controls-body');
+      const scale=document.getElementById('upscale-scale').getBoundingClientRect();
+      const format=document.getElementById('output-format').getBoundingClientRect();
+      const generate=document.getElementById('generate').getBoundingClientRect();
+      const model=document.getElementById('upscale-model-trigger').getBoundingClientRect();
+      const photo=document.getElementById('preview');
+      return {scaleTop:scale.top,scaleRight:scale.right,formatTop:format.top,formatLeft:format.left,
+        scaleHeight:scale.height,formatHeight:format.height,formatBottom:format.bottom,modelHeight:model.height,
+        generateTop:generate.top,actionPageBottom:generate.bottom+scrollY,photoWidth:photo.naturalWidth,
+        photoHeight:photo.naturalHeight,overflow:getComputedStyle(body).overflowY,bodyHeight:body.clientHeight,
+        bodyScrollHeight:body.scrollHeight,documentHeight:document.documentElement.scrollHeight,
+        documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+    });
+    assert.ok(g.generateTop>=g.formatBottom-1,
+      'REAL photographic source and '+quality+' keep Upscale below Image format at '+width+'px: '+JSON.stringify(g));
+    assert.ok(g.photoWidth>0&&g.photoHeight>0,'Original photographic media stays visible');
+    assert.ok(g.documentWidth<=g.viewportWidth,'No horizontal overflow with a loaded photograph');
+    assert.ok(Math.abs(g.scaleTop-g.formatTop)<=1&&g.scaleRight<g.formatLeft,
+      'Enlargement and Image format sit side by side: '+JSON.stringify(g));
+    assert.equal(g.scaleHeight,41,'Enlargement uses the compact Video field height');
+    assert.equal(g.formatHeight,41,'Image format matches Enlargement');
+    assert.ok(g.modelHeight>=57&&g.modelHeight<=62,'Model button stays compact and readable');
+    if(width>=781){
+      assert.equal(g.overflow,'visible','The loaded deck has no inner scroll container');
+      assert.ok(g.bodyScrollHeight<=g.bodyHeight+1,'All settings fit their deck: '+JSON.stringify(g));
+      if(height>=820)assert.ok(g.actionPageBottom<=height+1,'Upscale stays in view on normal desktop heights: '+JSON.stringify(g));
+      assert.ok(g.actionPageBottom<=g.documentHeight+1,'Short windows can reach Upscale with page scroll');
+      if(height<820){
+        assert.ok(g.documentHeight>height,'Short desktop windows scroll the page, never the settings deck');
+        await x.page.locator('#generate').scrollIntoViewIfNeeded();
+        assert.ok(await x.page.locator('#generate').evaluate(el=>{const r=el.getBoundingClientRect();return r.top>=0&&r.bottom<=innerHeight+1;}),'Upscale action is fully reachable by normal document scroll');
+      }
+    }
+    assert.equal(quoteRequests(x).length,0,'Model preview never creates a billable quote');
+    assert.equal(countPaid(x),0,'Model preview never submits generation');
+    mkdirSync('test-results',{recursive:true});
+    const version=quality==='Standard V2'?'standard-v2':'high-fidelity-v3';
+    await x.page.screenshot({path:'test-results/upscaler-photo-loaded-'+width+'-'+version+'.png',fullPage:true});
+    ok('Loaded real photograph '+quality+' at '+width+'×'+height+': compact settings, no inner scroll, no billable calls');
+   }
+   // Same-row toggle closes and reopens the existing version selector on
+   // both mouse and touch without losing High Fidelity or making a paid call.
+   const precisionRow=x.page.locator('#upscale-precision-trigger');
+   assert.equal(await precisionRow.getAttribute('aria-checked'),'true');
+   const beforeToggleQuality=await x.page.locator('#upscale-topaz-model').inputValue();
+   if(width===390)await precisionRow.tap();else await precisionRow.click();
+   assert.equal(await x.page.locator('#upscale-precision-options').isVisible(),false,'Second click collapses Precision at '+width+'px');
+   assert.equal(await precisionRow.getAttribute('aria-expanded'),'false');
+   assert.equal(await x.page.locator('#upscale-engine').inputValue(),'topaz-precision','Collapse preserves active model');
+   assert.equal(await x.page.locator('#upscale-topaz-model').inputValue(),beforeToggleQuality,'Collapse preserves selected quality');
+   if(width===390)await precisionRow.tap();else await precisionRow.click();
+   assert.equal(await x.page.locator('#upscale-precision-options').isVisible(),true,'Click again expands Precision at '+width+'px');
+   assert.equal(await precisionRow.getAttribute('aria-expanded'),'true');
+   assert.equal(await x.page.locator('#upscale-topaz-model').inputValue(),beforeToggleQuality,'Reopen restores the selected quality');
+   assert.equal(quoteRequests(x).length,0,'Opening and closing never fetches a paid quote');
+   assert.equal(countPaid(x),0,'Opening and closing never submits generation');
+   const beforeClear=await inspectorStyle();
+   await x.page.getByRole('button',{name:'Clear',exact:true}).click();
+   await x.page.waitForFunction(()=>!document.getElementById('app').classList.contains('pv-upscale-source-ready')&&window.__labTest.settled());
+   const afterClear=await inspectorStyle();
+   for(const key of ['title','model','scale','format','action'])assert.deepEqual(afterClear[key],beforeClear[key],'Clear preserves '+key+' geometry at '+width+'px');
+   assert.deepEqual(x.errors,[]);
+   await x.context.close();
+  }
+
+}
+
 try{
+ if(process.env.PV_UPSCALE_LAYOUT_ONLY==='1'){await verifyPhotographicLayout();}
+ else {
+ // Reproduce the loaded-image dead button without dispatching a provider call.
+ const interruptedUpscale={id:'10000000-0000-4000-8000-000000000070',status:'uncertain',
+   error:'Submission interrupted before acknowledgement.',createdAt:Date.now(),
+   settings:{type:'image',mode:'upscale',provider:'fal',model:'fal-ai/seedvr/upscale/image',
+     upscaleEngine:'seedvr2',scale:2,outputFormat:'png',referenceSourceIds:[]}};
+ for(const width of [1440,390]){
+   const queued=await workspace([interruptedUpscale],width);
+   await queued.page.click('#tool-upscale');await uploadSmall(queued.page,{expectEnabled:false});
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),true);
+   assert.match(await queued.page.locator('#upscale-queue-reason').innerText(),/earlier upscale has an unconfirmed result/i);
+   assert.match(await queued.page.locator('#generate').getAttribute('aria-describedby'),/upscale-queue-reason/);
+   assert.ok(await queued.page.locator('#upscale-queue-reason').evaluate(el=>el.scrollWidth<=el.clientWidth),'Queue reason wraps inside the phone or desktop deck');
+   assert.ok(await queued.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Queue warning introduces no horizontal overflow');
+   mkdirSync('test-results',{recursive:true});
+   await queued.page.screenshot({path:'test-results/upscaler-queue-blocked-'+width+'.png',fullPage:true});
+   await queued.page.getByRole('button',{name:'Review Queue',exact:true}).click();
+   assert.equal(await queued.page.locator('#active').evaluate(el=>el.open),true);
+   assert.equal(await queued.page.locator('#active>summary').evaluate(el=>document.activeElement===el),true);
+   assert.equal(await queued.page.locator('#generate').isDisabled(),true,'Reviewing the queue never clears an uncertain request');
+   assert.equal(queued.requests.some(r=>r.method==='POST'),false,'Opening Queue makes no reconcile, resolve, upload, quote or generation call');
+   await queued.page.locator('#active>summary').click();
+   await queued.page.getByRole('tab',{name:'Video',exact:true}).click();
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),false);
+   assert.equal(await queued.page.locator('#generate').getAttribute('aria-describedby'),null);
+   await queued.page.getByRole('tab',{name:'Image',exact:true}).click();
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),true);
+   await queued.page.click('#tool-image');
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),false);
+   await queued.page.click('#tool-upscale');
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),true);
+   queued.setJobs([{...interruptedUpscale,status:'resolved'}]);
+   await queued.page.evaluate(()=>window.__labTest.syncHistory());
+   assert.equal(await queued.page.locator('#generate').isEnabled(),true,'A reviewed interruption unlocks the loaded image through normal history refresh');
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),false);
+   assert.equal(await queued.page.locator('#generate').getAttribute('aria-describedby'),null);
+   assert.ok(await queued.page.locator('.controls>.generate-zone').evaluate(el=>el.getBoundingClientRect().height<160),'Normal footer remains compact after resolution');
+   assert.equal(quoteRequests(queued).length,0);assert.equal(countPaid(queued),0);
+   queued.setJobs(Array.from({length:4},(_,i)=>({...interruptedUpscale,id:'10000000-0000-4000-8000-'+String(80+i).padStart(12,'0'),status:'running',providerTaskId:'synthetic-task-'+i})));
+   await queued.page.evaluate(()=>window.__labTest.syncHistory());
+   assert.equal(await queued.page.locator('#generate').isDisabled(),true);
+   assert.match(await queued.page.locator('#upscale-queue-reason').innerText(),/slots are busy/);
+   queued.setJobs([]);await queued.page.evaluate(()=>window.__labTest.syncHistory());
+   assert.equal(await queued.page.locator('#upscale-queue-block').isVisible(),false);
+   assert.equal(await queued.page.locator('#generate').isEnabled(),true);
+   assert.equal(quoteRequests(queued).length,0);assert.equal(countPaid(queued),0);
+   assert.deepEqual(queued.errors,[]);await queued.context.close();
+   ok('Visible interrupted-upscale reason, safe Queue review, normal unlock and capacity state at '+width+'px');
+ }
+ if(process.env.PV_UPSCALE_QUEUE_SMOKE!=='1'){
  // A quote review can leave the hidden technical disclosure open. Exercise
  // that retained state through real upload, mocked processing and Clear.
  for(const width of [1920,1440,390]){
@@ -147,11 +302,18 @@ try{
      const geometry=await footer.page.locator('#app>.workspace>.controls').evaluate(el=>{
        const zone=el.querySelector(':scope>.generate-zone').getBoundingClientRect();
        const button=el.querySelector('#generate').getBoundingClientRect();
-       return {footerHeight:zone.height,buttonHeight:button.height,buttonBottom:button.bottom,footerBottom:zone.bottom};
+       const body=el.querySelector(':scope>.controls-body');
+       return {footerHeight:zone.height,buttonHeight:button.height,buttonBottom:button.bottom,footerBottom:zone.bottom,
+         sourceReady:el.closest('#app').classList.contains('pv-upscale-source-ready'),overflow:getComputedStyle(body).overflowY,
+         bodyHeight:body.clientHeight,bodyScrollHeight:body.scrollHeight};
      });
      assert.ok(geometry.footerHeight<160,state+': footer never consumes the settings deck: '+JSON.stringify(geometry));
      assert.ok(geometry.buttonHeight>=44&&geometry.buttonHeight<=51,state+': Upscale retains its approved size');
      assert.ok(geometry.buttonBottom<=geometry.footerBottom+1,state+': action remains inside its footer');
+     if(geometry.sourceReady&&width>=781){
+       assert.equal(geometry.overflow,'visible',state+': loaded settings use page scroll');
+       assert.ok(geometry.bodyScrollHeight<=geometry.bodyHeight+1,state+': all loaded settings fit their deck');
+     }
    };
    await assertFooter('Initial '+width);
    await footer.page.locator('#upscale-info').evaluate(el=>{el.open=true;});
@@ -291,7 +453,7 @@ try{
  }
  let x=await workspace();await x.page.click('#tool-upscale');
  assert.equal(await x.page.locator('#upscale-model-control').isVisible(),false);
- assert.deepEqual(await x.page.locator('#upscale-engine option').evaluateAll(options=>options.map(x=>x.value)),['seedvr2','topaz-precision','topaz-wonder']);
+ assert.deepEqual(await x.page.locator('#upscale-engine option').evaluateAll(options=>options.map(x=>x.value)),['seedvr2','spicy','topaz-precision','topaz-wonder']);
  assert.equal(await x.page.locator('#upscale-scale').isVisible(),true);
  assert.equal(await x.page.locator('#resolution-control').isVisible(),false);
  assert.equal(await x.page.locator('#upscale-scale').inputValue(),'2');
@@ -303,9 +465,9 @@ try{
  assert.equal(await x.page.locator('#empty-title').textContent(),'Upscaler');
  assert.equal(await x.page.locator('#upscale-model-display').isVisible(),true);
  assert.match(await x.page.locator('#upscale-model-display').innerText(),/ByteDance Premium.*SeedVR2/s);
- assert.equal(await x.page.locator('#upscale-model-menu').isVisible(),true,'Three model cards display directly beneath Model');
- assert.deepEqual(await x.page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(items=>items.map(item=>item.dataset.upscaleEngine)),['seedvr2','topaz-precision','topaz-wonder']);
- assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),3,'Exactly three primary models');
+ assert.equal(await x.page.locator('#upscale-model-menu').isVisible(),true,'Four model cards display directly beneath Model');
+ assert.deepEqual(await x.page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(items=>items.map(item=>item.dataset.upscaleEngine)),['seedvr2','spicy','topaz-precision','topaz-wonder']);
+ assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),4,'Exactly four primary models');
  const artwork=await x.page.evaluate(async()=>{
    return await Promise.all(['bytedance','precision','wonder'].map(async name=>{
      const node=document.querySelector('.pv-upscale-model-art-'+name);
@@ -541,7 +703,7 @@ try{
    for(const name of [/Topaz Wonder 3.5/,/ByteDance Premium/,/Topaz Standard V2/])await selectModel(x.page,name);
    assert.equal(await x.page.locator('#upscale-topaz-model').inputValue(),'Standard V2');
    assert.equal(countPaid(x),2);assert.equal(quoteRequests(x).length,2,'All three engines remain accessible on each role/viewport without selection side effects');
-   assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),3,'Three model groups remain visible');
+   assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-engine]').count(),4,'Four model groups remain visible');
    assert.equal(await x.page.locator('#upscale-model-menu [data-upscale-quality]').count(),2,'Two nested Precision versions');
    assert.ok(await x.page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'Open quality popup has no mobile overflow');
    const menu=await x.page.locator('#upscale-model-menu').boundingBox();
@@ -552,62 +714,7 @@ try{
    assert.deepEqual(x.errors,[]);ok((customer?'Customer':'Owner')+' selects and submits both fresh qualities with bound credits and unchanged geometry at '+width+'px');await x.context.close();
   }
 
-  // Use a real PV LAB photographic JPG, not just the synthetic pixel fixture.
-  // These read-only screenshots prove both Precision variants have a loaded
-  // source and their action stays BELOW the last output selector at both sizes.
-  const photographicFixture='lab/visuals/upscaler-chrome-wool-option-1.jpg';
-  assert.ok(existsSync(photographicFixture),'Approved Upscaler photographic fixture exists');
-  for(const width of [1440,390]){
-   x=await workspace([],width);await x.page.click('#tool-upscale');
-   const chooser=x.page.waitForEvent('filechooser');
-   await x.page.getByRole('button',{name:'Upload an image to upscale',exact:true}).click();
-   await (await chooser).setFiles({
-     name:'pv-lab-editorial-photo.jpg',mimeType:'image/jpeg',buffer:readFileSync(photographicFixture)
-   });
-   await x.page.waitForFunction(()=>{
-     const img=document.getElementById('preview');
-     return img&&!img.hidden&&img.naturalWidth>0&&document.getElementById('app').classList.contains('pv-upscale-source-ready');
-   });
-   await selectModel(x.page,/Topaz Standard V2/);
-   for(const quality of ['Standard V2','High Fidelity V3']){
-    await selectQuality(x.page,quality,{touch:width===390});
-    const g=await x.page.evaluate(()=>{
-      const format=document.getElementById('format-control').getBoundingClientRect();
-      const generate=document.getElementById('generate').getBoundingClientRect();
-      const photo=document.getElementById('preview');
-      return {formatBottom:format.bottom,generateTop:generate.top,photoWidth:photo.naturalWidth,
-        photoHeight:photo.naturalHeight,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
-    });
-    assert.ok(g.generateTop>=g.formatBottom-1,
-      'REAL photographic source and '+quality+' keep Upscale below Image format at '+width+'px: '+JSON.stringify(g));
-    assert.ok(g.photoWidth>0&&g.photoHeight>0,'Original photographic media stays visible');
-    assert.ok(g.documentWidth<=g.viewportWidth,'No horizontal overflow with a loaded photograph');
-    assert.equal(quoteRequests(x).length,0,'Model preview never creates a billable quote');
-    assert.equal(countPaid(x),0,'Model preview never submits generation');
-    mkdirSync('test-results',{recursive:true});
-    const version=quality==='Standard V2'?'standard-v2':'high-fidelity-v3';
-    await x.page.screenshot({path:'test-results/upscaler-photo-loaded-'+width+'-'+version+'.png',fullPage:true});
-    ok('Loaded real photograph '+quality+' at '+width+'px: no overlap and no billable calls');
-   }
-   // Same-row toggle closes and reopens the existing version selector on
-   // both mouse and touch without losing High Fidelity or making a paid call.
-   const precisionRow=x.page.locator('#upscale-precision-trigger');
-   assert.equal(await precisionRow.getAttribute('aria-checked'),'true');
-   const beforeToggleQuality=await x.page.locator('#upscale-topaz-model').inputValue();
-   if(width===390)await precisionRow.tap();else await precisionRow.click();
-   assert.equal(await x.page.locator('#upscale-precision-options').isVisible(),false,'Second click collapses Precision at '+width+'px');
-   assert.equal(await precisionRow.getAttribute('aria-expanded'),'false');
-   assert.equal(await x.page.locator('#upscale-engine').inputValue(),'topaz-precision','Collapse preserves active model');
-   assert.equal(await x.page.locator('#upscale-topaz-model').inputValue(),beforeToggleQuality,'Collapse preserves selected quality');
-   if(width===390)await precisionRow.tap();else await precisionRow.click();
-   assert.equal(await x.page.locator('#upscale-precision-options').isVisible(),true,'Click again expands Precision at '+width+'px');
-   assert.equal(await precisionRow.getAttribute('aria-expanded'),'true');
-   assert.equal(await x.page.locator('#upscale-topaz-model').inputValue(),beforeToggleQuality,'Reopen restores the selected quality');
-   assert.equal(quoteRequests(x).length,0,'Opening and closing never fetches a paid quote');
-   assert.equal(countPaid(x),0,'Opening and closing never submits generation');
-   assert.deepEqual(x.errors,[]);
-   await x.context.close();
-  }
+  await verifyPhotographicLayout();
 
   x=await workspace();await x.page.click('#tool-upscale');
   const trigger=x.page.locator('#upscale-model-trigger'),precision=x.page.locator('#upscale-precision-trigger');
@@ -632,6 +739,8 @@ try{
   assert.equal(x.uploads.length,0);assert.equal(countPaid(x),0);assert.equal(quoteRequests(x).length,0);assert.deepEqual(x.errors,[]);
   ok('Keyboard selects nested Precision quality, wraps between models and leaves inline cards visible with zero paid side effects');await x.context.close();
  }
+ }
+ }
  console.log('BROWSER_CHECKS_PASSED='+passed);
-}finally{await browser.close();await new Promise(r=>server.close(r));}
+}finally{await browser.close();server.closeAllConnections();await new Promise(r=>server.close(r));}
 

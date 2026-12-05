@@ -1,13 +1,26 @@
 # Night Flash with Higgsfield Soul 2
 
-## Owner Night Flash Photo Finish, 2026-11-07
+## Owner Seedream exact-photo relight, 2026-11-07
 
-- Owner only: Image Deck → Moods → Night Flash · Photo Finish. Click the face (or between two faces), Apply finish, compare with the Base or download the PNG.
-- #898 shipped the local 35mm finish. An owner real-photo comparison showed that it mostly dimmed the room and softened fine detail.
-- #901 https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/901 applies stronger localized exposure, faster falloff and full-resolution tonal processing with restrained halation and grain. Browser processing uses the source pixels and preserves the geometry. No provider or Worker deployment.
-- A private check on the submitted portrait made the face brighter than the wall and kept its original 2048×1170 dimensions. A second check on a two-person source preserved both subjects and framing.
-- 79 scoped Node cases and hosted Chrome at 390 and 1440 px passed. Checks cover aim, apply, compare, re-aim, owner visibility, customer exclusion and zero POSTs.
-- Production Pages deployment f5c90ddd-a2be-490f-a05a-93faff158939 at 4fa67404ae926edf23161e93d8187130ffff1990 verified on the custom domain. The revised control was not exercised in a real owner session.
+- [PR #918](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/918) uses the existing Night Flash Mood for owner Seedream 5 Pro with one Base photo. It requests lighting, color and grain on the exact shot, including the original facial geometry, head angle, eye direction, expression, pose and crop. The hard flash, deep blacks and 35mm grain remain the visual direction.
+- The Image Deck sends the revised recipe from `lab/lab.js` and `lab/moods.js`. The public, multi-reference, text and Soul recipes matched the baseline byte for byte in 95 checks. Authored directions remain in History and Reuse.
+- 107 focused Node cases passed on the merged source. [Hosted CI](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42385518142) verified owner and customer settings at 390 and 1440 px with simulated requests. Replacement, Precision Edit and the approved Image contract passed. Guest width, Clerk and Generate typography assertions reproduced on #917.
+- Production Pages deployment `9d519e1d-d773-4deb-910d-a726ed5a9051` verified for `d8dc190057b73bc72a9683903feb892c7ca871c1` through check `128443602500`. The production HTML loads the reviewed JavaScript and Mood bytes with `ownerNightFlashRelight=20261107v1`.
+- Next action: compare the owner's original blue-top portrait and mirror selfie at 1K against the existing outputs. Identity and photographic quality on the revised provider output remain unverified. No paid job was submitted during validation.
+
+## Single Night Flash preset, 2026-11-07
+
+- The owner preferred the Seedream 5 Pro 100% piano portrait over a brighter 50% result. Use the former strong recipe as the single Night Flash treatment.
+- #913 https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/913 fixes new Night Flash requests at 100 internally, removes its intensity slider and makes Reuse use the current preset. Existing History retains its stored settings.
+- 58 focused tests and hosted Chrome role checks passed. The compiled Night Flash request is identical to the former 100% request across Seedream, Seedream Lite and Soul in text and Base workflows.
+- Production Pages deployment 1ad36f4d-787f-4b3f-be1f-fbed42a46b3e at 62d5d05c11e9f3f5f7be8549c1fbe4cc3d54500d was verified on pvlab.studio. No new provider generation was submitted.
+
+## Owner Night Flash Photo Finish, paused 2026-11-07
+
+- #906 used a person and face mask to grade foreground and background separately in the browser. The owner rejected the lighting in a subsequent real photo.
+- #908 https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/908 withdraws the owner card and dialog from Studio. The renderer source is available for future investigation.
+- The hosted 390 and 1440 px role checks passed for the withdrawn trial and the existing generative Mood. 79 focused Node cases passed.
+- Production Pages deployment f9db1339-eeee-41f7-9804-7a6ddaab8b0b at a4c7d2e73141520818d18628d3af223b29c9914a was verified on pvlab.studio. Keep the trial paused until visual acceptance criteria are agreed.
 
 ## Active state, 2026-11-06
 

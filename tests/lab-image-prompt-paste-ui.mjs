@@ -11,6 +11,11 @@ const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).hr
 const root=resolve('.');
 const source=readFileSync('lab/lab.js','utf8');
 const html=readFileSync('lab/studio.html','utf8');
+for(const id of ['pv-guest-prompt','image-composer-prompt']){
+  const element=html.match(new RegExp('<textarea\\s+id="'+id+'"[^>]*>'))?.[0];
+  assert.ok(element,'Image prompt field must exist: '+id);
+  assert.match(element,/\bspellcheck="false"/,'Image prompt editor should not show browser red spellcheck underlines: '+id);
+}
 const sizingStart=source.indexOf('function fitImageComposerPrompt(){');
 const sizingEnd=source.indexOf('\nfunction syncImageComposer(){',sizingStart);
 assert.ok(sizingStart>0&&sizingEnd>sizingStart);
@@ -19,6 +24,10 @@ const handlerEnd=source.indexOf('\nfor(const [copy,real]',handlerStart);
 assert.ok(handlerStart>0&&handlerEnd>handlerStart);
 const sizing=source.slice(sizingStart,sizingEnd);
 const handler=source.slice(handlerStart,handlerEnd);
+const positionStart=source.indexOf('function positionReferenceIntent(){');
+const positionEnd=source.indexOf('\nfunction syncReferenceIntentUi(){',positionStart);
+assert.ok(positionStart>0&&positionEnd>positionStart);
+const positionReferenceIntent=source.slice(positionStart,positionEnd);
 assert.match(handler,/inputType==='insertFromPaste'/);
 assert.match(html,/image-composer-stable\.css\?v=\d{8}-[a-z0-9-]+/);
 const stable=readFileSync('lab/image-composer-stable.css','utf8');
@@ -61,9 +70,141 @@ try{
       });
       await page.addScriptTag({content:
         "const $=id=>document.getElementById(id);const busy=false;const imageComposer=$('image-composer');const committedElementMentions=[];function updateElementSuggestions(){}function effectiveImagePrompt(){return '';}" +
-        sizing+'\n'+handler+
+        sizing+'\n'+handler+'\n'+positionReferenceIntent+
         "\n$('prompt').addEventListener('input',fitImageComposerPrompt);fitImageComposerPrompt();"
       });
+      // Measure the shared tool surface, including the phone's open More row.
+      const toolbar=await page.evaluate(()=>{
+        const composer=document.getElementById('image-composer');
+        const mobile=matchMedia('(max-width:899px)').matches;
+        const settings=composer.dataset.mobileSettings;
+        const base=document.getElementById('composer-reference-intent-toggle');
+        const baseHidden=base.hidden;
+        base.hidden=false;
+        if(mobile)composer.dataset.mobileSettings='open';
+        const rect=element=>{
+          const r=element.getBoundingClientRect();
+          const style=getComputedStyle(element);
+          return {id:element.id,left:r.left,right:r.right,top:r.top,width:r.width,height:r.height,
+            display:style.display,border:style.borderTopWidth,radius:style.borderRadius,
+            background:style.backgroundColor,fontSize:style.fontSize};
+        };
+        const measure=id=>rect(document.getElementById(id));
+        const layout={
+          deck:rect(composer),
+          generate:measure('image-composer-generate'),
+          select:measure('image-composer-count'),
+          count:measure('image-composer-count-wrap'),
+          minus:measure('image-composer-count-decrease'),
+          plus:measure('image-composer-count-increase'),
+          status:measure('image-composer-count-status'),
+          tools:[...composer.querySelectorAll('[data-deck-control],#image-composer-mobile-more')]
+            .map(rect).filter(tool=>tool.width>0&&tool.height>0)
+        };
+        if(matchMedia('(min-width:1180px) and (min-height:680px)').matches){
+          const label=base.textContent, compactLabel=base.getAttribute('data-compact-label');
+          const modeStyle=()=>{
+            const style=getComputedStyle(base),icon=getComputedStyle(base,'::before');
+            return {font:style.font,letterSpacing:style.letterSpacing,padding:style.paddingInline,
+              gap:style.columnGap,icon:icon.maskImage,width:base.getBoundingClientRect().width};
+          };
+          layout.baseStyle=modeStyle();
+          base.textContent='References only ⌄';
+          base.dataset.compactLabel='Refs ⌄';
+          layout.referencesStyle=modeStyle();
+          const text=document.createRange();
+          text.selectNodeContents(base);
+          const bounds=text.getBoundingClientRect(), button=base.getBoundingClientRect();
+          const style=getComputedStyle(base);
+          layout.referencesLabelFits=bounds.left>=button.left+parseFloat(style.paddingLeft)+13+parseFloat(style.columnGap)-1
+            &&bounds.right<=button.right-parseFloat(style.paddingRight)+1;
+          base.textContent=label;
+          if(compactLabel===null)delete base.dataset.compactLabel;
+          else base.dataset.compactLabel=compactLabel;
+        }
+        base.hidden=baseHidden;
+        if(mobile){
+          if(settings===undefined)delete composer.dataset.mobileSettings;
+          else composer.dataset.mobileSettings=settings;
+        }
+        return layout;
+      });
+      const {count,deck}=toolbar;
+      const phone=viewport.width<=899;
+      assert.equal(toolbar.select.display,'none','The original select stays hidden on web');
+      assert.equal(toolbar.status.fontSize,phone?'11px':'13px','Count shares the toolbar type scale');
+      for(const tool of toolbar.tools){
+        assert.equal(tool.height,phone?35:34,tool.id+' shares the toolbar height');
+        assert.equal(tool.border,'0px',tool.id+' has a borderless surface');
+        assert.equal(tool.radius,'8px',tool.id+' shares the toolbar corner radius');
+        assert.equal(tool.background,'rgb(50, 52, 55)',tool.id+' shares the matte charcoal surface');
+        assert.ok(tool.left>=deck.left&&tool.right<=deck.right,tool.id+' stays inside the deck');
+      }
+      if(viewport.width>=1180){
+        for(const tool of toolbar.tools){
+          assert.ok(Math.abs(tool.top-count.top)<=1,tool.id+' aligns with the desktop toolbar');
+          assert.ok(tool.right<=toolbar.generate.left,tool.id+' clears Generate');
+        }
+        const icons=toolbar.tools.filter(tool=>['image-composer-add','scene-characters-open','scene-image-open'].includes(tool.id));
+        assert.deepEqual(icons.map(tool=>tool.width),[34,34,34],'Desktop icon buttons use one square size');
+        assert.equal(count.width,80,'The count stepper preserves its desktop slot');
+        assert.deepEqual(toolbar.referencesStyle,toolbar.baseStyle,'Both image modes use the same type, icon and spacing');
+        assert.notEqual(toolbar.baseStyle.icon,'none','Both image modes show the photo icon');
+        assert.equal(toolbar.referencesLabelFits,true,'The full References only label fits beside its icon');
+      }
+      for(const part of ['minus','status','plus']){
+        const item=toolbar[part];
+        assert.ok(item.width>0&&item.left>=count.left&&item.right<=count.right,
+          part+' stays inside the count stepper');
+      }
+      const intent=await page.evaluate(()=>{
+        const base=document.getElementById('composer-reference-intent-toggle');
+        const menu=document.getElementById('composer-reference-intent');
+        const deck=document.getElementById('image-composer');
+        const bounds=el=>el.getBoundingClientRect().toJSON();
+        const wasHidden=base.hidden;
+        const mobileSettings=deck.getAttribute('data-mobile-settings');
+        base.hidden=false;
+        if(matchMedia('(max-width:899px)').matches)deck.dataset.mobileSettings='open';
+        const before=bounds(deck);
+        menu.hidden=false;
+        positionReferenceIntent();
+        return {before,after:bounds(deck),button:bounds(base),menu:bounds(menu),wasHidden,mobileSettings,
+          width:document.documentElement.clientWidth,height:innerHeight,
+          heading:getComputedStyle(menu.querySelector('.reference-intent-heading')).display,
+          choices:[...menu.querySelectorAll('.reference-intent-choice')].map(bounds)};
+      });
+      assert.deepEqual(intent.before,intent.after,'Opening the Base picker leaves the deck in place');
+      assert.equal(intent.heading,'none','The web picker has no heading row');
+      assert.ok(intent.menu.width<=224&&intent.menu.height<=104,'The Base picker stays compact');
+      assert.ok(intent.menu.left>=7&&intent.menu.right<=intent.width-7&&intent.menu.top>=7&&intent.menu.bottom<=intent.height-7,
+        'The Base picker remains inside the viewport: '+JSON.stringify(intent));
+      assert.ok(Math.abs(intent.button.top-intent.menu.bottom-6)<=1&&intent.menu.left<=intent.button.left+1&&intent.menu.right>=intent.button.right-1,
+        'The Base picker opens from the toolbar button: '+JSON.stringify(intent));
+      assert.ok(intent.choices.every(choice=>choice.height>=(phone?44:36)),'Mode choices keep comfortable targets');
+      if(viewport.width===1440||viewport.height===844){
+        mkdirSync('test-artifacts/prompt-deck',{recursive:true});
+        await page.screenshot({path:'test-artifacts/prompt-deck/base-mode-'+viewport.width+'.png'});
+        if(viewport.width===1440){
+          await page.evaluate(()=>{
+            const base=document.getElementById('composer-reference-intent-toggle');
+            base.textContent='References only ⌄';base.dataset.compactLabel='Refs ⌄';
+            document.getElementById('composer-reference-intent').hidden=true;
+          });
+          await page.screenshot({path:'test-artifacts/prompt-deck/references-only-type.png'});
+          await page.evaluate(()=>{
+            const base=document.getElementById('composer-reference-intent-toggle');
+            base.textContent='Base image ⌄';delete base.dataset.compactLabel;
+          });
+        }
+      }
+      await page.evaluate(({wasHidden,mobileSettings})=>{
+        document.getElementById('composer-reference-intent').hidden=true;
+        document.getElementById('composer-reference-intent-toggle').hidden=wasHidden;
+        const deck=document.getElementById('image-composer');
+        if(mobileSettings===null)delete deck.dataset.mobileSettings;
+        else deck.dataset.mobileSettings=mobileSettings;
+      },intent);
       const editor=page.locator('#image-composer-prompt');
       // The sizing helper must never replace the contextual copy already
       // chosen by syncImageComposer() for a selected Base photograph.
@@ -115,7 +256,12 @@ try{
           viewport:{w:innerWidth,h:innerHeight},
           scrollTop:editor.scrollTop,scrollMax:editor.scrollHeight-editor.clientHeight,
           overflow:getComputedStyle(editor).overflowY,
-          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth
+          value:editor.value,fontSize:parseFloat(getComputedStyle(editor).fontSize),docWidth:document.documentElement.scrollWidth,
+          topTextOffset:(()=>{
+            const style=getComputedStyle(editor),lh=parseFloat(style.lineHeight);
+            const paddingTop=parseFloat(style.paddingTop);
+            return (paddingTop-(editor.scrollTop%lh)+lh)%lh;
+          })()
         };
       });
       assert.equal(result.value,longPrompt,'Pasted text is preserved');
@@ -126,7 +272,9 @@ try{
       else assert.equal(result.fontSize,16,'Phone prompt uses readable text to avoid iOS focus zoom');
       assert.equal(result.overflow,'auto','Long prompt scrolls in its own field');
       assert.ok(result.scrollMax>140,'The input must contain hidden text beyond the visible area');
-      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end shows the final lines');
+      assert.ok(result.scrollTop>=result.scrollMax-3,'Pasting at end keeps latest lines visible');
+      if(viewport.width>=900)assert.ok(result.topTextOffset<=5,
+        'The first visible text row must not be cropped: '+JSON.stringify(result));
       assert.ok(result.field.height>= (viewport.width>899?125:95),'Prompt expands beyond one strip: '+JSON.stringify(result));
       assert.ok(result.field.height<= (viewport.width>899?138:124),'Prompt remains bounded');
       assert.ok(result.composer.height>empty+(viewport.width>899?70:40),'Composer grows only when needed');
@@ -260,7 +408,7 @@ try{
   // after long paste, photo attachment, viewport resize and returning to empty.
   // The separate History check verifies the deck without a welcome surface.
   const clearance=[];
-  for(const role of ['guest','signed-in','history']){
+  for(const role of ['guest','signed-in','owner-inspiration','history']){
     const context=await browser.newContext({viewport:{width:1920,height:900},reducedMotion:'reduce'});
     const page=await context.newPage();
     await page.route('https://**/*',route=>route.abort());
@@ -273,6 +421,8 @@ try{
         const app=document.getElementById('app'),gate=document.getElementById('gate');
         app.hidden=role==='guest';app.classList.toggle('image-studio-active',role!=='guest');
         gate.hidden=role!=='guest';gate.classList.add('pv-guest-image');gate.dataset.guestTool='image';
+        app.classList.toggle('pv-moods-discovery-open',role==='owner-inspiration');
+        document.querySelector('#lab-welcome-start .lab-welcome-balance').hidden=role==='owner-inspiration';
         document.getElementById('image-studio').hidden=false;
         document.getElementById('image-gallery-empty').hidden=role==='history';
         document.getElementById('lab-welcome-start').hidden=role==='history';
@@ -288,6 +438,7 @@ try{
         await page.setViewportSize(viewport);
         if(viewport.width<1180)continue;
         const selector=role==='guest'?'#pv-guest-prompt':'#image-composer-prompt';
+        let restingGeometry;
         for(const state of ['empty','long','references','cleared']){
           await page.locator(selector).evaluate((field,{state,text,role})=>{
             const refs=document.getElementById('image-composer-references');
@@ -314,12 +465,23 @@ try{
             const title=document.querySelector(guest?'#gate h1':'#lab-welcome-start h2').getBoundingClientRect();
             return {deckTop:deck.top,deckBottom:deck.bottom,deckHeight:deck.height,
               cardBottom:Math.max(...cards.map(el=>el.getBoundingClientRect().bottom)),
-              titleTop:title.top,headerBottom:document.getElementById('studio-header').getBoundingClientRect().bottom,
+              rowBottom:cards[0]?.closest('.inspiration-carousel-shell')?.getBoundingClientRect().bottom,
+              cardTop:Math.min(...cards.map(el=>el.getBoundingClientRect().top)),
+              cardHeight:cards[0]?.getBoundingClientRect().height,
+              baseCardHeight:parseFloat(getComputedStyle(document.querySelector(guest?'.pv-guest-content':'#lab-welcome-start')).getPropertyValue('--pv-welcome-card-height')),
+              titleBottom:title.bottom,titleTop:title.top,headerBottom:document.getElementById('studio-header').getBoundingClientRect().bottom,
               font:parseFloat(getComputedStyle(field).fontSize),promptHeight:field.getBoundingClientRect().height,
               scrollWidth:document.documentElement.scrollWidth,value:field.value};
           },role);
           const label=JSON.stringify({role,viewport,state,geometry});
-          if(role!=='history')assert.ok(geometry.cardBottom<=geometry.deckTop-15,'Card names and photos clear the actual prompt deck: '+label);
+          if(role!=='history'){
+            if(state==='empty')restingGeometry=geometry;
+            assert.ok(geometry.cardHeight>=geometry.baseCardHeight+20,'Desktop cards are visibly taller than the original row: '+label);
+            assert.ok(Math.abs(geometry.cardBottom-geometry.rowBottom)<1,'Taller cards retain the original row bottom: '+label);
+            assert.ok(geometry.cardTop>=geometry.titleBottom+23,'Taller cards keep a clear gap below the heading: '+label);
+            for(const key of ['titleTop','cardTop','cardBottom'])assert.ok(Math.abs(geometry[key]-restingGeometry[key])<1,
+              'Desktop heading/cards stay fixed while the prompt grows: '+key+' '+label);
+          }
           assert.ok(geometry.deckBottom<=viewport.height-28,'Generate stays above the browser bottom: '+label);
           assert.ok(geometry.promptHeight<=138,'Long desktop prompts stop at the smaller height: '+label);
           assert.equal(geometry.font,13,'Both desktop views use 13px prompt text: '+label);
@@ -335,7 +497,7 @@ try{
       }
     }finally{await context.close();}
   }
-  console.log('PASS measured Image deck clearance and compact text: '+JSON.stringify(clearance));
+  console.log('PASS stable desktop Inspiration and compact prompt text: '+JSON.stringify(clearance));
 
 }finally{
   await browser.close();

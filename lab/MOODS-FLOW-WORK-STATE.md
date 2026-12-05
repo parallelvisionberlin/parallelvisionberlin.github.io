@@ -1,3 +1,19 @@
+## 90s Cinema natural-light calibration / 2026-11-07
+
+- Scope: change only the curated `90s-cinema` recipe, its matching tests and the Studio/Mood Atlas module versions. Do not change other Moods, preview images, models, quotes or the Worker.
+- Owner quality evidence: a 100% Seedream 5 Pro 1K outdoor portrait showed a bright white-gold silhouette halo, teal-green backdrop and artificial border/perforation marks; the person appeared pasted against the environment.
+- Root cause in source: the former direction explicitly called for golden backlighting, theatrical light, pronounced halation, a film gate and high-intensity sprocket marks, even when the Base did not justify those choices.
+- Decision: authentic intimate 1990s indie-cinema film response, not a decorative film filter. Source lighting and its direction govern the whole photograph. Soft halation stays only at existing sources, natural skin and background contact are preserved, and generated borders/scratches/leaks are forbidden.
+- Intensity: 1–34 quiet, 35–75 moody, 76–89 strong, 90–100 maximum but physically credible; 82% and 100% now produce distinct instruction tiers instead of the same high-intensity recipe.
+- Core files: `lab/moods.js`, `tests/lab-moods.test.mjs`; asset version bumps in `lab/lab.js`, `lab/studio.html`, `lab/explore-moods.js`, `lab/moods.html`.
+- Original approved record-store thumbnail, public catalog identity and historical generated images remain untouched.
+- New test scope: Seedream Pro/Lite at 15/60/82/100, source/identity preservation, no positive film-gate or generated halo instructions, text-only behavior, saved metadata and prompt length.
+- Verified on PR #916 code head `0e13ac61e2efbf547ffacdc1f6765c333f781e50`: 61/61 Mood and Mood Creator Node tests passed, including the new 90s Cinema Seedream Pro/Lite intensity regression (CI 42379392553). Explore browser/generation passed (42379392561), Mood Creator browser passed (42379392553), Night Flash/Soul focused job passed (42379392784), approved Image UI passed (42379392568) and static site passed (42379392534).
+- Initial Lite 3K prompt overrun was fixed with a compact equivalent source-light recipe; the final no-error 15/60/82/100 test passes. Other engines and Moods unchanged.
+- Broader repository suites include unrelated failures outside this recipe (e.g. existing owner/guest Base width, Clerk source assertion and obsolete Explore navigation label); do not misreport the whole CI suite as green.
+- Pending: reviewed PR merge, exact Cloudflare Pages check and production module readback. No paid generation is authorized as part of code validation.
+- Photographic output quality has not been verified by a new real provider render. Owner's next comparison should use a comparable original photo and the revised preset.
+
 ## Stable Mood Atlas frame / 2026-11-06
 
 - Objective: one responsive photographic frame through upload, preparation, generation, result, Make another and source removal.
@@ -477,3 +493,14 @@ Updated: 2026-10-23
 - `lab/moods.html` busts the modal stylesheet URL. `tests/lab-explore-generation.mjs` asserts the phone/small dimensions, hint size, entered text size and existing fit/no-overlap requirements. No desktop, artwork, copy, Mood logic, prices, authentication, payments, models or Worker changes.
 - Verify the Explore Generation browser check, PR checks and Cloudflare Pages commit/check + actual `pvlab.studio/moods` stylesheet before calling the result live.
 
+
+
+## 2026-11-27 consolidated generation recovery, PR #1249
+- Canonical branch: fix/mood-preparation-network-recovery. Recovered e6d1992 unchanged and merged main 935d12df without conflicts or overwriting the Soul ID auth release.
+- Confirmed 150s job creation / 65s other API / 30s reference deadlines. A single rejected status or result read ended watchJob; quote/job identity was lost on reload or lost POST response.
+- Added exact-quote authenticated GET recovery, persisted identifiers per account/Mood and bounded read-only retries. No POST replay, provider fallback, prompt/model/pricing/financial mutation changes.
+- Reopening a Mood recovers its pending job/result. Completed output requires completed job plus nonempty image asset; source photo cannot enter the generated result path.
+- 33 focused tests pass, including all registered Moods through actual prepare/submit logic; 17 focused Worker tests pass, covering financial safety and lookup isolation/expired quotes. Customer lookup preserves exact debit and ledger count.
+- Added desktop/mobile browser cases for Dream Blur/Fallen Angel: lost submission, polling failure, asset interruption, slow job/reload and upload failure. Local Chromium absent and network download denied; GitHub runs the browser suite independently of older layout tests.
+- Production and real paid generations remain pending. No credits/provider costs incurred in these checks. Browser session at pvlab.studio/moods is signed out.
+- One guarded Worker workflow reuses existing Cloudflare deploy credentials, resource checks, --keep-vars and post-deploy settings equality; no migrations.

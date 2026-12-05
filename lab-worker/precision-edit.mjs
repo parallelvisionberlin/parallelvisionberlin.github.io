@@ -1,6 +1,12 @@
 // Precision Edit: owner-only SAM 3 object selection and masked FLUX editing.
 // Both provider credentials and private source media remain on the Worker.
 import {FAL_CONTROLLED_INPAINT,controlledRepairParameters,controlledRepairEstimateMicros,buildRepairInput,falSubmit,falStatus,falResult} from './fal-controlled-pose.mjs';
+import {QWEN21_MASKED_EDIT_MODEL,qwen21MaskedRetouchInput} from './qwen21-masked-retouch.mjs';
+import {SPICY_OBJECT_ERASER_MODEL,objectEraserInput} from './object-eraser.mjs';
+
+const PRECISION_SPICY_MODELS=Object.freeze({remove:SPICY_OBJECT_ERASER_MODEL,anatomy:QWEN21_MASKED_EDIT_MODEL});
+export function precisionSpicyModel(operation){return PRECISION_SPICY_MODELS[operation]||null;}
+
 
 export const PRECISION_SEGMENT_MODEL='fal-ai/sam-3/image';
 export const PRECISION_SEGMENT_ESTIMATE_MICROS=5000; // Internal fal.ai estimate, never customer credits.
@@ -76,18 +82,32 @@ async function quotedEdit(request,env,owner,d){
   const allowJpegFallback=data.allowJpegFallback===true;
   if(originalSize.width*originalSize.height>=PRECISION_LARGE_IMAGE_PIXELS&&!allowJpegFallback)
     d.fail(409,'Large originals need explicit JPEG fallback permission before a paid edit. Otherwise a 20 MB PNG could fail after generation.');
-  const p=controlledRepairParameters({prompt:data.prompt,sourceWidth:workingSize.width,sourceHeight:workingSize.height,strength:data.strength??.77},{fail:d.fail});
-  const price=precisionPrice(p);
+  const operation=typeof data.operation==='string'?data.operation:'legacy';
+  if(operation!=='legacy'&&!precisionSpicyModel(operation))d.fail(400,'Unknown Retouch operation.');
+  if(operation!=='legacy'&&d.customer)d.fail(403,'New masked Retouch tools are currently available only to the PV LAB owner.');
+  if(operation!=='legacy'&&(working.bytes>10*1024*1024||mask.bytes>10*1024*1024))
+    d.fail(413,'Masked SpicyAPI edits need a working photograph and mask of at most 10 MiB each. Nothing charged.');
+  const prompt=String(data.prompt||'').trim();
+  if(operation!=='remove'&&(!prompt||prompt.length>5000))d.fail(400,'Add a direction of up to 5,000 characters.');
+  if(operation==='remove'&&prompt.length>1000)d.fail(400,'Remove direction exceeds 1,000 characters.');
+  const p=operation==='legacy'
+    ?controlledRepairParameters({prompt,sourceWidth:workingSize.width,sourceHeight:workingSize.height,strength:data.strength??.77},{fail:d.fail})
+    :{type:'image',provider:'spicy',engine:'precision-spicy',mode:'controlled-repair',
+      model:precisionSpicyModel(operation),precisionOperation:operation,
+      prompt,sourceWidth:workingSize.width,sourceHeight:workingSize.height};
+  const price=operation==='legacy'?precisionPrice(p):null;
   const expires=Date.now()+2*60*1000;
-  const originalInput=[owner,original.id,working.id,mask.id,p.prompt,p.strength,p.sourceWidth,p.sourceHeight,expires,allowJpegFallback?'jpeg-ok':'png-only'].join(':');
+  const originalInput=[owner,original.id,working.id,mask.id,p.prompt,p.strength,p.sourceWidth,p.sourceHeight,expires,allowJpegFallback?'jpeg-ok':'png-only',
+    ...(operation==='legacy'?[]:[operation,p.model])].join(':');
   const ticket=await signTicket(env,originalInput);
-  return {original,working,mask,p,price,expires,ticket,allowJpegFallback};
+  return {original,working,mask,p,price,expires,ticket,allowJpegFallback,operation};
 }
 export async function precisionEditRoute(request,env,owner,url,d){
   const path=url.pathname,method=request.method;
   // FLUX edits use the existing atomic generation/credit debit.
   // SAM segmentation is included for funded customers within server-enforced limits.
-  if(!env.FAL_KEY)d.fail(503,'Magic Select and Precision Edit require the existing FAL_KEY Worker secret.');
+  if(path.startsWith('/api/precision/segment')&&!env.FAL_KEY)
+    d.fail(503,'Magic Select requires the existing fal.ai connection.');
   if(!env.LAB_SECRET)d.fail(503,'Precision Edit private signing is not configured.');
   if(path==='/api/precision/segment'&&method==='POST'){
     const data=await d.body(request);
@@ -101,6 +121,11 @@ export async function precisionEditRoute(request,env,owner,url,d){
       try{point=precisionPoint(data.point,dimensions.width,dimensions.height);}
       catch(e){d.fail(400,e.message);}
     }else if(!targetPrompt||targetPrompt.length>300)d.fail(400,'Choose a point or describe the area to select in up to 300 characters.');
+    if(point&&targetPrompt&&!['face','person','clothing'].includes(targetPrompt))d.fail(400,'Unsupported targeted selection.');
+    const candidateMasks=data.candidateMasks===true;
+    const selectBackground=data.selectBackground===true;
+    if(selectBackground&&(!candidateMasks||targetPrompt!=='person'||point))d.fail(400,'Background selection requires separate people masks.');
+    if(candidateMasks&&((!point&&!selectBackground)||!['face','person','clothing'].includes(targetPrompt)))d.fail(400,'Candidate selection requires a clicked subject or explicit background action.');
     const settings=await d.config(env,owner);
     const dayStart=Math.floor(Date.now()/86400000)*86400000;
     // Validate and prepare the signed image before taking a metered slot.
@@ -135,12 +160,16 @@ export async function precisionEditRoute(request,env,owner,url,d){
         'Magic Select would exceed your daily spending limit.');
     const requestId=verifyRequestId(await falSubmit(PRECISION_SEGMENT_MODEL,env.FAL_KEY,{
       image_url:imageUrl,
-      point_prompts:point?[point]:[],prompt:point?'':targetPrompt,apply_mask:false,output_format:'png',
-      return_multiple_masks:false,max_masks:1
+      // Text+object_id refines a detection index, not the instance under a click.
+      // Semantic modes return separate masks; the client matches the click or
+      // explicitly protects all people before composing a background selection.
+      point_prompts:candidateMasks?[]:point?[point]:[],prompt:targetPrompt||'',apply_mask:false,output_format:'png',
+      return_multiple_masks:candidateMasks,max_masks:candidateMasks?8:1
     }),d.fail);
     const expires=Math.floor(Date.now()/1000)+3600;
-    const ticket=await signTicket(env,[owner,source.id,requestId,expires].join(':'));
-    return d.json({status:'queued',requestId,sourceId:source.id,expires,ticket},202);
+    const signature=[owner,source.id,requestId,expires];if(candidateMasks)signature.push('candidates-v1');
+    const ticket=await signTicket(env,signature.join(':'));
+    return d.json({status:'queued',requestId,sourceId:source.id,expires,ticket,...(candidateMasks?{candidateMasks:true}:{})},202);
   }
   if(path==='/api/precision/segment'&&method==='GET'){
     const sourceId=verifyUuid(url.searchParams.get('sourceId'),d.fail);
@@ -149,31 +178,74 @@ export async function precisionEditRoute(request,env,owner,url,d){
     const ticket=url.searchParams.get('ticket')||'';
     if(!Number.isInteger(expires)||expires<Math.floor(Date.now()/1000)||expires>Math.floor(Date.now()/1000)+3601||!(/^[a-f0-9]{64}$/.test(ticket)))
       d.fail(403,'Magic Select access has expired.');
-    if(await signTicket(env,[owner,sourceId,requestId,expires].join(':') )!==ticket)d.fail(403,'Invalid Magic Select ticket.');
+    const candidateMasks=url.searchParams.get('candidateMasks')==='1';
+    const signature=[owner,sourceId,requestId,expires];if(candidateMasks)signature.push('candidates-v1');
+    if(await signTicket(env,signature.join(':'))!==ticket)d.fail(403,'Invalid Magic Select ticket.');
     await d.source(env,owner,sourceId);
     const maskId=await deterministicMaskId(owner,requestId);
     const old=await d.first(env,'SELECT id FROM assets WHERE id=? AND owner_id=?',maskId,owner);
-    if(old)return d.json({status:'completed',maskSourceId:maskId});
+    if(old&&!candidateMasks)return d.json({status:'completed',maskSourceId:maskId});
     const state=await falStatus(PRECISION_SEGMENT_MODEL,env.FAL_KEY,requestId),value=String(state?.status||'').toUpperCase();
     if(value==='FAILED'||value==='CANCELLED'||value==='CANCELED')d.fail(422,'Magic Select could not segment this object. Try another point or use the brush.');
     if(value!=='COMPLETED')return d.json({status:value==='IN_PROGRESS'?'running':'queued'},202);
     const result=await falResult(PRECISION_SEGMENT_MODEL,env.FAL_KEY,requestId);
     const masks=result?.masks;
     if(!Array.isArray(masks)||!masks[0]?.url)d.fail(502,'SAM 3 returned no segmentation mask.');
-    const remote=allowedAssetUrl(masks[0].url),response=await fetch(remote,{redirect:'manual',signal:AbortSignal.timeout(25000)});
+    const results=candidateMasks?masks.slice(0,8):masks.slice(0,1),maskSourceIds=[];let totalBytes=0;
+    for(let index=0;index<results.length;index++){
+      const candidateId=index===0?maskId:await deterministicMaskId(owner,requestId+':candidate:'+index);
+      const cached=await d.first(env,'SELECT id,bytes FROM assets WHERE id=? AND owner_id=?',candidateId,owner);
+      if(cached){totalBytes+=Number(cached.bytes)||0;if(totalBytes>40*1024*1024)d.fail(502,'Automatic selection candidates exceed the media limit.');maskSourceIds.push(candidateId);continue;}
+    const remote=allowedAssetUrl(results[index].url),response=await fetch(remote,{redirect:'manual',signal:AbortSignal.timeout(25000)});
     if(!response.ok||response.status>=300&&response.status<400)d.fail(502,'Could not retrieve SAM 3 mask from fal.ai.');
     const contentType=(response.headers.get('content-type')||'').split(';')[0];
     if(contentType!=='image/png')d.fail(502,'Magic Select returned an unsupported mask.');
     const bytes=await d.limitedBody(response,20*1024*1024);
     if(!bytes.length||!d.sniff(bytes,'image/png'))d.fail(502,'Magic Select returned invalid PNG data.');
-    const key=owner+'/sources/'+maskId;
+    totalBytes+=bytes.length;if(totalBytes>40*1024*1024)d.fail(502,'Automatic selection candidates exceed the media limit.');
+    const key=owner+'/sources/'+candidateId;
     await env.LAB_MEDIA.put(key,bytes,{httpMetadata:{contentType:'image/png'}});
     await d.run(env,"INSERT OR IGNORE INTO assets(id,owner_id,object_key,kind,mime,filename,bytes,created_at) VALUES(?,?,?,'source','image/png',?,?,?)",
-      maskId,owner,key,'magic-selection-'+maskId+'.png',bytes.length,Date.now());
-    return d.json({status:'completed',maskSourceId:maskId});
+      candidateId,owner,key,'magic-selection-'+candidateId+'.png',bytes.length,Date.now());
+    maskSourceIds.push(candidateId);
+    }
+    return d.json({status:'completed',maskSourceId:maskSourceIds[0],...(candidateMasks?{maskSourceIds}:{})});
   }
   if(path==='/api/precision/quote'&&method==='POST'){
     const q=await quotedEdit(request,env,owner,d),quoteId=crypto.randomUUID();
+    if(q.operation!=='legacy'){
+      // Owner-only beta. Reuse existing SpicyAPI bound quotes, idempotent
+      // jobs/createTask and D1 debit/refund, never an unpriced direct inference.
+      const {key}=await d.requireConfigured(env,owner);
+      const imageUrl=await d.signedInput(env,url,q.working.id,86400);
+      const maskUrl=await d.signedInput(env,url,q.mask.id,86400);
+      const input=q.operation==='remove'
+        ?objectEraserInput({imageUrl,maskUrl,prompt:q.p.prompt})
+        :qwen21MaskedRetouchInput({imageUrl,maskUrl,prompt:q.p.prompt,
+          // Avoid upscaling a 1K repaint back into a 2048px photograph:
+          // the higher detail tier is quoted live before the owner approves.
+          resolution:Math.max(q.p.sourceWidth,q.p.sourceHeight)>=1600?'2k':'1k'});
+      const payload={model:q.p.model,input};
+      const vendor=await d.vendorRequest('/jobs/quote',key,payload);
+      const estimate=d.micros(vendor?.estimatedCost),maximum=d.micros(vendor?.maxCharge);
+      const vendorExpiry=Date.parse(vendor?.expiresAt||'');
+      const expires=Math.min(q.expires,vendorExpiry);
+      if(vendor?.currency!=='USD'||!vendor.quoteId||typeof vendor.quoteId!=='string'||
+         maximum<estimate||maximum<=0||maximum>300000||!Number.isFinite(expires)||expires<=Date.now()+5000)
+        d.fail(502,'Retouch provider did not return a safe bound price. Nothing was generated.');
+      const creditCost=d.creditsForJobUsd(maximum/1000000,q.p);
+      const params={...q.p,precisionEdit:true,precisionFinalized:false,
+        precisionOriginalId:q.original.id,precisionWorkingId:q.working.id,
+        maskSourceId:q.mask.id,repairSourceId:q.working.id,
+        precisionAllowJpegFallback:q.allowJpegFallback,customerChargeCredits:creditCost};
+      await d.run(env,'INSERT INTO quotes(id,owner_id,source_id,params,estimate_microusd,expires_at,vendor_quote_id,expected_cost,payload) VALUES(?,?,?,?,?,?,?,?,?)',
+        quoteId,owner,q.working.id,JSON.stringify(params),maximum,expires,
+        vendor.quoteId,String(vendor.estimatedCost),JSON.stringify(payload));
+      return d.json({quoteId,ticket:q.ticket,expiresAt:expires,estimatedUsd:estimate/1000000,
+        priceIsEstimate:false,creditCost,model:q.p.model,operation:q.operation,
+        notice:'Live provider quote approved only when you press Generate. No task submitted.'});
+    }
+    if(!env.FAL_KEY)d.fail(503,'Legacy FLUX Retouch is not configured.');
     const creditCost=d.creditsForJobUsd(q.price/1000000,q.p);
     const payload={originalSourceId:q.original.id,sourceId:q.working.id,maskSourceId:q.mask.id,
       prompt:q.p.prompt,strength:q.p.strength,sourceWidth:q.p.sourceWidth,sourceHeight:q.p.sourceHeight,
@@ -186,6 +258,7 @@ export async function precisionEditRoute(request,env,owner,url,d){
       notice:'Published fal.ai estimate, not a live bound quote. No generation submitted.'});
   }
   if(path==='/api/precision/submit'&&method==='POST'){
+    if(!env.FAL_KEY)d.fail(503,'Legacy FLUX Retouch is not configured.');
     const data=await d.body(request);
     const quoteId=verifyUuid(data.quoteId,d.fail);
     const previous=await d.first(env,'SELECT * FROM jobs WHERE quote_id=? AND owner_id=?',quoteId,owner);

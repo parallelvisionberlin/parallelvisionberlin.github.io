@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from '../lab/image-submit-handoff.js';
 
-test('Accidental repeat clicks are blocked for two seconds while preparation slots remain reserved',()=>{
+test('Accidental repeat clicks are blocked for one second while preparation slots remain reserved',()=>{
+  assert.equal(IMAGE_SUBMIT_COOLDOWN_MS,1000);
   let now=0;const h=createImageSubmitHandoff({clock:()=>now});
   const a=h.reserve('prompt-1','spicy',1);
   assert.ok(a);
@@ -37,15 +38,16 @@ test('A stale completion cannot release a newer request with the same signature'
   assert.equal(h.has('repeat'),false);
 });
 
-test('Only one owner Seedream image unlocks before server confirmation',()=>{
+test('Only single-image owner Seedream Pro, Seedream 5.5 or web PV Still submissions unlock before server confirmation',()=>{
   const source=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
-  assert.match(source,/fastEligible=!customerMode&&selected.engine==='seedream'&&requested===1&&provider==='spicy'/);
+  assert.match(source,/ownerStill=window\.__PV_LAB_NATIVE__!==1&&ownerAccount&&selected\.soulProModel==='soul2'&&provider==='higgsfield'/);
+  assert.match(source,/fastEligible=!customerMode&&requested===1&&\(\['seedream','seedream55'\]\.includes\(selected\.engine\)&&provider==='spicy'\|\|ownerStill\)/);
   assert.match(source,/feedback=beginImageFeedback[\s\S]*?fastImageHandoff.reserve\(requestKey,provider,requested\)/);
   assert.match(source,/imageSubmissionPending=false;imageSubmissionStage='Sending…';update\(\)/);
   assert.match(source,/fastImageHandoff.has\(currentImageSubmissionKey\(\)\)/);
   assert.match(source,/fastImageHandoff.slots\('spicy'\)/);
-  assert.match(source,/const seedreamInput=\['seedream','seedreamlite'\]\.includes\(selectedEngine\)&&\(snapshot\?true:tool==='image'\)/);
+  assert.match(source,/const seedreamInput=\['seedream55','seedream','seedreamlite'\]\.includes\(selectedEngine\)&&\(snapshot\?true:tool==='image'\)/);
   assert.match(source,/if\(!fastImageHandoff.active\(\)\)cancelImagePreparation\(\)/);
   assert.match(source,/if\(!detached\)\{imageSubmissionPending=false/);
   // Asset revision dates change frequently; require the live studio script and wallet feature marker.
@@ -60,7 +62,7 @@ test('Detached preparation cannot repaint a later in-flight button',()=>{
 });
 
 
-test('Identical intentional requests overlap after two seconds and keep independent slot reservations',()=>{
+test('Identical intentional requests overlap after one second and keep independent slot reservations',()=>{
   let now=100;const h=createImageSubmitHandoff({clock:()=>now});
   const first=h.reserve('same-draft','spicy');
   now+=IMAGE_SUBMIT_COOLDOWN_MS-1;

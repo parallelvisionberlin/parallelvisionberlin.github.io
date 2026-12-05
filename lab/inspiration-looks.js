@@ -39,6 +39,88 @@ const CHROME_COUTURE_OLD_EXAMPLES=Object.freeze([
   "Experimental haute couture still life of an empty crystal-beaded metal-mesh coat hanging from a simple rail against black velvet. Physical weight, fine threading, convincing chrome reflections, studio flash sculpting the deep blacks, a few delicate starburst diffraction points and analog photographic realism."
 ]);
 
+export const DREAMCORE_INSPIRATION_SHOTS=Object.freeze([
+  Object.freeze({cover:'./mood-previews/dreamcore-train-card-20261122.webp',prompt:'A pale blue commuter train stands beside an empty glossy station platform at twilight. Rounded white architecture, luminous carriage windows, blue sky crossed by a pink cloud, iridescent rainbow reflections in the wet platform. Dreamcore liminal stillness, pastel film colors and soft optical haze.'}),
+  Object.freeze({cover:'./mood-previews/dreamcore-pool-card-20261122.webp',prompt:'An empty misty indoor pool with aqua water and a tall arched opening pouring a shimmering iridescent waterfall. Pink, lilac and green light refract across rippling water, soft haze, uncanny quiet, believable tiled architecture and dreamlike photographic softness.'})
+]);
+
+const PAIRED_MOOD_FRAMES=Object.freeze({
+  "dream-blur": [
+    [
+      "./mood-previews/dream-blur-cover-20261024.webp",
+      "A close cinematic portrait of an adult woman with her head tilted, her face softly blurred by blue, white and warm red streaks of light. Real optical motion blur, deep cobalt shadows, natural skin texture and tactile analog grain."
+    ],
+    [
+      "./visuals/inspiration-sets/dream-blur/cards/01-blue-afterimage.webp",
+      "An extreme close-up of an adult woman's eye and cheek through wet glass, blue and red light trails crossing the face, tactile water droplets, deep shadows and real long-exposure optics."
+    ]
+  ],
+  "90s-cinema": [
+    [
+      "./mood-previews/hd/90s-cinema-clean-final-20261011.jpg",
+      "Two adult friends browse vinyl in a dim independent record shop, warm late-afternoon sunlight catching their hair, shelves of records and posters, candid close composition, nostalgic 1990s film color."
+    ],
+    [
+      "./mood-previews/90s-cinema-kitchen.webp",
+      "An adult woman in a black sleeveless dress pauses in a warmly lit kitchen at night. Her loose hair catches amber light against dark cabinets, with a quiet expression and the grain of a 1990s film still."
+    ]
+  ],
+  "fashion-editorial": [
+    [
+      "./visuals/leather-editorial/hero-desktop.webp",
+      "Direct-flash close fashion portrait of an adult woman with slicked-back damp hair and an oversized black leather jacket over an opaque black top, dark plaster backdrop, natural skin, sculptural folds and confident gaze."
+    ],
+    [
+      "./visuals/inspiration-sets/flash-leather/cards/02-velvet-leather.webp",
+      "An adult fashion model in a black leather jacket layered over a silver high-neck top, straight dark bob and red lipstick, green velvet backdrop, direct camera flash, tactile leather and restrained analog editorial color."
+    ]
+  ],
+  "fisheye-2000": [
+    [
+      "./mood-references/fisheye-2000/01-analog-daylight.webp",
+      "A circa-2000 Japanese street-fashion selfie of two adults in a narrow shopping street, a grey sweatshirt, chunky chain and black clothing, overhead wires and shop signs, wide 15mm fisheye perspective and direct flash. Preserve the identity, anatomy and clothes of any user-supplied Base people."
+    ],
+    [
+      "./mood-references/fisheye-2000/02-fisheye-flash.webp",
+      "A full-length wide fisheye street-fashion selfie with two adults among Japanese storefronts, a grey hoodie and chain, pronounced circular 15mm fisheye lens edges and direct camera flash, authentic Y2K magazine texture. Preserve the identity, anatomy and clothes of any user-supplied Base people."
+    ]
+  ],
+  "chrome-couture": [
+    [
+      "./mood-previews/chrome-couture-metal-editorial-20261031.jpg",
+      "A futuristic fashion editorial of an adult woman with a shaved head standing centered in a dark concrete corridor, architectural silver chrome armor with sculptural shoulders and curved reflective surfaces, precise overhead light, believable metal and restrained optical starburst glints."
+    ],
+    [
+      "./visuals/inspiration-sets/chrome-couture/cards/04-silver-sculpture.webp",
+      "A three-quarter fashion portrait of an adult woman with dark curly hair wearing sculptural reflective silver couture over opaque coverage, standing in an industrial concrete room, sharp chrome highlights, tactile materials, subtle starburst diffraction and cinematic direct flash."
+    ]
+  ],
+  "hong-kong-nights": [
+    [
+      "./mood-references/hong-kong-nights/supervalu.jpg",
+      "A misty rain-soaked street at night, green overhead lights, red illuminated storefront sign, distant silhouettes beside a phone booth and a parked car, wet asphalt reflecting muted amber and emerald, atmospheric 35mm film."
+    ],
+    [
+      "./visuals/inspiration-sets/hong-kong-nights/cards/12-rain-window-profile.webp",
+      "An adult woman in side profile beside a rain-covered window, soft yellow reflection across her cheek, green fluorescent ambience and dark intimate interior, restrained 35mm texture, quiet cinematic gaze."
+    ]
+  ],
+  "80s-film": [
+    [
+      "./welcome-cards/sun-fade-inspiration-20261104.webp",
+      "A young adult woman in a pale swimsuit stands in candid side profile at the shoreline holding a weathered long surfboard, softly out of focus against a glowing sunset, faded peach and amber highlights, muted ocean blue and natural analog lens bloom."
+    ],
+    [
+      "./welcome-cards/sun-fade.webp",
+      "A quiet golden sunset over a wide ocean beach, ripples breaking on wet sand, a distant dark rocky island, deep orange dusk, tactile analog color, soft warm film grain and peaceful cinematic nostalgia."
+    ]
+  ]
+});
+export const MOOD_INSPIRATION_SHOTS=Object.freeze(Object.fromEntries([...Object.entries(PAIRED_MOOD_FRAMES).map(([id,frames])=>[id,Object.freeze(frames.map(([cover,prompt])=>Object.freeze({cover,prompt}))) ]),['dreamcore',DREAMCORE_INSPIRATION_SHOTS]]));
+export function catalogMoodShot(id,cover){
+  return MOOD_INSPIRATION_SHOTS[id]?.find(frame=>frame.cover===cover);
+}
+
 export const INSPIRATION_VARIATIONS=Object.freeze({
   // Reuse the approved Fisheye recipe. This direction also works on a Base
   // preserving the Base people while letting the requested Y2K world scale with intensity.
@@ -136,12 +218,12 @@ export function createInspirationRotation(storage=null){
         if(Number.isSafeInteger(stored[id])&&stored[id]>=0&&(id!=='chrome-couture'||stored.chromeCoutureRecipeVersion===2)&&(id!=='80s-film'||stored.sunFadeRecipeVersion===2))positions[id]=stored[id]%variants.length;
   }catch{/* Private browsing or disabled session storage must never block Inspiration. */}
   return Object.freeze({
-    select(id,currentPrompt=''){
+    select(id,currentPrompt='',{replace=false}={}){
       const variants=INSPIRATION_VARIATIONS[id];
       if(!variants)return null;
       const existing=String(currentPrompt||'').trim();
-      // A modified example is now a user's own direction. Never overwrite it.
-      if(existing&&!isInspirationExample(existing))
+      // Preserve drafts for non-click callers; an explicit card click overrides the old prompt.
+      if(existing&&!replace&&!isInspirationExample(existing))
         return {prompt:existing,preserved:true};
       const index=positions[id]||0;
       positions[id]=(index+1)%variants.length;

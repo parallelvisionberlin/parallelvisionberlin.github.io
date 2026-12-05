@@ -1,4 +1,4 @@
-// Shared Studios navigation. Preserve approved Beauty and Fashion artwork; Full Editorial and Retouch retain their artwork.
+// Shared Studios navigation. Preserve approved Beauty and Fashion artwork; Full Editorial retains its artwork; Character Studio replaces the Retouch navigation tile.
 // Do not redraw original photography or baked-in typography.
 (()=>{
  const script=document.currentScript,base=new URL('./',script?.src||location.href);
@@ -6,7 +6,7 @@
  // Selected high-fashion editorial menu. Use full-resolution local photographs for portraits.
  const beautyHero=url('visuals/beauty/beauty-veil-editorial.webp');
  const fashionHero='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/7cb87d27-a1f0-41a8-8e27-42f6432362e7.png';
- const retouchHero='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/1904c918-0012-4c9c-9784-f2f14adc2b5a.png';
+ const characterHero=url('visuals/character-casting/copper-inertia.webp');
  const editorialHero='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/0e71ba24-0b09-4eaf-b9d7-dec03b803e7a.png';
  const foot=caption=>'<div class="pv-studios-foot"><span class="pv-studios-foot-label">'+caption+'</span></div>';
  const headers=document.querySelectorAll('.landing-header,.studio-header,.beauty-header');
@@ -17,12 +17,12 @@
   const shell=document.createElement('span');shell.className='pv-studios-menu';
   const trigger=document.createElement('button');trigger.type='button';trigger.className='pv-studios-trigger';trigger.innerHTML='Studios<svg viewBox="0 0 12 8" aria-hidden="true"><path d="m1 1 5 5 5-5"/></svg>';trigger.setAttribute('aria-expanded','false');trigger.setAttribute('aria-controls','pv-studios-panel');
   const panel=document.createElement('div');panel.id='pv-studios-panel';panel.className='pv-studios-panel';panel.hidden=true;panel.setAttribute('role','region');panel.setAttribute('aria-label','Studios');
-  panel.innerHTML='<div class="pv-studios-panel-head"><span class="pv-studios-kicker">STUDIOS</span><div class="pv-studios-secondary"><a class="pv-studios-character-link" href="'+url('studio.html?tool=image&createCharacter=1')+'">Character Studio</a></div></div>'+
+  panel.innerHTML='<div class="pv-studios-panel-head"><span class="pv-studios-kicker">STUDIOS</span></div>'+
    '<div class="pv-studios-grid">'+
      '<section class="pv-studios-tile pv-studios-beauty"><div class="pv-studios-photo"><img class="pv-studios-beauty-artwork" alt="" loading="eager" decoding="async" src="'+beautyHero+'"></div><div class="pv-studios-meta"><strong><span>ALTER</span></strong>'+foot('Portrait &amp; Transformation')+'</div><a aria-label="Alter" href="'+url('beauty.html')+'"></a></section>'+
      '<section class="pv-studios-tile pv-studios-fashion"><div class="pv-studios-photo"><img class="pv-studios-fashion-artwork" alt="" loading="eager" decoding="async" src="'+fashionHero+'"></div><div class="pv-studios-meta"><strong><span>Fashion</span><span>Studio</span></strong>'+foot('Style &amp; Campaign')+'</div></section>'+
      '<section class="pv-studios-tile pv-studios-editorial"><div class="pv-studios-photo"><img class="pv-studios-editorial-artwork" alt="" loading="eager" decoding="async" src="'+editorialHero+'"></div><div class="pv-studios-editorial-copy"><strong><span>Full</span><span>Editorial</span></strong>'+foot('Complete Fashion Story')+'</div><a aria-label="Full Editorial" href="'+url('full-editorial.html')+'"></a></section>'+
-     '<section class="pv-studios-tile pv-studios-retouch"><div class="pv-studios-photo"><img class="pv-studios-retouch-artwork" alt="" loading="eager" decoding="async" src="'+retouchHero+'"></div><div class="pv-studios-meta"><strong><span>Retouch</span><span>Studio</span></strong>'+foot('Precision Edits')+'</div><a class="pv-studios-retouch-link" aria-label="Retouch Studio" href="'+url('studio.html?tool=retouch')+'"></a></section>'+
+     '<section class="pv-studios-tile pv-studios-character"><div class="pv-studios-photo"><img alt="" loading="eager" decoding="async" src="'+characterHero+'"></div><div class="pv-studios-meta"><strong><span>Character</span><span>Studio</span></strong>'+foot('Create your identity')+'</div><a class="pv-studios-character-link" aria-label="Character Studio" href="'+url('character-studio.html')+'"></a></section>'+
    '</div>';
   // Keep the trigger in the header, but portal the floating gallery to body.
   // Mobile Safari clips fixed descendants inside horizontal scrolling nav bars.
@@ -31,10 +31,7 @@
   // Keep the original live Fashion element so its ID, handlers and return-to-draft behavior survive.
   original.classList.add('pv-studios-fashion-link');original.textContent='';original.setAttribute('aria-label','Fashion Studio');
   const existingRetouch=header.querySelector('#tool-retouch')||[...header.querySelectorAll('nav a')].find(a=>a.getAttribute('href')?.includes('tool=retouch'));
-  const retouchLink=panel.querySelector('.pv-studios-retouch-link');
-  if(existingRetouch?.tagName==='A')retouchLink.href=existingRetouch.href;
-  if(existingRetouch?.tagName==='BUTTON')retouchLink.addEventListener('click',event=>{event.preventDefault();existingRetouch.click();});
-  const active=()=>trigger.classList.toggle('is-active',(location.pathname.endsWith('/beauty.html')||location.pathname.endsWith('/full-editorial.html')||location.pathname.endsWith('/full-editorial'))||original.getAttribute('aria-pressed')==='true'||existingRetouch?.getAttribute('aria-pressed')==='true');active();
+  const active=()=>trigger.classList.toggle('is-active',(/\/character-studio(?:\.html)?$/.test(location.pathname)||location.pathname.endsWith('/beauty.html')||location.pathname.endsWith('/full-editorial.html')||location.pathname.endsWith('/full-editorial'))||original.getAttribute('aria-pressed')==='true'||existingRetouch?.getAttribute('aria-pressed')==='true');active();
   new MutationObserver(active).observe(original,{attributes:true,attributeFilter:['aria-pressed']});
   if(existingRetouch?.tagName==='BUTTON')new MutationObserver(active).observe(existingRetouch,{attributes:true,attributeFilter:['aria-pressed']});
   function position(){

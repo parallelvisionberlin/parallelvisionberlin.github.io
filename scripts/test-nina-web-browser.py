@@ -48,7 +48,7 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
  else if(String(url).includes('/credits/checkout'))return new Response(JSON.stringify({error:'Synthetic provider failure'}),{status:502});
  else if(String(url).includes('/credits'))data={balance:window.unrelatedCredits||window.paymentVerified?90:30,remainingSeconds:180,ownerBypass:false};
  else if(String(url).includes('/live/ready'))data={trialActivationPending:true};
- else if(String(url).includes('/live/activate'))data={remainingSeconds:180,settlementSeconds:30,status:'active'};
+ else if(String(url).includes('/live/activate'))data={remainingSeconds:30,settlementSeconds:30,status:'active'};
  else if(String(url).includes('/live/end'))data={remainingSeconds:180,balance:30,status:'ended'};
  else if(String(url).includes('/analytics/start'))data={sessionId:'test-analytics'};
  return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
@@ -56,13 +56,131 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
 '''
 # Make lexical helpers testable without touching production exports.
 end='''window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};'''
+# Inspect the real pre-call pages with local styles/assets and scripts disabled.
+# No authentication, microphone access, payments or Anam sessions.
+def verify_precall_composition(browser):
+ from urllib.parse import urlsplit, unquote
+ import mimetypes
+ for filename in ('index.html','nina-project.html'):
+  source_html=(root/filename).read_text()
+  source_html=re.sub(r'<script\b[^>]*>[\s\S]*?</script>','',source_html,flags=re.I)
+  source_html=re.sub(r'<(img|source|iframe)\b[^>]*>','',source_html,flags=re.I)
+  for width,height in [(1672,829),(1280,900),(390,844),(390,600)]:
+   page=browser.new_page(viewport={'width':width,'height':height})
+   def route_local(r):
+    u=urlsplit(r.request.url)
+    if u.hostname!='parallelvisionlabel.com': return r.abort()
+    path=unquote(u.path).lstrip('/')
+    if path==filename: return r.fulfill(body=source_html,content_type='text/html')
+    if path.endswith('.css') or path=='assets/optimized/nina-fok/NinaV3-Canon.webp':
+     f=root/path
+     if f.is_file(): return r.fulfill(path=str(f),content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream')
+    return r.abort()
+   page.route('**/*',route_local)
+   page.goto('https://parallelvisionlabel.com/'+filename,wait_until='domcontentloaded')
+   page.evaluate("document.getElementById('ninaOverlay').classList.add('is-open')")
+   page.wait_for_timeout(150)
+   geometry=page.evaluate("""()=>{
+    const intro=document.querySelector('#ninaOverlay .nina-intro'), bounds=intro.getBoundingClientRect(), s=getComputedStyle(intro,'::before');
+    const cue=document.querySelector('#ninaOverlay .nina-intro-code').getBoundingClientRect();
+    const subtitle=document.querySelector('#ninaOverlay .nina-intro-subtitle').getBoundingClientRect();
+    const button=document.getElementById('startNina').getBoundingClientRect();
+    return {height:bounds.height,photo:parseFloat(s.height),image:s.backgroundImage,animation:s.animationName,duration:s.animationDuration,origin:s.transformOrigin,top:parseFloat(s.top),cue:cue.top-bounds.top,cueBottom:cue.bottom-bounds.top,subtitle:subtitle.top-bounds.top,subtitleBottom:subtitle.bottom-bounds.top,button:button.top-bounds.top,buttonBottom:button.bottom-bounds.top};
+   }""")
+   assert 'NinaV3-Canon.webp' in geometry['image'], (filename,width,geometry)
+   assert geometry['animation']=='ninaPortraitBreath' and geometry['duration']=='10s', geometry
+   assert geometry['top']==0 and geometry['origin'].split()[1]=='0px', geometry
+   # The canonical portrait's chin is at about 82% of its height. Test at the
+   # maximum 1.035x breathing scale so the invitation never crosses the face.
+   assert geometry['photo']>0 and geometry['cue'] >= geometry['photo']*.82*1.035-2, (filename,width,height,geometry)
+   assert geometry['cueBottom'] <= geometry['subtitle']+2 and geometry['subtitleBottom'] <= geometry['button']+2, geometry
+   assert geometry['buttonBottom'] <= geometry['height'], geometry
+   assert page.evaluate("""()=>new Promise(resolve=>{const i=new Image();i.onload=()=>resolve(i.naturalWidth===2048&&i.naturalHeight===1152);i.onerror=()=>resolve(false);i.src='/assets/optimized/nina-fok/NinaV3-Canon.webp';})"""), 'Canonical portrait missing'
+   page.screenshot(path=str(out/f'precall-composition-{filename}-{width}x{height}.png'))
+   page.close()
+   print('PASS pre-call composition',filename,width,height,flush=True)
+
+# Exercise the actual pre-call controls with a signed-in session and isolated
+# dependencies. A retry or network recovery must never start a billable call.
+def verify_access_recovery(browser):
+ scenarios = {
+  'owner': 'OWNER SIGNAL · UNMETERED', 'funded': '30 CREDITS', 'empty': '0 CREDITS',
+  'guest': 'SIGN IN', 'expired': 'SIGN IN', 'refreshed': '30 CREDITS',
+  'unverified': 'Confirm your email', 'credits': 'Try again', 'body': 'Try again',
+  'token': 'Try again', 'auth': 'Try again', 'interrupted': 'Try again'
+ }
+ for mode, expected in scenarios.items():
+  page = browser.new_page(viewport={'width':390, 'height':844}, has_touch=True, is_mobile=True)
+  errors = []
+  page.on('pageerror', lambda error: errors.append(str(error)))
+  page.set_content(html, wait_until='domcontentloaded')
+  instrumentation = r"""
+    window.scenario = MODE;
+    const pending = () => new Promise(() => {});
+    const originalTimeout = window.setTimeout.bind(window);
+    window.setTimeout = (fn, ms, ...args) => originalTimeout(fn, [8000,15000].includes(ms) ? 250 : ms, ...args);
+    testClerk.isSignedIn = scenario !== 'guest';
+    testClerk.session.id = 'controlled-session';
+    testClerk.signOut = async options => {
+      if (options.sessionId !== testClerk.session.id) throw new Error('Wrong session');
+      testClerk.isSignedIn = false;
+    };
+    testClerk.openSignIn = async () => { window.promptedSignIn = true; };
+    testClerk.load = async () => { if (scenario === 'auth') await pending(); };
+    testClerk.session.getToken = async options => scenario === 'token' ? pending() : options?.skipCache ? 'fresh' : 'token';
+    const originalFetch = window.fetch;
+    window.fetch = async (url, options={}) => {
+      const account = url.endsWith('/api/account'), credits = url.endsWith('/api/nina/credits');
+      if (!account && !credits) return originalFetch(url, options);
+      requests.push({url});
+      if (scenario === 'expired' || (scenario === 'refreshed' && options.headers.Authorization !== 'Bearer fresh'))
+        return new Response('{}', {status:401});
+      if (account) return new Response(JSON.stringify({role:scenario === 'owner' ? 'owner' : 'user'}));
+      if (scenario === 'owner' || scenario === 'credits') return pending();
+      if (scenario === 'body') return {ok:true, json:pending};
+      if (scenario === 'interrupted') throw new TypeError('Network interrupted');
+      if (scenario === 'unverified') return new Response(JSON.stringify({code:'email_verification_required'}),{status:403});
+      const balance = scenario === 'empty' ? 0 : 30;
+      return new Response(JSON.stringify({balance, remainingSeconds:balance*6}));
+    };
+  """.replace('MODE', json.dumps(mode))
+  page.evaluate('\n'.join([setup,instrumentation,trialmodule,helper,audiohelper,mediahelper,source,end]))
+  page.locator('[data-nina-open]').first.dispatch_event('click')
+  if mode == 'guest':
+   expect(page.locator('#ninaAccess')).to_have_class(re.compile('is-open'))
+  else:
+   expect(page.locator('#ninaEligibilityStatus')).to_contain_text(expected)
+   expect(page.locator('#startNina')).to_be_enabled()
+  if mode == 'expired':
+   page.locator('#startNina').dispatch_event('click')
+   page.wait_for_function('window.promptedSignIn && !testClerk.isSignedIn')
+  if mode in ('credits','body','token','auth','interrupted'):
+   page.evaluate("window.scenario='funded'")
+   if mode == 'interrupted':
+    page.evaluate("window.dispatchEvent(new Event('online'))")
+   else:
+    page.locator('#startNina').dispatch_event('click')
+   expect(page.locator('#ninaEligibilityStatus')).to_contain_text('30 CREDITS')
+  assert not page.evaluate(r"requests.some(r=>/session-token$|checkout|live\//.test(r.url))"), mode
+  assert not errors, (mode, errors)
+  page.close()
+ print('PASS 12 mobile eligibility scenarios', flush=True)
+
 results=[]
 with sync_playwright() as p:
  browser=p.chromium.launch(executable_path=__import__('os').environ.get('CHROMIUM_PATH'),headless=True,args=['--no-sandbox'])
+ verify_access_recovery(browser)
+ verify_precall_composition(browser)
  for width,height in [(390,844),(1280,900)]:
   page=browser.new_page(viewport={'width':width,'height':height});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.set_content(html,wait_until='domcontentloaded');page.evaluate(setup+'\n'+trialmodule+'\n'+helper+'\n'+audiohelper+'\n'+mediahelper+'\n'+source+'\n'+end)
+  page.locator('.home-utility-controls [data-nina-buy]').click()
+  expect(page.locator('.nina-credits-purchase')).to_be_visible()
+  page.locator('.nina-credits-purchase-close').click()
   page.evaluate('testOpen()');page.wait_for_timeout(200)
+  page.locator('.nina-balance-buy').click()
+  expect(page.locator('.nina-credits-purchase')).to_be_visible()
+  page.locator('.nina-credits-purchase-close').click()
   page.evaluate('void testConnect()');page.wait_for_function('Boolean(window.testClient)')
   assert page.evaluate("requests.filter(x=>x.url.includes('/live/activate')).length")==0
   assert page.locator('#ninaStatus').text_content()!='NINA ONLINE', 'Signalling is not video playback'
@@ -79,6 +197,13 @@ with sync_playwright() as p:
   assert page.evaluate("requests.filter(x=>x.url.includes('/live/activate')).length")==1
   assert page.locator('[data-nina-heard]').count()==0
   page.wait_for_timeout(1200);page.screenshot(path=str(out/f'nina-speech-first-{width}.png'))
+  expect(page.locator('#ninaTimeWarning')).to_have_attribute('aria-hidden','false')
+  expect(page.locator('.nina-get-more-time')).to_have_text('Buy credits')
+  page.locator('.nina-get-more-time').click()
+  page.once('dialog', lambda dialog: dialog.dismiss())
+  page.locator('[data-pack-id="signal_300"]').click()
+  assert not page.evaluate("requests.some(r=>r.url.includes('/credits/checkout') || r.url.includes('/live/end'))")
+  page.locator('.nina-credits-purchase-close').click()
   # Switching input preserves the live media/billing session. A later genuine
   # connection close must still release the session and allow another call.
   page.evaluate("const s=document.getElementById('ninaMicrophoneSelect');s.value='usb';s.dispatchEvent(new Event('change',{bubbles:true}))")
@@ -111,7 +236,9 @@ with sync_playwright() as p:
   page.locator('#ninaScrimButton').click();page.wait_for_timeout(200)
   expect(page.locator('.nina-credits-purchase')).to_be_visible()
   assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==0
-  page.locator('[data-pack-id="signal_300"]').click();page.wait_for_timeout(200)
+  page.locator('[data-pack-id="signal_300"]').evaluate('(el)=>{el.click();el.click()}')
+  page.wait_for_timeout(200)
+  assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==1
   checkout=page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).at(-1)")
   assert checkout and json.loads(checkout['body'])['packId']=='signal_300'
   assert page.locator('.nina-credits-purchase-status').text_content()=='Checkout unavailable. Please try again.'
@@ -126,6 +253,7 @@ with sync_playwright() as p:
   page.evaluate("window.unrelatedCredits=false;window.paymentVerified=true;testPurchase();testPurchaseReturn()")
   page.wait_for_timeout(300)
   assert page.locator('#ninaCreditsPurchaseTitle').text_content()=='Signal Credits Added'
+  expect(page.locator('#ninaSignalCredits')).to_have_text('90 credits')
   assert page.locator('[data-return-nina]').is_visible()
   page.locator('[data-return-nina]').click();page.wait_for_timeout(200)
   assert page.locator('#ninaOverlay').evaluate("el=>el.classList.contains('is-open')")

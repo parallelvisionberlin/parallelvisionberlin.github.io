@@ -122,7 +122,8 @@ export function createSessionRequest({ baseUrl, getSession, fetchImpl = globalTh
       // Never redirect /studio back to /studio.html on a 409.
       const homepage=browser.pathname==='/'||browser.pathname==='/index.html';
       const moodEditor=browser.pathname==='/moods'||browser.pathname==='/moods/';
-      if(!homepage&&!moodEditor&&browser.pathname!=='/studio'&&browser.pathname!=='/studio.html') {
+      const characterStudio=/^\/character-studio(?:\.html)?\/?$/.test(browser.pathname);
+      if(!homepage&&!moodEditor&&!characterStudio&&browser.pathname!=='/studio'&&browser.pathname!=='/studio.html') {
         // Preserve the existing setup destination for other account pages.
         // Moods stays in place so the campaign user's uploaded photo survives.
         window.location.replace(new URL('/studio?tool=image',browser.origin).href);

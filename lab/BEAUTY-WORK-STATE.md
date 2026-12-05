@@ -1,13 +1,81 @@
 # Beauty Studio and Studios navigation
 
 
-## 2026-11-07 | Production audit of Hair, Skin and the editorial archive
+## 2026-11-12 | Final owner-supplied HF casting photographs
 
-- Cloudflare Pages reported success for `035a182f023ac51c1686c384e863b87c69707944` (check 128385444345). Public `/beauty` HTML matches that commit byte-for-byte. All 28 new WebPs from #890/#891 and the retained Beauty image returned HTTP 200 and matched reviewed SHA-256 hashes. The archive stylesheet and preset module matched source.
-- Direct guest Chromium session (1363px viewport, 1348px document area) verified all 13 recipes, including their five category values and automatic text, manual text preservation across all 13 selections, all 18 Hair/Skin choices, five local Original tiles with one public fixture and keyboard navigation to Night Tape without archive arrows. Prior custom-domain browser evidence at 1440/390 is in run 42319656534. The signed-in provider was outside this audit.
-- Same photographic takes reused across Hair and Skin despite unique WebP hashes: Sleek/Matte, Soft waves/Satin, Wet look/Dewy, Textured/Natural, Tousled/Luminous, Brushed back/Soft matte and Soft volume/Refined. The archive imagery is distinct.
-- Cache reproduction: the pre-#891 catalog and current catalog used the same versioned URL with a public four-hour freshness window. With the older catalog, the seven new buttons are present in current HTML but have no preset entry, so their click handler returns early. Current responses in the audited session had the correct bytes.
-- Prepared on a review branch: version both module entry points and their catalog dependencies, and use seven existing project photographs for the affected Skin tiles. Keep Hair, Fresh, all category settings, Original, archive, layout and image-generation logic. No paid generation, credit, price or billing changes. The candidate is not deployed.
+- Owner supplied three HF casting portraits and delegated final selection/publication after rejecting generated alternatives. Use these actual supplied photographs; no further generation, retouching or synthetic skin/style edits.
+- **Beauty:** second displayed photo, `hf_20261112_124335_31aebb33-9fd9-415b-ad77-5504a485ee62.png`, Library `libfile_5fed3785825881919e12989004ef7af5`. Frontal face/neck, cooler film tone, candid expression. Asset `archive-beauty-hf-casting-20261112.webp`.
+- **Window Study:** first displayed photo, `hf_20261112_124335_0de4f4b1-285b-4514-b702-1bbe98afa2dc.png`, Library `libfile_68e5a934a1088191817f9423e84b715a`. Three-quarter portrait with soft lateral daylight, warm skin and window-frame edge. Asset `archive-windowstudy-hf-casting-20261112.webp`.
+- Third supplied image is not used: similar framing, less distinction between cards. Existing generation prompts/presets remain illustrative light/finish controls.
+- Both originals preserved in Library; proportionally downsampled to 1200x1600 WebP, each <180 kB. Per-image `object-position:center 18%` keeps the full face and some neck visible in both wide and square existing card frames. Only these two references/native dimensions/focal positions and existing gallery fixture change.
+- Release check repair: `ubuntu-latest` moved this Beauty run to Ubuntu 26.04, unsupported by pinned Playwright 1.57.0. Pinned only the Beauty workflow runner to Ubuntu 24.04, matching previously successful job 131150431525. Browser assertions and runtime version unchanged.
+- Skin Study macro, approved supplied Windblown, other looks, captions, layout, hero, uploads, providers and billing unchanged. Do not revert to the rejected generated Beauty/Window Study covers. Current production evidence: structured `alter-tabbed-editor` record.
+
+
+
+## 2026-11-12 | Refined Beauty and Window Study direction
+
+- Owner rejected the prior muted/ungroomed portrait direction. Corrected with deliberate grooming, minimal black fashion styling, healthy natural skin, stronger light and a composed editorial presence. Full-face Beauty and window-light Window Study remain distinct from macro Skin Study.
+- `archive-beauty-refined-20261112.webp`: complete face/neck, swept-back groomed hair, refined subtle makeup, black high-neck top and sculptural soft window light. Original generated file `exec-13c4ddf6-5b9b-42de-991e-3e69530b664f.png`.
+- `archive-windowstudy-refined-20261112.webp`: long brushed hair, tailored black coat, engaged expression and architectural window light in a clean modern Berlin interior. Original `exec-3a8826cf-8b4f-4e32-8ede-c6a40c8a5368.png`.
+- Both 1536x1024 optimized WebPs, each <180 kB. Previous photographs retained for history. Only two image references and existing gallery fixture change; no geometry, captions, presets or user workflow change.
+- Skin Study macro, selected supplied HF Windblown, other looks, hero, models, uploads and billing remain unchanged. See structured `alter-tabbed-editor` record for final release evidence.
+
+
+
+## 2026-11-12 | Beauty wide portrait and Window Study follow-up
+
+- Owner approved separating the two visual purposes: Beauty shows the entire face plus neck; Skin Study stays the extreme macro. Added request: replace plastic-looking Window Study with a more candid, materially interesting window-light photograph.
+- New `lab/visuals/beauty/atelier/archive-beauty-portrait-20261112.webp`, 1536x1024, generated from the previous Beauty eye image as a skin/colour reference. Natural freckles, pores and subtle dewy highlights retained, with complete hairline, chin, neck and upper shoulders in a wider composition suitable for the existing card crop.
+- Source original: `exec-d92f88d6-7d74-45d5-a0c9-706236dcb6a2.png`. Previous macro source `archive-beauty-hd-20261112.webp` retained for history. Single image-generation edit, no variants.
+- Window Study uses new `archive-windowstudy-glass-20261112.webp`: candid upper-body view through old glass with restrained street reflections and directional daylight, rather than the prior glossy portrait. Original image and published selection behavior remain preserved. Generated original: `exec-eff1a062-2eec-41ba-bade-3b164142aa06.png`.
+- No changes to Skin Study, supplied HF Windblown, Night Tape, presets, hero, layout, captions, providers, upload or billing. Current publication evidence is in structured `alter-tabbed-editor` record.
+
+
+
+## 2026-11-12 | Windblown supplied-photo follow-up
+
+- Owner requested selection of the best of four newly supplied HF images and immediate website update. Chosen: `hf_20261112_104120_1075d235-c171-426d-9307-5850b600c2bb.png`, the fourth image in the message, woman catching her windblown hair with one hand.
+- Reused the exact supplied photograph, with only proportional downsampling and WebP compression. New `lab/visuals/beauty/atelier/archive-windblown-hf-20261112.webp` is 1200x1600; browser retains the existing object-fit card crop. Original source Library ID: `libfile_80d73c6f261c81919801ecc5e926e4d3`.
+- Only Windblown image reference/dimensions and existing gallery image-path fixture change. Captions, presets, hero, other nineteen looks, models, uploads and billing unchanged.
+- Existing Image/archive/gallery contracts passed locally. See `alter-tabbed-editor` in `lab/owner-work-records.json` for current CI and production evidence, superseding the prior Windblown image below.
+
+
+
+## 2026-11-12 | Four archive covers: LIVE VERIFIED
+
+- Scoped request: repair blurry Beauty; replace Pinterest-origin Night Tape; increase Skin Study macro detail; replace Windblown with retro Riviera convertible / soft pastel film.
+- Beauty source was only 246x137 px. Built-in image generation recreated the same eye/dewy-skin composition at 1536x1024. New Skin Study resolves pores, freckles and fine vellus hair; new Windblown shows wind in hair from a vintage cream convertible on the French coast. Three generated originals are represented by optimized 1536x1024 WebPs in the repository.
+- Night Tape reuses the current public Hong Kong Nights Mood preview from `lab/moods.js`: `https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/e06ac253-47c4-47b4-80e0-b90df2949f45.png`, downloaded and optimized locally. No new Night Tape generation.
+- Assets: `archive-beauty-hd-20261112.webp`, `archive-nighttape-mood-20261112.webp`, `archive-skinstudy-macro-20261112.webp`, `archive-windblown-riviera-20261112.webp`, all under `lab/visuals/beauty/atelier/`, each <180 kB.
+- Only these four card references and two captions change. Windblown uses existing daylight + soft-film native settings and refined wind/pastel prompt while preserving the source person, clothing and environment. Module imports are versioned `20261112-archive-photo1`; no layout, hero, provider, billing or upload change.
+- Local validation: 29 relevant Image, Beauty, category, archive and gallery tests passed. Full Beauty desktop/mobile CI, quote/idempotency, Studios phone fit and approved Image UI passed (run 43198785769). All 26 broad private-lab failures match baseline; no new failures. Local preview slot belonged to another session and was not interrupted.
+- PR #1010 reviewed head `0366806be4a4807718bdb67b82bc9e6f9d3ec59d`, production merge `94a370540bd5f53d3cad0d28e567330ca3b9eb95`. Exact Cloudflare app check 131118756756 succeeded for project pvlab-studio, deployment b103a766-050e-4ec1-aea9-7e6250ac6fbd.
+- Public production browser verified all four versioned covers load at 1536x1024, the module version is 20261112-archive-photo1, Windblown selects daylight/soft-film, and no horizontal page overflow at 1363px. No paid generation or real signed-in account tested. Direct byte fetch returned HTTP 403, so no production byte-hash equality is claimed. Actual rendering and deployment were verified independently.
+- No publication work pending. See structured `alter-tabbed-editor` record for evidence.
+
+
+## 2026-11-08 | Twenty curated looks and four-plus-peek editorial archive: LIVE VERIFIED
+
+- Owner approved the fashion-exhibition direction for **Editorial Looks & Moods**: four complete photographic cards on large desktop (>=1350px) plus a visible sliver of the fifth to imply continuous horizontal browsing. Cards have greater height, breathing room, restrained captions, and no decorative arrows. Responsive gallery on smaller screens retains existing wheel, inertia, trackpad, native swipe, focus and keyboard selection behavior.
+- **Seven new functional looks** appended to the original thirteen: Golden Hour, Skin Study, Window Study, Soft Focus, Velvet, Silver Halo and Windblown, for a total of twenty individually photographed and selectable editorial presets. All source photographs were chosen/cropped from previously provided imagery; optimized as unique WebP files. Original order of the first thirteen, including first four, was preserved.
+- Each added look maps to validated existing Makeup, Hair, Skin, Light and Color values plus an honest creative direction. Selection fills native fields but **does not automatically generate or charge**. Presets preserve the uploaded person's identity, outfit, setting and pose rather than claiming to reconstruct the preview scene.
+- **Locked upper ALTER preserved:** byte-identical `lab/visuals/beauty/atelier/hero.webp`, `lab/beauty-editorial-final.css`, `lab/beauty-flow-refinement.css`, `lab/beauty-panel-widen-20261107.css`, existing 45 Edit Look images and settings, source upload, models/ratio/resolution, billing/quote checks, Generate, History, sign-in and real-result comparison. No change to the background crop, fade, position, image, or upper editor.
+- **Source:** PR #923 merged as `92ee7dea6589ec52934e076ca89206645a649de2`. Scope: `lab/beauty.html`, `lab/beauty-look-catalog.js`, new `lab/beauty-gallery-20261107.css`, seven new archive WebPs, and three relevant Beauty regression test files.
+- **Isolated and standard CI:** all 20 presets, protected asset hashes, approved Image/Beauty category contracts, Worker quotes/idempotency, full mobile/desktop/Studio navigation browser regression including four-full-plus-peek passed. https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42387086669 and PR #923 standard checks.
+- **Live proof:** Cloudflare Pages app confirmed success for exact merge SHA. Independent custom-domain validation verified all 20 live card references; all seven new images and gallery/hero CSS bytes matched the approved source. Guest Playwright checks at 1727, 1440, 1366, 1024 and 390 verified layout, original background, responsive navigation, and Golden Hour selection setting Hair=waves, Light=window, Color=warm with no paid request: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42424984168.
+- No live signed-in or paid model generation was run. Preview imagery is illustrative, not a promise of output fidelity.
+
+
+## 2026-11-07 | Wider Edit Look without touching photographic hero: LIVE VERIFIED
+
+- Owner approved the revised desktop mock after rolling back the unsuccessful #900 workstation. **Only the right Edit Look panel was enlarged**, keeping existing 5 independent tabs × 9 choices and a 3-column × 3-row visual grid. Desktop >1300px uses a width of `clamp(460px,35vw,590px)`, modestly taller panel and clearer title, and enough archive clearance for Generate. No new controls, layers or providers.
+- Background asset `lab/visuals/beauty/atelier/hero.webp` and the entire `lab/beauty-editorial-final.css` are **unchanged**. The new scoped `lab/beauty-panel-widen-20261107.css` **never sets** a background image, background position, background size or fade. Regression compares the computed hero pseudo-element and hero canvas geometry with that stylesheet enabled/disabled; every value matches. The original ALTER title and left settings geometry also match.
+- The 13-card Editorial Looks archive preserves its exact card height and inertia/keyboard/touch scroll. Only its vertical distance from the taller editor changed to prevent overlaps. Phone and <=1300px grid designs unchanged. Existing upload, models/ratio/resolution, five categories, prompts, credit/quote validation, Generate, private history, and real-result Before/After comparison remain native.
+- PR #912 source merge **`fd9774e8bf4ff20752d064a7cf9e5b84ebd53159`**; files changed: new scoped CSS, one link in `lab/beauty.html`, narrow contract additions in `tests/lab-beauty-atelier.test.mjs` and `tests/lab-beauty-ui.mjs`.
+- Scoped and standard Image/Beauty/Worker quote/idempotency and responsive browser suite passed: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42370471509. Rendered screenshots were inspected at 1366, 1440, 1920 and phone widths.
+- Exact Cloudflare Pages deployment succeeded; custom domain CSS bytes, background source/crop CSS and hero image bytes matched the reviewed release, with read-only guest browser geometry and trial Generate checks at 1727, 1440, 1366, 1024 and 390: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/42371185743. No paid generations, customer data access or billing mutations.
+- Current safe release retains the original restored layout and background. Do not reintroduce the discarded workstation/layer UI from #900.
 
 
 ## 2026-11-07 | Light-tab visual variety: LIVE VERIFIED
@@ -338,3 +406,62 @@
 - Current Beauty HTML and `beauty.css?v=20261027-beauty-fit1` return HTTP 200 and exactly match reviewed source bytes. CSS SHA-256: `8fd0eae9dd3cf0d5f76a72a4ee67b8076d2c780926f82b95d535041bf88afc55`. Controller/settings/menu/portrait are unchanged from the original seven-file byte verification.
 - Live browser at `https://pvlab.studio/beauty` verified fit1 CSS and the complete action bar: bottom 803.625px in a 1363x936 viewport, with notes above it. Production composition inspected. Real signed-in generation/payment remains untested.
 - Status: viewport refinement is published and verified. This record update changes documentation only. No release action is pending. Homepage hero/cards and arrival hub remain separate work.
+
+## Permanent ALTER preview art-direction rule (2026-11-26)
+- Applies to Makeup, Hair, Skin, Light and Color. New cards must be reviewed at actual desktop and phone card sizes alongside existing approved cards before release. Do not add an unreviewed asset or invent a new crop family just because source dimensions change.
+- Makeup: frontal gaze, level eyes, nose bridge centered, consistent pupil spacing (~60% of card width for eye-led looks), eye line around 39% of card height. Inspect each actual source and use individual crop variables when needed. Lip-led looks may use a controlled wider crop to keep lips and both eyes visible; blush/skin looks must retain the relevant cheek detail. Keep identity, camera and lighting consistent when creating a new batch.
+- Hair: same head/shoulder composition and scale; preserve the crown and the relevant silhouette, length or texture. Skin: matching face/cheek framing and skin detail. Light and Color: same subject, camera, pose, crop and baseline image, varying only the named treatment. Never use a different composition merely to demonstrate a grade.
+- All tabs: clean assets without baked-in lettering, borders, watermarks or UI; consistent photographic quality and label-safe lower edge. Prefer existing assets and display crops, regenerate only if correction cannot preserve the defining feature. Compare contact sheets at desktop and mobile sizes; reject visibly shifted, zoomed-out or misleading previews. Keep Original separate, preserve IDs, labels, pricing, prompts and generation behavior. Native hover titles must not obscure the visual grid; accessible names remain.
+- Current makeup framing uses individual measured legacy-source anchors and common square-source framing, with explicit lip-led exceptions. Browser/production verification must be recorded separately; do not claim visual acceptance based only on CSS review.
+
+
+## ALTER independent generation reference registry (2026-11-28)
+- Source audit: all 30 current references inspected. Historical alternate November 8 files also measure 640x400. PR #1060 first committed the 15 newer images directly at 323-324 px square; complete main tree and source history reveal no separate individual HD masters. Library/prior conversation search did not recover native 1024-1536 px masters. Do not claim absence beyond accessible sources.
+- Introduced independent `lab/beauty-makeup-references.js` registry. All 30 entries explicitly marked thumbnail-fallback with original existing bytes retained. Generation and quote role creation resolve the registry, not the presentation catalog. Original and zero-strength remain single-reference. No automatic fallback from a missing approved master or paid generation.
+- Upgrade one entry at a time after native clean master review; keep preview paths and CSS independent. Master paths under visuals/beauty/references/; tests require separate file and 1024-1536 px dimensions. Provenance must be reviewed manually because dimensions alone cannot prove native detail. Do not upscale old thumbnails or label fallback HD. No price/payment/credit/provider or framing changes.
+- Tests and production publication pending for this change. Asset recovery remains incomplete; no clean HD masters were found.
+
+
+## Makeup eyebrow-safe follow-up (2026-11-28)
+- PR #1241 deployed; user production captures show eyebrow clipping on some presets. Inspected all 30 actual source assets: 15 legacy 640x400 WebP (~16-17 KiB, soft and some baked-in lettering/borders), 15 newer 323-324 px square WebP (~7-8 KiB, cleaner but thumbnail-resolution). The existing generator uploads these exact catalog bytes as Reference 2, not CSS crops.
+- Candidate adjusts legacy vertical anchors individually, square eye-led anchors individually, and lip-led looks to a height-based crop with neutral side space so brows/lips can coexist. Display-only: no change to reference bytes, prompts, billing, model, or generation. Browser CI captures four scroll positions for both 1440 and 390 widths; visually inspect all before claiming release.
+- Separate future quality work: find clean higher-resolution masters and separate presentation from reference files; do not upscale or replace without review. Investigate optional photographic finish without silent second paid inference.
+
+## Makeup eyebrow clearance refinement (2026-11-30)
+- Re-inspected all 30 source images and previous desktop/mobile screenshots. Reduced legacy magnification and recalculated individual y anchors using approximate visible eyebrow and pupil positions, adjusted square eye-led crops, and retained height-based lip-led exceptions with more source area. Added browser geometric assertions for all 30 approximate source landmarks at both viewport widths. These are display-only changes; existing source clipping, borders and lettering cannot all be corrected by CSS. Visual acceptance requires reviewing the new rendered screenshots, not merely a passing test. Existing generation registry from #1261 preserved; no provider tests or changes to active references.
+
+## 2026-12-01 | ALTER Hair collection
+
+- Starting main was feadb2ca81a2c2edb8248e067004dd1c004f6cdc. Source inventory is the prepared ALTER Studio Hair manifest. All 30 original PNGs and 30 provisional WebPs matched its SHA-256 values and dimensions. Original PNGs and creative canon are retained.
+- Four style families and an independent Hair Color family share the existing Edit Look panel. Archive looks retain their historical text-only hair treatments. Browsing a family never changes an edit.
+- The published asset map is in tests/fixtures/alter-hair-collection.json. The original filenames and hashes, native dimensions, delivery paths and hashes identify each source, card and HD reference. All generation derivatives preserve native dimensions.
+- Complete source rectangles fit above separate labels at desktop and phone widths. Silver loses only empty overhead in the preview. Natural Afro, Pixie Cut and Wolf Cut are already clipped in their approved originals. Buzz Cut reaches the top edge. These images retain every available hair pixel. No synthetic repair or payment.
+- Source order is portrait, optional makeup, optional hairstyle, optional shade. Separate scoped roles exclude reference identity, makeup, wardrobe, background and light. Zero strength suppresses all optional images. No live provider calls were used for acceptance.
+- Review and release evidence belong to the Hair PR and the existing Owner work index. A fixture pass validates the request path and cannot establish a provider’s visual fidelity.
+
+
+## 2026-12-01 | Edge-to-edge Hair card correction
+
+The owner rejected the two short rows and dark side bars in the first Hair release (#1290, verified on production at 4ecdc136d3376118bc561d713c000e11f5d6fb03). Use Makeup card dimensions and caption height at both breakpoints. Hair photos fill each tile with a crown-oriented crop. Each family scrolls inside Edit Look. No new imagery or generation path. See the corrective PR for live publication evidence.
+
+
+## 2026-12-01 | Default Hair collection
+
+The previous Hair picker opened on Sleek & Sculptural, hiding 24 of the 30 published portraits. Hair now opens on All 30 looks. Scroll inside the grid to reach Dusty Pink. The five optional filters still show six portraits each. Both Original controls remain available in the combined view. The edge-to-edge card geometry from #1293 is unchanged.
+
+## 2026-12-01 | Hair display order
+
+All 30 looks now opens with Architectural Updo, Silver and Blunt Bob. Finger Waves, Natural Afro and Dusty Pink follow. The visible card order is also the keyboard order. Asset IDs, generation references and card sizing are unchanged.
+
+## 2026-12-05 | Approved Skin source recovery and PR #907 reconciliation
+
+- Baseline is current main `5ed03afc26928b9e1e0a23239fbd74da901f60b6`, including PV LAB application merge `6e817a6`, documentation `d634b9b` and the later independent Nina release.
+- Recovered the owner's December 3, 19:28 UTC direction to refine the final eight Skin portraits, integrate them and publish. That later approval supersedes the earlier common-model draft for this specific collection. The previous recovery checkpoint incorrectly applied that earlier draft to the final package. The approved per-preset identity, pose, photographic finish and framing are retained exactly.
+- Imported all 24 exact files from `ALTER-Skin-release.zip`, saved file `libfile_72962025a2d8819180f35331a44b5a2e`. ZIP SHA-256 `5af3f11d493ecc2f7a5b79bab3659933613632267b01a2dbf1ef7ed5107ff281`. Eight 1122 × 1402 masters, eight 896 × 896 expanded previews and eight 384 × 384 compact cards are recorded byte-for-byte in `tests/fixtures/alter-skin-collection.json`. The approved QA sheet is `libfile_b0d5bb07ed2c8191b632a84f248d676c`.
+- Skin display paths use the recovered card/preview derivatives. A scoped override removes legacy Matte/Satin CSS regrading from these finished photographs. The locked hero/composition stylesheet remains byte-identical. The existing Original upload preview, category IDs, instructions, source identity constraints, Hair and Makeup references, layouts and explicit expansion handlers are retained.
+- Reuses existing PR #907. Its old cache correction is already superseded on main. Its seven older substitute photographs are superseded by this specifically approved package. Reconcile the branch with current main without rewriting history or creating a competing PR.
+- Local acceptance passed all 32 approved Image and affected Beauty source/asset tests. Browser inspection of the local candidate at 1363 × 936 and 390/320 CSS-pixel frames confirmed compact selection remains compact, explicit Expand opens Skin, and 896 × 896 previews preserve the approved portraits. Responsive frames are separate from a physical-phone check. Local authentication is unavailable on the preview origin, so signed-in behavior is covered by the existing intercepted-account browser suite in CI.
+- Full Editorial parity (#1332), selectable Platform with six original architectural scenes (#1329), ALTER expansion (#1303), geometry (#1306), Hair and Makeup (#1309) were already published and independently verified in the earlier production inspection. Desktop photos measured 242.625 × 318.875 px across all three Editorial steps. At 390 CSS px all three measured 154 × 214 px. Existing 50-test Editorial/category evidence is reused.
+- Light recovery inspected saved files, original-source packages, earlier source candidates, prior owner instructions and current repository assets. The published eight photos remain mapped to their approved options. Direct flash, Side light, Rim light and High key have 800 × 500 delivery files. Daylight, Soft studio, Low key and Window have only 444 × 278 delivery files recovered so far. Golden Hour/Velvet archive photographs have different framing and do not establish the required individual native Light masters. The Makeup HD pilot contains Makeup assets. New high-resolution originals for these four Light options remain unlocated.
+- No paid generation, image upscaling or provider request was used. Light master recovery remains a scoped asset dependency. The separate production stability investigation and its administrative/provider blockers remain outside this task.
+- Publication and production verification for #907 are pending the final CI head. Current status is in owner record `alter-skin-light-collection`.

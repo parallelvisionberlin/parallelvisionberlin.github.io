@@ -162,19 +162,53 @@ test('Moods category filters have readable touch targets and preserve thumbnail 
   assert.match(css,/\.moods-filters\{display:flex;gap:8px;overflow-x:auto/);
   assert.match(css,/\.moods-grid\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(css,/\.moods-card-media\{[^\n]*aspect-ratio:5\/4/);
-  assert.match(js,/\['All','Cinema','Fashion','Analog','Experimental','My Moods'\]/);
+  assert.match(js,/\[\.\.\.MOOD_DISCOVERY_GROUPS,'My Moods'\]/);
   assert.match(html,/moods\.css\?v=20261011-header-align2/);
 });
 
-test('seventeen unique curated moods with imagery',()=>{
-  assert.equal(MOODS.length,17);
-  assert.equal(new Set(MOODS.map(m=>m.id)).size,17);
+test('eighteen unique curated moods with imagery',()=>{
+  assert.equal(MOODS.length,18);
+  assert.equal(new Set(MOODS.map(m=>m.id)).size,18);
   for(const mood of MOODS)for(const field of ['name','category','preview','direction','subtle','intense','avoid'])assert.ok(mood[field]);
 });
 test('only explicitly compatible image engines receive moods',()=>{
-  assert.deepEqual([...MOOD_MODELS],['seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
+  assert.deepEqual([...MOOD_MODELS],['gptimage','seedream55','seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
   assert.match(prepareMoodPrompt('portrait','night-flash',60,{engine:'soulpro'}).error,/does not support Moods/);
   assert.equal(moodById('fake'),null);
+});
+test('Night Flash uses the strong photographic recipe for new requests at any supplied amount',()=>{
+  const mood=moodById('night-flash');
+  assert.equal(mood.defaultIntensity,100);
+  assert.equal(mood.fixedIntensity,true);
+  for(const referenceCount of [0,1]){
+    const options={engine:'seedream',referenceCount};
+    const direction=referenceCount?'Keep the expression.':'A person at a piano.';
+    const preset=prepareMoodPrompt(direction,mood.id,100,options);
+    assert.equal(preset.error,'');
+    assert.ok(preset.prompt.includes(mood.intense));
+    assert.equal(preset.metadata.moodIntensity,100);
+    for(const amount of [1,50,82])assert.deepEqual(prepareMoodPrompt(direction,mood.id,amount,options),preset);
+  }
+});
+test('Owner Seedream Night Flash relights a single Base while keeping the strong flash recipe',()=>{
+  const options={engine:'seedream',referenceMode:'base',referenceCount:1,ownerNightFlashBase:true};
+  const authored='Keep the lamp warm.';
+  const relight=prepareMoodPrompt(authored,'night-flash',100,options);
+  const compiled=compileImagePrompt(relight.prompt,[{role:'base'}],{...relight.metadata,engine:'seedream',referenceMode:'base',exactPrompt:true});
+  assert.equal(relight.error,'');
+  assert.deepEqual(relight.metadata,{moodId:'night-flash',moodIntensity:100,moodOriginalPrompt:authored});
+  assert.match(compiled,/Keep the lamp warm[.]/);
+  assert.match(compiled,/Edit this exact Base photograph. Change only its lighting, color and film grain/);
+  assert.match(compiled,/original facial geometry, exact head angle, eye direction and expression/);
+  assert.match(compiled,/hard frontal flash.*deep near-black night.*analog 35mm grain/);
+  assert.doesNotMatch(compiled,/photographic variation|imperfect documentary 35mm framing/);
+  assert.ok(compiled.length<5000);
+  for(const inactive of [{ownerNightFlashBase:false},{engine:'seedreamlite'},{engine:'soul2'},{referenceCount:0},{referenceCount:2},{referenceMode:'references'}]){
+    assert.deepEqual(
+      prepareMoodPrompt(authored,'night-flash',100,{...options,...inactive}),
+      prepareMoodPrompt(authored,'night-flash',100,{...options,...inactive,ownerNightFlashBase:false})
+    );
+  }
 });
 test('Krea 3 accepts curated and personal Moods, preserves source directions and stays within reference limits',()=>{
   const original='Editorial photograph of a woman in a studio.';
@@ -183,7 +217,7 @@ test('Krea 3 accepts curated and personal Moods, preserves source directions and
   assert.ok(mood.prompt.startsWith(original));
   assert.match(mood.prompt,/PV LAB MOOD \/ Night Flash/);
   assert.equal(mood.metadata.moodId,'night-flash');
-  assert.equal(mood.metadata.moodIntensity,82);
+  assert.equal(mood.metadata.moodIntensity,100);
   const refs=[{name:'source.png',role:'base'}];
   const compiled=compileImagePrompt(mood.prompt,refs,{type:'image',mode:'image',engine:'krea3',referenceMode:'base',...mood.metadata});
   assert.match(compiled,/Reference 1/);
@@ -194,7 +228,7 @@ test('Krea 3 accepts curated and personal Moods, preserves source directions and
   assert.match(custom.prompt,/PV LAB MY MOOD \/ My Flash/);
   assert.equal(custom.metadata.moodId,'custom');
   assert.equal(userFacingImagePrompt({...mood.metadata,prompt:mood.prompt}),original);
-  assert.match(imageHistoryCaption({...mood.metadata,prompt:mood.prompt}),/Night Flash · 82%/);
+  assert.match(imageHistoryCaption({...mood.metadata,prompt:mood.prompt}),/Night Flash · 100%/);
   assert.match(prepareMoodPrompt(original,'night-flash',82,{engine:'kling'}).error,/does not support Moods/);
   const worker=readFileSync(new URL('../lab-worker/worker.mjs',import.meta.url),'utf8');
   assert.match(worker,/engine==='krea3'\)return \{\.\.\.krea3Parameters\(\{\.\.\.value,referenceMode\},\{fail,referenceRoles\}\),\.\.\.imageMoodMetadata\(value\)\}/);
@@ -252,8 +286,9 @@ test('Image viewer, Copy and History render the public-facing prompt only',()=>{
 
 test('High intensity is genuinely distinct for Cinema, Kodak and Sumi-e',()=>{
   const cinema=prepareMoodPrompt('Portrait','90s-cinema',100,{referenceCount:1});
-  assert.match(cinema.prompt,/dramatic, glossy 1990s feature-film scene/i);
-  assert.match(cinema.prompt,/DO NOT preserve the original flat daylight look/i);
+  assert.match(cinema.prompt,/MAXIMUM BELIEVABLE CINEMA/i);
+  assert.match(cinema.prompt,/Source light is authoritative/i);
+  assert.match(cinema.prompt,/keep the subject naturally integrated with the background/i);
   const gold=prepareMoodPrompt('Portrait','kodak-gold',100,{referenceCount:1});
   assert.match(gold.prompt,/abundant visibly organic 35mm grain/i);
   assert.match(gold.prompt,/Do not turn the face orange/i);
@@ -269,7 +304,7 @@ test('Gallery hover metadata identifies the exact image model',()=>{
   assert.match(src,/meta\.textContent=\[j\.status\.toUpperCase\(\),imageLabel,modelLabel/);
 });
 
-test('90s Cinema thumbnail and applied mood share a film-scan style',()=>{
+test('90s Cinema thumbnail and applied mood share photographic 35mm color',()=>{
   const preset=moodById('90s-cinema');
   assert.equal(preset.preview,'/lab/mood-previews/hd/90s-cinema-clean-final-20261011.jpg');
   for(const intensity of [15,60,100]){
@@ -277,10 +312,37 @@ test('90s Cinema thumbnail and applied mood share a film-scan style',()=>{
     assert.equal(result.error,'');
     assert.match(result.prompt,/35mm/i);
   }
-  assert.match(prepareMoodPrompt('Portrait','90s-cinema',60).prompt,/film-gate edge/i);
-  assert.match(prepareMoodPrompt('Portrait','90s-cinema',100).prompt,/sprocket perforations/i);
+  assert.match(prepareMoodPrompt('Portrait','90s-cinema',60).prompt,/one coherent exposure/i);
+  assert.match(prepareMoodPrompt('Portrait','90s-cinema',100).prompt,/Never create glowing rim outlines/i);
   const css=readFileSync(new URL('../lab/moods.css',import.meta.url),'utf8');
   assert.ok(css.includes('.moods-look-90s-cinema img{filter:none'));
+});
+
+test('90s Cinema remains natural at all intensities, with distinct stronger photographic grades',()=>{
+  const direction='Preserve the same face, pose, red shorts and outdoor background.';
+  for(const engine of ['seedream','seedreamlite']){
+    const compiled=[];
+    for(const intensity of [15,60,82,100]){
+      const result=prepareMoodPrompt(direction,'90s-cinema',intensity,{engine,referenceCount:1,referenceMode:'base'});
+      assert.equal(result.error,'');
+      assert.equal(result.metadata.moodIntensity,intensity);
+      assert.equal(result.metadata.moodOriginalPrompt,direction);
+      assert.ok(result.prompt.startsWith(direction));
+      assert.match(result.prompt,/Source light is authoritative/i);
+      assert.match(result.prompt,/one coherent exposure/i);
+      assert.match(result.prompt,/CINEMA STRENGTH /);
+      assert.match(result.prompt,/without added film frames, perforations, light leaks or scratches/i);
+      assert.doesNotMatch(result.prompt,/glowing golden backlight where believable|visible sprocket perforations only at the far outer/i);
+      assert.ok(result.prompt.length<=(engine==='seedreamlite'?3000:5000));
+      compiled.push(result.prompt);
+    }
+    assert.equal(new Set(compiled).size,compiled.length,'Intensity levels should produce distinct directions');
+    assert.match(compiled[2],/76–89% \/ STRONG CINEMA/);
+    assert.match(compiled[3],/90–100% \/ MAXIMUM BELIEVABLE CINEMA/);
+  }
+  const withoutBase=prepareMoodPrompt('Two people in a record store','90s-cinema',100,{engine:'seedream',referenceCount:0});
+  assert.equal(withoutBase.error,'');
+  assert.match(withoutBase.prompt,/With text or reference-only input, follow the requested subject/i);
 });
 
 test('Mood intensity control is prominent, responsive and reflects each live setting',()=>{
@@ -369,7 +431,7 @@ test('Seventeen moods are available, ten initially visible and Sumi-e last',()=>
   const css=readFileSync(new URL('../lab/moods.css',import.meta.url),'utf8');
   const js=readFileSync(new URL('../lab/moods.js',import.meta.url),'utf8');
   const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
-  assert.equal(MOODS.length,17);
+  assert.equal(MOODS.length,18);
   assert.equal(MOODS.at(-1).id,'sumi-ink');
   assert.match(css,/\.moods-grid\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(css,/scrollbar-gutter:stable/);
@@ -498,7 +560,7 @@ test('Preview-first Moods deck enlarges photos while keeping original slider and
   assert.match(css,/#composer-moods-done,[\s\S]*?#composer-moods-switch\{[\s\S]*?min-height:48px/);
   assert.match(css,/max-height:min\(720px,var\(--moods-available-height/);
   assert.match(html,/moods\.css\?v=20261011-header-align2/);
-  assert.equal(MOODS.length,17);
+  assert.equal(MOODS.length,18);
 });
 
 
@@ -678,7 +740,7 @@ test('Text-only Z-Image parks references without expanding the compact Image dec
   assert.match(js,/imageInputReferences\(\)\.map\(ref=>\(\{file:ref\.file/);
   assert.match(js,/if\(tool==='image'&&!imageInputReferences\(\)\.length\)return \{sourceId:null,lastSourceId:null,referenceSourceIds:\[\]\}/);
   assert.match(js,/if\(tool!=='image'\|\|imageEngine==='zspicy'\|\|imageEngine==='soul'/);
-  assert.match(js,/classList\.toggle\('is-seedream',tool==='image'&&\['seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy','gemini','gemini21'\]/);
+  assert.match(js,/classList\.toggle\('is-seedream',tool==='image'&&\['seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy','gemini','gemini21'\]/);
   // The dock is now sized by the checked CSS grid, not a JavaScript width flag.
   assert.match(css,/#image-composer\.is-seedream\{grid-template-columns:minmax\(0,1fr\) 144px\}/);
   assert.doesNotMatch(css,/#image-composer\.is-seedream\{[^}]*min-height:(?:224|272)px/);

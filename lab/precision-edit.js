@@ -1,3 +1,8 @@
+import {SAM_CANDIDATE_LIMIT,SAM_CLICK_MISS,samClickCandidate,preferSamCandidate,samForegroundCandidate,samBackgroundCandidate} from './sam-click-mask.js?v=20261108-regions1';
+import {createSelectionFeedback} from './selection-feedback.js?v=20261108-picker1';
+import {hasDistantMaskRegions} from './retouch-mask-regions.js?v=20261121-anatomy-mask1';
+import {removePromptRequestsRepair} from './retouch-operation-guard.js?v=20261121-safe-remove1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 /* Precision Edit: large base canvas, SAM 3 point segmentation, mask brushes,
    non-destructive FLUX inpainting and original-pixel client-side compositing. */
 export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,owner,falReady,magicReady=falReady,customer=()=>false,onJob,onExit}){
@@ -8,11 +13,37 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   const oc=overlay.getContext('2d');
   const rc=resultCanvas.getContext('2d');
   const mask=document.createElement('canvas'),maskCtx=mask.getContext('2d',{willReadFrequently:true});
+  const feedback=createSelectionFeedback({holder:$('precision-source-holder'),stage:$('precision-stage')});
+  // Reuse the exact light sweep from Replace/Magic Select rather than a
+  // second custom loading effect. The scan never hides or blocks the photo.
+  const generationScan=document.createElement('span');
+  generationScan.className='pv-selection-scan precision-generation-scan';
+  generationScan.setAttribute('aria-hidden','true');generationScan.hidden=true;
+  $('precision-stage').append(generationScan);
   const undoStack=[],maxUndo=12,finalizing=new Map();
+  let externalMode=false, selectionTargetPrompt='', selectionMetricsCache=undefined,distantRegionCache=undefined;
+  const multiAreaMessage='Two distant areas are selected. Repair one anatomical defect at a time. Use Mask eraser to clear the other area.';
+  const wrongRemoveMessage='Remove erases the painted area. It cannot reshape anatomy. Clear the prompt for mask-only removal, or try Repair Anatomy (experimental).';
+  let editOperation='legacy'; // Compatibility default for existing standalone Retouch and customers.
+  const operationModes=[
+    {id:'remove',label:'Remove',hint:'Erase only the painted selection and rebuild the background. It cannot repair a limb.'},
+    {id:'anatomy',label:'Repair anatomy',hint:'Experimental: attempts local repairs, but overlapping limbs may not reconstruct correctly.'},
+    {id:'legacy',label:'Classic Retouch',hint:'Original FLUX editor. Some adult images may be blocked.'}
+  ];
+  const operationRow=document.createElement('div');
+  operationRow.className='precision-operation-choices';
+  operationRow.setAttribute('role','group');
+  operationRow.setAttribute('aria-label','Edit action');
+  operationRow.hidden=true;
+  operationRow.innerHTML=operationModes.map(m=>'<button type="button" data-precision-operation="'+m.id+'">'+m.label+'</button>').join('');
+  const operationHint=document.createElement('p');operationHint.className='precision-operation-hint';operationHint.hidden=true;
+  view.querySelector('.precision-deck-copy label[for="precision-prompt"]').before(operationRow,operationHint);
+
   let base=null,mode='magic',drawing=false,lastPoint=null,taskBusy=false,pending=null,quoteBusy=false,quoteFailure=false,quoteTimer=null;
   let selected=false,resultBlob=null,resultBitmap=null,disposed=false,workingId=null,session=0;
+  let resultJob=null;
   let resultFormat='png',lastResultSourceId=null,zoom=1,panX=0,panY=0,panDrag=null,spaceHeld=false;
-  let queueRevision=0,editEpoch=0,latestJobId=null;
+  let queueRevision=0,editEpoch=0,latestJobId=null,latestJobOperation='legacy';
   const pendingPolls=new Map();
   const exportRiskPixels=5000000;
   // An existing Parallel Vision editorial is used only as a free sample input.
@@ -33,13 +64,40 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     $('precision-status-text').textContent=message||'';
     $('precision-status-text').classList.toggle('is-error',error);
   };
+  // Video-style progress card driven by the real job lifecycle, not a fake ETA.
+  const setJobFeedback=(phase=null,operation=latestJobOperation)=>{
+    const card=$('precision-job-feedback');
+    // The actual Replace selection sweep is visible for any pending edit.
+    // It is visual only; all stages come from submitted/polled job states.
+    generationScan.hidden=!['submitting','queued','running','saving'].includes(phase)||
+      !base||$('precision-source-holder').hidden||!isOpen();
+    if(!phase){card.hidden=true;card.removeAttribute('data-phase');return;}
+    const name=operation==='remove'?'Object Eraser':operation==='anatomy'?'Qwen 2.1':'Classic Retouch';
+    const states={
+      submitting:['Submitting',name+' · Sending your approved edit.'],
+      queued:['In queue',name+' · Queued. You can keep working.'],
+      running:['Generating',name+' · Processing your edit. You can keep working.'],
+      saving:['Finalizing',name+' · Preserving original pixels outside your selection.'],
+      completed:['Edit ready',name+' · Saved to History.'],
+      failed:['Edit failed',name+' · Check Queue for details. No automatic retry.'],
+      uncertain:['Check Queue',name+' · Status needs review. Do not submit twice.']
+    };
+    const [title,detail]=states[phase]||states.uncertain;
+    if(!card.hidden&&card.dataset.phase===phase&&
+       $('precision-job-feedback-title').textContent===title&&
+       $('precision-job-feedback-detail').textContent===detail)return;
+    $('precision-job-feedback-title').textContent=title;
+    $('precision-job-feedback-detail').textContent=detail;
+    card.dataset.phase=phase;card.hidden=false;
+  };
   const isOpen=()=>!view.hidden;
   // Fit the complete original photograph to the available panel height.
   // The Retouch deck grows with the viewport; the brush overlay must follow
   // the same image scale rather than crop a tall canvas behind the footer.
   function syncPreviewFit(){
     if(!isOpen())return;
-    if(window.matchMedia('(max-width:900px)').matches){
+    if(base&&view.closest('#image-lightbox'))view.style.setProperty('--viewer-source-aspect',String(base.width/base.height));
+    if(window.matchMedia('(max-width:900px)').matches&&!view.closest('#image-lightbox')){
       view.style.removeProperty('--precision-source-fit-height');
       view.style.removeProperty('--precision-result-fit-height');
       return;
@@ -50,7 +108,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     ]){
       const holder=$(id);
       if(holder.hidden)continue;
-      const height=Math.max(110,Math.floor(holder.getBoundingClientRect().height-22))+'px';
+      const style=getComputedStyle(holder);
+      const inset=view.closest('#image-lightbox')?parseFloat(style.paddingTop)+parseFloat(style.paddingBottom):22;
+      const height=Math.max(110,Math.floor(holder.getBoundingClientRect().height-inset))+'px';
       if(view.style.getPropertyValue(property)!==height)view.style.setProperty(property,height);
     }
   }
@@ -60,8 +120,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
   window.addEventListener('resize',syncPreviewFit);
   function zoomBounds(){
     const holder=$('precision-source-holder'),stage=$('precision-stage');
-    const availableWidth=Math.max(1,holder.clientWidth-20);
-    const availableHeight=Math.max(1,holder.clientHeight-20);
+    const style=getComputedStyle(holder);
+    const availableWidth=Math.max(1,holder.clientWidth-parseFloat(style.paddingLeft)-parseFloat(style.paddingRight));
+    const availableHeight=Math.max(1,holder.clientHeight-parseFloat(style.paddingTop)-parseFloat(style.paddingBottom));
     return {x:Math.max(0,(stage.offsetWidth*zoom-availableWidth)/2),
       y:Math.max(0,(stage.offsetHeight*zoom-availableHeight)/2)};
   }
@@ -105,10 +166,11 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(base)paintZoom();
   }
   const maskChanged=()=>{
-    editEpoch++;selected=hasSelection();renderMask();
+    selectionMetricsCache=undefined;distantRegionCache=undefined;editEpoch++;selected=hasSelection();renderMask();
     // A previous quote is bound to a specific mask PNG. Never allow it to
     // survive further selection edits, brush strokes or undo.
     pending=null;quoteFailure=false;clearTimeout(quoteTimer);quoteTimer=null;refreshButtons();
+    view.dispatchEvent(new Event('precision-selection-change'));
   };
   function hasSelection(){
     if(!mask.width||!mask.height)return false;
@@ -116,6 +178,31 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     // Sample the whole image uniformly. Even a small brush mark is kept.
     let hits=0;for(let i=3;i<image.length;i+=4)if(image[i]>64){hits++;if(hits>2)return true;}
     return false;
+  }
+  function hasDistantAnatomyMasks(){
+    if(!base||!selected||editOperation!=='anatomy'||externalMode)return false;
+    if(distantRegionCache===undefined)
+      distantRegionCache=hasDistantMaskRegions(maskCtx.getImageData(0,0,mask.width,mask.height));
+    return distantRegionCache;
+  }
+  function selectionMetrics(){
+    if(!base||!selected||!mask.width||!mask.height)return null;
+    if(selectionMetricsCache!==undefined)return selectionMetricsCache;
+    // Bound a potentially 4 MP scan to ~262k samples, after pointer-up only.
+    const {width,height}=mask, data=maskCtx.getImageData(0,0,width,height).data;
+    const step=Math.max(1,Math.ceil(Math.max(width,height)/512));
+    let left=width,right=-1,top=height,bottom=-1;
+    for(let y=0;y<height;y+=step)for(let x=0;x<width;x+=step){
+      if(data[(y*width+x)*4+3]<65)continue;
+      left=Math.min(left,x);right=Math.max(right,x);
+      top=Math.min(top,y);bottom=Math.max(bottom,y);
+    }
+    selectionMetricsCache=right<left?null:{boxHeight:Math.min(1,(bottom-top+step)/height),boxWidth:Math.min(1,(right-left+step)/width)};
+    return selectionMetricsCache;
+  }
+  function setSelectionTarget(target){
+    selectionTargetPrompt=['face','person','clothing','background','protect-object'].includes(target)?target:'';
+    view.dispatchEvent(new Event('precision-selection-target-change'));
   }
   function selectMode(next){
     if(!['magic','brush','erase','pan'].includes(next))return;
@@ -128,6 +215,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     }
     overlay.style.cursor=mode==='pan'?'grab':'crosshair';
     refreshGuidance();
+    if(base&&next==='magic'&&view.classList.contains('is-guided-replace'))setStatus('Click what you want to replace.');
     if(base&&next==='brush')setStatus('Brush active. Click and drag directly on the photograph to paint your selection.');
     if(base&&next==='erase')setStatus('Eraser active. Drag on the photograph to remove parts of the selection.');
   }
@@ -169,13 +257,33 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     $('precision-undo').disabled=!undoStack.length||taskBusy;
     const highRisk=!!(base&&base.width*base.height>=exportRiskPixels);
     const exportReady=!highRisk||$('precision-allow-jpeg').checked;
-    const ready=isOpen()&&have&&selected&&!!$('precision-prompt').value.trim()&&!taskBusy&&owner()&&falReady()&&exportReady;
+    const unsafeMultiArea=hasDistantAnatomyMasks();
+    const wrongRemove=editOperation==='remove'&&removePromptRequestsRepair($('precision-prompt').value);
+    const ready=!unsafeMultiArea&&!wrongRemove&&!externalMode&&isOpen()&&have&&selected&&
+      (editOperation==='remove'||!!$('precision-prompt').value.trim())&&
+      !taskBusy&&owner()&&(editOperation!=='legacy'||falReady())&&exportReady;
+    operationRow.hidden=operationHint.hidden=externalMode||view.classList.contains('is-guided-replace')||customer();
+    for(const button of operationRow.querySelectorAll('[data-precision-operation]')){
+      button.setAttribute('aria-pressed',String(button.dataset.precisionOperation===editOperation));
+      button.disabled=taskBusy;
+    }
+    operationHint.textContent=unsafeMultiArea?multiAreaMessage:wrongRemove?wrongRemoveMessage:
+      operationModes.find(m=>m.id===editOperation)?.hint||'';
+    operationHint.classList.toggle('is-mask-warning',unsafeMultiArea||wrongRemove);
+    // Strength is a FLUX-only control; the Spicy masked endpoints do not accept it.
+    $('precision-strength').hidden=editOperation!=='legacy';
     const quoted=ready&&pending&&Number.isSafeInteger(pending.creditCost)&&pending.creditCost>0&&pending.expiresAt>Date.now()+5000;
     $('precision-generate').disabled=!ready||(!quoted&&!quoteFailure);
     $('precision-change-photo').hidden=!have;
     $('precision-tool-magic').title=customer()?'Included with Retouch. Up to 5 automatic selections per photo and 12 per day.':'Click a subject to select it automatically.';
-    $('precision-generate').textContent=taskBusy?'Working…':quoted?'Generate · '+pending.creditCost+' credits':'Generate';
-    $('precision-generate').title=quoted?'Create one Retouch image for '+pending.creditCost+' credits.':'Preparing a secure PV LAB credit quote.';
+    const action=editOperation==='remove'?'Remove area':editOperation==='anatomy'?'Repair area':'Apply retouch';
+    // Stable operation label. Approved price is quiet metadata, not part of
+    // the animated status, and never changes to an ambiguous "Generate".
+    $('precision-generate-action').textContent=action;
+    $('precision-generate-price').textContent=quoted?pending.creditCost+' credits':'';
+    $('precision-generate').title=quoted?action+', '+pending.creditCost+' credits':
+      wrongRemove?wrongRemoveMessage:'Preparing a secure PV LAB credit quote.';
+    $('precision-generate').setAttribute('aria-label',quoted?action+', '+pending.creditCost+' credits':action);
     if(ready&&!quoted&&!quoteBusy&&!quoteFailure&&!quoteTimer)
       quoteTimer=setTimeout(()=>{quoteTimer=null;void prepareQuote();},550);
     if(!ready&&quoteTimer){clearTimeout(quoteTimer);quoteTimer=null;}
@@ -189,7 +297,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     for(const chip of view.querySelectorAll('[data-retouch-idea]'))
       chip.disabled=!have||taskBusy;
     $('precision-tool-pan').disabled=!have||taskBusy;
-    view.querySelector('.precision-deck').classList.toggle('is-ready',have&&selected&&!!$('precision-prompt').value.trim());
+    $('precision-prompt').closest('.precision-deck').classList.toggle('is-ready',have&&selected&&!!$('precision-prompt').value.trim());
     view.dataset.phase=!have?'empty':!selected?'select':$('precision-prompt').value.trim()?'ready':'describe';
     refreshGuidance();
   }
@@ -199,7 +307,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     // Alpha-only selection becomes a high-visibility PV yellow overlay.
     oc.globalCompositeOperation='source-over';
     oc.drawImage(mask,0,0);
-    oc.globalCompositeOperation='source-in';oc.fillStyle='rgba(214,255,0,.58)';
+    oc.globalCompositeOperation='source-in';oc.fillStyle=view.closest('#image-lightbox')?'rgba(175,113,203,.38)':'rgba(214,255,0,.58)';
     oc.fillRect(0,0,overlay.width,overlay.height);oc.globalCompositeOperation='source-over';
   }
   function saveUndo(){
@@ -242,10 +350,19 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     maskChanged();
     setStatus('Selection expanded. You can refine the edges with Add or Erase.');
   }
+  function invertSelection(){
+    if(!base||!selected||taskBusy)return;
+    saveUndo();
+    const pixels=maskCtx.getImageData(0,0,mask.width,mask.height);
+    for(let i=0;i<pixels.data.length;i+=4){pixels.data[i]=pixels.data[i+1]=pixels.data[i+2]=255;pixels.data[i+3]=255-pixels.data[i+3];}
+    maskCtx.putImageData(pixels,0,0);maskChanged();
+    setStatus('Selection inverted. Only the purple area will change. Erase over anything else to keep.');
+  }
   function resetSelection(){
-    editEpoch++;maskCtx.clearRect(0,0,mask.width,mask.height);
+    feedback.clear();selectionMetricsCache=undefined;distantRegionCache=undefined;editEpoch++;maskCtx.clearRect(0,0,mask.width,mask.height);
     undoStack.length=0;selected=false;pending=null;quoteFailure=false;clearTimeout(quoteTimer);quoteTimer=null;
     renderMask();refreshButtons();
+    view.dispatchEvent(new Event('precision-selection-change'));
   }
   async function ensureBaseId(){
     if(!base)throw new Error('Add a base photograph first.');
@@ -255,7 +372,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     base.id=id;return id;
   }
   function resetRetouchScroll(){
-    if(view.hidden)return;
+    if(view.hidden||view.closest('#image-lightbox'))return;
     // This is the page scroller, not an inner canvas scroll. Avoid the browser
     // restoring an old Image/Assets position when the large canvas is mounted.
     window.scrollTo({top:0,left:0,behavior:'instant'});
@@ -285,6 +402,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     settleRetouchScroll();
   }
   function close(){
+    feedback.clear();
     view.hidden=true;host.classList.remove('is-precision-active');
 
     // Keep a queued job in History; closing never resubmits or cancels it.
@@ -293,7 +411,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(taskBusy)throw new Error('Wait for the current operation to finish.');
     if(!mimeTypes.has(file?.type))throw new Error('Choose a JPG, PNG or WebP photograph.');
     if(!file.size||file.size>20*1024*1024)throw new Error('Image too large or empty. Maximum size is 20 MB.');
+    const account=session;
     const bitmap=await createImageBitmap(file);
+    if(account!==session||!owner()){bitmap.close();throw Error('The image session changed.');}
     if(Math.min(bitmap.width,bitmap.height)<240||Math.max(bitmap.width,bitmap.height)>8192){
       bitmap.close();throw new Error('Use an image from 240 to 8192 pixels on each side.');
     }
@@ -301,6 +421,9 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(Math.max(originalRatio,1/originalRatio)>8){bitmap.close();throw new Error('This photograph has an unsupported aspect ratio.');}
     if(base?.bitmap)base.bitmap.close();
     editEpoch++;base={file,id,bitmap,name:file.name||'Original image',width:bitmap.width,height:bitmap.height};
+    // A prior job keeps finalizing in History, but cannot put its sweep
+    // or terminal state over the newly opened photograph.
+    latestJobId=null;setJobFeedback();
     const scale=Math.min(1,2048/Math.max(base.width,base.height));
     const w=Math.max(1,Math.round(base.width*scale)),h=Math.max(1,Math.round(base.height*scale));
     sourceCanvas.width=overlay.width=mask.width=w;
@@ -310,7 +433,7 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     resetZoom();
     maskCtx.clearRect(0,0,w,h);resetSelection();workingId=null;resultBlob=null;
     if(resultBitmap){resultBitmap.close();resultBitmap=null;}
-    lastResultSourceId=null;
+    lastResultSourceId=null;resultJob=null;
     resultCanvas.hidden=true;$('precision-output-empty').hidden=false;
     $('precision-continue').hidden=true;$('precision-continue').disabled=true;
     $('precision-empty-title').textContent='Ready to change one detail.';
@@ -339,60 +462,88 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     workingId=await uploadAsset(new File([blob],'precision-working.png',{type:'image/png'}));
     return workingId;
   }
-  function maskFromSam(bitmap,point){
-    const stage=document.createElement('canvas');stage.width=mask.width;stage.height=mask.height;
-    const c=stage.getContext('2d',{willReadFrequently:true});c.drawImage(bitmap,0,0,stage.width,stage.height);
-    const pixels=c.getImageData(0,0,stage.width,stage.height),data=pixels.data;
-    let transparent=0,light=0;
-    for(let i=0;i<data.length;i+=128){if(data[i+3]<230)transparent++;if((data[i]+data[i+1]+data[i+2])/3>127)light++;}
-    const transparency=transparent>15,values=new Uint8Array(stage.width*stage.height);
-    let count=0;
-    for(let i=0;i<values.length;i++){
-      const o=i*4,alpha=data[o+3],luma=(data[o]+data[o+1]+data[o+2])/3;
-      const on=transparency?alpha>90:luma>130;
-      values[i]=on?255:0;if(on)count++;
+  function readSamCandidate(bitmap,point,target){
+    if(Math.abs(bitmap.width/bitmap.height-mask.width/mask.height)>.006)
+      throw Error('Automatic selection does not match the photograph dimensions.');
+    const canvas=document.createElement('canvas');canvas.width=mask.width;canvas.height=mask.height;
+    const context=canvas.getContext('2d',{willReadFrequently:true});context.imageSmoothingEnabled=false;
+    context.drawImage(bitmap,0,0,canvas.width,canvas.height);
+    const pixels=context.getImageData(0,0,canvas.width,canvas.height);
+    return target==='background'?samForegroundCandidate(pixels.data,canvas.width,canvas.height,{scope:'person'}):samClickCandidate(pixels.data,canvas.width,canvas.height,point,{scope:target});
+  }
+  function applySamCandidate(candidate,operation='add'){
+    const canvas=document.createElement('canvas');canvas.width=mask.width;canvas.height=mask.height;
+    const context=canvas.getContext('2d'),image=context.createImageData(mask.width,mask.height);
+    for(let i=0;i<candidate.values.length;i++){
+      const offset=i*4;image.data[offset]=image.data[offset+1]=image.data[offset+2]=255;
+      image.data[offset+3]=candidate.values[i];
     }
-    const index=Math.round(point.y)*stage.width+Math.round(point.x),hit=values[Math.max(0,Math.min(values.length-1,index))]===255;
-    // SAM mask may use inverted black/white convention. Prefer clicked foreground.
-    if(!hit&&count>values.length*.15){
-      for(let i=0;i<values.length;i++)values[i]=255-values[i];count=values.length-count;
-    }
-    if(count<15||count>=values.length*.97)throw new Error('SAM returned an unclear selection. Try another point or use Add brush.');
-    const image=c.createImageData(stage.width,stage.height);
-    for(let i=0;i<values.length;i++){const o=i*4;image.data[o]=image.data[o+1]=image.data[o+2]=255;image.data[o+3]=values[i];}
-    c.putImageData(image,0,0);
-    maskCtx.drawImage(stage,0,0);
-    maskChanged();
+    context.putImageData(image,0,0);
+    saveUndo();
+    if(operation==='background')maskCtx.clearRect(0,0,mask.width,mask.height);
+    maskCtx.save();maskCtx.globalCompositeOperation=operation==='protect-object'?'destination-out':'source-over';
+    maskCtx.drawImage(canvas,0,0);maskCtx.restore();maskChanged();
   }
   async function magicSelect(point){
     if(!base||taskBusy)return;
     if(!magicReady()){setStatus('Magic Select is unavailable on this account. Use the Brush instead.',true);return;}
-    taskBusy=true;refreshButtons();$('precision-source-holder').classList.add('is-busy');
-    const revision=++session;
+    const target=selectionTargetPrompt,background=target==='background',protecting=target==='protect-object';
+    if(protecting&&!selected){setStatus('Select the background first, then choose an object to keep.',true);return;}
+    const semantic=background?'person':protecting?'':target;
+    const candidateMasks=['face','person','clothing'].includes(semantic);
+    taskBusy=true;
+    feedback.start({point,width:mask.width,height:mask.height,message:background?'Selecting background · protecting people…':protecting?'Protecting object…':'Selecting…'});
+    refreshButtons();$('precision-source-holder').classList.add('is-busy');
+    view.dispatchEvent(new CustomEvent('precision-selection-busy',{detail:{busy:true}}));
+    const revision=++session;let changed=false;
     try{
       const sourceId=await ensureBaseId();
-      setStatus('Selecting your subject…');
-      const p={x:Math.min(base.width-1,Math.round(point.x*base.width/mask.width)),
-        y:Math.min(base.height-1,Math.round(point.y*base.height/mask.height))};
-      const reply=await api('/api/precision/segment',{method:'POST',body:{sourceId,point:p}});
+      setStatus(background?'Finding all people to protect…':'Selecting your subject…');
+      const p=point?{x:Math.min(base.width-1,Math.round(point.x*base.width/mask.width)),y:Math.min(base.height-1,Math.round(point.y*base.height/mask.height))}:null;
+      const reply=await api('/api/precision/segment',{method:'POST',body:{sourceId,...(background?{selectBackground:true}:{point:p}),...(semantic?{targetPrompt:semantic}:{}),...(candidateMasks?{candidateMasks:true}:{})}});
       if(!reply?.requestId||!reply.ticket)throw new Error('Segmentation did not return a request ID.');
+      if(background&&reply.candidateMasks!==true)throw Error('Whole-background selection is not available on this server yet. Your selection is unchanged.');
       let ready=null;
       for(let attempt=0;attempt<65&&revision===session;attempt++){
         if(attempt)await sleep(1700);
         const qs=new URLSearchParams({sourceId,requestId:reply.requestId,expires:String(reply.expires),ticket:reply.ticket});
+        if(reply.candidateMasks===true)qs.set('candidateMasks','1');
         const result=await api('/api/precision/segment?'+qs.toString());
         if(result?.status==='completed'){ready=result;break;}
       }
       if(revision!==session)throw new Error('The source photograph changed.');
-      if(!ready?.maskSourceId)throw new Error('SAM 3 is still processing. Do not click again until you have checked the request.');
-      const blob=await assetBlob(ready.maskSourceId),bitmap=await createImageBitmap(blob);
-      try{await saveUndo();maskFromSam(bitmap,point);}finally{bitmap.close();}
-      setStatus('Object selected. Click another garment to add it, or refine with the brush.');
+      if(!ready?.maskSourceId)throw new Error('Automatic selection is still processing. Do not submit another request yet.');
+      const ids=Array.isArray(ready.maskSourceIds)?ready.maskSourceIds:[ready.maskSourceId];
+      if(!ids.length||ids.length>SAM_CANDIDATE_LIMIT||ids.some(id=>typeof id!=='string'||!id))throw Error('Invalid automatic selection candidates.');
+      if(background&&ids.length>=SAM_CANDIDATE_LIMIT)throw Error('Too many people to protect automatically. Your selection is unchanged. Use Brush.');
+      let best=null;const people=[];
+      for(const id of new Set(ids)){
+        if(revision!==session||!base)throw Error('The source photograph changed.');
+        const blob=await assetBlob(id),bitmap=await createImageBitmap(blob);
+        try{
+          if(revision!==session||!base)throw Error('The source photograph changed.');
+          const candidate=readSamCandidate(bitmap,point,target);
+          if(background)people.push(candidate);else best=preferSamCandidate(best,candidate);
+        }finally{bitmap.close();}
+      }
+      if(revision!==session||!base)throw Error('The source photograph changed.');
+      if(background)best=samBackgroundCandidate(people);
+      if(!best)throw Error(SAM_CLICK_MISS);
+      applySamCandidate(best,background?'background':protecting?'protect-object':'add');changed=true;
+      feedback.clear();
+      setStatus(background?'Background selected. Review that every person is protected; use Keep object for props.':protecting?'Object protected. Only the remaining purple area can change.':view.classList.contains('is-guided-replace')?'Selection ready. Choose a replacement or describe it.':'Object selected. Refine with the brush.');
     }catch(e){
       if(/Magic Select limit reached/.test(e.message))selectMode('brush');
+      if(isOpen())feedback.error(/did not match/.test(e.message)?'Selection did not match your click. Use Brush.':'Selection could not finish. See the message in the panel.');
       setStatus(e.message,true);
+    }finally{
+      taskBusy=false;$('precision-source-holder').classList.remove('is-busy');refreshButtons();
+      view.dispatchEvent(new CustomEvent('precision-selection-busy',{detail:{busy:false,changed}}));
     }
-    finally{taskBusy=false;$('precision-source-holder').classList.remove('is-busy');refreshButtons();}
+  }
+  function selectBackground(){
+    if(!base||taskBusy)return;
+    setSelectionTarget('background');selectMode('magic');return magicSelect(null);
   }
   function maskExport(){
     const c=document.createElement('canvas');c.width=mask.width;c.height=mask.height;
@@ -400,9 +551,11 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     return c;
   }
   async function prepareQuote(){
-    if(!base||!selected||taskBusy||quoteBusy||!owner()||!falReady())return;
+    if(externalMode||!base||!selected||taskBusy||quoteBusy||!owner()||(editOperation==='legacy'&&!falReady()))return;
+    if(hasDistantAnatomyMasks()){setStatus(multiAreaMessage,true);return;}
     const prompt=$('precision-prompt').value.trim();
-    if(!prompt)return;
+    if(editOperation==='remove'&&removePromptRequestsRepair(prompt)){setStatus(wrongRemoveMessage,true);return;}
+    if(!prompt&&editOperation!=='remove')return;
     const allowJpegFallback=$('precision-allow-jpeg').checked;
     if(base.width*base.height>=exportRiskPixels&&!allowJpegFallback)return;
     const epoch=editEpoch,originalBase=base;
@@ -412,11 +565,18 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       if(epoch!==editEpoch||base!==originalBase)return;
       const maskSourceId=await uploadAsset(new File([blob],'precision-selection.png',{type:'image/png'}));
       const strength=Number($('precision-strength').value);
-      const body={originalSourceId,sourceId,maskSourceId,prompt,strength,allowJpegFallback};
+      const body={originalSourceId,sourceId,maskSourceId,prompt,strength,allowJpegFallback,operation:editOperation};
       const quoted=await api('/api/precision/quote',{method:'POST',body});
       if(epoch!==editEpoch||base!==originalBase)return;
       if(!quoted?.quoteId||!quoted.ticket||!Number.isSafeInteger(quoted.creditCost)||quoted.creditCost<1)
         throw new Error('The server did not confirm a PV LAB credit price. Nothing was charged.');
+      if(editOperation==='remove'||editOperation==='anatomy'){
+        const expectedModel=editOperation==='remove'?'spicyapi/object-eraser-v1/edit':'alibaba/qwen-image-2.1/edit';
+        // Frontend and Worker can publish at different times. Never accept an
+        // old FLUX quote for a new Spicy model or send it to /api/jobs.
+        if(quoted.operation!==editOperation||quoted.model!==expectedModel)
+          throw new Error('This edit model is not live on the backend yet. No generation was submitted or charged.');
+      }
       pending={...body,quoteId:quoted.quoteId,ticket:quoted.ticket,expiresAt:quoted.expiresAt,creditCost:quoted.creditCost};
       quoteFailure=false;setStatus('');
     }catch(e){
@@ -435,25 +595,33 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
         const answer=await api('/api/jobs/'+encodeURIComponent(job.id));
         job=answer?.job;if(!job)throw new Error('The queued edit could not be refreshed. Check Queue.');
         if(i%4===0)onJob(job);
+        if(initial.id===latestJobId&&isOpen()&&['queued','running','saving'].includes(job.status))
+          setJobFeedback(job.status);
       }
       if(revision!==queueRevision)return;
       if(job.status==='completed'){
+        if(initial.id===latestJobId&&isOpen())setJobFeedback('saving');
         if(sourceEpoch===editEpoch&&isOpen())setStatus('Finishing the original-preserving composite…');
         const final=await finalize(job);onJob(final);
         const sameEdit=initial.id===latestJobId&&sourceEpoch===editEpoch&&isOpen()&&base&&base.id===final.settings.precisionOriginalId;
         if(sameEdit){
           const output=await assetBlob(final.outputId);
-          if(sourceEpoch!==editEpoch||revision!==queueRevision)return;
+          if(sourceEpoch!==editEpoch||revision!==queueRevision){
+            if(revision===queueRevision&&initial.id===latestJobId&&isOpen())setJobFeedback('completed');
+            return;
+          }
           resultBlob=output;resultFormat=final.settings?.precisionOutputFormat==='jpeg'?'jpeg':'png';
-          lastResultSourceId=final.outputId;
+          lastResultSourceId=final.outputId;resultJob=final;
           if(resultBitmap)resultBitmap.close();
           resultBitmap=await createImageBitmap(output);showResult(resultBitmap);
           setStatus(resultFormat==='jpeg'?
             'Retouch ready as JPEG. High-quality export re-encodes pixels beyond the edited area.':
             'Retouch ready. Pixels outside the selected area are preserved from the original.');
         }
+        if(initial.id===latestJobId&&isOpen())setJobFeedback('completed');
       }else if(sourceEpoch===editEpoch&&initial.id===latestJobId&&isOpen()){
         if(job.status==='failed'||job.status==='resolved'){
+          setJobFeedback('failed');
           $('precision-result-label').textContent='EDIT FAILED';
           if(!resultBlob){
             $('precision-output-empty').querySelector('strong').textContent='This edit did not complete.';
@@ -461,48 +629,73 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
           }
           setStatus(job.error||'This edit failed. No automatic resubmission.',true);
         }else if(job.status==='uncertain'){
+          setJobFeedback('uncertain');
           $('precision-result-label').textContent='CHECK QUEUE';
           setStatus('Provider status uncertain. Check Queue before trying again.',true);
         }else{
+          setJobFeedback('queued');
           setStatus('Edit still processing in Queue. You can continue working.');
         }
+      }else if(initial.id===latestJobId&&isOpen()){
+        if(job.status==='failed'||job.status==='resolved')setJobFeedback('failed');
+        else if(job.status==='uncertain')setJobFeedback('uncertain');
+        else setJobFeedback('queued');
       }
     }catch(error){
-      if(revision===queueRevision&&sourceEpoch===editEpoch&&isOpen())
-        setStatus('The job remains in Queue, but its automatic follow-up needs attention: '+error.message,true);
+      if(revision===queueRevision&&initial.id===latestJobId&&isOpen()){
+        setJobFeedback('uncertain');
+        if(sourceEpoch===editEpoch)
+          setStatus('The job remains in Queue, but its automatic follow-up needs attention: '+error.message,true);
+      }
     }finally{
       pendingPolls.delete(initial.id);
     }
   }
   async function submit(){
-    if(taskBusy)return;
+    if(externalMode||taskBusy)return;
+    if(hasDistantAnatomyMasks()){setStatus(multiAreaMessage,true);return;}
+    if(editOperation==='remove'&&removePromptRequestsRepair($('precision-prompt').value)){setStatus(wrongRemoveMessage,true);return;}
     if(!pending){quoteFailure=false;await prepareQuote();return;}
     if(Date.now()>=pending.expiresAt-5000){
       pending=null;quoteFailure=false;refreshButtons();setStatus('Refreshing the credit price…');return;
     }
     const snapshot={...pending};pending=null;
-    taskBusy=true;refreshButtons();setStatus('Submitting one paid FLUX inpainting job…');
+    taskBusy=true;refreshButtons();
+    setJobFeedback(null);
+    setStatus('');
+    let dispatched=false;
+    const sourceEpoch=editEpoch,sessionVersion=session;
     try{
-      const response=await api('/api/precision/submit',{method:'POST',body:snapshot});
+      await waitForGenerationWindow({kind:'Retouch',current:()=>owner()&&isOpen()&&sourceEpoch===editEpoch&&sessionVersion===session});
+      if(Date.now()>=snapshot.expiresAt)throw new Error('The Retouch price expired. Check the price again. Nothing charged.');
+      setJobFeedback('submitting',snapshot.operation);
+      const spicy=snapshot.operation==='remove'||snapshot.operation==='anatomy';
+      // Existing SpicyAPI jobs path reserves one approved quote, debits once,
+      // and refunds definitely failed provider submissions.
+      dispatched=true;
+      const response=await api(spicy?'/api/jobs':'/api/precision/submit',{
+        method:'POST',body:spicy?{quoteId:snapshot.quoteId,confirm:true}:snapshot});
       const job=response?.job;
       if(!job?.id)throw new Error('No job ID was returned. Check Queue before retrying.');
       onJob(job);
       // Later submissions take ownership of the preview; older jobs are always
       // retained in History and cannot overwrite an active editing session.
-      editEpoch++;latestJobId=job.id;
+      editEpoch++;latestJobId=job.id;latestJobOperation=snapshot.operation;
       $('precision-result-label').textContent='IN QUEUE';
       if(!resultBlob){
         $('precision-output-empty').querySelector('strong').textContent='Edit in Queue';
         $('precision-output-empty').querySelector('p').textContent='Your edit is processing. You can keep working here.';
       }
-      setStatus('Queued. You can start another edit without waiting for this result.');
+      setJobFeedback(['queued','running','saving'].includes(job.status)?job.status:'queued');setStatus('');
       if(!pendingPolls.has(job.id)){
         pendingPolls.set(job.id,true);
         // Follow-up and lossless compositing continue without holding the deck.
         void monitorSubmittedJob(job,queueRevision,editEpoch);
       }
     }catch(error){
-      setStatus('Generation was not confirmed. Check Queue before trying again: '+error.message,true);
+      if(isPreSubmitCancelled(error)){setJobFeedback(null);setStatus(error.message);}
+      else if(!dispatched){setJobFeedback(null);setStatus(error.message,true);}
+      else{setJobFeedback('uncertain',snapshot.operation);setStatus('Generation was not confirmed. Check Queue before trying again: '+error.message,true);}
     }finally{
       taskBusy=false;refreshButtons();
     }
@@ -606,15 +799,16 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
     if(base?.bitmap)base.bitmap.close();base=null;
     if(resultBitmap)resultBitmap.close();resultBitmap=null;resultBlob=null;workingId=null;
     sourceCanvas.width=overlay.width=mask.width=0;sourceCanvas.height=overlay.height=mask.height=0;
+    distantRegionCache=undefined;
     undoStack.length=0;selected=false;pending=null;taskBusy=false;resetZoom();
-    queueRevision++;pendingPolls.clear();latestJobId=null;
+    queueRevision++;pendingPolls.clear();latestJobId=null;latestJobOperation='legacy';setJobFeedback();
     $('precision-allow-jpeg').checked=false;$('precision-export-option').hidden=true;
     $('precision-source-holder').hidden=true;$('precision-drop').hidden=false;
     $('precision-result-canvas').hidden=true;$('precision-output-empty').hidden=false;
     $('precision-compare-control').hidden=true;$('precision-compare-idle').hidden=false;
     $('precision-download').hidden=true;
     $('precision-continue').hidden=true;$('precision-continue').disabled=true;
-    resultFormat='png';lastResultSourceId=null;
+    resultFormat='png';lastResultSourceId=null;resultJob=null;
     $('precision-source-meta').textContent='DROP IMAGE';
     $('precision-result-label').textContent='AWAITING EDIT';
     $('precision-empty-title').textContent='See what you can change.';
@@ -774,9 +968,41 @@ export function createPrecisionEditor({host,api,assetBlob,uploadAsset,notify,own
       if(drawing){drawing=false;lastPoint=null;maskChanged();}
       if(panDrag){panDrag=null;paintZoom();}
     });
+  function setExternalMode(value){
+    externalMode=value===true;editEpoch++;pending=null;quoteFailure=false;
+    clearTimeout(quoteTimer);quoteTimer=null;refreshButtons();
+  }
+  function setOperation(requested){
+    if(taskBusy)return;
+    const next=customer()?'legacy':operationModes.some(m=>m.id===requested)?requested:'legacy';
+    if(next===editOperation){refreshButtons();return;}
+    editOperation=next;editEpoch++;pending=null;quoteFailure=false;
+    clearTimeout(quoteTimer);quoteTimer=null;
+    // Switching modes preserves the photo and mask; never reuse a stale quote.
+    $('precision-prompt').value=next==='anatomy'
+      ?'Repair only this selected anatomical defect. Correct the extra or malformed body part in this area and reconstruct plausible, natural anatomy. Match the surrounding skin texture, fabric, lighting and grain. Preserve the original pose and everything outside the selection.':'';
+    $('precision-prompt').placeholder=next==='remove'?'Optional: what should disappear?':
+      next==='anatomy'?'Describe what anatomy needs correcting…':'Describe the local retouch…';
+    refreshButtons();
+  }
+  for(const button of operationRow.querySelectorAll('[data-precision-operation]')){
+    button.addEventListener('click',()=>setOperation(button.dataset.precisionOperation));
+  }
+  async function selectionSnapshot(){
+    if(!owner()||!base||!selected||taskBusy)throw Error('Select an area before continuing.');
+    if(base.width*base.height>5000000)throw Error('Use a photo up to 5 megapixels for lossless replacement.');
+    const original=base,revision=editEpoch,account=session;
+    const full=document.createElement('canvas');full.width=base.width;full.height=base.height;
+    const context=full.getContext('2d');context.fillStyle='#000';context.fillRect(0,0,full.width,full.height);
+    context.imageSmoothingEnabled=false;context.drawImage(mask,0,0,full.width,full.height);
+    const blob=await readBlob(full);
+    if(!owner()||base!==original||revision!==editEpoch||account!==session)
+      throw Error('The selection changed. Review it before continuing.');
+    return {file:original.file,id:original.id,width:original.width,height:original.height,mask:blob,selectionCurrent:()=>owner()&&base===original&&revision===editEpoch&&account===session};
+  }
   // No source is opened automatically in the normal gallery. This workspace is opt-in.
   reset();
-  return {open,close,isOpen,preview:()=>{
+  return {open,close,isOpen,selectionMetrics,setSelectionTarget,getSelectionTarget:()=>selectionTargetPrompt,selectBackground,clearSelection:resetSelection,invertSelection,result:()=>resultJob,setMode:selectMode,setExternalMode,setOperation,getOperation:()=>editOperation,selectionSnapshot,hasSelection:()=>selected,isBusy:()=>taskBusy,preview:()=>{
     if(owner())return;
     host.classList.add('is-precision-active');view.hidden=false;
     refreshButtons();syncPreviewFit();settleRetouchScroll();

@@ -4,6 +4,45 @@
 import {NANO21_CREDITS,isNano21Job} from './nano-banana-21.mjs';
 export const DEFAULT_CREDITS_PER_USD=460;
 export const SOUL_ID_TRAINING_CREDITS=400;
+export const TRANSFORM_FIXED_RETAIL_VERSION='source-seconds-v1';
+// Reference-to-Video vendor reserves all 30 potential input seconds. Retail is
+// for verified source-video seconds plus selected output seconds, not that hold.
+export const REFERENCE_FIXED_RETAIL_VERSION='reference-seconds-v1';
+export const SPICY_VIDEO_UPSCALE_RETAIL_VERSION='source-seconds-v1';
+export function isFixedSpicyVideoUpscaleRetail(p={}){
+  return p.type==='video'&&p.provider==='spicy'&&p.engine==='video-upscale'&&
+    p.mode==='upscale'&&p.videoUpscaleEngine==='spicy'&&
+    p.model==='spicyapi/video-upscaler-v1/upscale'&&
+    p.spicyUpscaleFixedPriceVersion===SPICY_VIDEO_UPSCALE_RETAIL_VERSION&&
+    ['720p','1080p','2k','4k'].includes(p.resolution)&&
+    Number.isFinite(p.duration)&&p.duration>=3&&p.duration<=60&&
+    Number.isInteger(p.spicyUpscaleBillableSeconds)&&
+    p.spicyUpscaleBillableSeconds===Math.ceil(p.duration);
+}
+
+export function isFixedReferenceRetail(settings={}){
+  return settings.type==='video'&&settings.engine==='seedance'&&settings.mode==='reference'&&
+    settings.model==='bytedance/seedance-2.5/reference-to-video'&&
+    settings.provider!=='fal'&&settings.provider!=='higgsfield'&&
+    settings.referenceFixedChargeVersion===REFERENCE_FIXED_RETAIL_VERSION&&
+    Number.isInteger(settings.referenceBillableVideoSeconds)&&
+    settings.referenceBillableVideoSeconds>=2&&settings.referenceBillableVideoSeconds<=30&&
+    Number.isInteger(settings.duration)&&settings.duration>=4&&settings.duration<=30;
+}
+
+// Retail price is charged once for the SOURCE VIDEO, rounded up to full seconds.
+// SpicyAPI can separately preauthorize 30s against the owner's provider balance.
+// This route is set by the Worker after verifying private MP4 timing, never by
+// the client. A mismatch falls back to the existing debit and quote parity guard.
+export function isFixedTransformRetail(settings={}){
+  return settings.type==='video'&&settings.provider==='spicy'&&
+    settings.engine==='seedance'&&settings.mode==='transform'&&
+    settings.model==='bytedance/seedance-2.5/video-edit'&&
+    settings.transformFixedChargeVersion===TRANSFORM_FIXED_RETAIL_VERSION&&
+    Number.isInteger(settings.transformBillableSeconds)&&
+    settings.transformBillableSeconds>=4&&settings.transformBillableSeconds<=30;
+}
+
 export const MODEL_CREDITS_PER_USD=Object.freeze({
   seedance15:320,
   seedance15Silent720:300,
@@ -13,7 +52,7 @@ export const MODEL_CREDITS_PER_USD=Object.freeze({
 });
 const VIDEO_ROUTES=Object.freeze({
   seedance15:/^bytedance\/seedance-1\.5-pro\/(image-to-video|text-to-video)$/,
-  seedance:/^bytedance\/seedance-2\.5\/(image-to-video|reference-to-video|text-to-video|video-extend)$/,
+  seedance:/^bytedance\/seedance-2\.5\/(image-to-video|reference-to-video|text-to-video|video-extend|video-edit)$/,
   seedance4k:/^bytedance\/seedance-2\.5-spicy\/image-to-video$/,
   wan:/^alibaba\/wan-3\.0\/(image-to-video|reference-to-video)$/
 });
@@ -40,8 +79,25 @@ export function creditsForJobMicros(micros,settings={}){
     return SOUL_ID_TRAINING_CREDITS;
   // Exact-model Premium Upscale retail prices; client labels cannot select a price.
   if(settings.type==='image'&&settings.provider==='fal'&&settings.mode==='upscale'&&settings.upscaleEngine==='seedvr2'&&settings.model==='fal-ai/seedvr/upscale/image'&&(settings.scale===2||settings.scale===4))return settings.scale===2?10:18;
+  // Customer retail uses verified source seconds, not SpicyAPI's 60s
+  // maximum preauthorization. D1 migration 0068 mirrors this exactly.
+  if(isFixedSpicyVideoUpscaleRetail(settings)){
+    const rate={'720p':6000,'1080p':6000,'2k':12000,'4k':24000}[settings.resolution];
+    return Math.max(7,Math.ceil(settings.spicyUpscaleBillableSeconds*rate*460/1000000));
+  }
   // Fixed introductory price for exact Google Nano Banana 2.1 routes only.
   if(isNano21Job(settings))return NANO21_CREDITS[settings.resolution];
+  // Exact bounded Transform quote remains the 30s provider hold, but PV LAB
+  // charges the customer only the source duration. Integer micro-USD parity with
+  // migration 0064 prevents floating point drift and rejects forged quotes.
+  if(isFixedTransformRetail(settings))return Math.max(7,
+    Math.ceil(micros*settings.transformBillableSeconds*160/30000000));
+  // The provider holds 30s of reference video plus requested output seconds.
+  // Price only the verified input duration plus output duration; retain the
+  // wholesale maximum in the quote for provider admission and owner risk.
+  if(isFixedReferenceRetail(settings))return Math.max(7,Math.ceil(
+    micros*160*(settings.referenceBillableVideoSeconds+settings.duration)/
+    (1000000*(30+settings.duration))));
   // All customer job quote amounts round upward. Minimum applies to all models.
   const calculated=Math.max(7,Math.ceil(micros*creditsPerUsdForJob(settings)/1000000));
   // A real, non-fixed SpicyAPI image generation has one clear five-credit retail increment.

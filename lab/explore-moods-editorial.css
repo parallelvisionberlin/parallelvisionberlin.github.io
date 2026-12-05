@@ -60,7 +60,7 @@
 }
 .mc-explore-page .mc-overline .mc-signal{
   display:block;flex:0 0 12px;width:12px;height:12px;margin:0;border-radius:50%;
-  background:var(--pv-acid);box-shadow:0 0 8px #c5ff622a;
+  background:#f5f5f2;box-shadow:0 0 8px #ffffff24;
 }
 .mc-explore-page .mc-explore-hero-copy h1{
   margin:23px 0 6px;max-width:none;white-space:nowrap;
@@ -95,11 +95,11 @@
 }
 .mc-explore-page .mc-discovery-actions a span{font-size:23px;font-weight:400;line-height:1}
 .mc-explore-page .mc-discovery-actions a:first-child{
-  color:#111a0b;background:var(--pv-acid);border-color:var(--pv-acid);
-  font-weight:700;box-shadow:0 0 18px #b3ff5e29;
+  color:#101112;background:#f5f5f2;border-color:#f5f5f2;
+  font-weight:700;box-shadow:0 0 18px #ffffff20;
 }
 .mc-explore-page .mc-discovery-actions a:hover{transform:translateY(-1px)}
-.mc-explore-page .mc-discovery-actions a:first-child:hover{background:#dcff9e;border-color:#dcff9e}
+.mc-explore-page .mc-discovery-actions a:first-child:hover{background:#e4e4e0;border-color:#e4e4e0}
 .mc-explore-page .mc-discovery-actions a:last-child:hover{background:#2c392e;border-color:#ccff8e}
 .mc-explore-page .mc-discovery-actions a:focus-visible,
 .mc-explore-page .mc-look-card:focus-visible,

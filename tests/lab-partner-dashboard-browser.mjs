@@ -289,7 +289,18 @@ try{
     await page.goto(origin+'/lab/owner.html');
     await page.locator('#owner-dashboard:not([hidden])').waitFor();
     assert.equal(await page.locator('[data-owner-'+alias+']').evaluateAll(links=>links.length===2&&links.every(link=>!link.hidden)),true);checks++;
-    const privateLink=page.locator(width<=900?'.owner-jumpbar [data-owner-'+alias+']':'.owner-sidebar [data-owner-'+alias+']');
+    // The Owner Partners lists are intentionally collapsed by default.
+    // Open the matching disclosure before asserting its link is visible.
+    const desktopSidebar=page.locator('.owner-sidebar');
+    let ownerPartners;
+    if(await desktopSidebar.isVisible())ownerPartners=desktopSidebar.locator('.owner-partners');
+    else{
+      const mobileAccess=page.locator('.owner-mobile-access');
+      await mobileAccess.locator(':scope > summary').click();
+      ownerPartners=page.locator('.owner-mobile-partners');
+    }
+    await ownerPartners.locator(':scope > summary').click();
+    const privateLink=ownerPartners.locator('[data-owner-'+alias+']');
     assert.equal(await privateLink.isVisible(),true);checks++;
     await capture(page,'owner-navigation-'+width+'.png');
     await privateLink.click();await page.locator('#partner-content:not([hidden])').waitFor();

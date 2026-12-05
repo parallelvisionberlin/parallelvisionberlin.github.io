@@ -1,3 +1,7 @@
+> MAGI-2 video integration via SpicyAPI: [MAGI-2 work state](MAGI-WORK-STATE.md).
+> Estero Estudio / private artist partner workspace: [Estero work state](ESTERO-ESTUDIO-WORK-STATE.md).
+> Reusable partner decks and Teran Studio: [Teran activation state](TERAN-STUDIO-WORK-STATE.md); future partners: `scripts/scaffold-pvlab-partner.mjs`.
+> Amatista Studio / Opal Evolution private workspace: [Amatista work state](AMATISTA-PLAYGROUND-WORK-STATE.md).
 > Fashion Wardrobe editorial archive: [Wardrobe work state](FASHION-WARDROBE-WORK-STATE.md).
 <!-- Wordmark visual identity handoff: see BRANDING-WORK-STATE.md for the 2026-11-01 cinematic logo revision. -->
 > Beauty Studio and shared Studios header navigation: [BEAUTY-WORK-STATE.md](./BEAUTY-WORK-STATE.md).
@@ -12,6 +16,7 @@ Homepage character creation invitation and Elements deep link: [Character homepa
 
 Image person, object and outfit replacement flow, approved behavior and implementation audit: [Image replacement work state](IMAGE-REPLACEMENT-WORK-STATE.md).
 Phone homepage spacing, hero crop and text-only CTA preference: [Mobile homepage work state](HOME-MOBILE-WORK-STATE.md).
+Chrome Desert featured world and one-click editorial preset: [Chrome Desert work state](CHROME-DESERT-WORK-STATE.md).
 Homepage image-to-motion second-hero chapter: [Homepage showcase work state](HOME-SHOWCASE-WORK-STATE.md).
 
 Studio loading identity and motion work: [Studio boot work state](STUDIO-BOOT-WORK-STATE.md).
@@ -38,7 +43,13 @@ Audience extension (3 November 2026): `traffic-audience.mjs` and migration `0058
 
 Each verified non-owner Clerk customer receives 200 one-time PV Lab credits through the existing wallet. They can be used for any customer-enabled image or video job, including one video that consumes the entire balance. The backend alone prices and debits jobs and refuses prices above available credits. Previous unfunded customer signups get the bonus on their next authenticated request; a unique ledger receipt prevents repeat grants. Closed customer accounts cannot receive it. The production-only switch is `LAB_WELCOME_CREDITS_ENABLED=true`, absent from the billing sandbox. No new database migration or provider API call is required. See [the welcome credit work state](WELCOME-CREDITS-WORK-STATE.md).
 
-## Higgsfield Kling 3.0 Pro Video (owner-only test, October 14, 2026)
+## Kling 3.0 customer launch via SpicyAPI (November 7, 2026)
+
+The public Video Studio model **Kling 3.0** now uses SpicyAPI routes `kling/3.0/text-to-video` and `kling/3.0/image-to-video`, 1080p only, 3–15 seconds, optional opening/closing frame and native audio (off by default). Its parameters and signed image inputs are validated in `lab-worker/kling-spicy.mjs`. It uses the existing SpicyAPI `/jobs/quote` and confirmed `/jobs/createTask` pipeline; the live provider maxCharge determines the customer price at the standard 460 credits per provider USD, with the existing wallet debit, idempotency, job-status, and refund handling. No fixed provider rates, browser-side credits, or customer API keys are introduced.
+
+Kling is now included in customer/owner video model lists; its separate experimental Higgsfield route was removed from Worker quote and submission endpoints and the Video Studio picker. Historical jobs and the archived trial module remain readable for reconciliation. Do not conflate this with Higgsfield Extend, Soul or Transform: those unchanged routes still use Higgsfield. Check signed-in production customer eligibility, exact bound quote, available account credits, provider regional availability and Worker+Pages deployments before claiming live paid generation. **No paid API generation was executed as part of this code change.**
+
+## Higgsfield Kling 3.0 Pro Video (historical owner-only test, October 14, 2026; superseded)
 
 Video Studio now includes Kling 3.0 Pro via the existing private `HF_CREDENTIALS` connection. It supports 3–15s, Text or Start frame, optional final frame, audio on/off (default off), and the exact official `kling-video/v3.0/pro/text-to-video` and `kling-video/v3.0/pro/image-to-video` routes. The HD/1080p display denotes the Pro tier; Higgsfield's Pro API does not accept a numeric `resolution` parameter. One video at a time is explicitly quoted using the account's real `/estimate/<model>` response and then charged only after user confirmation. Quotes expire after 290 seconds, abnormal estimates above $5 are blocked and existing daily spend and queue limits remain. No native Soul Elements integration is represented. The model stays owner-only until resale terms and retail pricing are separately confirmed. No paid request runs on deployment.
 
@@ -524,3 +535,12 @@ See [Premium Upscale work state](UPSCALE-WORK-STATE.md) for scope and verificati
 
 ### Upscaler model selection fixed (2026-10-14)
 The **Model** field opens a real dropdown: **ByteDance Premium (SeedVR2)**, **Topaz Precision (Standard V2 / High Fidelity V3)** and **Topaz Wonder 3.5**. The models use existing fal.ai routes. Selection changes the actual engine without losing the uploaded source or submitting a job, and clears any stale price estimate. SeedVR2 alone uses its fixed 10/18 credit prices; Topaz shows a quote-derived charge appropriate to the model and output size. See [UPSCALE-WORK-STATE.md](UPSCALE-WORK-STATE.md).
+
+
+## SpicyAPI Upscaler second-model restoration (2026-11-22)
+
+The shared image/video Upscaler adds SpicyAPI as the second selectable model after ByteDance, preserving the same card sizing, Image and Video mode switch, source preservation, existing Topaz models, History and original pricing. Image reuses the previously integrated image-upscaler-v1 backend; Video uses a new bounded `spicyapi/video-upscaler-v1/upscale` route for MP4 3–60 seconds, up to 90 MB, output 720p/1080p/2K/4K. No added platform checker is advertised, but the model can still reject a request. The supplier may reserve 60 seconds temporarily; customer credits follow server-verified source length rounded up, with existing account quote confirmation and 0068 D1 parity. See [UPSCALE-WORK-STATE.md](UPSCALE-WORK-STATE.md). Work is not production-verified until exact Pages and Worker checks pass.
+
+## GPT Image
+
+GPT Image 2.6 Sunburst uses the existing SpicyAPI quote/job and private archive flow in the shared Image deck. See [GPT Image work state](GPT-IMAGE-WORK-STATE.md) for exact contracts, validation and release evidence.

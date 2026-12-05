@@ -1,3 +1,83 @@
+# House After Dark Meta Ads cutover prepared, paused (20 Nov 2026)
+
+- **All paid delivery remains paused** after the user's explicit authorization to migrate the two ad sets without activating budget. Meta confirmed the legacy campaign, both original ad sets, both replacement ad sets and four replacement ads are paused. No campaign, ad set or ad was enabled.
+- Meta Events Manager screenshot verified `MusicLinkClick` processed by pixel `1746851780072706` from browser. Existing active custom conversion `Parallel Vision – Spotify Click` (`1756394412122237`) filters `MusicLinkClick` and `music_service=spotify`. Do **not** create a duplicate.
+- Meta rejected direct conversion changes to published ad sets (error 3260011). Two **new paused** ad sets were created under the existing paused playlist campaign, preserving original targeting and the verified regional advertiser identities, with an additional Explore placement required by Meta.
+- Four replacement ads were created paused: one previously valid Parallel Vision RAVE creative reused in Tier One and Tier Two, plus two paused recreated video ads (original video, headline, caption and CTA) pointing to `/house-after-dark/` with campaign UTMs. The reused RAVE creative retains the working long `/listen/?release=house-after-dark` URL and its original post media.
+- Old ad sets, including the ads linking to Hypeddit and their obsolete `Hypeddit Smart Link Click` conversion, remain saved for history but **PAUSED**. Do not resume them with the new set. The replacement ad sets and ads must be enabled deliberately when launching.
+- Meta confirmed each create/pause request. Windsor's Free plan did not permit `force_refresh` and cached insights exclude zero-delivery new ads; no independent ad preview/review or performance result was claimed. No spend or conversion result can be attributed to the new ads before they run.
+- User-approved design and both existing House After Dark landing URLs remain unchanged by this ad migration. D1 production audit independently confirmed Meta-sourced traffic, direct visits and music-platform clicks are recorded and counts reconcile.
+- Follow-up before spend: preview newly created ads and verify destination/copy on each placement, check any Meta review warnings, then launch chosen replacement ad sets with a controlled budget; leave legacy ad sets paused. Future automatic clean paths for new releases remain a separate infrastructure task, not completed by this ad migration.
+
+---
+
+# Smart Links editorial copy and Meta tracking verification status (20 Nov 2026)
+
+- User approved restrained visual refinements, **not** a change of page layout. The 2-column desktop artwork/CTA design and original mobile presentation are locked.
+- PR [#1080](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1080), merge `77b3c3ca2a93264d63f1f8fbb4d4d5750123f4ac`: desktop title `clamp(36px,3.1vw,54px)`; secondary artist/curator line `clamp(18px,1.5vw,24px)`; remove repeated exact `Curated by <artist>` phrase from displayed playlist description, without editing saved text.
+- Changed `links/release-view.mjs`, `links/release.css`, `links/index.html`, `listen/index.html`, `house-after-dark/index.html`, `tests/music-links.test.mjs`. Pixel configuration, tracking logic, paid campaigns, backend/Worker/D1, PV LAB, and short alias remain unchanged.
+- Existing `MusicLinkClick` browser event fired via `fbq('trackSingleCustom', pixelId, clickEvent, metadata)` from `listen/listen.mjs` when the user follows a platform link. Unit test now checks actual pixel `1746851780072706`, custom event name `MusicLinkClick`, Spotify service and content ID; CI `Parallel Vision release links`, `Validate static site`, `PV LAB approved Image UI contract` passed.
+- GitHub Pages production deployment: run `44748256093` completed successfully. This confirms publishing, not live browser interactions.
+- Direct **Meta Events Manager receipt is NOT verified**. Connected Windsor.ai Meta Ads data is ad-attributed, not a raw pixel Test Events feed. On Nov 16–20 the still-ACTIVE legacy `PLAYLIST HOUSE  + TIER TWO` campaign spent €4.82, 18 attributed link clicks, 0 landing page views and 0 custom pixel conversions. No campaign was paused/changed, and these figures do not prove raw events did not arrive. Live confirmation requires authorized Meta Events Manager Test Events access and a real Spotify click (browser tracker not blocked).
+- Both House After Dark URLs remain usable: `/listen/?release=house-after-dark` and `/house-after-dark/`; the shorter one is shown by the dashboard for that playlist.
+- Future fully automatic vanity URLs like `/come-back/` are **not** implemented. GitHub Pages is a static host and the creator stores releases in the Worker/D1; no authorized custom-domain dynamic routing or secure write-to-GitHub webhook is available. Do not create arbitrary 404-based routes for paid advertising, since they may be rejected by Meta. Avoid guessing that saved links will automatically have root vanity paths.
+- Follow-ups (requires access or explicit scope): (1) observe `MusicLinkClick` in Meta Events Manager Test Events and configure conversion for Spotify clicks to House After Dark; (2) pause or replace old Hypeddit-targeted campaign only with explicit user authorization; (3) implement dynamic pretty-path routing using an authorized Cloudflare zone/edge route or approved hosting migration; (4) separately assess EU tracking consent (existing page defaults to marketing measurement unless user opts out).
+
+---
+
+# Restore approved House After Dark desktop + artwork loading fix (20 Nov 2026)
+
+- User clarified the only requested change was a practical short URL, **not** a desktop redesign. The compact vertical page introduced in PR #1078 was unapproved; original desktop two-column art/text layout is locked reference (user screenshot image 3).
+- Restored the original desktop layout by removing exactly the playlist-specific stacked CSS overrides in `links/release.css`. Preserved existing approved CTA, Instagram icon sizing, mobile response, playlist identification and visual background.
+- Retained the physical `https://parallelvisionlabel.com/house-after-dark/` public page and original `/listen/?release=house-after-dark` route. Both share the same record, statistics and click event handling.
+- Fixed initial empty artwork/oversized first paint by making both public pages display a minimal loading state until artwork decodes, then rendering the full layout atomically. Record a PageView immediately after release fetch, before waiting on the image; failed images fall back to the existing PV placeholder.
+- PR [#1079](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1079) merged, commit `b687f4287d01d5aea7dcb8bab0413ab5a22b381b`.
+- Changed: `links/release.css`, `listen/listen.mjs`, `listen/index.html`, `house-after-dark/index.html`, `tests/music-links.test.mjs`.
+- Verified: PR CI Parallel Vision release links, Validate static site, PV LAB approved Image UI contract all succeeded. Test verifies artwork decoding precedes render, desktop grid intact, both pages start in loading state. Pages deployment `44739835009` must be separately checked; no independently authenticated live browser audit was available.
+- Still pending for advertising: verify actual Meta Test Events and music-link click attribution before resuming ad spend. Do not change paid Meta campaigns without separate evidence.
+
+---
+
+# House After Dark public landing and clean campaign URL (20 November 2026)
+
+- User rejected the appearance and share URL of the newly published House After Dark landing. The preview was compact and vertical while the public desktop CSS rendered a huge two-column layout with a title up to 128px.
+- PR [#1078](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1078) merged as `c74cac99227729c310515f1db7785e6ca3bd7b6f`. Scope: public landing + exact House After Dark vanity route; no Worker, D1, credentials, customer records, billing or paid ads changed.
+- Added a static `/house-after-dark/` HTTP-success page loading the same existing public music-link record, `MusicLinkClick` event, campaign UTM tracking and Meta pixel. The legacy `/listen/?release=house-after-dark` link remains supported.
+- Updated dashboard title, Open, Copy link and after-save URL to use the short route for House After Dark; other link URLs remain unchanged.
+- Scoped new vertically stacked, artwork-centered styling to public playlist pages, retaining prior visual references and making CTA layout match editor. Releases and backend tracking remain unchanged.
+- Compatibility: legacy releases with no catalogue/date and one direct Spotify playlist destination are recognized as playlists in the UI; future edits can migrate them to the explicit catalogue marker. Does not mutate stored data.
+- PR checks passed: Parallel Vision release links, Validate static site, PV LAB approved Image UI contract. Regression test covers short alias, music API request, canonical, Meta event, source and UTM campaign.
+- Deployment: GitHub Pages workflow `44738480621`; final status must be verified separately before claiming live publication. An authenticated real browser check of the public landing was not available through current tools.
+- Note: only this playlist has the new physical vanity path; automatic clean routes for all future smart links are not yet implemented and must not be advertised as available.
+
+---
+
+# Smart Links Pixel and playlist layout refinement (20 November 2026)
+
+- Owner screenshot revealed the creator's optional `Pixel override` field was confusing and browser-native pattern validation blocked submit. The workspace music pixel `1746851780072706` already exists; do not require re-entry per release.
+- Implemented a visible `Meta Pixel` status row that inherits the workspace pixel automatically, plus a collapsed `Use a different pixel for this smart link` control for exceptional per-link overrides.
+- Removed browser-native pattern validation only from the creator's optional per-link pixel input; strip pasted whitespace / zero-width characters and validate optional digits (8–20) in the creator with a clear error. Server validation and workspace Tracking settings remain intact.
+- Reduced Instagram circle to 32px and glyph to 16px. Increased gap before the Spotify call to action for single-destination pages, with additional playlist-only spacing, on phone and desktop. Other multi-platform release layouts retain compact spacing.
+- PR https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1076 merged as `197929981f7a0e493e68492fa7d53b68042db47e`; music-link, static-site and PV LAB image-UI checks passed. GitHub Pages build/deploy `44734261636` completed successfully.
+- Files: `links/index.html`, `links/dashboard.mjs`, `links/dashboard.css`, `links/release-view.mjs`, `links/release.css`, `listen/index.html`, `tests/music-links.test.mjs`.
+- Verification: source merged and Pages deployment succeeded. Authenticated creator save and published live pixel attribution not independently tested. The public crawler may return older cached HTML; do not misrepresent cached content as current or claim a live signed-in save.
+- Next: reload the existing creator, keep the inherited Parallel Vision pixel, publish the House After Dark playlist using its direct Spotify link, and validate Meta Test Events before restarting ad spend.
+
+---
+
+# Smart Links: releases + Spotify playlists (20 November 2026)
+
+- Owner request: select **Music release** or **Spotify playlist** in the existing Smart Link Creator, retaining the approved white workspace and dark public landing design.
+- Implemented: selector, release/playlist-specific titles and labels, curator instead of artist on playlists, no catalogue/date/MP3/pre-save for playlists, Spotify-only destination, preview/public copy and direct playlist URL validation.
+- Existing releases remain unchanged; no Worker/D1/Stripe/PV LAB changes. Playlist classification persists via reserved `catalogue='__PV_PLAYLIST__'` in the existing music link API. The UI hides this technical token. Future schema work could promote it to an explicit column; do not remove or repurpose without data migration.
+- Existing browser `MusicLinkClick` analytics and workspace music Pixel are preserved. Counts are outbound playlist clicks, not confirmed Spotify followers/saves/streams.
+- PR: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1075, squash merge `b2e6fe080828aabbcdfd4b11034c2d1730998fd0`.
+- PR checks: Parallel Vision release links, Validate static site and PV LAB approved Image UI contract all passed. GitHub Pages build/deploy job `44732113059` completed successfully.
+- A new test covers playlist create, public lookup and edit persistence. Authenticated live creator save and Meta Events attribution were **not** exercised; public web crawler showed a stale page during post-deploy check, so do not claim a verified live customer flow.
+- Next: owner reloads `https://parallelvisionlabel.com/links/`, creates House After Dark using a direct Spotify playlist URL, verifies published link and tests Meta custom conversion before ads.
+
+---
+
 # Layout correction: 3 November 2026
 
 - Owner reference: third screenshot image(20261103-114516).png, libfile_7f4d6eae273081918950757d00494e24.

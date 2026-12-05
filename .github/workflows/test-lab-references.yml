@@ -6,14 +6,18 @@ on:
       - 'lab/**'
       - 'lab-worker/**'
       - 'tests/lab-image-oneclick-ui.mjs'
+      - 'tests/lab-image-preview-benchmark.mjs'
+      - 'tests/lab-reference-mode.test.mjs'
       - 'tests/lab-worker.test.mjs'
       - '.github/workflows/test-lab-references.yml'
   push:
-    branches: [main]
+    branches: [main, 'release/pvlab-worker/*']
     paths:
       - 'lab/**'
       - 'lab-worker/**'
       - 'tests/lab-image-oneclick-ui.mjs'
+      - 'tests/lab-image-preview-benchmark.mjs'
+      - 'tests/lab-reference-mode.test.mjs'
       - 'tests/lab-worker.test.mjs'
       - '.github/workflows/test-lab-references.yml'
   workflow_dispatch:
@@ -21,8 +25,13 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: lab-reference-checks-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   test:
+    if: github.event_name != 'push' || github.ref == 'refs/heads/main' || !github.event.created
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -39,13 +48,27 @@ jobs:
           node --check tests/lab-image-oneclick-ui.mjs
           node --check tests/lab-worker.test.mjs
       - name: Test image role compilation and Worker submission
-        run: node --test tests/lab-worker.test.mjs tests/lab-krea3-fashion.test.mjs tests/lab-smart-prompts.test.mjs tests/lab-mood-references.test.mjs tests/lab-dream-blur.test.mjs
+        run: node --test tests/lab-reference-mode.test.mjs tests/lab-worker.test.mjs tests/lab-krea3-fashion.test.mjs tests/lab-smart-prompts.test.mjs tests/lab-mood-references.test.mjs tests/lab-dream-blur.test.mjs
       - name: Verify reference preview stability without API or paid jobs
         run: node --test tests/lab-reference-preview-stability.test.mjs
+      - name: Verify Image Deck preview priority
+        run: node --test tests/lab-image-preview-priority.test.mjs
       - name: Install browser test runner
         run: |
           npm install --no-save --no-package-lock playwright
           npx playwright install chromium --with-deps
+      - name: Benchmark changes to the preview against the PR base
+        if: github.event_name == 'pull_request'
+        env:
+          PV_BENCHMARK_BASE: ${{ github.event.pull_request.base.sha }}
+          PV_PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs
+        run: |
+          git fetch --no-tags --depth=1 origin "$PV_BENCHMARK_BASE"
+          if git diff --quiet "$PV_BENCHMARK_BASE" HEAD -- lab/image-tools.js lab/image-worker.js; then
+            echo 'No preview implementation changes; comparative benchmark not applicable.'
+          else
+            node tests/lab-image-preview-benchmark.mjs
+          fi
       - name: Test reference deck with mocked API
         env:
           PV_PLAYWRIGHT_MODULE: ${{ github.workspace }}/node_modules/playwright/index.mjs

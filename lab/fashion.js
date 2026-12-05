@@ -1,5 +1,7 @@
+import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
 import {loadLabAccount} from './native-account.js?v=20261014-custom-domain1&studioAuth=20261015-1';
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 export function createFashionStudio(root=document,{sessionClient=null,onNavigate=null,publicPreview=()=>false}={}){
 const API='https://parallel-vision-lab.parallelvision.workers.dev';
 const $=id=>root.getElementById(id);
@@ -407,7 +409,7 @@ async function wSelect(pack,ref,button,caption){
   }
 }
 wOpen.addEventListener('click',async()=>{
-  if(!authenticated){clerk?.openSignIn();return}
+  if(!authenticated){openLabSignIn(clerk);return}
   if(busy||preparing){status('Finish the current Fashion operation first.',true);return}
   if(wDialog.open)return;
   wPacks=[];wPack=null;wTab='collections';wCreating=false;wSearch.value='';wClearDraft();wClearThumbs();
@@ -566,16 +568,22 @@ async function prepareQuote(){
 $('fashion-form').addEventListener('submit',async event=>{
   event.preventDefault();if(busy||preparing||!readyToQuote())return;
   if(!quote||quote.expiresAt<=Date.now()){clearQuote();await prepareQuote();return;}
-  const quoted=quote;clearTimeout(quoteExpiryTimer);busy=true;update();status('Generating your outfit…');
+  const quoted=quote,accountVersion=authVersion,editVersion=revision;clearTimeout(quoteExpiryTimer);busy=true;update();status('');
+  let dispatched=false;
   try{
+    await waitForGenerationWindow({kind:'Fashion',current:()=>authenticated&&authVersion===accountVersion&&revision===editVersion});
+    if(Date.now()>=quoted.expiresAt)throw Error('The fashion price expired before submission. Nothing charged.');
+    status('Generating your outfit…');dispatched=true;
     const response=await api('/api/fashion/submit',{method:'POST',body:{quoteId:quoted.id,confirm:true}});
     clearQuote();revokeResult();const job=response.job;selectedGalleryJob=job.id;
     await showJob(job);
     await loadHistory();
   }catch(e){
     // Never automatically resubmit an ambiguous paid request.
-    clearQuote();status(e.message+' Check your generation history before trying again.',true);
-  }finally{busy=false;update();}
+    clearQuote();
+    if(isPreSubmitCancelled(e))status(e.message);
+    else status(e.message+(dispatched?' Check your generation history before trying again.':' Nothing was charged.'),true);
+  }finally{busy=false;update();if(!quote&&!activeJobId)scheduleQuote();}
 });
 async function loadResult(job){
   if(!job.outputId)throw new Error('This generation has no archived output yet.');
@@ -771,7 +779,7 @@ $('fashion-more').addEventListener('click',()=>void loadHistory(true));
 $('download').addEventListener('click',()=>{
   if(!resultUrl)return;const a=document.createElement('a');a.href=resultUrl;a.download='pv-lab-fashion.png';document.body.append(a);a.click();a.remove();
 });
-$('signin').addEventListener('click',()=>clerk?.openSignIn());
+$('signin').addEventListener('click',()=>openLabSignIn(clerk));
 $('reload').addEventListener('click',()=>location.reload());
 function lock(){
   wClose();wSelected.hidden=true;wSelected.textContent='';
@@ -813,7 +821,7 @@ if(onNavigate)root.addEventListener('click',event=>{
 for(const type of ['click','submit'])root.addEventListener(type,event=>{
   if(!publicPreview())return;
   if(type==='click'&&!event.target.closest('#quote,#check-fashn,#refresh-history,#fashion-more'))return;
-  event.preventDefault();event.stopImmediatePropagation();clerk?.openSignIn();
+  event.preventDefault();event.stopImmediatePropagation();openLabSignIn(clerk);
 },true);
 update();
 const ready=(async()=>{

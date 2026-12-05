@@ -15,8 +15,9 @@ const harness=`<!doctype html><div id="notice"></div><input id="prompt"><input i
 import {takeMoodHandoff as readMoodHandoff,moodGenerationQuote} from './mood-handoff.js';
 async function takeMoodHandoff(id){const packet=await readMoodHandoff(id);if(window.testExpired&&packet.generation)packet.generation.quote.expiresAt=Date.now()-1;return packet;}
 import {moodById} from './moods.js';
-let owner=true,config={enabled:true},customerMode=false,customerGenerationReady=true,userId=window.testUser||'user_Test',epoch=1,busy=false,imageSubmissionPending=false,imageSubmissionStage='',references=[],imageEngine='',imageProcessing='',imageReferenceMode='',tool='image',previewRevision=0,autoPreview=null;
+let owner=true,ownerAccount=true,config={enabled:true},customerMode=false,customerGenerationReady=true,userId=window.testUser||'user_Test',epoch=1,busy=false,imageSubmissionPending=false,imageSubmissionStage='',references=[],imageEngine='',imageProcessing='',imageReferenceMode='',tool='image',previewRevision=0,autoPreview=null;
 const $=id=>document.getElementById(id),studioRoute=()=>new URLSearchParams(location.search).get('tool')||'image',setTool=t=>tool=t,syncStudioRoute=()=>{},clearMedia=()=>references=[],update=()=>{},notify=s=>$('notice').textContent=s,submissionBlocked=()=>window.testBlocked||false;
+const waitForGenerationWindow=async()=>{},isPreSubmitCancelled=e=>e?.code==='PV_LAB_PRE_SUBMIT_CANCELLED';
 const moodUI={restore(value){window.restoredMood=value}},beginImageFeedback=()=>({phase(){},finish(){},fail(e){window.failure=e.message}});
 async function addReferences(files,ids){references=files.map((file,i)=>({file,id:ids?.[i],width:480,height:640}));window.restoredFile=files[0]?.name;}
 const resetPreview=()=>{},setActive=j=>window.job=j,surfaceHistoryJob=()=>{},refreshHistorySoon=()=>{},money=n=>'$'+n;
@@ -81,7 +82,7 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
  await page.goto(base+'/lab/moods');
  if(scenario.startsWith('catalogue-')){
   const ids=await page.locator('#mc-look-grid [data-mood-id]').evaluateAll(els=>els.map(el=>el.dataset.moodId));
-  assert.equal(ids.length,17);
+  assert.equal(ids.length,18);
   assert.ok(await page.locator('.mc-photobooth-header img').evaluate(el=>el.complete&&el.naturalWidth>0),'Official PV LAB wordmark loads');
   for(const id of ids){
    await page.locator('[data-mood-id="'+id+'"]').click();
@@ -101,6 +102,38 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
    }
    assert.ok(layout.drop.height>=150,id+': large separate upload box');
    assert.ok(Math.abs((layout.plus.left+layout.plus.width/2)-(layout.drop.left+layout.drop.width/2))<2,id+': centered plus');
+   if(scenario==='catalogue-phone'){
+    // Exercise the same mobile processing state for all 18 Moods without
+    // uploading, requesting a price or submitting an image generation.
+    const processing=await page.evaluate(()=>{
+     const dialog=document.getElementById('mc-look-dialog');
+     const result=document.getElementById('mc-look-result');
+     const rect=el=>{const r=el.getBoundingClientRect();return {top:r.top,bottom:r.bottom,height:r.height};};
+     const before=rect(dialog),savedHeight=dialog.style.getPropertyValue('--mc-editor-height');
+     const savedTransition=result.style.transition;
+     dialog.style.setProperty('--mc-editor-height',before.height+'px');
+     dialog.classList.add('is-result-view');result.hidden=false;
+     result.style.transition='none';result.classList.add('is-visible');
+     const card=rect(dialog),frame=rect(document.getElementById('mc-look-result-frame'));
+     const future=['mc-look-result-actions','mc-look-result-balance','mc-look-result-again']
+      .map(id=>getComputedStyle(document.getElementById(id)).display);
+     dialog.classList.remove('is-result-view');
+     result.hidden=true;result.classList.remove('is-visible');
+     result.style.transition=savedTransition;
+     if(savedHeight)dialog.style.setProperty('--mc-editor-height',savedHeight);
+     else dialog.style.removeProperty('--mc-editor-height');
+     return {before,card,frame,future};
+    });
+    assert.ok(Math.abs(processing.card.height-processing.before.height)<2,
+     id+': mobile processing retains the exact photo/editor card height '+JSON.stringify(processing));
+    assert.ok(processing.frame.height>155,
+     id+': mobile loading image receives the unused action area '+JSON.stringify(processing));
+    assert.ok(processing.card.bottom-processing.frame.bottom>=0&&
+     processing.card.bottom-processing.frame.bottom<=32,
+     id+': no unused strip remains below the mobile generation image '+JSON.stringify(processing));
+    assert.deepEqual(processing.future,['none','none','none'],
+     id+': future result actions reserve no invisible rows while generating');
+   }
    if(id==='night-flash')await page.screenshot({path:out+'/'+scenario+'.png'});
    await page.locator('#mc-look-close').click();
   }
@@ -216,7 +249,12 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
  assert.ok(Math.abs(uploadedHeight-editorHeight)<2,
    scenario+': selecting a photo cannot resize the expanded Mood card');
  assert.equal(await button.textContent(),'Generate');
- assert.equal(await button.isDisabled(),false,'Generate is available as soon as photo or direction is present');
+ if(scenario==='review'){
+   await page.waitForFunction(()=>document.querySelector('#mc-look-dialog').classList.contains('is-generation-blocked'));
+   assert.equal(await button.isDisabled(),true,'Account review keeps Generate disabled after photo selection');
+ }else{
+   assert.equal(await button.isDisabled(),false,'Generate is available as soon as photo or direction is present');
+ }
  assert.equal(paid,0);
  if(scenario.startsWith('zero')){
    await page.locator('#mc-look-status.is-access-notice').waitFor({state:'attached'});
@@ -250,7 +288,6 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
      assert.match(await page.locator('.mc-prepay-lede').textContent(),/€3.*300 credits/);
      assert.equal(await page.locator('#mc-look-file-label-text').textContent(),'source.png');
    }else{
-     await page.waitForFunction(()=>document.querySelector('#mc-look-dialog').classList.contains('is-generation-blocked'));
      const action=page.locator('#mc-look-access-action');
      assert.equal(await button.isDisabled(),true,'Review holds prevent generation');
      assert.equal(await action.isVisible(),true,'Review holds provide a next step');
@@ -357,6 +394,11 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
          'Mood artwork fills modal height with no dead strip '+JSON.stringify(layout));
        assert.ok(layout.frame.bottom<=layout.dialog.bottom+2,
          'Result loading/preview is not clipped beneath modal '+JSON.stringify(layout));
+     }
+     if(layout.viewport.width<=600&&await page.locator('#mc-look-result-loading').isVisible()){
+       assert.ok(layout.dialog.bottom-layout.frame.bottom>=0&&
+         layout.dialog.bottom-layout.frame.bottom<=32,
+         scenario+': real mobile processing leaves no dead space under Silver Darkroom '+JSON.stringify(layout));
      }
      if(['phone','small'].includes(scenario)){
         const state=await page.evaluate(()=>{

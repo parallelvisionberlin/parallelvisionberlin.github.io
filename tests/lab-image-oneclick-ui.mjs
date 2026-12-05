@@ -11,7 +11,7 @@ import {pathToFileURL} from 'node:url';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
 const boot=source.indexOf("try{clerk=await loadLabAccount();");const bootEnd=source.indexOf("\n// Soul composer:",boot);assert.ok(boot>0&&bootEnd>boot);
-const testSource=source.slice(0,boot)+source.slice(bootEnd)+`clerk={isSignedIn:true,user:{id:'test'},session:{id:'synthetic-session',getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;userId='test';config={enabled:true,geminiEnabled:true,falEnabled:true,dailyLimitUsd:10,videoEngines:['wan','seedance'],concurrency:{image:4,video:1}};$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();await loadSoulProIdentity();await restoreStudioEntry();update();window.__labTest={lock,settled:()=>!busy&&!imageSubmissionPending&&!fastImageHandoff.active(),setBusy:value=>{busy=!!value;update();},setCustomerMode:value=>{customerMode=!!value;update();}};`;
+const testSource=source.slice(0,boot)+source.slice(bootEnd)+`clerk={isSignedIn:true,user:{id:'test'},session:{id:'synthetic-session',getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;userId='test';config={enabled:true,seedream55Enabled:true,geminiEnabled:true,falEnabled:true,dailyLimitUsd:10,videoEngines:['wan','seedance'],concurrency:{image:4,video:1}};$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();await loadSoulProIdentity();await restoreStudioEntry();update();window.__labTest={lock,settled:()=>!busy&&!imageSubmissionPending&&!fastImageHandoff.active(),setBusy:value=>{busy=!!value;update();},setCustomerMode:value=>{customerMode=!!value;update();}};`;
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;const path=resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));if(!path.startsWith(root+'/')||!existsSync(path)){res.writeHead(404).end();return;}res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'text/plain');res.end(pathname==='/lab/lab.js'?testSource:readFileSync(path));});
 await new Promise(r=>server.listen(4179,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});
@@ -191,8 +191,52 @@ async function imageForm(x){
   await x.page.selectOption('#ratio:visible, #image-composer-ratio:visible','16:9');
   await setLegacyOutputFormat(x.page,'png');
 }
+async function verifyReferenceBudget(width){
+  const x=await workspace({width,height:width===390?844:900});
+  const page=x.page,prompt=page.locator('#image-composer-prompt');
+  await prompt.fill('X');
+  await page.locator('#reference-images').setInputFiles(['front','profile'].map(name=>({name:name+'.png',mimeType:'image/png',buffer:png})));
+  await waitRefs(page,2);await ready(page);
+  if(width===390&&!await page.locator('#composer-reference-intent-toggle').isVisible())
+    await page.locator('#image-composer-mobile-more').click();
+  await page.click('#composer-reference-intent-toggle');
+  await page.click('[data-reference-intent="references"]');
+  await page.locator('.composer-reference-role').nth(1).selectOption('identity');
+  const preview=page.locator('#reference-guidance-text');
+  const initial=await preview.textContent();
+  const opener='Keep the café light.\nKeep this line exactly: #987543. ';
+  const direction=opener.padEnd(5652-initial.length+1,'.');
+  await prompt.fill(direction);
+  const compiled=await preview.textContent();
+  assert.ok(compiled.length<=5000&&compiled.includes(direction),'The complete authored text fits after compaction');
+  assert.match(compiled,/Reference 1 \[General reference\]/);
+  assert.match(compiled,/Reference 2 \[Identity\]/);
+  assert.equal(await prompt.inputValue(),direction);
+  assert.equal(await page.locator('#image-composer-generate').isEnabled(),true);
+  const longest=direction.padEnd(4999,'x');
+  await prompt.fill(longest);
+  const overhead=(await preview.textContent()).length-longest.length;
+  const tooLong=longest.slice(0,5001-overhead);
+  await prompt.fill(tooLong);
+  assert.equal((await preview.textContent()).length,5001);
+  assert.equal(await page.locator('#image-composer-generate').isDisabled(),true);
+  assert.equal(count(x,'/api/quotes'),0);assert.equal(count(x,'/api/jobs'),0);
+  await prompt.fill(direction);
+  await page.locator('#image-composer-generate').click();
+  await waitAccepted(x,1);
+  assert.equal(count(x,'/api/quotes'),1);assert.equal(count(x,'/api/jobs'),1);
+  const quote=x.requests.find(r=>r.path==='/api/quotes').data;
+  assert.equal(quote.settings.prompt,direction);
+  assert.deepEqual(quote.settings.referenceRoles.map(r=>r.role),['none','identity']);
+  assert.deepEqual(x.errors,[]);
+  ok('Reference budget '+width+'px: '+compiled.length+' characters fit, 5,001 blocked, one explicit mocked job');
+  await x.context.close();
+ }
 try{
  let x;
+ if(process.env.PV_REFERENCE_FLOW_ONLY){
+  for(const width of [1440,390])await verifyReferenceBudget(width);
+ }
  // Retouch is a true route, not an overlay that forgets Image settings.
  {
   x=await workspace();
@@ -207,7 +251,8 @@ try{
   }));
   // Reproduce the old bug by starting from an already scrolled Image page.
   await x.page.evaluate(()=>window.scrollTo(0,document.documentElement.scrollHeight));
-  await x.page.click('#image-composer-edit-area');
+  assert.equal(await x.page.locator('#image-composer-edit-area').isVisible(),false,'Retouch is no longer a main-deck action');
+  await x.page.evaluate(()=>document.getElementById('tool-retouch').click());
   await x.page.waitForFunction(()=>document.getElementById('app').classList.contains('retouch-studio-active')&&
     !document.getElementById('precision-source-holder').hidden);
   await retouchTopAndBackButton(x.page);
@@ -229,8 +274,7 @@ try{
     model:document.querySelector('#image-composer-model-label').textContent.trim(),
     role:document.querySelector('#reference-list .reference-item select')?.value||''
   })),before,'Image sources, prompt, model and ratio must remain untouched');
-  await x.page.locator('.pv-studios-trigger').click();
-  await x.page.locator('.pv-studios-retouch-link').click();
+  await x.page.locator('#tool-retouch').evaluate(button=>button.click());
   assert.match(x.page.url(),/tool=retouch/);
   await retouchTopAndBackButton(x.page);
   await x.page.click('#precision-return');
@@ -280,8 +324,7 @@ try{
   assert.match(x.page.url(),/tool=image/);
   // Public customers can inspect Retouch, but no metered service is enabled.
   await x.page.evaluate(()=>window.__labTest.setCustomerMode(true));
-  await x.page.locator('.pv-studios-trigger').click();
-  await x.page.locator('.pv-studios-retouch-link').click();
+  await x.page.locator('#tool-retouch').evaluate(button=>button.click());
   assert.equal(await x.page.locator('#precision-access-note').isVisible(),true);
   assert.equal(await x.page.locator('#precision-tool-magic').isDisabled(),true);
   assert.equal(await x.page.locator('#precision-generate').isDisabled(),true);
@@ -291,8 +334,8 @@ try{
   ok('Retouch route, native Back, direct URL and customer preview preserve safe Image state');
   assert.deepEqual(x.errors,[]);await x.context.close();
  }
- // A completed-image viewer must open Retouch even while the source asset is fetched.
- // This catches an accidental busy-state guard that makes the shortcut do nothing.
+ // A completed-image action now enters the shared editor inside the viewer.
+ // Asset fetching must not turn the shortcut into a no-op or route to another page.
  {
   const completed={id:id(880),status:'completed',sourceId:id(881),outputId:id(882),
     settings:{type:'image',provider:'spicy',engine:'seedream',mode:'image',prompt:'Editorial still.',
@@ -300,20 +343,26 @@ try{
     createdAt:Date.now(),estimatedUsd:.02};
   x=await workspace({initial:[completed]});
   await x.page.locator('#history .card[data-state="completed"]').first().click();
+  const viewerURL=x.page.url();
   await x.page.locator('#image-detail-extra summary').click();
   await x.page.locator('#image-detail-edit-area').click();
-  await x.page.waitForFunction(()=>document.getElementById('app').classList.contains('retouch-studio-active')&&
+  await x.page.waitForFunction(()=>document.getElementById('image-lightbox').classList.contains('is-viewer-editing')&&
     !document.getElementById('precision-source-holder').hidden);
-  await x.page.waitForTimeout(100);
-  await retouchTopAndBackButton(x.page);
-  await retouchPanelsAreClear(x.page);
-  assert.match(x.page.url(),/tool=retouch/);
-  assert.match(await x.page.locator('#precision-source-meta').textContent(),/retouch-original/);
+  assert.equal(await x.page.locator('.image-detail-media > #precision-workspace').count(),1,'Reuse the existing editor inside the viewer');
+  assert.equal(await x.page.locator('#precision-tool-brush').getAttribute('aria-pressed'),'true');
+  assert.equal(x.page.url(),viewerURL,'Edit does not navigate away');
+  assert.match(await x.page.locator('#precision-source-meta').textContent(),/viewer-original/);
   assert.equal(count(x,'/api/precision/submit'),0);
+  assert.equal(count(x,'/api/precision/quote'),0);
   assert.equal(count(x,'/api/uploads'),0);
   await x.page.click('#precision-return');
-  await x.page.waitForFunction(()=>new URL(location.href).searchParams.get('tool')==='image');
-  ok('Completed image opens in Retouch without uploading twice or paying');
+  await x.page.waitForFunction(()=>document.getElementById('image-lightbox').open&&
+    !document.getElementById('image-lightbox').classList.contains('is-viewer-editing'));
+  assert.equal(await x.page.locator('#image-detail-edit').isVisible(),true,'Back restores the same viewer');
+  assert.equal(await x.page.locator('.image-detail-media > #precision-workspace').count(),0,'Restore the standalone editor on exit');
+  await x.page.click('#image-lightbox-close');
+  assert.equal(x.page.url(),viewerURL);
+  ok('Completed image opens the contextual editor and returns safely without uploading or paying');
   assert.deepEqual(x.errors,[]);await x.context.close();
  }
  if(!process.env.PV_RETOUCH_NAV_ONLY){
@@ -344,7 +393,7 @@ try{
  await x.page.locator('#save').evaluate(button=>button.click());await ready(x.page);assert.equal(x.accepted(),1);const draft=x.page.locator('.card[data-state="draft"]');await clickAdvanced(x.page);await draft.click();await x.page.click('#image-detail-reuse');await ready(x.page);await clickAdvanced(x.page);assert.equal(await x.page.locator('#prompt').inputValue(),settings.prompt);assert.equal(x.accepted(),1);ok('Saving and reusing a draft do not generate or charge');assert.deepEqual(x.errors,[]);await x.context.close();
 
   x=await workspace();await imageForm(x);
-  await x.page.selectOption('#image-composer-count','2');
+  await x.page.click('#image-composer-count-increase');assert.equal(await x.page.locator('#image-count').inputValue(),'2');
   await x.page.click('#image-composer-generate');await waitAccepted(x,2);await ready(x.page);
   if(x.accepted()!==2)console.error('BATCH_IMAGE_DIAG',JSON.stringify({accepted:x.accepted(),requests:x.requests.filter(r=>['/api/quotes','/api/jobs'].includes(r.path)),errors:x.errors,notice:await x.page.locator('#notice').innerText(),disabled:await x.page.locator('#image-composer-generate').isDisabled(),count:await x.page.locator('#image-composer-count').inputValue()}));
   assert.equal(x.accepted(),2,'Two images require two independent paid submissions');
@@ -417,10 +466,14 @@ try{
   assert.equal(await x.page.locator('#composer-reference-intent').isVisible(),false,'Upload must not open a compulsory chooser');
   assert.match(await x.page.locator('#composer-reference-intent-toggle').innerText(),/Base image/);
   await x.page.click('#composer-reference-intent-toggle');
-  assert.match(await x.page.locator('#composer-reference-intent').innerText(),/How would you like to create/);
-  assert.equal(await x.page.locator('#composer-reference-intent .reference-intent-choice').count(),2);
-  assert.equal(await x.page.locator('#composer-reference-intent').getByText('Same person').count(),0);
-  await x.page.click('#composer-reference-intent-close');
+  const intentMenu=x.page.locator('#composer-reference-intent');
+  assert.deepEqual(await intentMenu.locator('.reference-intent-copy strong').allTextContents(),['Edit an image','Create with references']);
+  assert.equal(await intentMenu.locator('.reference-intent-heading').isVisible(),false);
+  assert.equal(await intentMenu.locator('[data-reference-intent="base"]').getAttribute('aria-pressed'),'true');
+  assert.equal(await intentMenu.locator('[data-reference-intent="base"]').evaluate(el=>el===document.activeElement),true);
+  await x.page.keyboard.press('Escape');
+  assert.equal(await intentMenu.isVisible(),false);
+  assert.equal(await x.page.locator('#composer-reference-intent-toggle').evaluate(el=>el===document.activeElement),true);
   assert.equal(await x.page.locator('.composer-reference-index').first().innerText(),'BASE');
   assert.equal(await x.page.locator('#image-composer-references .role-general').count(),2);
   assert.deepEqual(await x.page.locator('#image-composer-references .composer-reference-role').evaluateAll(a=>a.map(el=>el.value)),['none','none']);
@@ -523,7 +576,7 @@ try{
  x=await workspace({savedPacks:slowPacks,packPreviewGate,brokenPreviewAssets:[badId]});
  const originalDeckHeight=await x.page.locator('#image-composer').evaluate(el=>el.getBoundingClientRect().height);
  await x.page.click('#image-composer-prompt');
- await x.page.click('#scene-image-open');await x.page.click('#scene-menu-back');await x.page.click('#scene-menu-packs');
+ await x.page.click('#scene-image-open');await x.page.click('#scene-menu-packs');
  assert.equal(await x.page.locator('#pack-studio-dialog').isVisible(),true,'The Photo Packs menu opens the existing reference library modal');
  assert.equal(await x.page.locator('#pack-studio-heading').textContent(),'Photo packs');
  assert.equal(await x.page.locator('#composer-library').isVisible(),false,'No legacy oversized popover competes with the modal');
@@ -550,7 +603,7 @@ try{
  // It must not touch the generation quote/submit routes or reset the Image deck.
  x=await workspace();
  await x.page.click('#image-composer-prompt');
- await x.page.click('#scene-image-open');await x.page.click('#scene-menu-back');await x.page.click('#scene-menu-packs');
+ await x.page.click('#scene-image-open');await x.page.click('#scene-menu-packs');
  await x.page.click('#pack-studio-new');
  assert.equal(await x.page.locator('#pack-studio-create-view').isVisible(),true);
  assert.equal(await x.page.locator('#pack-studio-from-deck').isDisabled(),true);
@@ -578,7 +631,7 @@ try{
  const packReferencePhotos=[{name:'front.png',mimeType:'image/png',buffer:png},{name:'side.png',mimeType:'image/png',buffer:png},{name:'back.png',mimeType:'image/png',buffer:png}];
  x=await workspace();await x.page.locator('#reference-images').setInputFiles(packReferencePhotos);await waitRefs(x.page,3);
  await x.page.click('#image-composer-prompt');
- await x.page.click('#scene-image-open');await x.page.click('#scene-menu-back');await x.page.click('#scene-menu-packs');await x.page.click('#pack-studio-new');
+ await x.page.click('#scene-image-open');await x.page.click('#scene-menu-packs');await x.page.click('#pack-studio-new');
  assert.equal(await x.page.locator('#pack-studio-from-deck').getAttribute('aria-pressed'),'false');
  assert.equal(await x.page.locator('#pack-studio-previews .pack-studio-preview').count(),0);
  await x.page.click('#pack-studio-from-deck');
@@ -639,7 +692,7 @@ try{
 
  // Image upscaling is one paid job per click, independent of the Image batch selector.
  const upscaleForm=async x=>{await x.page.click('#tool-upscale');await x.page.locator('#image').setInputFiles({name:'sculpture.png',mimeType:'image/png',buffer:png});await ready(x.page);};
- x=await workspace();await imageForm(x);await x.page.selectOption('#image-count:visible, #image-composer-count:visible','4');await upscaleForm(x);
+ x=await workspace();await imageForm(x);for(let i=0;i<3;i++)await x.page.click('#image-composer-count-increase');assert.equal(await x.page.locator('#image-count').inputValue(),'4');await upscaleForm(x);
  assert.equal(await x.page.locator('#generate').innerText(),'Upscale');assert.match(await x.page.locator('#generation-help').innerText(),/one paid upscaling job/);
  await x.page.click('#generate:visible, #image-composer-generate:visible');await ready(x.page);assert.equal(x.accepted(),1);assert.equal(count(x,'/api/quotes'),1);assert.equal(count(x,'/api/jobs'),1);assert.equal(await x.page.locator('#quote-dialog').isVisible(),false);assert.deepEqual(x.dialogs,[]);ok('Upscale ignores Image batch count and creates one job without review');await x.context.close();
  x=await workspace({quoteDelay:300});await upscaleForm(x);await x.page.evaluate(()=>{document.querySelector('#generate').click();document.querySelector('#generate').click();});await ready(x.page);assert.equal(x.accepted(),1);assert.equal(count(x,'/api/quotes'),1);ok('Rapid repeated Upscale clicks cannot double-submit');await x.context.close();

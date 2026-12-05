@@ -1,0 +1,234 @@
+{
+  "natural": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/natural-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 157164,
+      "sha256": "8ce5edf9758842b9788480207406f187913286a8d5fdf19d0f12c6054fe56ae5"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/natural-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 65508,
+      "sha256": "4a43385dc895312e24135fc7f63c0f306a59da43dd0acb4cfc80001aa662fad1"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/natural-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 7434,
+      "sha256": "92050eafb995dd88a07e9d532387508835f1a5ef5efbde81eb10e70f98293a3d"
+    }
+  },
+  "dewy": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/dewy-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 243108,
+      "sha256": "bb132a3cd8902d31712fae4239550114fff1100abcf42609c5fc1dd2e1fc8f32"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/dewy-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 108588,
+      "sha256": "8348d1f7d10c361f799e18badcc1f356cc3e77580a94f9aa1d5791c61894928f"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/dewy-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 14826,
+      "sha256": "b5c5b15688a55780e1418a4b78a27e0fc8be80fa275461664ce4f4aaa65e1e84"
+    }
+  },
+  "matte": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/matte-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 145082,
+      "sha256": "e68f80ba60484ae1233d737bb6f80a10f028269fd60e01586693237f613f3c63"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/matte-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 57194,
+      "sha256": "c70123ba489b7f3f3915edea89812057b416724d026043ce0dc7f09bbccad542"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/matte-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 6184,
+      "sha256": "d8cb971e4556006858154b514f8ad0993d99b000f854479ca0c47fec21d04b24"
+    }
+  },
+  "satin": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/satin-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 216064,
+      "sha256": "ad8ebe8f857fb659fb30b84ab28c84f82ed8067528806a668332f8714931a8d4"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/satin-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 90146,
+      "sha256": "b5e74fb6c6fc7c348deded3a9e8d369441252f93b9be3f9a0fc06a806ce627bb"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/satin-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 11456,
+      "sha256": "0728d196ca18b346beaca1ca958ab8019e73c62560a7dc418c4e47c3f6db05ab"
+    }
+  },
+  "refined": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/refined-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 185236,
+      "sha256": "6ab3501c0cac0d3e1b5231055b7af0e399586bc5f96bfa741e6226ef942b8286"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/refined-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 73348,
+      "sha256": "10554e7f9586795b2ed9136f2549ba54ab8b086577d2efbe39ccd4e6911f7f6b"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/refined-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 8688,
+      "sha256": "b81566f45ab69bb950f65675fd59eaf1d3a87aec26b0bda9eddf8d0c61be9253"
+    }
+  },
+  "luminous": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/luminous-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 214474,
+      "sha256": "f0ad465d6cede709f8e30718bca10407f0678d20ba3945454f3f78ef4503fd8a"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/luminous-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 83660,
+      "sha256": "a6636fdb919a4876b310fa1d67fc25dcdc34133df7d9b251a96231ef8649736a"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/luminous-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 9290,
+      "sha256": "c04ef8624e37bdd55822a094b8aaafc1cf2521332521714b8d96559099a1b9d4"
+    }
+  },
+  "soft-matte": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/soft-matte-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 174914,
+      "sha256": "51d4b3fab3ed31719aab5fd6efb82c21a5397418d89c2073d48b665148dc0af2"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/soft-matte-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 60678,
+      "sha256": "1b6cd5eeed961a3e45707b990a0c6ebb12cd6e25063738b8386f08895e172ef1"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/soft-matte-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 5898,
+      "sha256": "27b42ea60316d4b95edbe71e2a2f85e5fa9a4be3a314206640fdb044c67bb0fc"
+    }
+  },
+  "fresh": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/fresh-master.webp",
+      "dimensions": [
+        1122,
+        1402
+      ],
+      "bytes": 212116,
+      "sha256": "8601343739b616bf6dcf6b4e62d823425142553fa738e8b2ca289188e6a8f756"
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/fresh-preview.webp",
+      "dimensions": [
+        896,
+        896
+      ],
+      "bytes": 87644,
+      "sha256": "60999fb474b5e94a653a76d996ae45a6344db28b575d3578adeb89c0a7cead4a"
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/skin-20261203/fresh-card.webp",
+      "dimensions": [
+        384,
+        384
+      ],
+      "bytes": 10208,
+      "sha256": "1112d8069070f8781cd4ce88db740bb2b7e157466f1f5a21cc5fbda1a9420390"
+    }
+  }
+}

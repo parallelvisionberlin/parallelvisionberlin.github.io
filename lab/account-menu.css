@@ -47,6 +47,11 @@
   backdrop-filter:none;
 }
 
+/* Homepage's zero-credit notice is a separate sibling at z-index:79.
+   Lift only the opened account menu's header above it. Never alter the
+   normal header, notice position, balance display, or hero geometry. */
+.landing-header--home:has(#lab-account-strip[open]){z-index:80}
+
 /* Reuse the same approved bold PV LAB wordmark as the homepage and footer. */
 .pv-account-menu .pv-account-details{
   position:relative;display:flex;flex-direction:column;align-items:flex-start;
@@ -127,10 +132,6 @@
 .pv-account-menu .pv-account-panel > [data-account-admin]::before{
   content:'';position:absolute;top:-12px;left:9px;right:9px;height:1px;
   background:#343434;pointer-events:none;
-}
-.pv-account-menu .pv-account-panel > [data-account-admin]::after{
-  content:'↗';margin-left:auto;color:#949494;
-  font:400 15px/1 'PV Lab Navigation','DM Sans',Arial,sans-serif;
 }
 .pv-account-menu .pv-account-panel > [data-account-signout]{
   width:100%;min-height:51px;margin:10px 0 0;

@@ -25,9 +25,17 @@
   let emptyRealFocus=false;
   let emptyGuestFocus=false;
   function fitWelcomeCards(surface,grid,available){
+    // Keep the established row/bottom position. Only the photographs extend
+    // into spare space above it; prompt growth never changes these dimensions.
+    surface.style.setProperty('--pv-welcome-card-growth','0px');
     const copy=grid.getBoundingClientRect().top-surface.firstElementChild.getBoundingClientRect().top;
     const height=Math.max(140,Math.min(379,innerHeight*.39,available-copy));
     surface.style.setProperty('--pv-welcome-card-height',Math.floor(height)+'px');
+    const title=surface.querySelector('h1,h2');
+    const room=grid.getBoundingClientRect().top-title.getBoundingClientRect().bottom-24;
+    const growth=Math.floor(Math.max(0,Math.min(80,room)));
+    surface.style.setProperty('--pv-welcome-card-growth',growth+'px');
+    surface.style.setProperty('--pv-welcome-card-growth-half',(growth/2)+'px');
   }
   function fitWelcomeDeck(){
     const visible=welcomeWidth.matches&&!document.documentElement.classList.contains('pv-image-previews-hidden')&&
@@ -45,26 +53,51 @@
     if(guestVisible)fitWelcomeCards(guestContent,guestCards,guestContent.getBoundingClientRect().height);
     else guestContent.style.removeProperty('--pv-welcome-card-height');
   }
-  function clearWelcomeDeck(surface,grid,deck,visible){
-    surface?.style.removeProperty('--pv-welcome-deck-lift');
-    if(!surface||!grid||!visible||!welcomeWidth.matches)return;
-    // The fixed deck grows upward. Keep the entire photo and its name above
-    // its measured top, first using spare heading space, then only the height
-    // that cannot fit in a short window. Never change card widths or imagery.
-    const title=surface.querySelector('h1,h2');
-    const header=document.getElementById('studio-header');
-    const top=(header?.getBoundingClientRect().bottom||0)+16;
-    const overlap=Math.max(0,grid.getBoundingClientRect().bottom-deck.getBoundingClientRect().top+16);
-    const lift=Math.min(overlap,Math.max(0,title.getBoundingClientRect().top-top));
-    if(overlap>lift){
-      const height=parseFloat(surface.style.getPropertyValue('--pv-welcome-card-height'));
-      surface.style.setProperty('--pv-welcome-card-height',Math.max(100,Math.floor(height-overlap+lift))+'px');
+  // On phones a long prompt grows the fixed dock upward. Reposition only the
+  // Inspiration entrance within the space beneath the header, then shorten
+  // the photo if a short in-app browser leaves insufficient room. Neither
+  // History nor the separate Moods grid uses this adjustment.
+  function fitPhoneInspiration(surface,grid,deck,visible){
+    if(!surface||!grid)return;
+    surface.style.removeProperty('--pv-phone-inspiration-lift');
+    grid.classList.remove('pv-phone-inspiration-compact-cards');
+    grid.style.removeProperty('--pv-phone-inspiration-card-height');
+    if(!small.matches||!visible||!deck.classList.contains('pv-deck-expanded')||
+      document.documentElement.classList.contains('pv-native-lab')||
+      document.documentElement.classList.contains('pv-image-previews-hidden')){
+      // welcome is observed for class mutations. Only change this class on a
+      // genuine state transition to avoid a self-triggering layout loop.
+      if(surface.classList.contains('pv-phone-inspiration-lift'))
+        surface.classList.remove('pv-phone-inspiration-lift');
+      return;
     }
-    // Shorter cards recenter the content. Measure the final position before
-    // lifting, so that re-centering cannot consume the recovered clearance.
-    const finalOverlap=Math.max(0,grid.getBoundingClientRect().bottom-deck.getBoundingClientRect().top+16);
-    const finalLift=Math.min(finalOverlap,Math.max(0,title.getBoundingClientRect().top-top));
-    if(finalLift)surface.style.setProperty('--pv-welcome-deck-lift',Math.ceil(finalLift)+'px');
+    const title=surface.querySelector('h1,h2');
+    const first=grid.querySelector(':scope > button');
+    if(!title||!first)return;
+    if(!surface.classList.contains('pv-phone-inspiration-lift'))
+      surface.classList.add('pv-phone-inspiration-lift');
+    const header=document.getElementById('studio-header');
+    const headerBottom=header?.getBoundingClientRect().bottom||0;
+    const historyReturn=surface===welcome&&app.classList.contains('pv-moods-discovery-open')
+      ?document.getElementById('history-moods-toggle'):null;
+    const topBoundary=historyReturn?.getClientRects().length
+      ?Math.max(headerBottom,historyReturn.getBoundingClientRect().bottom):headerBottom;
+    const availableLift=Math.max(0,title.getBoundingClientRect().top-topBoundary-12);
+    const overlap=Math.max(0,grid.getBoundingClientRect().bottom-deck.getBoundingClientRect().top+12);
+    const lift=Math.ceil(Math.min(overlap,availableLift));
+    if(lift>0)surface.style.setProperty('--pv-phone-inspiration-lift',lift+'px');
+    // Preserve original image size whenever shifting into the spare top
+    // space suffices. Only short browser chrome requires a height reduction.
+    const remaining=Math.max(0,grid.getBoundingClientRect().bottom-deck.getBoundingClientRect().top+12);
+    if(remaining>1){
+      const natural=first.getBoundingClientRect().height;
+      const minimum=innerHeight<690?120:Math.min(160,Math.max(140,innerHeight*.2));
+      const target=Math.max(minimum,Math.floor(natural-remaining));
+      if(target<natural-1){
+        grid.classList.add('pv-phone-inspiration-compact-cards');
+        grid.style.setProperty('--pv-phone-inspiration-card-height',target+'px');
+      }
+    }
   }
   function fitDeckOrigin(surface,visible){
     if(!welcomeWidth.matches||!visible){surface.style.removeProperty('--pv-image-deck-top');return;}
@@ -133,23 +166,17 @@
   function sync(){
     if(window.__PV_LAB_NATIVE__===1)return;
     real.classList.add('pv-editorial-deck');
-    // Keep the original identity picker and its handlers inside the shared
-    // toolbar. Soul changes available controls, never the deck geometry.
-    const identity=document.getElementById('composer-character');
-    const controls=real.querySelector('.composer-controls');
-    if(identity&&controls&&identity.parentElement!==controls){
-      identity.dataset.deckControl='identity';
-      identity.classList.add('composer-settings-pill');
-      controls.insertBefore(identity,document.getElementById('image-composer-edit-area'));
-    }
+    // syncSoulBar owns the model-specific identity position. Preserve the
+    // approved PV Still portrait tile while this controller measures the deck.
     fitWelcomeDeck();
     update(guest,guestField,'guest');
     fitGuestPrompt();
     update(real,realField,'real');
     fitDeckOrigin(real,real.classList.contains('pv-welcome-deck'));
     fitDeckOrigin(guest,!document.getElementById('gate').hidden);
-    clearWelcomeDeck(welcome,cards,real,real.classList.contains('pv-welcome-deck'));
-    clearWelcomeDeck(guestContent,guestCards,guest,!gate.hidden&&gate.dataset.guestTool==='image'&&
+    fitPhoneInspiration(welcome,cards,real,!app.hidden&&app.classList.contains('image-studio-active')&&
+      welcome&&!welcome.hidden&&empty&&!empty.hidden);
+    fitPhoneInspiration(guestContent,guestCards,guest,!gate.hidden&&gate.dataset.guestTool==='image'&&
       !gate.querySelector('#pv-guest-closed-state:not([hidden])'));
     if(welcomeWidth.matches&&!app.hidden&&app.classList.contains('image-studio-active'))
       app.style.setProperty('--pv-image-deck-reserve',Math.ceil(real.getBoundingClientRect().height+46)+'px');
@@ -232,6 +259,7 @@
   window.addEventListener('pv-guest-photos-changed',sync);
   window.addEventListener('resize',sync,{passive:true});
   window.addEventListener('pageshow',sync);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});
   else sync();
 })();

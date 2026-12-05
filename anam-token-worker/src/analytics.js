@@ -54,8 +54,7 @@ export function sessionStage(status, seconds, userMessages = null, personaMessag
 
 async function sessionByEntry(env, clientEntryId) {
   return env.NINA_MEMORY_DB.prepare(`
-    SELECT id, client_entry_id, visitor_id, user_id, user_key, is_authenticated, actor_type,
-           is_returning, status, started_at, last_seen_at, ended_at, connected_seconds, session_date
+    SELECT id, status, user_key, linked_conversation_id
     FROM nina_analytics_sessions WHERE client_entry_id = ? LIMIT 1
   `).bind(clientEntryId).first();
 }
@@ -68,32 +67,51 @@ async function ownedSession(env, sessionId, clientEntryId, identity) {
   `).bind(sessionId, clientEntryId, identity.userKey).first();
 }
 
-export async function startNinaAnalyticsSession(env, { visitorId, user = null, clientEntryId }, now = Date.now()) {
+export async function startNinaAnalyticsSession(env, { visitorId, user = null, clientEntryId, conversationId }, now = Date.now()) {
   const entryId = validEntryId(clientEntryId);
   if (!entryId) throw new Error("invalid_analytics_entry");
   const identity = analyticsIdentity(visitorId, user);
+  const linkedId = conversationId ?? null;
+  if (linkedId !== null && (!user?.id || !validEntryId(linkedId))) throw new Error("invalid_analytics_entry");
+  function duplicate(row) {
+    if (row.user_key !== identity.userKey || (conversationId !== undefined && (row.linked_conversation_id ?? null) !== linkedId)) {
+      throw new Error("invalid_analytics_entry");
+    }
+    return { sessionId: row.id, status: row.status, duplicate: true };
+  }
   const existing = await sessionByEntry(env, entryId);
-  if (existing) return { sessionId: existing.id, status: existing.status, duplicate: true };
+  if (existing) return duplicate(existing);
   const returning = await env.NINA_MEMORY_DB.prepare(
     "SELECT 1 AS found FROM nina_analytics_sessions WHERE user_key = ? LIMIT 1"
   ).bind(identity.userKey).first();
   const sessionId = crypto.randomUUID();
   const startedAt = iso(now);
+  let inserted;
   try {
-    await env.NINA_MEMORY_DB.prepare(`
+    inserted = await env.NINA_MEMORY_DB.prepare(`
       INSERT INTO nina_analytics_sessions
         (id, client_entry_id, visitor_id, user_id, user_key, is_authenticated, actor_type,
-         is_returning, status, started_at, last_seen_at, ended_at, connected_seconds, session_date)
-      VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, NULL, 0, ?)
+         is_returning, status, started_at, last_seen_at, ended_at, connected_seconds, session_date,
+         transcript_link_method, linked_conversation_id)
+      SELECT ?, ?, ?, ?, ?, ?, ?, ?, 'active', ?, ?, NULL, 0, ?, ?, ?
+      WHERE ? IS NULL OR EXISTS (
+        SELECT 1 FROM conversations c JOIN users u ON u.memory_visitor_id = c.visitor_id
+        WHERE c.conversation_id = ? AND u.id = ?
+      )
+      ON CONFLICT DO NOTHING
     `).bind(
       sessionId, entryId, identity.visitorId, identity.userId, identity.userKey,
       identity.authenticated ? 1 : 0, identity.actorType, returning ? 1 : 0,
-      startedAt, startedAt, startedAt.slice(0, 10)
+      startedAt, startedAt, startedAt.slice(0, 10), conversationId === undefined ? "legacy" : "explicit", linkedId,
+      linkedId, linkedId, identity.userId
     ).run();
   } catch {
-    const concurrent = await sessionByEntry(env, entryId);
-    if (concurrent) return { sessionId: concurrent.id, status: concurrent.status, duplicate: true };
     throw new Error("analytics_session_unavailable");
+  }
+  if (!inserted.meta.changes) {
+    const concurrent = await sessionByEntry(env, entryId);
+    if (concurrent) return duplicate(concurrent);
+    throw new Error("invalid_analytics_entry");
   }
   return { sessionId, status: "active", duplicate: false };
 }
@@ -149,35 +167,38 @@ async function rangeMetrics(env, start, end) {
   return Object.fromEntries(Object.entries(row || {}).map(([key, value]) => [key, Math.max(0, Number(value) || 0)]));
 }
 
-// Historical analytics rows contain a browser visitor ID, while authenticated
-// transcripts use users.memory_visitor_id. Do not equate those identifiers.
-// A call has no stored conversation foreign key. Match only a UNIQUE conversation
-// created before connection, within the startup window, and never assign the same
-// conversation to a later retry. Ambiguity remains visible instead of guessing.
+// A legacy call needs a unique match in both directions. An exited connection
+// cannot own a later call. Explicit links never fall back to the time window.
 export async function readAnalyticsCalls(env, sessionId = null) {
   const query = `
     WITH selected AS (
       SELECT s.*, u.display_name AS user_display_name, u.email AS user_email,
-             COALESCE(NULLIF(u.memory_visitor_id, ''), s.visitor_id) AS message_visitor_id
+             CASE WHEN s.is_authenticated = 1 AND s.user_key = 'user:' || u.id
+                  THEN u.memory_visitor_id END AS message_visitor_id
       FROM nina_analytics_sessions s
       LEFT JOIN users u ON u.id = s.user_id
       ${sessionId ? "WHERE s.id = ?" : ""}
       ORDER BY s.started_at DESC, s.id DESC LIMIT 100
     ), candidates AS (
-      SELECT s.id AS session_id, c.conversation_id
+      SELECT s.id AS session_id, c.conversation_id,
+             EXISTS (
+               SELECT 1 FROM nina_analytics_sessions peer
+               WHERE peer.user_key = s.user_key AND peer.id != s.id
+                 AND peer.transcript_link_method = 'legacy'
+                 AND julianday(peer.started_at) BETWEEN julianday(c.started_at) AND julianday(c.started_at) + (120.0 / 86400)
+                 AND (c.ended_at IS NULL OR c.ended_at >= peer.started_at)
+             ) AS contested
       FROM selected s JOIN conversations c ON c.visitor_id = s.message_visitor_id
-      WHERE julianday(c.started_at) BETWEEN julianday(s.started_at) - (120.0 / 86400) AND julianday(s.started_at)
-        AND NOT EXISTS (
-          SELECT 1 FROM nina_analytics_sessions peer
-          WHERE peer.user_key = s.user_key AND peer.id != s.id
-            AND julianday(peer.started_at) BETWEEN julianday(c.started_at) AND julianday(s.started_at)
-        )
+      WHERE s.transcript_link_method = 'legacy'
+        AND julianday(c.started_at) BETWEEN julianday(s.started_at) - (120.0 / 86400) AND julianday(s.started_at)
+        AND (c.ended_at IS NULL OR c.ended_at >= s.started_at)
+        AND NOT EXISTS (SELECT 1 FROM nina_analytics_sessions a WHERE a.linked_conversation_id = c.conversation_id)
     ), links AS (
-      SELECT session_id, COUNT(*) AS candidate_count,
-             CASE WHEN COUNT(*) = 1 THEN MIN(conversation_id) ELSE NULL END AS conversation_id
+      SELECT session_id, COUNT(*) AS candidate_count, MAX(contested) AS contested,
+             CASE WHEN COUNT(*) = 1 AND MAX(contested) = 0 THEN MIN(conversation_id) END AS conversation_id
       FROM candidates GROUP BY session_id
     )
-    SELECT s.*, COALESCE(l.candidate_count, 0) AS link_candidates,
+    SELECT s.*, COALESCE(l.candidate_count, 0) AS link_candidates, l.contested,
            c.conversation_id, c.started_at AS conversation_started_at, c.ended_at AS conversation_ended_at,
            CASE WHEN c.conversation_id IS NOT NULL THEN (
              SELECT COUNT(*) FROM messages m WHERE m.conversation_id = c.conversation_id
@@ -188,7 +209,8 @@ export async function readAnalyticsCalls(env, sessionId = null) {
                AND m.visitor_id = s.message_visitor_id AND m.role = 'persona'
            ) ELSE NULL END AS persona_messages
     FROM selected s LEFT JOIN links l ON l.session_id = s.id
-    LEFT JOIN conversations c ON c.conversation_id = l.conversation_id
+    LEFT JOIN conversations c ON c.conversation_id = COALESCE(s.linked_conversation_id, l.conversation_id)
+      AND c.visitor_id = s.message_visitor_id
     ORDER BY s.started_at DESC, s.id DESC
   `;
   const statement = env.NINA_MEMORY_DB.prepare(query);
@@ -209,7 +231,8 @@ export function presentAnalyticsCall(row) {
     email: Number(row.is_authenticated) === 1 ? row.user_email || "" : "",
     returning: Number(row.is_returning) === 1,
     status: stage.label, rawStatus: row.status, stage: stage.key,
-    transcriptMatch: linked ? "account_and_start_time" : Number(row.link_candidates) > 1 ? "ambiguous" : "unlinked",
+    transcriptMatch: linked ? (row.transcript_link_method === "legacy" ? "account_and_start_time" : row.transcript_link_method)
+      : row.contested || Number(row.link_candidates) > 1 ? "ambiguous" : "unlinked",
     messageTrackingAvailable: linked, userMessages, personaMessages,
     startedAt: row.started_at, lastSeenAt: row.last_seen_at, endedAt: row.ended_at, connectedSeconds
   };
@@ -314,7 +337,7 @@ export async function getNinaAnalyticsSessionDetail(env, sessionId, now = Date.n
     session: presentAnalyticsCall(session),
     match: {
       conversation: presentAnalyticsCall(session).transcriptMatch, live: liveMatch,
-      note: "Historical call links use account identity and start time, not a stored call-to-conversation ID. Ambiguous matches are left unlinked. Stored text does not prove the audio was heard."
+      note: "Explicit and verified session links identify the stored conversation. Legacy matches require a unique account and time overlap in both directions. Stored text does not prove the audio was heard."
     },
     conversation: conversationId ? { id: conversationId, startedAt: session.conversation_started_at, endedAt: session.conversation_ended_at } : null,
     transcript, transcriptTruncated: (messages.results || []).length > 2000,

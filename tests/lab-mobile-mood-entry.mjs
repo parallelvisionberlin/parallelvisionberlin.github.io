@@ -10,7 +10,7 @@ const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).hr
 const root=resolve('.');
 const studio=readFileSync('lab/studio.html','utf8');
 const signed=readFileSync('lab/lab.js','utf8');
-const handler=signed.slice(signed.indexOf('function useWelcomeMood(id)'),signed.indexOf("\n}\ndocument.querySelectorAll('[data-welcome-mood]')",signed.indexOf('function useWelcomeMood(id)')));
+const handler=signed.slice(signed.indexOf('function useWelcomeMood(id,cover)'),signed.indexOf("\n}\ndocument.querySelectorAll('[data-welcome-mood]')",signed.indexOf('function useWelcomeMood(id,cover)')));
 assert.match(handler,/window\.matchMedia\('\(max-width:680px\)'\)\.matches/,
   'Authenticated welcome taps must have a mobile-only no-keyboard path');
 assert.match(handler,/composerField\.blur\(\)/,
@@ -40,9 +40,15 @@ async function openViewport(width,height){
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/\/lab\/[^/]+\.js(?:\?.*)?$/,route=>{
     const pathname=new URL(route.request().url()).pathname;
+    // The production guest module imports this named sign-in function.
+    // Supply only the auth export in this isolated, unsigned browser.
+    if(pathname.endsWith('/auth-google.js'))
+      return route.fulfill({status:200,contentType:'text/javascript',
+        body:'export function openLabSignIn() {}'});
+    // Keep the complete Inspiration import graph real. Mocking even one
+    // named scene export prevents the carousel and its click handlers loading.
     if(pathname.endsWith('/studio-guest-image.js')||
-       pathname.endsWith('/inspiration-looks.js')||
-       pathname.endsWith('/inspiration-carousel.js')||
+       (pathname.startsWith('/lab/inspiration-')&&pathname.endsWith('.js'))||
        pathname.endsWith('/studio-mobile-entry.js')||
        pathname.endsWith('/image-editorial-deck.js')||
        pathname.endsWith('/mobile-composer-polish.js'))return route.continue();
@@ -59,10 +65,196 @@ async function openViewport(width,height){
     document.getElementById('app').hidden=true;
   });
   await page.locator('[data-guest-mood="90s-cinema"]').waitFor({state:'visible'});
+  // A visible photo alone is insufficient. The public module must have
+  // actually attached its click handler and filled the editable prompt.
+  await page.waitForFunction(()=>!!window.__pvLabGuestFiles, null,{timeout:5000});
+  assert.deepEqual(errors,[],'No script/bootstrap errors before mobile interaction');
   return {page,context,errors};
 }
+async function verifyEditorialCatalog(){
+  const {page,context,errors}=await openViewport(1536,1024);
+  const dialog=page.locator('dialog.pv-inspiration-catalog');
+  const explore=page.locator('#gate .pv-inspiration-view-all');
+  const cards=dialog.locator('[data-explore-id]');
+  const requests=[];
+  page.on('request',req=>requests.push(req.url()));
+  const rail=()=>page.locator('#pv-guest-cards > button').evaluateAll(nodes=>nodes.map(b=>b.textContent));
+  const before=await rail();
+  await explore.focus();
+  await page.keyboard.press('Enter');
+  try{
+    for(const [width,height,columns] of [[1536,1024,5],[1280,800,4],[820,900,3],[390,844,2],[320,568,2]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(count=>{
+        const cards=[...document.querySelectorAll('[data-explore-id]')];
+        return new Set(cards.map(n=>Math.round(n.getBoundingClientRect().left))).size===count;
+      },columns);
+      const positions=await cards.evaluateAll(nodes=>nodes.map(n=>{
+        const {left,top,width,height}=n.getBoundingClientRect();
+        return {id:n.dataset.exploreId,left,top,width,height};
+      }));
+      assert.deepEqual(positions.slice(0,3).map(p=>p.id),['dream-blur','hong-kong-nights','fashion-editorial']);
+      for(const [i,card] of positions.entries()){
+        assert.ok(!i||card.top>=positions[i-1].top-.1,'Visual order matches Tab order');
+        assert.ok(card.width>100&&card.height>75&&card.left>=0&&card.left+card.width<=width,'Card stays visible');
+        const above=positions.slice(0,i).filter(p=>Math.abs(p.left-card.left)<1).at(-1);
+        if(above){
+          const gap=card.top-above.top-above.height;
+          assert.ok(gap>=9.8&&gap<=12.2,'Masonry column keeps its gutter');
+        }
+      }
+      const visibleReady=()=>[...document.querySelectorAll('[data-explore-id]')].every(b=>{
+        const box=b.getBoundingClientRect();const photo=b.querySelector('img');
+        return box.top>=innerHeight||box.bottom<=0||photo.complete&&photo.naturalWidth>0;
+      });
+      await page.waitForFunction(visibleReady);
+      assert.ok(await cards.last().locator('img').evaluate(i=>!i.hasAttribute('src')),'Below-fold tail is deferred');
+      assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+      if(process.env.PV_EXPLORE_SCREENSHOTS&&(width===1536||width===390)){
+        await page.evaluate(async ()=>{
+          const visible=[...document.querySelectorAll('[data-explore-id] > img:first-child')].filter(i=>i.getBoundingClientRect().top<innerHeight);
+          await Promise.all(visible.map(i=>i.decode()));
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        });
+        await page.screenshot({animations:'disabled',path:resolve(process.env.PV_EXPLORE_SCREENSHOTS,width===1536?'Explore-Desktop.png':'Explore-Mobile.png')});
+      }
+    }
+    await page.setViewportSize({width:1536,height:1024});
+    await dialog.getByRole('button',{name:'Atmospheres',exact:true}).click();
+    assert.deepEqual(await cards.evaluateAll(ns=>ns.map(n=>n.dataset.exploreId)),['dream-blur','frutiger-aero','dreamcore','sumi-ink','fallen-angel']);
+    await dialog.getByRole('button',{name:'All',exact:true}).click();
+    assert.equal(await dialog.evaluate(d=>d.scrollTop),0);
+    const green=dialog.locator('[data-explore-id="hong-kong-nights"]');
+    await green.focus();
+    await page.keyboard.press('Enter');
+    assert.match(await page.locator('#pv-guest-prompt').inputValue(),/rain-covered window/);
+    for(const id of ["soft-pastel-film", "polaroid-600", "berlin-rave", "synthetic-romance", "kodak-gold", "frutiger-aero", "hyper-pop", "sumi-ink", "midnight-reverie", "fallen-angel"]){
+      await explore.click();
+      const card=dialog.locator('[data-explore-id="'+id+'"]');
+      await card.focus();
+      await page.keyboard.press('Enter');
+      const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+      assert.equal(draft.mood,id);
+      assert.equal(draft.catalogMood,true);
+      assert.equal(draft.sceneCover,null);
+      assert.equal(draft.prompt,await page.locator('#pv-guest-prompt').inputValue());
+    }
+    await explore.click();
+    const desert=dialog.locator('[data-explore-id="desert-sculptures"]');
+    await desert.hover();
+    await desert.locator('img.pv-inspiration-hover-shot.is-ready').waitFor();
+    await desert.click();
+    const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+    assert.match(draft.sceneCover,/20-sculpture-desert-editorial\.webp$/);
+    assert.equal(draft.sceneId,'desert-sculptures');
+    assert.ok(draft.prompt.includes('folded steel'));
+    await explore.click();
+    await dialog.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    for(const name of ['Close Inspiration gallery','Film & Analog']){
+      assert.ok((await dialog.getByRole('button',{name,exact:true}).boundingBox()).y<150);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('pv-inspiration-view-all'));
+    assert.deepEqual(await rail(),before);
+    assert.deepEqual(errors,[]);
+    assert.ok(!requests.some(url=>url.includes('/api/jobs')));
+    console.log('EDITORIAL_CATALOG_OK: 5/4/3/2 columns, layout, lazy photos, filters, keyboard, selected Mood and hover Scene');
+  }finally{await context.close();}
+}
 try{
+  if(process.argv.includes('--editorial-catalog-only'))await verifyEditorialCatalog();
+  else{
   mkdirSync('test-results',{recursive:true});
+  // Run the exact reported no-keyboard catalog selection *before* older
+  // unrelated public/signed-in deck parity tests, which can fail independently.
+  for(const [phoneWidth,phoneHeight] of [[390,600],[390,844]]){
+    const selected=await openViewport(phoneWidth,phoneHeight);
+    try{
+      const applied=await selected.page.evaluate(()=>{
+        const scene={
+          id:'berlin-club',
+          prompt:'Two adult clubgoers leave an underground Berlin basement party at 6 AM, wet hair, black coats, chipped concrete and documentary 35mm film grain at dawn.'
+        };
+        window.dispatchEvent(new CustomEvent('pv-inspiration-concept',{detail:scene}));
+        return scene.applied===true;
+      });
+      assert.equal(applied,true,'New catalog Inspiration prompt must be applied');
+      await selected.page.waitForFunction(()=>document.getElementById('pv-guest-composer').classList.contains('pv-deck-expanded'));
+      const actual=await selected.page.evaluate(()=>{
+        const card=document.querySelector('#pv-guest-cards .pv-guest-card').getBoundingClientRect();
+        const deck=document.getElementById('pv-guest-composer').getBoundingClientRect();
+        const header=document.getElementById('studio-header').getBoundingClientRect();
+        return {cardBottom:card.bottom,deckTop:deck.top,headerBottom:header.bottom,
+          active:document.activeElement?.id,scrollY:window.scrollY,
+          lift:document.querySelector('#gate .pv-guest-content').classList.contains('pv-phone-inspiration-lift')};
+      });
+      assert.notEqual(actual.active,'pv-guest-prompt','Concept selection does not open the keyboard');
+      assert.equal(actual.scrollY,0,'Concept selection does not scroll the page behind the dock');
+      assert.equal(actual.lift,true,'Card clearance is recomputed for a catalog concept');
+      assert.ok(actual.cardBottom<=actual.deckTop+2,
+        'Expanded no-keyboard Inspiration cards clear fixed dock on '+phoneWidth+'x'+phoneHeight+': '+JSON.stringify(actual));
+      assert.deepEqual(selected.errors,[]);
+      console.log('MOBILE_INSPIRATION_SELECTION_CLEAR=1 '+phoneWidth+'x'+phoneHeight+' '+JSON.stringify(actual));
+    }finally{await selected.context.close();}
+  }
+  // Real touch taps, modal inner-scroll and prompt handoff, not just a
+  // synthetic custom event. Keep both original and catalog scene coverage.
+  {
+    const {page,context,errors}=await openViewport(390,844);
+    try{
+      const track=page.locator('#pv-guest-cards');
+      const mode=await track.evaluate(el=>({
+        display:getComputedStyle(el).display,
+        width:el.clientWidth,
+        first:el.querySelector('button').getBoundingClientRect().width,
+        gap:parseFloat(getComputedStyle(el).columnGap)
+      }));
+      assert.equal(mode.display,'flex','iOS Image gallery must use stable native flex');
+      assert.ok(Math.abs(mode.first*2+mode.gap-mode.width)<3,
+        'Exactly two card widths fit the touch rail: '+JSON.stringify(mode));
+      await page.locator('#pv-guest-cards > [data-guest-mood="dream-blur"]').tap();
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>70,
+        'A real touch tap on a featured Mood writes the prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      const dlg=page.locator('dialog.pv-inspiration-catalog');
+      assert.equal(await dlg.isVisible(),true);
+      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),31);
+      const bottom=await dlg.evaluate(el=>{
+        el.scrollTop=el.scrollHeight;
+        const last=el.querySelector('.pv-inspiration-catalog-card:last-child').getBoundingClientRect();
+        const frame=el.getBoundingClientRect();
+        return {lastBottom:last.bottom,frameBottom:frame.bottom,scrollTop:el.scrollTop};
+      });
+      assert.ok(bottom.scrollTop>0&&bottom.lastBottom<=bottom.frameBottom+3,
+        'Catalog scrolls to its last selectable card: '+JSON.stringify(bottom));
+      await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
+      assert.equal(await dlg.isVisible(),false,'Selected catalog concept closes its modal');
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
+        'Catalog touch selection writes its editable prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await page.locator('.pv-inspiration-catalog-card[aria-label="Select Chrome Couture"]').tap();
+      assert.equal(await dlg.isVisible(),false,'Original catalog Mood applies and closes');
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
+        'Original Mood from Explore all writes its editable prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await dlg.getByRole('button',{name:'Fashion',exact:true}).tap();
+      assert.equal(await dlg.evaluate(el=>el.scrollTop),0,'Category change resets actual scroll surface');
+      await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      assert.equal(await dlg.isVisible(),false,'Close stays usable after scrolling');
+      const beforeWake=await page.locator('#pv-guest-prompt').inputValue();
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      assert.equal(await dlg.isVisible(),false,'Page suspension releases native modal');
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      assert.equal(await page.locator('#pv-guest-prompt').inputValue(),beforeWake,'Resume preserves the deck draft');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      assert.equal(await dlg.isVisible(),true,'Catalog can open again after resume');
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      assert.deepEqual(errors,[],'No browser script errors in Inspiration touch path');
+      console.log('MOBILE_INSPIRATION_TOUCH_CATALOG=1');
+    }finally{await context.close();}
+  }
   for(const [width,height] of [[320,740],[390,844],[430,932],[390,600]]){
     const {page,context,errors}=await openViewport(width,height);
     try{
@@ -141,6 +333,24 @@ try{
           'Selected Mood retains the approved restrained photo spacing');
       }
       assert.ok(long.prompt.height>=100&&long.prompt.height<=133,'Long public prompt stays bounded');
+      // Expanded Inspiration must make room for the fixed Generate deck,
+      // including small iOS in-app browser viewports.
+      const guestClearance=await page.evaluate(()=>{
+        const card=document.querySelector('#pv-guest-cards .pv-guest-card').getBoundingClientRect();
+        const dock=document.getElementById('pv-guest-composer').getBoundingClientRect();
+        const title=document.getElementById('pv-guest-title').getBoundingClientRect();
+        const header=document.getElementById('studio-header').getBoundingClientRect();
+        return {cardBottom:card.bottom,deckTop:dock.top,titleTop:title.top,headerBottom:header.bottom,
+          lifted:document.querySelector('#gate .pv-guest-content').classList.contains('pv-phone-inspiration-lift')};
+      });
+      assert.equal(guestClearance.lifted,true,'Expanded public Inspiration computes a safe top lift');
+      // A focused textarea permits keyboard-safe document scrolling.
+      // If the browser has shifted the fixed dock to within 170px of the
+      // header, full photographs physically cannot fit; test the no-keyboard
+      // card-selection state below instead of demanding impossible geometry.
+      if(guestClearance.deckTop-guestClearance.headerBottom>=170)
+        assert.ok(guestClearance.cardBottom<=guestClearance.deckTop-8,
+          'Public Inspiration clears the fixed dock where the viewport allows it: '+JSON.stringify(guestClearance));
       assert.ok(long.generate.bottom<=height&&long.doc<=width+1,'Long prompt does not clip Generate or widen the page');
       const stateBeforeScroll=await page.evaluate(()=>{
         const deck=document.getElementById('pv-guest-composer');
@@ -245,8 +455,18 @@ try{
       const signedExpanded=await signedCards();
       assert.ok(Math.abs(signedExpanded.height-signedRest.height)<1,
         'Signed-in Image photos remain full size when the prompt expands');
-      assert.ok(Math.abs(signedExpanded.titleGap-signedRest.titleGap)<2,
-        'Signed-in Image photos retain their title clearance when the prompt expands: '+JSON.stringify({signedRest,signedExpanded}));
+      assert.ok(signedExpanded.titleGap>=12&&signedExpanded.titleGap<=signedRest.titleGap+2,
+        'Signed-in Image photos keep enough title clearance while moving toward the prompt dock: '+JSON.stringify({signedRest,signedExpanded}));
+      const signedClearance=await page.evaluate(()=>{
+        const card=document.querySelector('#lab-welcome-presets .lab-welcome-preset').getBoundingClientRect();
+        const dock=document.getElementById('image-composer').getBoundingClientRect();
+        return {cardBottom:card.bottom,deckTop:dock.top,
+          lifted:document.getElementById('lab-welcome-start').classList.contains('pv-phone-inspiration-lift')};
+      });
+      assert.equal(signedClearance.lifted,true,'Expanded signed-in Inspiration computes a safe top lift');
+      if(signedClearance.deckTop>=240)
+        assert.ok(signedClearance.cardBottom<=signedClearance.deckTop-8,
+          'Signed-in Inspiration clears the dock where focused editing leaves space: '+JSON.stringify(signedClearance));
       await page.screenshot({path:`test-results/mobile-image-signed-${width}-${height}.png`});
       assert.deepEqual(errors,[]);
       console.log('PASS compact guest Image, disclosure, bounded text, blur/clear and signed font at '+width+'x'+height);
@@ -254,7 +474,13 @@ try{
   }
   let {page,context,errors}=await openViewport(390,844);
   try{
-    assert.equal(await page.locator('.pv-guest-card').count(),8);
+    assert.equal(await page.locator('.pv-guest-card').count(),14,'Eight original cards plus six featured Inspiration scenes');
+    const motion=await page.locator('#pv-guest-cards').evaluate(track=>({
+     snap:getComputedStyle(track).scrollSnapType,behavior:getComputedStyle(track).scrollBehavior,
+     scrollable:track.scrollWidth>track.clientWidth
+    }));
+    assert.deepEqual(motion,{snap:'none',behavior:'auto',scrollable:true},
+     'Guest phone Inspiration scrolls freely while all cards remain accessible');
     const height=await page.locator('.pv-guest-card').first().evaluate(e=>e.getBoundingClientRect().height);
     assert.ok(height>185&&height<216,'390px phone keeps the cards about 15% shorter: '+height);
     const forward=page.locator('#gate .inspiration-nav-next');
@@ -306,6 +532,24 @@ try{
       'Full photos must not be covered by the fixed prompt deck: '+JSON.stringify(lockedMood));
     assert.equal(lockedMood.rootOverflow,'hidden','Image canvas is viewport locked after Mood selection');
     assert.ok(lockedMood.generateBottom<=state.viewportHeight+2,'Generate remains visible within the viewport, not compared to card height: '+JSON.stringify(lockedMood));
+    // A new View all concept writes the prompt without focusing iOS' keyboard.
+    // This is the actual reported regression: cards were clipped after selection.
+    const sceneAccepted=await page.evaluate(()=>{
+      const scene={id:'berlin-club',prompt:'Two adult clubgoers leave a Berlin basement party in 35mm at dawn, with authentic film grain, dark coats, morning light and the city behind them.'};
+      window.dispatchEvent(new CustomEvent('pv-inspiration-concept',{detail:scene}));
+      return scene.applied===true;
+    });
+    assert.equal(sceneAccepted,true,'The extended Inspiration catalog loads into the public Image prompt');
+    assert.match(await page.locator('#pv-guest-prompt').inputValue(),/Berlin basement party/);
+    assert.notEqual(await page.evaluate(()=>document.activeElement?.id),'pv-guest-prompt',
+      'Catalog selection must not open the iPhone keyboard');
+    const sceneGeometry=await page.evaluate(()=>{
+      const card=document.querySelector('#pv-guest-cards .pv-guest-card').getBoundingClientRect();
+      const dock=document.getElementById('pv-guest-composer').getBoundingClientRect();
+      return {cardBottom:card.bottom,deckTop:dock.top};
+    });
+    assert.ok(sceneGeometry.cardBottom<=sceneGeometry.deckTop+2,
+      'Selecting a new catalog scene lifts cards above the fixed Image editor: '+JSON.stringify(sceneGeometry));
     await page.mouse.wheel(0,700);
     assert.equal(await page.evaluate(()=>window.scrollY),0,'Page cannot scroll into an empty lower area');
     assert.ok(state.headerHeight<=80&&state.headerHeight>=76,
@@ -439,6 +683,7 @@ try{
     assert.deepEqual(errors,[]);
     console.log('DESKTOP_WELCOME_UNCHANGED=1');
   }finally{await context.close();}
+}
 }finally{
   await browser.close();
   await new Promise(done=>server.close(done));

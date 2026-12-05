@@ -94,7 +94,8 @@ test("newsletter menu follows authenticated account role and resets on logout", 
   const state={
     ninaAccountNewsletter:{hidden:true},ninaAccountName:{textContent:""},
     ninaAccountAnalytics:{hidden:true},ninaAccountAgency:{hidden:true},ninaAccountLab:{hidden:true},
-    ninaReferralCodeValue:"",ninaReferralLink:"",ninaClerk:clerk,
+    ninaReferralCodeValue:"",ninaReferralLink:"",ninaClerk:clerk,ninaAccountLookup:null,
+    ninaObservedSession:clerk.session,ninaOverlay:null,AbortController,setTimeout,clearTimeout,
     ANAM_SESSION_TOKEN_ENDPOINT:"https://worker.example/session-token",
     normalizedReferralCode:value=>value||"",submitCapturedReferral:async()=>{},
     fetch:async(url,options)=>{fetchCalls++;assert.equal(url,"https://worker.example/api/account");assert.equal(options.headers.Authorization,"Bearer test-token");return{ok:responseOk,json:async()=>responseData};},
@@ -106,7 +107,7 @@ test("newsletter menu follows authenticated account role and resets on logout", 
     ninaSignalCredits:null,ninaLiveTime:null,ninaAccountPanel:null
   };
   vm.createContext(state);
-  vm.runInContext(extract("loadAccountDisplayName")+"\n"+extract("updateNinaAccountControls"),state);
+  vm.runInContext(["withNinaDeadline","readNinaAccountEndpoint","loadAccountDisplayName","updateNinaAccountControls"].map(extract).join("\n"),state);
   for(const role of ["user","owner",undefined,"unexpected"]){
     responseData={role};
     await state.loadAccountDisplayName(clerk);

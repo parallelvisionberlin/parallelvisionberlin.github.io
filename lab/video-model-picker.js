@@ -2,7 +2,7 @@
 // provider availability, selection, price checks, and generation behavior.
 const GROUPS=[
   {title:'Best value',ids:['wan','seedance15']},
-  {title:'Creative & motion',ids:['seedance','klinghf']},
+  {title:'Creative & motion',ids:['seedance','kling3','magi2']},
   {title:'Advanced & high res',ids:['wanprime','seedance4k','omni']}
 ];
 // Keep experimental alternatives accessible, but out of the primary recommendations.
@@ -12,7 +12,8 @@ const META={
   // It is not a guarantee that the model accepts every request.
   seedance:{description:'Complex scenes · references & extend · 4–30s',brand:'bytedance',badge:'Premium',uncensored:true},
   wan:{description:'Realistic human motion · start frame or references',glyph:'W',badge:'Recommended',tone:'green',uncensored:true},
-  klinghf:{description:'Text or start frame · Higgsfield',glyph:'K',badge:'Pro'},
+  magi2:{description:'Sand.ai · 1080p · 4–30s · SFW filters',glyph:'M',badge:'New'},
+  kling3:{description:'Text or start frame · SpicyAPI',glyph:'K',badge:'Pro'},
   seedance15:{description:'High-quality general motion · 4–12s · camera lock',brand:'bytedance',badge:'Low cost',tone:'green',uncensored:true},
   h3:{description:'Text, frame & references · up to 2K',glyph:'M',uncensored:true},
   h3max:{description:'Start frame or text · 768p',glyph:'M'},
@@ -69,7 +70,7 @@ export function createVideoModelPicker({select,getBusy=()=>false,isActive=()=>tr
   // Locking that exact height gives the model rows the recovered space without
   // changing the outer popup size, anchor, width or scroll behavior.
   const layoutMeasure=document.createElement('div');layoutMeasure.className='pv-video-model-foot';
-  layoutMeasure.textContent='Extend uses Higgsfield. Provider policies still apply.';
+  layoutMeasure.textContent='Extend uses SpicyAPI. Provider and model policies still apply.';
   popover.append(head,searchWrap,filterRow,list,layoutMeasure);
   document.body.append(popover);
   let open=false,lastFingerprint='',lastSelection='',searchText='',uncensoredOnly=false,moreExpanded=false;
