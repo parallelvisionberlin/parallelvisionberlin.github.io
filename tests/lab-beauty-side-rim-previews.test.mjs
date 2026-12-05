@@ -25,5 +25,5 @@ test('Side Light and Rim Light retain distinct approved photographic previews an
  assert.equal(options.find(o=>o.id==='side').instruction,'Directional side lighting, sculpted shadows and controlled highlights.');
  assert.equal(options.find(o=>o.id==='rim').instruction,'A restrained rim light defining the subject against the existing background; retain natural facial detail.');
  assert.equal(html.match(/data-beauty-original/g)?.length,6);
- assert.ok(html.includes('<h1>ALTER <br>Studio.</h1>'));
+ assert.ok(html.includes('<h1>ALTER Studio</h1>'));
 });
