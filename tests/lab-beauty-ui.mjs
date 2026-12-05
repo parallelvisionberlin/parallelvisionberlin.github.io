@@ -212,7 +212,7 @@ try{
  for(const width of [1440,390,320]){
   const s=await scenario({width,height:width===320?568:850}),{page}=s;
   const dialog=page.locator('#beauty-reference-dialog'),expand=page.getByRole('button',{name:'Expand Edit Look',exact:true});
-  const apply=dialog.getByRole('button',{name:'Apply',exact:true});
+  const apply=dialog.getByRole('button',{name:'Apply Look',exact:true});
   const tab=name=>dialog.getByRole('tab',{name,exact:true});
   const card=(name,value)=>dialog.locator('#expanded-gallery-'+name+' button[value="'+value+'"]');
   const readScroll=gallery=>gallery.evaluate(el=>[el.scrollLeft,el.scrollTop]);
@@ -254,9 +254,9 @@ try{
    const top=await page.evaluate(()=>scrollY);
    await dialog.locator('.beauty-reference-frame').hover();
    await page.mouse.wheel(0,310);
-   await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollTop>0);
+   await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollLeft>0);
    assert.equal(await page.evaluate(()=>scrollY),top);
-   await list.evaluate(el=>el.scrollTop=0);
+   await list.evaluate(el=>el.scrollLeft=0);
   }
   const first=card('makeup','clean-girl');await first.click();
   assert.match(await dialog.locator('.beauty-reference-frame').evaluate(el=>el.style.getPropertyValue('--preview-thumb')),/clean-girl-card/);
@@ -282,6 +282,14 @@ try{
    assert.equal(await page.evaluate(()=>visualViewport.scale),1);
   }
   await card('hair','finger-waves').click();
+  const intensity=dialog.getByRole('slider',{name:'Intensity'});
+  await intensity.fill('70');
+  const compare=dialog.getByRole('button',{name:'Original',exact:true});
+  await compare.click();
+  assert.equal(await image.getAttribute('src'),await page.locator('#beauty-photo-preview').getAttribute('src'));
+  await compare.click();
+  assert.match(await image.getAttribute('src'),/finger-waves/);
+  assert.equal(await page.locator('#beauty-strength').inputValue(),'50');
   await dialog.locator('#expanded-shade-control select').selectOption('rich-copper');
   await tab('Makeup').click();
   assert.match(await dialog.locator('#beauty-draft-finish summary').innerText(),/Gloss/);
@@ -298,14 +306,17 @@ try{
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'clean-girl');
   assert.equal(await page.locator('#beauty-hair').inputValue(),'finger-waves');
   assert.equal(await page.locator('#beauty-hair-color').inputValue(),'rich-copper');
+  assert.equal(await page.locator('#beauty-strength').inputValue(),'70');
   const settings=s.quotes.at(-1).settings;
   assert.deepEqual(settings.referenceSourceIds,['photo-1','photo-2','photo-3','photo-4']);
   assert.match(settings.prompt,/gloss/i);
   const expectedFiles=['atelier/alter-makeup-clean-girl-20261119.webp','references/hair/04-finger-waves.webp','references/hair/26-rich-copper.webp'];
   expectedFiles.forEach((file,i)=>assert.deepEqual(s.sources.get('photo-'+(i+2)).body,readFileSync('lab/visuals/beauty/'+file)));
   await expand.click();await card('makeup','bold').click();await tab('Hair').click();await card('hair','sleek-bun').click();
+  await dialog.getByRole('button',{name:'Reset',exact:true}).click();
+  assert.equal(await intensity.inputValue(),'50');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
-  await expand.click();assert.equal(await first.getAttribute('aria-pressed'),'true');
+  await expand.click();assert.equal(await intensity.inputValue(),'70');assert.equal(await first.getAttribute('aria-pressed'),'true');
   await tab('Hair').click();assert.equal(await card('hair','finger-waves').getAttribute('aria-pressed'),'true');
   await apply.click();await page.waitForTimeout(250);assert.equal(s.quotes.length,count+1);assert.equal(s.submits,0);
   if(width===1440){
@@ -327,7 +338,7 @@ try{
   const color=dialog.getByRole('group',{name:'Lip color'}),finish=dialog.getByRole('group',{name:'Lip finish'});
   const openColor=()=>dialog.locator('#beauty-draft-color summary').click();
   const openFinish=()=>dialog.locator('#beauty-draft-finish summary').click();
-  const apply=dialog.getByText('Apply',{exact:true});
+  const apply=dialog.getByText('Apply Look',{exact:true});
   await open.click();assert.equal(await dialog.locator('img').isVisible(),false);await apply.click();
   await Promise.all([page.waitForRequest(r=>r.url().endsWith('/api/quotes')),page.locator('#beauty-photo').setInputFiles(input)]);
   await open.click();await openColor();await color.getByRole('radio',{name:'Classic Red',exact:true}).check();await apply.click();

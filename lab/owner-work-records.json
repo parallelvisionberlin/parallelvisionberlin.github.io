@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T12:35:10Z",
+  "updatedAt": "2026-12-05T12:44:31Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1898,12 +1898,12 @@
       "id": "alter-tabbed-editor",
       "title": "ALTER Studio compact workspace and editorial gallery",
       "component": "ALTER Studio",
-      "status": "deployed",
-      "summary": "The approved compact workspace is live. The fabric comes from the approved December 5 screenshot. Areas hidden by the old controls were restored from adjacent pixels. All five preset categories use the same square grid and labels. Existing photos, crop anchors, floating editor and generation logic were preserved.",
-      "nextAction": "Complete. Use PR #1343 for the approved release and verification evidence.",
-      "baselineSha": "970588da815ade0ae53bffc5026fe2885a049a00",
-      "reviewedSha": "de770721abae0a56618a5cad56da0d9cc7860e45",
-      "branch": "alter-compact-approved-20261205",
+      "status": "needs_verification",
+      "summary": "The compact workspace release is documented below. The new expanded editor uses the approved floating composition, selected preset photography, a square horizontal strip, and draft-only controls for strength, source comparison and reset.",
+      "nextAction": "Verify the expanded editor release on the custom domain after all required and ALTER browser checks pass.",
+      "baselineSha": "92e7c5f1e2537df4d2167b7c1b958568119696d1",
+      "reviewedSha": null,
+      "branch": "alter-expanded-filmstrip",
       "files": [
         "lab/beauty.html",
         "lab/beauty.js",
@@ -1943,7 +1943,9 @@
         "lab/visuals/beauty/atelier/archive-beauty-hf-casting-20261112.webp",
         "lab/visuals/beauty/atelier/archive-windowstudy-hf-casting-20261112.webp",
         "lab/beauty-compact-workspace.css",
-        "lab/visuals/beauty/alter-fabric-20261205.webp"
+        "lab/visuals/beauty/alter-fabric-20261205.webp",
+        "lab/beauty-expanded-look.css",
+        "lab/beauty-expanded-look.js"
       ],
       "links": [
         {
@@ -2192,16 +2194,20 @@
           "scope": "Identical square cards across five categories, non-overlapping rows, selection, upload, settings, quote binding, submission and results with synthetic accounts.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47478049154/job/145542108136",
           "observedAt": "2026-12-05T04:28:09Z"
+        },
+        {
+          "label": "Expanded editor screenshot comparison and geometry",
+          "result": "passed",
+          "scope": "Windblown at 1440, 390 and 320 CSS pixels, consistent square cards across five categories; reset followed by close retains compact settings.",
+          "observedAt": "2026-12-05T12:44:31Z"
         }
       ],
       "deployment": {
-        "state": "verified",
-        "sourceSha": "de770721abae0a56618a5cad56da0d9cc7860e45",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio/beauty",
-        "observedAt": "2026-12-05T04:28:09Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/5648ffb6-1373-45fa-8604-2710d671aa2c",
+        "state": "pending",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio /beauty",
         "limitations": [
-          "Paid provider generation was not submitted. Signed-in generation was exercised with isolated account and provider fixtures."
+          "Previous deployment evidence covers the compact editor."
         ]
       },
       "evidence": [
@@ -2344,7 +2350,7 @@
         "Do not represent illustrative thumbnails or mocked tests as verified provider result quality.",
         "Use the selected owner-supplied HF Beauty and Window Study images; do not revert to rejected generated portraits."
       ],
-      "updatedAt": "2026-12-05T04:28:09Z"
+      "updatedAt": "2026-12-05T12:44:31Z"
     },
     {
       "id": "shared-image-soul-deck",

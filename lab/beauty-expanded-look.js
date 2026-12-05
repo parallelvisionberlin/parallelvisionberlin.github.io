@@ -5,6 +5,9 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
  const tabs=new Map(), galleries=new Map(), cards=new Map(), visited=new Set();
  const stagePhoto=find('#beauty-reference-image'), title=find('#beauty-reference-title');
  const controls=[find('#expanded-option-control'),find('#expanded-shade-control')];
+ const intensity=find('#expanded-strength');
+ const compare=find('#expanded-original');
+ let comparing=false;
  let draft,category,opener,activeHair='beauty-hair',lastHair=activeHair;
  const red=new Set(['french-girl','pin-up','old-hollywood']);
  const berry=new Set(['bold','plum','soft-goth','grunge-smudge','rose','euphoria-glitter']);
@@ -14,29 +17,36 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   const id=category==='hair'?activeHair:'beauty-'+category;
   return cards.get(key(id,draft[id]));
  }
- function reveal(card){
+ function reveal(card,opening=false){
   if(!card?.parentElement)return;
   const grid=card.parentElement, bounds=grid.getBoundingClientRect(), box=card.getBoundingClientRect();
-  if(box.left<bounds.left)grid.scrollLeft+=box.left-bounds.left;
-  else if(box.right>bounds.right)grid.scrollLeft+=box.right-bounds.right;
-  if(box.top<bounds.top)grid.scrollTop+=box.top-bounds.top;
-  else if(box.bottom>bounds.bottom)grid.scrollTop+=box.bottom-bounds.bottom;
+  if(opening || box.left<bounds.left || box.right>bounds.right){
+   const position=opening && matchMedia('(min-width:701px)').matches ? .75 : .5;
+   grid.scrollLeft+=box.left-bounds.left-(bounds.width-box.width)*position;
+  }
  }
  stagePhoto.addEventListener('load',()=>stagePhoto.classList.remove('loading-reference'));
  // Wheel movement over the desktop photograph browses the same visible list.
  find('.beauty-reference-frame').addEventListener('wheel',event=>{
   if(event.ctrlKey || !matchMedia('(min-width:651px)').matches || !event.deltaY)return;
   const grid=galleries.get(category);
-  if(!grid || grid.scrollHeight<=grid.clientHeight)return;
+  if(!grid || grid.scrollWidth<=grid.clientWidth)return;
   event.preventDefault();
-  const unit=event.deltaMode===1?16:event.deltaMode===2?grid.clientHeight:1;
-  grid.scrollTop+=event.deltaY*unit;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?grid.clientWidth:1;
+  grid.scrollLeft+=event.deltaY*unit;
  },{passive:false});
  function renderPhoto(){
   const card=currentCard(), original=card?.value==='keep';
   const label=card?.lastElementChild.textContent || setting('beauty-'+category).selectedOptions[0]?.textContent || 'Original';
-  const url=original?(!source.hidden && source.getAttribute('src')):card?.dataset.preview;
+  const hasSource=!source.hidden && !!source.getAttribute('src');
+  compare.hidden=original||!hasSource;
+  comparing=comparing && !compare.hidden;
+  compare.setAttribute('aria-pressed',String(comparing));
+  const url=original||comparing?(!source.hidden && source.getAttribute('src')):card?.dataset.preview;
   title.textContent=label;
+  const description=find('#expanded-description');
+  description.textContent=card?.value==='windblown'?'Natural movement with airy texture and volume.':'';
+  description.hidden=!description.textContent;
   stagePhoto.hidden=!url;
   find('#beauty-reference-empty').hidden=!!url;
   find('#beauty-reference-empty').textContent=original?'Upload a photo to see your original reference.':'This preset has no reference photograph.';
@@ -45,16 +55,16 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   const kind=find('.expanded-reference-kind');
   kind.hidden=category!=='hair'||original;
   kind.textContent=activeHair==='beauty-hair-color'?'Color reference':'Style reference';
-  frame.dataset.category=original?'original':category;
-  frame.style.setProperty('--preview-thumb',!original && url?card.firstElementChild.style.backgroundImage:'none');
+  frame.dataset.category=original||comparing?'original':category;
+  frame.style.setProperty('--preview-thumb',!original && !comparing && url?card.firstElementChild.style.backgroundImage:'none');
   if(url && stagePhoto.getAttribute('src')!==url){
    stagePhoto.classList.add('loading-reference');
    stagePhoto.src=url;
    if(stagePhoto.complete && stagePhoto.naturalWidth)stagePhoto.classList.remove('loading-reference');
   }
   if(!url)stagePhoto.removeAttribute('src');
-  stagePhoto.alt=label+' '+category+' preview';
-  find('#beauty-ref-caption').textContent=original?'Original photograph':'Preset reference';
+  stagePhoto.alt=comparing?'Original uploaded photograph':label+' '+category+' preview';
+  find('#beauty-ref-caption').textContent=original||comparing?'Original photograph':'Preset reference';
  }
  function populateControl(control,id,label){
   control.hidden=!id;
@@ -95,11 +105,13 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   if(id==='beauty-makeup' && draft[id]!==value){
    for(const control of lipControls)control.draft.value='keep';
   }
+  comparing=false;
   draft[id]=value;
   if(showCard && (id==='beauty-hair'||id==='beauty-hair-color'))activeHair=id;
   render();
  }
  function activate(next){
+  comparing=false;
   category=next;
   for(const [name,tab] of tabs){
    const active=name===next;
@@ -139,10 +151,15 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
     cards.set(key(id,value),card);
     card.addEventListener('click',()=>pick(id,value));
    }
+   // The approved expanded Hair strip pairs Windblown with French Bob to its right.
+   if(name==='hair'){
+    const windblown=cards.get(key('beauty-hair','windblown'));
+    const bob=cards.get(key('beauty-hair','french-bob'));
+    if(windblown && bob)windblown.after(bob);
+   }
    grid.addEventListener('keydown',event=>{
     const items=[...grid.children],index=items.indexOf(event.target);
-    const columns=window.matchMedia('(max-width:650px)').matches?1:3;
-    const next={ArrowRight:index+1,ArrowLeft:index-1,ArrowDown:index+columns,ArrowUp:index-columns,Home:0,End:items.length-1}[event.key];
+    const next={ArrowRight:index+1,ArrowLeft:index-1,ArrowDown:index+1,ArrowUp:index-1,Home:0,End:items.length-1}[event.key];
     if(index<0||next===undefined)return;
     event.preventDefault();
     const card=items[Math.max(0,Math.min(next,items.length-1))];
@@ -170,6 +187,7 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   opener=button;visited.clear();
   draft=Object.fromEntries(groups.map(id=>[id,setting(id).value]));
   for(const control of lipControls){control.draft.value=control.applied.value;control.picker.open=false;}
+  syncIntensity(setting('beauty-strength').value);
   activeHair=lastHair;
   if(draft[activeHair]==='keep' && draft['beauty-hair']!=='keep')activeHair='beauty-hair';
   else if(draft[activeHair]==='keep' && draft['beauty-hair-color']!=='keep')activeHair='beauty-hair-color';
@@ -182,7 +200,7 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   refreshOriginal();
   dialog.showModal();
   tabs.get(category).focus({preventScroll:true});
-  reveal(currentCard());
+  reveal(currentCard(),true);
  }
  for(const button of find('.expanded-browse').querySelectorAll('button')){
   button.addEventListener('click',()=>{
@@ -191,6 +209,19 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
    if(card){pick(card.dataset.setting,card.value);reveal(card);}
   });
  }
+ function syncIntensity(value){
+  intensity.value=value;
+  draft['beauty-strength']=intensity.value;
+  intensity.nextElementSibling.value=intensity.value+' %';
+ }
+ intensity.addEventListener('input',()=>syncIntensity(intensity.value));
+ compare.addEventListener('click',()=>{comparing=!comparing;renderPhoto();});
+ find('#expanded-reset').addEventListener('click',()=>{
+  for(const id of groups)draft[id]=id==='beauty-skin'?'natural':'keep';
+  for(const control of lipControls){control.draft.value='keep';control.picker.open=false;}
+  activeHair='beauty-hair';comparing=false;
+  syncIntensity(50);render();galleries.get(category).scrollLeft=0;
+ });
  trigger.addEventListener('click',()=>open(trigger));
  for(const control of controls)control.querySelector('select').addEventListener('change',event=>{
   const id=event.target.dataset.setting;
@@ -200,11 +231,11 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
  dialog.querySelector('form').addEventListener('submit',event=>{
   if(event.submitter?.value!=='apply'||setting('beauty-makeup').disabled)return;
   const changed=groups.some(id=>setting(id).value!==draft[id]);
-  if(changed||lipControls.some(control=>control.applied.value!==control.draft.value))commit(draft,changed);
+  if(changed||intensity.value!==setting('beauty-strength').value||lipControls.some(control=>control.applied.value!==control.draft.value))commit(draft,changed);
   lastHair=activeHair;
  });
  dialog.addEventListener('close',()=>{
-  stagePhoto.removeAttribute('src');opener?.focus({preventScroll:true});
+  stagePhoto.removeAttribute('src');stagePhoto.parentElement.style.removeProperty('--preview-thumb');opener?.focus({preventScroll:true});
  });
  return {open,refreshOriginal,rememberHair(id){lastHair=id;}};
 }
