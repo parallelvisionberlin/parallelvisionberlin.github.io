@@ -56,7 +56,7 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
 };
 '''
 # Make lexical helpers testable without touching production exports.
-end='''window.testRefreshBalance=()=>loadSignalCreditBalance(window.testClerk,true);window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};void 0;'''
+end='''window.testRefreshBalance=()=>loadSignalCreditBalance(window.testClerk,true);window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testRender=renderNinaCommerce; window.testCreditOpen=openSignalCreditPurchase; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};void 0;'''
 # Inspect the real pre-call pages with local styles/assets and scripts disabled.
 # No authentication, microphone access, payments or Anam sessions.
 def verify_precall_composition(browser):
@@ -293,6 +293,18 @@ with sync_playwright() as p:
    pack=page.locator(f'[data-pack-id="signal_{credits}"]')
    expect(pack).to_contain_text(f'{credits//10} MIN')
    expect(pack).to_contain_text(f'{cents/100:.2f}')
+  # Refreshing wallet/catalog must not tear down the open dialog or its focused purchase controls.
+  page.evaluate("""() => {
+    window.__creditOfferNode = document.querySelector('[data-pack-id="signal_300"]');
+    window.testRender();
+    window.testRender();
+    window.testCreditOpen();
+  }""")
+  assert page.evaluate("document.querySelector('[data-pack-id=\"signal_300\"]') === window.__creditOfferNode")
+  assert page.locator('.nina-credits-purchase').is_visible()
+  if width == 1280:
+   assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.getBoundingClientRect().width") >= 700
+   assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.scrollHeight <= el.clientHeight + 2")
   page.screenshot(path=str(out/f'nina-credit-packs-{width}.png'))
   if width == 390: refresh_catalog({})
   page.locator('[data-pack-id="signal_300"]').evaluate('(el)=>{el.click();el.click()}')
