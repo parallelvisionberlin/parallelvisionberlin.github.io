@@ -72,9 +72,9 @@ try{
     assert.equal(reads[1].url.searchParams.get('afterId'),'image-23');
     await settle();assert.equal(reads.length,2,'one cursor request while in flight');
     reads[1].reply({status:503,body:{error:'Synthetic offline page'}});
-    await page.getByRole('button',{name:'Retry loading earlier work',exact:true}).waitFor();
+    await page.getByRole('button',{name:'Retry loading images',exact:true}).waitFor();
     await settle();assert.equal(reads.length,2,'failed pages must not loop automatically');
-    const retry=waitRead(3);await page.getByRole('button',{name:'Retry loading earlier work',exact:true}).click();await retry;
+    const retry=waitRead(3);await page.getByRole('button',{name:'Retry loading images',exact:true}).click();await retry;
     assert.equal(reads[2].url.href,reads[1].url.href,'manual retry retains the exact cursor');
     reads[2].reply({body:pageData([job('older-image')])});
     await page.waitForFunction(()=>document.querySelectorAll('#history .card').length===25);

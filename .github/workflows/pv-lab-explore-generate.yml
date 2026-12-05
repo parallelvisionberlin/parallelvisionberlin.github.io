@@ -2,6 +2,10 @@ name: PV Lab Explore Generate
 on:
   pull_request:
     paths:
+      - 'lab/mood-job-recovery.js'
+      - 'lab/mood-network.js'
+      - 'tests/lab-mood-job-recovery.test.mjs'
+      - 'tests/lab-mood-recovery-browser.mjs'
       - 'lab/mood-references.js'
       - 'lab/mood-references/**'
       - 'lab/moods.js'
@@ -21,6 +25,10 @@ on:
       - 'lab/moods.html'
       - 'lab/app-mood-generation.js'
       - 'lab/mood-handoff.js'
+      - 'lab/mood-job-recovery.js'
+      - 'lab/mood-network.js'
+      - 'tests/lab-mood-job-recovery.test.mjs'
+      - 'tests/lab-mood-recovery-browser.mjs'
       - 'lab/mood-references.js'
       - 'lab/mood-references/**'
       - 'lab/moods.js'
@@ -42,7 +50,7 @@ jobs:
         with:
           node-version: '22.16.0'
       - name: Verify one-shot generation handoffs
-        run: node --test tests/lab-mood-handoff.test.mjs tests/lab-mood-references.test.mjs
+        run: node --test tests/lab-mood-handoff.test.mjs tests/lab-mood-references.test.mjs tests/lab-mood-job-recovery.test.mjs
       - name: Install browser
         timeout-minutes: 3
         run: |
@@ -66,3 +74,20 @@ jobs:
           name: pv-explore-generate-preview
           path: /tmp/pv-explore-generation/*.png
           retention-days: 2
+
+  mood-recovery:
+    name: Mood recovery desktop and mobile
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Install browser driver
+        run: npm install --prefix /tmp/pv-mood-recovery --no-save playwright@1.62.1
+      - name: Verify lost responses, interrupted reads, reload and uploads
+        env:
+          PV_PLAYWRIGHT_MODULE: /tmp/pv-mood-recovery/node_modules/playwright/index.mjs
+          PV_CHROMIUM_EXECUTABLE: /opt/google/chrome/chrome
+        run: node tests/lab-mood-recovery-browser.mjs

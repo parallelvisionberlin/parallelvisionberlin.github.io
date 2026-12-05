@@ -1,4 +1,5 @@
 import {ensureGalleryDimensions} from './gallery-dimensions.mjs';
+import {imageGalleryHistoryQuery} from './image-gallery-history.mjs';
 // Account-scoped organization. Membership never copies or alters media files.
 export async function ensureLibrary(env){
   await env.LAB_DB.batch([
@@ -39,7 +40,7 @@ export async function libraryRoute(request,env,owner,url,{body,uid,fail,rows,fir
   }
   fail(404,'Library action not found.');
 }
-export async function libraryJobs(env,owner,url,{rows,uid,fail,jobView}){
+export async function libraryJobs(env,owner,url,{rows,uid,fail,jobView,allowedMoodIds=new Set()}){
   await ensureLibrary(env);
   const before=Number(url.searchParams.get('before')||Date.now()+1),afterId=url.searchParams.get('afterId')||'~';
   if(!Number.isSafeInteger(before)||before<0||afterId.length>40)fail(400,'Invalid history cursor.');
@@ -52,7 +53,12 @@ export async function libraryJobs(env,owner,url,{rows,uid,fail,jobView}){
   if(['image','video'].includes(kind)){clauses.push("json_extract(j.params,'$.type')=?");args.push(kind);}
   // Filter before pagination so older upscales are reachable without unrelated image pages.
   if(url.searchParams.get('mode')==='upscale'){clauses.push("json_extract(j.params,'$.mode')=?");args.push('upscale');}
-  const list=await rows(env,`SELECT j.*,EXISTS(SELECT 1 FROM library_favorites f WHERE f.owner_id=j.owner_id AND f.job_id=j.id) AS favorite FROM jobs j WHERE ${clauses.join(' AND ')} ORDER BY j.created_at DESC,j.id DESC LIMIT 21`,...args);
+  // Image Deck sends library=1, unfiled=1, kind=image AND gallery=image.
+  // Apply the identical validated predicates here, before the cursor page is selected.
+  let galleryFilter;
+  try{galleryFilter=imageGalleryHistoryQuery(url.searchParams,allowedMoodIds);}
+  catch(error){fail(400,error.message);}
+  const list=await rows(env,`SELECT j.*,EXISTS(SELECT 1 FROM library_favorites f WHERE f.owner_id=j.owner_id AND f.job_id=j.id) AS favorite FROM jobs j WHERE ${clauses.join(' AND ')}${galleryFilter.where} ORDER BY j.created_at DESC,j.id DESC LIMIT 21`,...args,...galleryFilter.args);
   const more=list.length>20;if(more)list.pop();const last=list.at(-1);
   // Resolve stored output geometry before returning any cards. Cache it once per asset.
   for(let i=0;i<list.length;i+=4)await Promise.all(list.slice(i,i+4).map(j=>ensureGalleryDimensions(env,j)));

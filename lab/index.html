@@ -29,7 +29,7 @@
 <link rel="stylesheet" href="./landing-motion.css?v=20261029-mobile-viewport1">
 <link rel="stylesheet" href="./public-header.css?v=20261014-guest-credits-stable1">
 <link rel="stylesheet" href="./studio-tools.css?v=20261012-macro-clean1">
-<link rel="stylesheet" href="./account-menu.css?v=20261111-home-credit-menu-layer1">
+<link rel="stylesheet" href="./account-menu.css?v=20261124-no-arrows1">
 <link rel="stylesheet" href="./pricing.css?v=20261022-hint-toggle1">
 <link rel="stylesheet" href="./mobile-polish.css?v=20261014-home-credits1">
 <link rel="stylesheet" href="/lab/legal-links.css">
@@ -43,8 +43,48 @@
 <link rel="stylesheet" href="./home-showcase.css?v=20261024-editorial-triptych1">
 <link rel="stylesheet" href="./character-home.css?v=20261102-eight-photos1">
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
-<link rel="stylesheet" href="./home-creative-features.css?v=20261122-creative-studios-hover1">
+<link rel="stylesheet" href="./home-creative-features.css?v=20261201-character-studio1">
 <link rel="stylesheet" href="./home-featured-photo-pack.css?v=20261113-chrome-desert-framing1">
+<style id="pv-engine-index-style">
+.pv-engine-index{position:relative;box-sizing:border-box;max-width:100%;overflow:hidden;background:#0e0e0e;color:#c2c0bb;padding:14px 0 14px;border-top:1px solid #252525;border-bottom:1px solid #252525}
+.pv-engine-head{display:flex;align-items:center;gap:18px;padding:0 clamp(20px,5vw,92px);padding-left:var(--lab-page-gutter);margin:0 0 9px}
+@media(min-width:901px){.pv-engine-head{padding-left:calc(var(--lab-page-gutter) + 35px)}}
+.pv-engine-head h2,.pv-engine-control{font:500 10px/1.4 Arial,sans-serif;letter-spacing:.13em;text-transform:uppercase}
+.pv-engine-head h2{margin:0;color:#92928e;white-space:nowrap}.pv-engine-caption,.pv-engine-kind{display:none}
+.pv-engine-window{overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 4%,#000 96%,transparent)}
+.pv-engine-track{display:flex;width:max-content;animation:pv-engine-scroll 160s linear infinite;will-change:transform}
+.pv-engine-list{display:flex;flex:none;align-items:center;gap:0;list-style:none;margin:0;padding:0}
+.pv-engine-list li{display:flex;flex:none;align-items:center;gap:22px;padding:0 0 0 22px;white-space:nowrap;color:#c2c0bb;font:400 clamp(19px,1.55vw,22px)/1.25 'DM Sans',Arial,sans-serif;letter-spacing:-.025em}
+.pv-engine-list li::after{content:'';flex:none;width:3px;height:3px;border-radius:50%;background:#666}
+/* The absolute public header is already included in the hero height.
+   Reserve a complete Engine Index row within the initial viewport; allow
+   natural scrolling on exceptionally short screens rather than clip copy. */
+#main > .lab-hero{height:calc(100svh - max(120px,14svh));min-height:560px}
+@media(min-width:701px) and (max-width:900px){
+  #main > .lab-hero{min-height:590px}
+  #main > .lab-hero .hero-copy{bottom:clamp(65px,10svh,100px)}
+}
+@media(max-width:700px){
+  #main > .lab-hero{height:calc(100svh - 88px);min-height:560px}
+  #main > .lab-hero .hero-copy{bottom:clamp(55px,8svh,76px)}
+}
+.pv-engine-pause{position:absolute;right:clamp(20px,5vw,92px);top:14px;width:1px;height:1px;opacity:0}
+.pv-engine-control{position:absolute;right:clamp(20px,5vw,92px);top:14px;color:#92928e;cursor:pointer;font-size:9px;letter-spacing:.08em}
+.pv-engine-pause:focus-visible+.pv-engine-control{outline:2px solid #eee;outline-offset:5px}
+.pv-engine-play-text,.pv-engine-pause:checked+.pv-engine-control .pv-engine-pause-text{display:none}
+.pv-engine-pause:checked+.pv-engine-control .pv-engine-play-text{display:inline}
+.pv-engine-pause:checked~.pv-engine-window .pv-engine-track,.pv-engine-window:hover .pv-engine-track{animation-play-state:paused}
+@keyframes pv-engine-scroll{to{transform:translateX(-50%)}}
+@media(max-width:700px){.pv-engine-index{padding:13px 0 12px}.pv-engine-list li{padding-left:16px;gap:16px}.pv-engine-control{top:13px}.pv-engine-head{margin-bottom:9px}}
+@media(prefers-reduced-motion:reduce){.pv-engine-track{animation:none;width:100%;will-change:auto}.pv-engine-list{flex-wrap:wrap;gap:10px;width:100%;padding:0 20px;box-sizing:border-box}.pv-engine-list li{padding:0 10px;font-size:17px}.pv-engine-list li::after{display:none}.pv-engine-repeat,.pv-engine-control,.pv-engine-pause{display:none}.pv-engine-window{mask-image:none}}
+</style>
+<style id="pv-home-fixed-navigation">
+/* Keep the homepage tools and account navigation accessible throughout the page.
+   The header was already out of flow, so the hero retains its existing geometry. */
+body > .landing-header--home{position:fixed;inset:0 0 auto;z-index:80;background:#0e0e0e}
+html:has(body > .landing-header--home){scroll-padding-top:var(--lab-header-height,82px)}
+body:has(> .landing-header--home) > .skip:focus{z-index:81}
+</style>
 </head>
 <body>
 <a class="skip" href="#main">Skip to content</a>
@@ -85,7 +125,11 @@
 <div class="hero-copy"><h1 id="hero-title"><span class="lab-wordmark-label">PV LAB</span><img class="lab-wordmark" src="./branding/pvlab-wordmark-cinema.svg?v=20261101-cinema1" alt="" aria-hidden="true" width="5588" height="1761"></h1><h2>Fashion. <br>Reimagined.</h2><p class="hero-description">Create images, reinterpret photographs<br class="desktop-break"> and bring them into motion.</p><div class="hero-actions"><a class="start-link" href="./studio.html?tool=image&amp;welcome=1">Start creating</a><a class="hero-moods-link" href="./moods">Explore Moods</a></div><p id="lab-entry-status" role="status" aria-live="polite"></p></div>
 <div class="hero-bottom"><span class="hero-signature">Create beyond convention.</span></div>
 </section>
-
+<section class="pv-engine-index" aria-labelledby="pv-engine-index-title">
+  <div class="pv-engine-head"><h2 id="pv-engine-index-title">ENGINE INDEX</h2></div>
+  <input class="pv-engine-pause" type="checkbox" id="pv-engine-pause"><label for="pv-engine-pause" class="pv-engine-control"><span class="pv-engine-pause-text">Pause motion</span><span class="pv-engine-play-text">Resume motion</span></label>
+  <div class="pv-engine-window"><div class="pv-engine-track"><ul class="pv-engine-list" aria-label="Model catalogue"><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream 5.5</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>PV Still</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream 5 Pro</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Kling V3</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Krea 3</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Nano Banana 2.1</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Qwen Image 3.0</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream Flash</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Nano Banana Pro</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream 5 Lite</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Z-Image Spicy</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Controlled Pose · FAL FLUX</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Seedance 2.5</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Seedance 1.5 Pro · Motion</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Seedance 2.5 · 4K</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Kling 3.0</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Wan 3.0</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Wan 3.0 Prime</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3 Max</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3 Spicy</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3 Max Reference</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Gemini Omni Flash 1.1</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>ByteDance Premium · SeedVR2</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>SpicyAPI Image Upscaler</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Precision · Standard V2 / High Fidelity V3</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Wonder 3.5</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>ByteDance Standard</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>SpicyAPI Video Upscaler</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Proteus</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Starlight</span></li></ul><ul class="pv-engine-list pv-engine-repeat" aria-hidden="true"><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream 5.5</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>PV Still</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream 5 Pro</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Kling V3</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Krea 3</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Nano Banana 2.1</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Qwen Image 3.0</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream Flash</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Nano Banana Pro</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Seedream 5 Lite</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Z-Image Spicy</span></li><li><span class="pv-engine-kind" aria-hidden="true">IMAGE</span><span>Controlled Pose · FAL FLUX</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Seedance 2.5</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Seedance 1.5 Pro · Motion</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Seedance 2.5 · 4K</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Kling 3.0</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Wan 3.0</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Wan 3.0 Prime</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3 Max</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3 Spicy</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>MiniMax H3 Max Reference</span></li><li><span class="pv-engine-kind" aria-hidden="true">MOTION</span><span>Gemini Omni Flash 1.1</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>ByteDance Premium · SeedVR2</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>SpicyAPI Image Upscaler</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Precision · Standard V2 / High Fidelity V3</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Wonder 3.5</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>ByteDance Standard</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>SpicyAPI Video Upscaler</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Proteus</span></li><li><span class="pv-engine-kind" aria-hidden="true">UPSCALE</span><span>Topaz Starlight</span></li></ul></div></div>
+</section>
 
 <section class="pv-showcase" id="from-image-to-motion" aria-labelledby="pv-showcase-title" hidden style="display:none">
   <div class="pv-showcase__inner">
@@ -214,7 +258,7 @@
     <a class="pv-creative-card" href="./beauty.html" aria-label="Open ALTER"><img src="./mood-previews/hd/fashion-editorial-20261011.jpg" alt="Photographic fashion beauty portrait" loading="lazy"><img class="pv-creative-hover-photo" src="./visuals/beauty/atelier/archive-beauty-refined-20261112.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="pv-card-copy"><small>01</small><strong>Beauty<br>Studio</strong><span>Portraits, form and transformation.</span></span></a>
     <a class="pv-creative-card" href="./studio.html?tool=fashion" aria-label="Open Fashion Studio"><img src="./visuals/studio-tools/video-liquid-dress.webp" alt="Metallic sculptural fashion" loading="lazy"><img class="pv-creative-hover-photo" src="./visuals/character-casting/ivory-cast03.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="pv-card-copy"><small>02</small><strong>Fashion<br>Studio</strong><span>Looks, styling and campaigns.</span></span></a>
     <a class="pv-creative-card" href="./full-editorial.html" aria-label="Open Full Editorial Studio"><img src="https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/6b5a3dd5-7d0e-46df-bd99-a1dbeb9c010a.png" alt="Fashion installation in a desert landscape" loading="lazy"><img class="pv-creative-hover-photo" src="./visuals/featured-worlds/chrome-desert/hero.jpg" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="pv-card-copy"><small>03</small><strong>Full<br>Editorial</strong><span>From a single look to an entire world.</span></span></a>
-    <a class="pv-creative-card" href="./studio.html?tool=retouch" aria-label="Open Retouch Studio"><img src="./visuals/character-studies/nina-study.webp" alt="Monochrome editorial portrait" loading="lazy"><img class="pv-creative-hover-photo" src="./visuals/beauty/atelier/archive-beauty-portrait-20261112.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="pv-card-copy"><small>04</small><strong>Retouch<br>Studio</strong><span>Perfect, refine and transform.</span></span></a>
+    <a class="pv-creative-card" href="./character-studio.html" data-character-studio aria-label="Open Character Studio"><img class="pv-creative-character-photo" src="./visuals/character-casting/copper-inertia.webp" alt="Copper-haired character in sculptural olive-green fashion" loading="lazy"><img class="pv-creative-hover-photo" src="./visuals/beauty/atelier/archive-beauty-portrait-20261112.webp" alt="" aria-hidden="true" loading="lazy" decoding="async"><span class="pv-card-copy"><small>04</small><strong>Character<br>Studio</strong><span>Create your identity.</span></span></a>
   </div>
 </section>
 <section class="pv-fashion-feature" aria-labelledby="pv-fashion-feature-title" hidden>
@@ -370,9 +414,9 @@
 <script defer src="./studio-tools.js?v=20261012-macro-clean1"></script>
 <script type="module" src="./local-currency.js?v=20261102-1"></script>
 <script defer src="./pricing-tabs.js?v=20261022-hint-toggle1"></script>
-<script type="module" src="./customer-entry.js?v=20261023-home-notice-stable-v6&clerkBootstrap=20261103&menu=20261014-editorial1&studioAuth=20261015-1&providerPolicy=20261015-google-only1&firstWelcome=1&steadyHeader=1&canonicalStudio=20261015-1&metaCheckout=20261015-1&accountEdge=20261016-24&closure=20261017-logout1&partner=20261024v1&partnerMenu=20261027-bellini1&cookies=20261101-v1"></script>
+<script type="module" src="./customer-entry.js?v=20261023-home-notice-stable-v6&clerkBootstrap=20261103&menu=20261014-editorial1&studioAuth=20261015-1&providerPolicy=20261015-google-only1&firstWelcome=1&steadyHeader=1&canonicalStudio=20261015-1&metaCheckout=20261015-1&accountEdge=20261016-24&closure=20261017-logout1&partner=20261024v1&partnerMenu=20261027-bellini1&cookies=20261101-v1&noArrows=20261124-1"></script>
 <script type="module" src="./traffic.js?v=20261015-traffic1"></script>
-<script defer src="./studios-menu.js?v=20261101-unified-reveal1"></script>
+<script defer src="./studios-menu.js?v=20261124-character-studio1"></script>
 <script type="module" src="./character-home-upload.js?v=20261102-eight-photos1"></script>
 <script src="./character-home-carousel.js?v=20261102-eight-photos1" defer></script>
 </body>

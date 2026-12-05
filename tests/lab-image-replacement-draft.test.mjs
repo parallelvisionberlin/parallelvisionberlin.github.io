@@ -107,7 +107,7 @@ test('a paid unfinished replacement keeps a direct raw download even when finali
   assert.ok(start >= 0 && end > start, 'Download implementation must remain directly testable');
   const calls = [];
   const env = {
-    owner: true, resultUrl: null, resultId: null, downloadUrls: new Set(),
+    owner: true, epoch: 0, resultUrl: null, resultId: null, downloadUrls: new Set(),
     replacementPending: job => job.status === 'completed' && !!job.settings?.replacement && !job.settings.replacementFinalized,
     imageReplacement: {finalize: async () => {calls.push('finalize'); throw Error('PNG exceeds 20 MB');}},
     hasResult: job => job.status === 'completed' && !!job.outputId,
@@ -127,6 +127,11 @@ test('a paid unfinished replacement keeps a direct raw download even when finali
   await assert.rejects(env.downloadJob(job), /PNG exceeds 20 MB/,
     'The normal final result path still refuses to disguise a failed composite');
   assert.ok(calls.includes('finalize'));
+  calls.length = 0;
+  env.assetBlob = async id => {calls.push('read:' + id); env.epoch++; return {type: 'image/png'};};
+  await env.downloadRawReplacement(job);
+  assert.deepEqual(calls, ['read:raw-paid-image'],
+    'An account switch during original retrieval must prevent download');
   assert.match(app, /actions\.append\(button\('Download raw image',\(\)=>downloadRawReplacement\(j\),viewMedia\)\)/,
     'History must expose the raw rescue action while finishing is pending');
 });

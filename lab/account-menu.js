@@ -26,7 +26,7 @@ export function createAccountMenu(root) {
   const voucherLink=document.createElement('a'),adminLink=document.createElement('a'),agencyLink=document.createElement('a');
   voucherLink.href='./account.html#voucher';voucherLink.textContent='Redeem voucher';voucherLink.dataset.accountVouchers='';voucherLink.hidden=true;
   adminLink.href='./owner.html';adminLink.textContent='Owner dashboard';adminLink.dataset.accountAdmin='';adminLink.hidden=true;
-  agencyLink.href='https://parallelvisionlabel.com/agency/';agencyLink.textContent='Agency preview ↗';agencyLink.dataset.accountAgency='';agencyLink.hidden=true;
+  agencyLink.href='https://parallelvisionlabel.com/agency/';agencyLink.textContent='Agency preview';agencyLink.dataset.accountAgency='';agencyLink.hidden=true;
   const partnerLink=document.createElement('a');
   partnerLink.href='./vitolas-studio.html';partnerLink.textContent='Vitolas Studio';partnerLink.dataset.accountPartner='';partnerLink.hidden=true;
   // Keep the established wordmark. Add an authenticated identity row and quiet navigation icons.
@@ -116,7 +116,9 @@ export function createAccountMenu(root) {
       'vitolas-studio':{name:'Vitolas Studio',href:'./vitolas-studio.html'},
       'bellini-studio':{name:'Bellini Studios',href:'./bellini-studio.html'},
       'robin-studio':{name:'Robin / König Media',href:'./robin-studio.html'},
-      'amatista-playground':{name:'Amatista Studio',href:'./amatista-studio.html'}
+      'amatista-playground':{name:'Amatista Studio',href:'./amatista-studio.html'},
+      'estero-estudio':{name:'Estero Estudio',href:'./estero-estudio.html'},
+      'teran-studio':{name:'Teran Studio',href:'./teran-studio.html'}
     }[profile?.partnerDashboard?.slug];
     partnerLink.hidden=!(signed&&profile?.customer&&!profile.accountClosed&&partner);
     partnerLink.href=partner?.href||'#';

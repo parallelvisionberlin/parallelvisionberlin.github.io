@@ -1216,6 +1216,1034 @@ body.editorial-is-generating .editorial-flow{padding-top:clamp(12px,1.5vw,24px)}
 
 /* Shared location/material atlas: unique photographic frames, no model cutouts. */
 .direction-card.direction-card-atlas{
- background-size:auto 200%;
  background-repeat:no-repeat;
+}
+
+
+/* PVLAB_FULL_EDITORIAL_STAGE_CONSISTENCY_20261123
+   User-approved desktop Identity is the reference: one shallow photographic stage,
+   condensed heading, immediate task controls, no oversized review-side photograph.
+   Scoped to web Styling and Generate, never generation data or pricing. */
+@media(min-width:801px){
+ body.editorial-web #panel-style .stage-copy{
+  left:clamp(19px,3.6vw,64px)!important;
+  bottom:clamp(40px,7svh,76px)!important;
+ }
+ body.editorial-web #panel-style .stage-copy h2{
+  font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;
+  font-weight:700!important;font-synthesis:none!important;
+  font-size:clamp(72px,6.4vw,100px)!important;
+  letter-spacing:.02em!important;line-height:.9!important;
+  text-transform:uppercase;margin:7px 0 11px!important;
+ }
+ body.editorial-web #panel-style .stage-copy p{
+  font-size:12px!important;font-weight:650!important;
+  letter-spacing:.09em;text-transform:uppercase;
+  line-height:1.3!important;max-width:440px;
+ }
+ body.editorial-web #panel-style .stage-visual .editorial-flow-rail{display:none!important}
+ body.editorial-web #panel-style .atelier-workspace{padding-top:0!important}
+ body.editorial-web #panel-style .editorial-styling-top{display:none!important}
+ body.editorial-web #panel-style .atelier-source-tabs{
+  position:relative;z-index:9;
+  margin:-40px 0 17px!important;
+  border-bottom:0!important;
+  min-height:40px;
+ }
+}
+/* Generate takes Identity's wide, low photographic header instead of a tall
+   right-hand image and huge multi-line headline. The image remains labelled as
+   inspiration and is never presented as a generated customer preview. */
+body.editorial-web #panel-generate .stage-visual--generate{
+ height:clamp(210px,27svh,232px);min-height:0;
+ border:0;border-radius:0;
+}
+body.editorial-web #panel-generate .stage-visual--generate>img{
+ object-position:center 32%;filter:brightness(.53) saturate(.77);
+}
+body.editorial-web #panel-generate .stage-copy{
+ left:clamp(19px,3.6vw,64px);
+ bottom:clamp(40px,7svh,76px);
+ max-width:730px;
+}
+body.editorial-web #panel-generate .stage-copy h2{
+ font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;
+ font-size:clamp(72px,6.4vw,100px)!important;
+ font-weight:700!important;font-synthesis:none!important;
+ letter-spacing:.02em!important;line-height:.9!important;
+ text-transform:uppercase;margin:7px 0 11px!important;
+}
+body.editorial-web #panel-generate .stage-copy p{
+ margin:0;color:#f1eee9;font-size:12px;font-weight:650;
+ letter-spacing:.09em;line-height:1.3;text-transform:uppercase;
+}
+body.editorial-web #panel-generate .stage-visual .editorial-flow-rail{
+ display:none!important;
+}
+body.editorial-web #panel-generate .editorial-generate-photo-note{
+ position:absolute;bottom:14px;right:20px;z-index:2;
+ color:#dfddd7;font-size:9px;font-weight:600;
+ letter-spacing:.1em;line-height:1.3;
+}
+body.editorial-web #panel-generate .atelier-review-layout{
+ display:block;min-height:0;
+}
+body.editorial-web #panel-generate .atelier-review-main{
+ padding:15px 0 10px;min-width:0;
+}
+body.editorial-web #panel-generate .atelier-review-main .step-intro{
+ max-width:none;color:#a8a9a9;font-size:12px;
+ line-height:1.5;margin:0 0 12px;
+}
+body.editorial-web #panel-generate .editorial-review-world{
+ margin:0 0 12px;padding:9px 12px;gap:11px;
+}
+body.editorial-web #panel-generate .editorial-review-world img{
+ width:62px;height:56px;
+}
+body.editorial-web #panel-generate .editorial-review-world-copy span{
+ font-size:11px;line-height:1.35;
+}
+body.editorial-web #panel-generate .editorial-review-world button{
+ flex:none;white-space:nowrap;
+}
+body.editorial-web #panel-generate .selection-summary{
+ display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+ gap:11px;margin:12px 0 18px;border:0;
+}
+body.editorial-web #panel-generate .selection-item{
+ min-width:0;min-height:82px;margin:0;
+ padding:9px 10px;gap:10px;box-sizing:border-box;
+ border:1px solid #353638;background:#0d0e0f;
+}
+body.editorial-web #panel-generate .selection-image{
+ flex:0 0 53px;width:53px;height:64px;
+ overflow:hidden;
+}
+body.editorial-web #panel-generate .selection-info{
+ min-width:0;grid-template-columns:minmax(0,1fr) auto;
+ row-gap:3px;column-gap:6px;
+}
+body.editorial-web #panel-generate .selection-info>span{
+ font-size:9px;letter-spacing:.1em;
+}
+body.editorial-web #panel-generate .selection-info strong{
+ font-size:11px;line-height:1.35;
+}
+body.editorial-web #panel-generate .selection-info button{
+ font-size:11px;padding:7px 2px;
+}
+body.editorial-web #panel-generate .atelier-settings{
+ display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.55fr);
+ align-items:start;gap:22px;
+}
+body.editorial-web #panel-generate .atelier-settings>div{min-width:0}
+body.editorial-web #panel-generate .atelier-settings .field-name{
+ margin:0 0 9px;
+}
+body.editorial-web #panel-generate .atelier-settings .segmented{
+ flex-wrap:nowrap;
+}
+body.editorial-web #panel-generate .atelier-settings .segmented button{
+ min-width:0;min-height:43px;padding:7px 5px;
+}
+body.editorial-web #panel-generate .atelier-generate-advanced{
+ margin:14px 0;
+}
+body.editorial-web #panel-generate .setting-note{
+ margin:8px 0;padding:8px 0;line-height:1.5;
+}
+body.editorial-web #panel-generate .editorial-generate-action{
+ margin-top:16px;
+}
+body.editorial-web #panel-generate .atelier-review-photo{
+ display:none!important;
+}
+@media(min-width:801px) and (max-height:950px){
+ body.editorial-web #panel-generate .stage-visual--generate{height:210px}
+ body.editorial-web #panel-generate .stage-copy{bottom:54px}
+ body.editorial-web #panel-generate .stage-copy h2{font-size:clamp(54px,4.3vw,64px)!important}
+ body.editorial-web #panel-style .stage-copy h2{font-size:clamp(54px,4.3vw,64px)!important}
+}
+@media(min-width:801px) and (max-width:1100px){
+ body.editorial-web #panel-generate .selection-summary{
+  grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;
+ }
+ body.editorial-web #panel-generate .selection-item{
+  flex-wrap:wrap;gap:7px;align-content:flex-start;
+ }
+}
+@media(max-width:800px){
+ body.editorial-web #panel-generate .stage-visual--generate{
+  height:174px;min-height:0;max-height:none;
+ }
+ body.editorial-web #panel-generate .stage-visual--generate>img{
+  object-position:center 32%;
+ }
+ body.editorial-web #panel-generate .stage-navigation{
+  display:block!important;position:absolute;
+  inset:0;z-index:3;pointer-events:none;
+ }
+ body.editorial-web #panel-generate .stage-navigation .progress-top{
+  display:flex;position:absolute;top:8px;left:16px;right:16px;
+  margin:0;padding:0;pointer-events:auto;
+ }
+ body.editorial-web #panel-generate .stage-navigation .editorial-flow-rail{
+  display:none!important;
+ }
+ body.editorial-web #panel-generate .stage-copy{
+  left:17px;bottom:20px;max-width:calc(100% - 34px);
+ }
+ body.editorial-web #panel-generate .stage-copy h2{
+  font-size:clamp(34px,8.5vw,53px)!important;
+  line-height:.95!important;margin:5px 0 6px!important;
+ }
+ body.editorial-web #panel-generate .stage-copy p{
+  font-size:10px;line-height:1.25;
+ }
+ body.editorial-web #panel-generate .editorial-generate-photo-note{
+  display:none;
+ }
+ body.editorial-web #panel-generate .atelier-review-main{
+  padding:12px 0 10px;
+ }
+ body.editorial-web #panel-generate .selection-summary{
+  grid-template-columns:minmax(0,1fr);
+  gap:0;margin:8px 0 16px;
+  border-top:1px solid #353638;
+ }
+ body.editorial-web #panel-generate .selection-item{
+  min-height:80px;padding:10px 0;
+  border:0;border-bottom:1px solid #353638;
+  background:transparent;
+ }
+ body.editorial-web #panel-generate .selection-image{
+  flex:0 0 52px;width:52px;height:56px;
+ }
+ body.editorial-web #panel-generate .selection-info button{
+  min-width:44px;min-height:44px;padding:8px 0 8px 8px;
+ }
+ body.editorial-web #panel-generate .atelier-settings{
+  grid-template-columns:minmax(0,1fr);gap:16px;
+ }
+ body.editorial-web #panel-generate #ratio-options{
+  display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;
+ }
+ body.editorial-web #panel-generate #ratio-options button{
+  min-width:0;padding:8px 2px;
+ }
+}
+@media(max-width:600px){
+ body.editorial-web #panel-style .stage-copy h2{
+  font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;
+  font-size:clamp(48px,11vw,66px)!important;
+  font-weight:700!important;font-synthesis:none!important;
+  letter-spacing:.015em!important;line-height:.9!important;
+  text-transform:uppercase;
+ }
+ body.editorial-web #panel-generate .editorial-review-world{
+  flex-wrap:wrap;
+ }
+ body.editorial-web #panel-generate .editorial-review-world button{
+  margin-left:auto;
+ }
+}
+
+
+@media(min-width:1200px){
+ body.editorial-web .editorial-flow:has(#panel-style:not([hidden])){
+  padding-left:clamp(32px,3.5vw,66px)!important;
+  padding-right:clamp(32px,3.5vw,66px)!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])){
+  max-width:1760px!important;width:100%!important;
+ }
+}
+/* PVLAB_STYLING_IDENTITY_CAROUSEL_PARITY_20261123
+   Reuse the approved Identity portrait rhythm and wheel/keyboard/touch flow.
+   Keep six original garments, selected state, upload/describe routes and quotes. */
+@media(min-width:801px){
+ body.editorial-web #panel-style .stage-visual{
+  height:clamp(216px,calc(27svh - 14px),232px)!important;
+  border:0!important;
+ }
+ body.editorial-web #panel-style .stage-copy{
+  left:0!important;bottom:clamp(78px,9.2svh,88px)!important;
+ }
+ body.editorial-web #panel-style .stage-copy h2{
+  font-size:clamp(72px,6.4vw,100px)!important;
+  letter-spacing:.02em!important;
+ }
+ body.editorial-web #panel-style .stage-copy p{
+  max-width:440px;
+ }
+ body.editorial-web #panel-style .stage-visual>.stage-navigation .progress-top{
+  left:auto!important;right:20px!important;top:10px!important;
+  width:auto!important;gap:26px!important;justify-content:flex-end!important;
+ }
+}
+body.editorial-web #panel-style .stage-visual--style>img{
+ /* Show the same original Chrome subject's eyes, not only the mouth. */
+ object-position:center 24%!important;
+}
+body.editorial-web #panel-style #editorial-outfit-rail{
+ position:relative;display:grid;
+ grid-template-columns:clamp(200px,14.5vw,240px) minmax(0,1fr);
+ align-items:stretch;gap:14px;min-width:0;width:100%;
+ height:clamp(290px,calc(33svh + 10px),324px);
+}
+body.editorial-web #panel-style .editorial-outfit-pinned{
+ display:flex;min-width:0;height:100%;background:#101112;
+ border:1px solid #181919;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload{
+ display:flex;flex:1;flex-direction:column;align-items:center;
+ justify-content:center;gap:17px;min-width:0;padding:20px 12px;
+ background:none;border:0;color:#eeeae3;text-align:center;cursor:pointer;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload:hover{
+ background:#ffffff0a;
+}
+body.editorial-web #panel-style .editorial-outfit-create-symbol{
+ font-size:35px;font-weight:300;line-height:1;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload strong{
+ font-size:12px;font-weight:640;line-height:1.4;
+ letter-spacing:.09em;text-transform:uppercase;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload small{
+ align-self:stretch;margin-top:auto;padding-top:13px;
+ border-top:1px solid #454747;font-size:11px;color:#c5c4bf;
+}
+body.editorial-web #panel-style .editorial-outfit-track-shell{
+ position:relative;min-width:0;height:100%;
+}
+body.editorial-web #panel-style:not([data-style-mode="upload"]):not([data-style-mode="describe"]) .atelier-inline-actions{
+ display:none;
+}
+body.editorial-web #panel-style #outfit-gallery.editorial-outfit-track{
+ display:flex!important;flex-wrap:nowrap!important;align-items:stretch;
+ gap:12px!important;width:100%;height:100%;padding:0 1px 2px;
+ overflow-x:auto!important;overflow-y:hidden!important;
+ scroll-behavior:auto;scroll-snap-type:none;
+ overscroll-behavior-inline:contain;scrollbar-width:none;
+}
+body.editorial-web #panel-style #outfit-gallery::-webkit-scrollbar{display:none}
+body.editorial-web #panel-style #outfit-gallery .atelier-look{
+ position:relative;flex:0 0 clamp(202px,18vw,252px)!important;
+ width:clamp(202px,18vw,252px)!important;
+ height:100%!important;min-width:0!important;
+ max-width:none!important;aspect-ratio:auto!important;
+ border-radius:4px!important;transform:none!important;
+}
+body.editorial-web #panel-style #outfit-gallery .atelier-look img{
+ width:100%!important;height:100%!important;object-fit:cover!important;
+ object-position:center 27%!important;
+}
+body.editorial-web #panel-style #outfit-gallery .atelier-look:focus-visible,
+body.editorial-web #panel-style #outfit-gallery:focus-visible,
+body.editorial-web #panel-style .editorial-outfit-arrow:focus-visible{
+ outline:2px solid #f3f0ea;outline-offset:3px;
+}
+body.editorial-web #panel-style .editorial-outfit-arrow{
+ position:absolute;top:50%;z-index:5;display:grid;place-items:center;
+ width:34px;height:34px;min-height:34px;padding:0;
+ border:1px solid #ffffff70;border-radius:50%;
+ color:#f5f2eb;background:#0a0b0bd1;
+ transform:translateY(-50%);font-size:26px;font-weight:300;line-height:1;
+ backdrop-filter:blur(7px);transition:opacity .15s,background .15s;
+}
+body.editorial-web #panel-style .editorial-outfit-arrow.is-previous{left:7px}
+body.editorial-web #panel-style .editorial-outfit-arrow.is-next{right:7px}
+body.editorial-web #panel-style .editorial-outfit-arrow:disabled{
+ opacity:0;pointer-events:none;
+}
+body.editorial-web #panel-style .editorial-outfit-arrow:hover:not(:disabled){
+ background:#2a2b2b;
+}
+/* Identity-equivalent miniature size; never inherit the generic 100x130 thumbs. */
+body.editorial-web #panel-style #outfit-thumbs.outfit-row{
+ display:flex;align-items:center;flex-wrap:nowrap;gap:10px;
+ min-height:56px;margin:6px 0 8px;padding:3px 5px;
+ overflow-x:auto;overflow-y:visible;scrollbar-width:none;
+}
+body.editorial-web #panel-style #outfit-thumbs::-webkit-scrollbar{display:none}
+body.editorial-web #panel-style #outfit-thumbs .thumb{
+ position:relative;display:block;flex:0 0 46px;
+ width:46px!important;height:50px!important;min-width:46px;
+ margin:0!important;overflow:visible;border:0;background:transparent;
+}
+body.editorial-web #panel-style #outfit-thumbs .thumb>img{
+ display:block;width:46px;height:50px;object-fit:cover;
+ object-position:center 28%;border:1px solid #535453;
+ border-radius:3px;
+}
+body.editorial-web #panel-style #outfit-thumbs .thumb>button{
+ position:absolute;top:-7px;right:-7px;z-index:3;
+ width:20px;height:20px;min-width:20px;min-height:20px;
+ display:grid;place-items:center;padding:0;
+ border:1px solid #a4a5a4;border-radius:50%;
+ background:#242526;color:#fff;font-size:14px;line-height:1;
+}
+body.editorial-web #panel-style[data-style-mode="upload"] #editorial-outfit-rail,
+body.editorial-web #panel-style[data-style-mode="describe"] #editorial-outfit-rail{
+ display:none!important;
+}
+@media(max-width:800px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  height:auto;min-height:0;grid-template-columns:112px minmax(0,1fr);gap:8px;
+ }
+ body.editorial-web #panel-style .editorial-outfit-pinned{
+  align-self:stretch;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload{
+  padding:10px 8px;gap:10px;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload strong{font-size:10px}
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload small{
+  font-size:9px;line-height:1.35;margin-top:auto;
+ }
+ body.editorial-web #panel-style #outfit-gallery.editorial-outfit-track{
+  height:auto;overflow-x:auto!important;-webkit-overflow-scrolling:touch;
+  scroll-behavior:auto!important;scroll-snap-type:none!important;
+  overscroll-behavior-x:contain;
+ }
+ body.editorial-web #panel-style #outfit-gallery .atelier-look{
+  flex:0 0 clamp(158px,44vw,218px)!important;
+  width:clamp(158px,44vw,218px)!important;
+  height:auto!important;aspect-ratio:.77!important;
+ }
+ body.editorial-web #panel-style .editorial-outfit-arrow{
+  display:none!important;
+ }
+ body.editorial-web #panel-style #outfit-thumbs.outfit-row{max-width:100%}
+}
+
+
+/* PVLAB_STYLING_FOOTER_IDENTITY_PARITY_20261123
+   Visual match with approved Identity: shorten wardrobe portraits and put
+   selected garments + Continue in a dedicated 72px bar immediately below
+   the reference rail. The remaining textarea and advanced controls stay below. */
+@media(min-width:801px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  box-sizing:border-box;height:clamp(280px,35svh,298px)!important;
+  min-height:0!important;max-height:298px!important;
+ }
+ body.editorial-web #panel-style #outfit-gallery .atelier-look{
+  height:100%!important;max-height:none!important;
+ }
+ body.editorial-web #panel-style .stage-copy{
+  bottom:clamp(58px,7.6svh,70px)!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-footer{
+  display:flex!important;position:relative!important;bottom:auto!important;
+  z-index:8!important;align-items:center!important;justify-content:space-between;
+  box-sizing:border-box!important;min-height:72px!important;height:72px!important;
+  max-height:72px!important;margin:8px 0 0!important;padding:8px 0!important;
+  border-top:0!important;border-bottom:1px solid #343638!important;
+  background:#08090a!important;backdrop-filter:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-back{
+  display:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
+  display:inline-flex!important;flex:0 0 auto!important;
+  min-width:235px!important;min-height:50px!important;
+  margin:0!important;padding:11px 18px!important;
+  align-items:center;justify-content:space-between!important;gap:24px;
+  border:1px solid #f4f1ea!important;border-radius:0!important;
+  background:#f4f1ea!important;color:#101112!important;
+  font-size:12px!important;font-weight:700!important;
+  box-shadow:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next::after{
+  content:'→'!important;position:static!important;display:inline-block!important;
+  width:auto!important;height:auto!important;border:0!important;
+  background:none!important;color:inherit!important;
+  transform:none!important;font-size:22px!important;line-height:1;
+ }
+ body.editorial-web #panel-style .editorial-reference-note{margin-top:12px}
+ body.editorial-web #panel-style .atelier-reference-note{margin-top:10px}
+}
+/* Keep the miniature previews entirely within the footer dock, no overlap
+   with the pinned upload tile or card bottoms. */
+body.editorial-web .editorial-footer-styling:not([hidden]){
+ display:flex;flex:1 1 auto;min-width:0;align-items:center;gap:14px;
+ margin:0;color:#eeeae3;
+}
+body.editorial-web .editorial-footer-styling[hidden]{display:none!important}
+body.editorial-web .editorial-styling-selection-meta{
+ display:flex;flex:0 0 auto;align-items:center;gap:16px;
+}
+body.editorial-web #styling-selection-count{
+ color:#ecebe6;font-weight:600;font-size:11px;
+ letter-spacing:.025em;white-space:nowrap;
+}
+body.editorial-web #styling-clear-outfits{
+ background:transparent;border:0;border-left:1px solid #414345;
+ border-radius:0;padding:5px 0 5px 13px;
+ color:#a2a4a3;font-size:11px;min-height:0;min-width:0;cursor:pointer;
+}
+body.editorial-web #styling-clear-outfits[hidden]{display:none!important}
+body.editorial-web #styling-selected-thumbs{
+ min-width:0;flex:0 1 auto;max-width:min(52vw,620px);overflow:visible;
+}
+body.editorial-web #styling-selected-thumbs #outfit-thumbs.outfit-row{
+ display:flex!important;align-items:center;flex-wrap:nowrap;
+ gap:10px;box-sizing:border-box;height:56px!important;min-height:56px!important;
+ max-height:56px!important;margin:0!important;padding:3px 8px!important;
+ overflow-x:auto;overflow-y:visible;scrollbar-width:none;
+}
+body.editorial-web #styling-selected-thumbs #outfit-thumbs::-webkit-scrollbar{display:none}
+body.editorial-web #styling-selected-thumbs .thumb{
+ position:relative!important;display:block!important;flex:0 0 46px!important;
+ width:46px!important;height:50px!important;min-width:46px!important;
+ margin:0!important;overflow:visible!important;border:0!important;
+ border-radius:3px!important;background:transparent!important;
+}
+body.editorial-web #styling-selected-thumbs .thumb>img{
+ display:block;width:46px!important;height:50px!important;
+ object-fit:cover;object-position:center 28%;
+ border:1px solid #535453;border-radius:3px;
+}
+body.editorial-web #styling-selected-thumbs .thumb>button{
+ position:absolute;right:-7px;top:-7px;z-index:5;
+ width:19px!important;height:19px!important;min-width:19px!important;min-height:19px!important;
+ display:grid;place-items:center;padding:0!important;
+ border:1px solid #aaa;border-radius:50%;background:#191b1bee;
+ color:#fff;font-size:13px;line-height:1;
+}
+body.editorial-web #styling-footer-add{
+ display:grid;place-items:center;flex:0 0 44px!important;
+ width:44px!important;height:50px!important;min-width:44px!important;
+ margin:0;padding:0;border:1px solid #444648;border-radius:3px;
+ background:#171819;color:#f2f0ea;font-size:24px;cursor:pointer;
+}
+body.editorial-web #styling-footer-add[hidden]{display:none!important}
+body.editorial-web #styling-footer-add:focus-visible,
+body.editorial-web #styling-clear-outfits:focus-visible{outline:2px solid #fff;outline-offset:3px}
+@media(max-width:800px){
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-footer{
+  align-items:center;gap:10px;
+ }
+ body.editorial-web .editorial-footer-styling:not([hidden]){flex-wrap:wrap;gap:5px}
+ body.editorial-web #styling-selected-thumbs{max-width:100%}
+ body.editorial-web #styling-selected-thumbs #outfit-thumbs.outfit-row{
+  height:56px!important;min-height:56px!important;
+ }
+}
+
+
+/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123
+   Identity screenshot is the locked design reference. Match the actual type
+   components, button sizing, card geometry and section hierarchy; preserve
+   garment data, reference images, mobile modes and existing handlers. */
+@media(min-width:801px){
+ /* Same uppercase navigational tabs as Identity's CASTING REFERENCES. */
+ body.editorial-web #panel-style .atelier-source-tabs{
+  gap:30px!important;height:40px;border:0!important;
+ }
+ body.editorial-web #panel-style .atelier-source-tabs .atelier-tab{
+  font-size:12px!important;font-weight:650!important;
+  letter-spacing:.13em!important;text-transform:uppercase;
+ }
+ /* Exactly the same desktop sizing rules as the approved Identity gallery. */
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  height:clamp(272px,33svh,295px)!important;
+  max-height:none!important;min-height:0!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-rail .atelier-look{
+  height:100%!important;
+  flex:0 0 clamp(202px,18vw,252px)!important;
+  width:clamp(202px,18vw,252px)!important;
+ }
+ /* Both steps use the same CTA: DM Sans, Continue weight 650, target weight 410. */
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
+  min-width:235px!important;min-height:50px!important;
+  padding:11px 18px!important;
+  border-color:#bbb7ae!important;background:#f4f1ea!important;
+  color:#101112!important;border-radius:0!important;
+  font-family:DM,'Helvetica Neue',Arial,sans-serif!important;
+  font-weight:600!important;font-size:16px!important;
+  letter-spacing:normal!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-label{
+  display:inline-block;white-space:nowrap;text-transform:none;
+  transform:scaleY(1.1);transform-origin:center;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-verb{
+  font-size:16px;font-weight:650;letter-spacing:-.018em;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-target{
+  font-size:15.5px;font-weight:410;letter-spacing:-.018em;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-mobile{
+  display:none!important;
+ }
+}
+@media(min-width:801px) and (min-height:761px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  height:clamp(290px,calc(33svh + 10px),324px)!important;
+ }
+}
+/* Identity's pinned tile has a centered call to action and distinct, anchored
+   upload line. Avoid the previous flex auto-margin pushing the plus to the top. */
+body.editorial-web #panel-style .editorial-outfit-pinned{position:relative;overflow:hidden}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload{
+ position:relative;justify-content:center;
+ box-sizing:border-box;padding:16px 12px 61px!important;
+ gap:15px;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload .editorial-outfit-create-symbol{
+ flex:none;font-size:56px;font-weight:200;line-height:1;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload strong{
+ flex:none;font-size:12px;font-weight:640;
+ line-height:1.4;letter-spacing:.09em;text-transform:uppercase;
+}
+body.editorial-web #panel-style #editorial-outfit-pinned-upload small{
+ position:absolute;bottom:13px;left:12px;right:12px;
+ align-self:auto;margin:0;padding:10px 0 0;
+ border-top:1px solid #454747;
+ font-size:11px;line-height:1.3;color:#c5c4bf;
+}
+/* Beneath the carousel, reproduce Composition's editorial split hierarchy
+   using the existing optional styling textarea rather than inventing presets. */
+body.editorial-web #panel-style .editorial-styling-direction{
+ display:grid;grid-template-columns:minmax(210px,21%) minmax(0,1fr);
+ gap:clamp(20px,3vw,58px);align-items:start;
+ min-width:0;margin:10px 0 8px;padding:16px 0 0;
+ border-top:1px solid #343638;
+}
+body.editorial-web #panel-style .editorial-styling-direction-heading h3{
+ margin:0 0 7px;
+ font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;
+ font-size:clamp(35px,2.8vw,47px);font-weight:700;
+ font-synthesis:none;letter-spacing:.01em;line-height:.94;
+ text-transform:uppercase;color:#f4f2ef;
+}
+body.editorial-web #panel-style .editorial-styling-direction-heading p{
+ margin:0;max-width:280px;
+ font-size:11px;font-weight:600;letter-spacing:.16em;
+ text-transform:uppercase;line-height:1.4;color:#d2d1cc;
+}
+body.editorial-web #panel-style .editorial-styling-direction-input{
+ min-width:0;display:flex;flex-direction:column;gap:9px;
+}
+body.editorial-web #panel-style .editorial-styling-direction-input .field-name{
+ margin:0!important;font-size:11px;color:#d2d1cc;
+}
+body.editorial-web #panel-style .editorial-styling-direction-input .field-name small{
+ font-weight:400;color:#a0a2a1;
+}
+body.editorial-web #panel-style .editorial-styling-direction-input #styling-direction{
+ display:block;box-sizing:border-box;width:100%;min-height:110px;
+ max-width:100%;padding:14px 15px;
+ border:1px solid #343638;border-radius:2px;
+ background:#101112;font-size:13px;line-height:1.5;
+}
+/* Maintain mobile flow and legible CTA; do not apply desktop footer placement. */
+@media(max-width:800px){
+ body.editorial-web #panel-style .editorial-styling-direction{
+  display:block;margin:12px 0 8px;padding-top:14px;
+ }
+ body.editorial-web #panel-style .editorial-styling-direction-heading{margin:0 0 15px}
+ body.editorial-web #panel-style .editorial-styling-direction-heading h3{font-size:35px}
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload{
+  padding:10px 8px 45px!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload .editorial-outfit-create-symbol{
+  font-size:34px;
+ }
+ body.editorial-web #panel-style .editorial-styling-direction-input #styling-direction{
+  min-height:100px;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-label{
+  display:inline!important;white-space:normal;font-size:13px;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-verb{
+  font-weight:650;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-target{
+  font-weight:410;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-mobile{
+  display:none!important;
+ }
+}
+
+
+/* PVLAB_STYLING_FINAL_IDENTITY_DETAILS_20261123
+   Use Identity's exact pinned-column width and visual hierarchy, not new
+   decorative elements. Cards already use Identity's 202-252px width; their
+   apparent narrower first card came from a nonzero initial scrollLeft. */
+@media(min-width:801px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  grid-template-columns:clamp(155px,16vw,222px) minmax(0,1fr)!important;
+  gap:12px!important;
+ }
+ body.editorial-web #panel-style .editorial-outfit-pinned{
+  border:1px solid #3d3e40!important;border-radius:4px!important;
+  background:radial-gradient(ellipse at 65% 0%,#262726 0%,transparent 48%),
+   linear-gradient(142deg,#1e1f20 0%,#101112 63%,#08090a 100%)!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload{
+  padding:12px 12px 45px!important;gap:13px!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload .editorial-outfit-create-symbol{
+  font-size:34px!important;font-weight:300!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload small{
+  position:absolute!important;left:12px!important;right:12px!important;
+  bottom:13px!important;top:auto!important;
+  display:flex!important;align-items:center;justify-content:center;
+  box-sizing:border-box;width:calc(100% - 24px)!important;
+  height:35px!important;min-height:35px!important;
+  padding:5px 8px!important;margin:0!important;
+  border:1px solid #56585a!important;border-radius:2px!important;
+  background:#17191bc9!important;color:#d6d4cf!important;
+  font-size:11px!important;font-weight:550!important;line-height:1.25!important;
+ }
+ body.editorial-web #panel-style .editorial-styling-direction-input #styling-direction{
+  min-height:92px!important;border-color:#2b2d2e!important;
+ }
+ /* Keep the small note available to assistive tech but remove the extra
+    band between the action dock and the Composition-style Direction block. */
+ body.editorial-web #panel-style .atelier-reference-note{
+  position:absolute!important;width:1px!important;height:1px!important;
+  overflow:hidden!important;white-space:nowrap!important;
+  clip-path:inset(50%)!important;margin:-1px!important;padding:0!important;
+  border:0!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
+  min-width:260px!important;min-height:52px!important;
+  border-radius:3px!important;
+ }
+ /* The small X controls should also sit above selected Styling minis. */
+ body.editorial-web #styling-selected-thumbs #outfit-thumbs.outfit-row{
+  overflow:visible!important;
+ }
+}
+
+
+/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123
+   Source of truth: FINAL approved Identity rules in full-editorial-identity-refresh.css,
+   including the later monochrome revision (not the superseded early rules).
+   Identity is locked. Apply its final values only to Styling, in this one block.
+   This section intentionally supersedes the older Styling-specific versions above. */
+@media(min-width:801px){
+ body.editorial-web #panel-style #editorial-outfit-rail{
+  gap:14px!important;
+ }
+ body.editorial-web #panel-style .editorial-outfit-pinned.editorial-cast-pinned{
+  position:relative!important;min-width:0!important;
+  height:100%!important;box-sizing:border-box!important;overflow:hidden!important;
+  border:0!important;border-radius:0!important;
+  background:linear-gradient(123deg,#141515 0%,#08090a 55%,#111213 100%)!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload.editorial-create-character{
+  position:absolute!important;inset:0 0 36px!important;z-index:1!important;
+  display:flex!important;flex:none!important;flex-direction:column!important;
+  align-items:center!important;justify-content:center!important;gap:17px!important;
+  width:100%!important;height:auto!important;min-width:0!important;
+  margin:0!important;padding:0!important;border:0!important;
+  border-radius:0!important;background:transparent!important;
+  color:#f2efe9!important;text-align:center!important;cursor:pointer;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload.editorial-create-character:hover{
+  background:#ffffff09!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload .editorial-create-symbol{
+  flex:none!important;font-size:57px!important;font-weight:200!important;line-height:1!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload strong{
+  max-width:130px!important;font-size:13px!important;font-weight:650!important;
+  letter-spacing:.13em!important;line-height:1.4!important;text-transform:uppercase!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-upload-action.editorial-cast-upload{
+  position:absolute!important;left:12px!important;right:12px!important;
+  bottom:10px!important;top:auto!important;z-index:3!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:calc(100% - 24px)!important;
+  height:29px!important;min-height:29px!important;max-height:29px!important;
+  min-width:0!important;margin:0!important;padding:5px 8px!important;
+  border:0!important;border-top:1px solid #373839!important;
+  border-radius:0!important;background:transparent!important;
+  color:#b6b8b7!important;font-size:11px!important;font-weight:550!important;
+  letter-spacing:.03em!important;text-transform:none!important;cursor:pointer;
+ }
+ body.editorial-web #panel-style #editorial-outfit-upload-action.editorial-cast-upload:hover{
+  color:#fff!important;border-top-color:#b7b7b7!important;background:transparent!important;
+ }
+ body.editorial-web #panel-style #outfit-gallery.editorial-outfit-track{
+  gap:14px!important;box-sizing:border-box;
+ }
+ body.editorial-web #panel-style #outfit-gallery .atelier-look{
+  border:0!important;border-radius:0!important;transform:none!important;
+  box-sizing:border-box!important;
+ }
+ body.editorial-web #panel-style #outfit-gallery .atelier-look>span{
+  left:0!important;right:0!important;bottom:0!important;
+  padding:30px 12px 12px!important;font-size:11px!important;
+  letter-spacing:.045em!important;
+  background:linear-gradient(0deg,#070708df,transparent 80%)!important;
+ }
+ body.editorial-web #panel-style #outfit-gallery .atelier-look.is-selected{
+  outline:1px solid #eeeae4!important;outline-offset:-1px!important;
+ }
+ body.editorial-web #panel-style .editorial-outfit-arrow{
+  width:37px!important;height:37px!important;min-height:37px!important;
+  border:1px solid #bcbdbdb0!important;border-radius:50%!important;
+  background:#060606ce!important;box-shadow:none!important;
+  backdrop-filter:none!important;color:#fff!important;
+ }
+ body.editorial-web #panel-style .editorial-outfit-arrow:disabled{
+  opacity:0!important;pointer-events:none!important;
+ }
+ /* The Continue action is the same existing DOM button on both steps.
+    Use the final approved Identity minimum 235x50 and intrinsic width,
+    not the superseded 260x52 dimensions. */
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next{
+  display:inline-flex!important;box-sizing:border-box!important;
+  flex:0 0 auto!important;width:auto!important;
+  min-width:235px!important;max-width:none!important;
+  height:auto!important;min-height:50px!important;max-height:none!important;
+  justify-content:space-between!important;align-items:center!important;gap:12px!important;
+  margin:0!important;padding:11px 18px!important;
+  border:1px solid #bbb7ae!important;border-radius:3px!important;
+  background:#f4f1ea!important;color:#101112!important;
+  font-family:DM,'Helvetica Neue',Arial,sans-serif!important;letter-spacing:normal!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-label{
+  display:inline-block!important;white-space:nowrap!important;
+  text-transform:none!important;transform:scaleY(1.1);transform-origin:center;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-verb{
+  font-size:16px!important;font-weight:650!important;letter-spacing:-.018em!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-target{
+  font-size:15.5px!important;font-weight:410!important;letter-spacing:-.018em!important;
+ }
+ body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-mobile{
+  display:none!important;
+ }
+}
+/* Keep phone/touch behavior independent from the desktop canon. */
+@media(max-width:800px){
+ body.editorial-web #panel-style .editorial-outfit-pinned.editorial-cast-pinned{
+  position:relative!important;overflow:hidden!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload.editorial-create-character{
+  position:absolute!important;inset:0 0 38px!important;z-index:1!important;
+  display:flex!important;flex:none!important;flex-direction:column!important;
+  justify-content:center!important;align-items:center!important;gap:8px!important;
+  width:100%!important;height:auto!important;min-width:0!important;
+  padding:0!important;border:0!important;background:transparent!important;
+  text-align:center!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload .editorial-create-symbol{
+  font-size:29px!important;line-height:1!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-pinned-upload strong{
+  max-width:90px!important;font-size:10px!important;line-height:1.4!important;
+  letter-spacing:.08em!important;
+ }
+ body.editorial-web #panel-style #editorial-outfit-upload-action.editorial-cast-upload{
+  position:absolute!important;left:8px!important;right:8px!important;
+  bottom:8px!important;top:auto!important;z-index:3!important;
+  display:flex!important;align-items:center!important;justify-content:center!important;
+  box-sizing:border-box!important;width:calc(100% - 16px)!important;
+  height:29px!important;min-height:29px!important;max-height:29px!important;
+  min-width:0!important;padding:4px!important;margin:0!important;
+  border:0!important;border-top:1px solid #56585a!important;
+  border-radius:0!important;background:transparent!important;
+  color:#d6d4cf!important;font-size:9px!important;text-transform:none!important;
+ }
+}
+
+/* Full Editorial / step 03: the approved Identity and Styling deck rhythm.
+   Scope all presentation to Location & Mood. Keep original art and inputs. */
+@media(min-width:1200px){
+ body.editorial-web .editorial-flow:has(#panel-mood:not([hidden])){
+  padding-inline:clamp(32px,3.5vw,66px)!important;
+ }
+ body.editorial-web .flow-main:has(#panel-mood:not([hidden])){
+  max-width:1760px;width:100%;
+ }
+}
+body.editorial-web #panel-mood .editorial-world-rail{position:relative;min-width:0}
+body.editorial-web #panel-mood #direction-cards{
+ display:flex!important;align-items:stretch;min-width:0;gap:12px;
+ overflow-x:auto;overflow-y:hidden;overscroll-behavior-x:contain;
+ scrollbar-width:none;-webkit-overflow-scrolling:touch;
+}
+body.editorial-web #panel-mood #direction-cards::-webkit-scrollbar{display:none}
+body.editorial-web #panel-mood .direction-card{
+ min-width:0;border-radius:0;
+}
+body.editorial-web #panel-mood .editorial-world-arrow{
+ position:absolute;top:50%;z-index:4;transform:translateY(-50%);
+ display:grid;place-items:center;width:37px;height:37px;min-height:37px;
+ padding:0;border:1px solid #bcbdbdb0;border-radius:50%;
+ background:#060606ce;color:#fff;font-size:22px;line-height:1;cursor:pointer;
+}
+body.editorial-web #panel-mood .editorial-world-arrow.is-previous{left:6px}
+body.editorial-web #panel-mood .editorial-world-arrow.is-next{right:6px}
+body.editorial-web #panel-mood .editorial-world-arrow:disabled{opacity:0;pointer-events:none}
+body.editorial-web #panel-mood .editorial-world-arrow:focus-visible,
+body.editorial-web #panel-mood #direction-cards:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(min-width:801px){
+ body.editorial-web #panel-mood .stage-visual{
+  height:clamp(216px,calc(27svh - 14px),232px)!important;min-height:0!important;border:0!important;
+ }
+ body.editorial-web #panel-mood .stage-copy{left:38px!important;bottom:clamp(78px,9.2svh,88px)!important;max-width:100%;z-index:4}
+ body.editorial-web #panel-mood .stage-copy h2{
+  font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;font-weight:700!important;
+  font-synthesis:none;font-size:clamp(52px,6.4vw,100px)!important;
+  letter-spacing:.02em!important;line-height:.9!important;text-transform:uppercase;
+  margin:7px 0 11px!important;
+ }
+ body.editorial-web #panel-mood .stage-copy p{
+  font-size:12px!important;font-weight:650!important;letter-spacing:.09em;
+  text-transform:uppercase;line-height:1.3!important;max-width:none;
+ }
+ body.editorial-web #panel-mood .stage-visual>.stage-navigation .progress-top{
+  left:auto!important;right:20px!important;top:10px!important;width:auto!important;
+  gap:26px!important;justify-content:flex-end!important;
+ }
+ body.editorial-web #panel-mood .stage-visual .editorial-flow-rail,
+ body.editorial-web #panel-mood .atelier-section-top{display:none!important}
+ body.editorial-web #panel-mood .atelier-workspace{padding-top:0!important}
+ body.editorial-web #panel-mood .atelier-source-tabs{
+  position:relative;z-index:9;margin:-40px 0 17px!important;
+  gap:30px!important;height:40px;min-height:40px;border:0!important;
+ }
+ body.editorial-web #panel-mood .atelier-source-tabs .atelier-tab{
+  font-size:12px!important;font-weight:650!important;letter-spacing:.13em!important;text-transform:uppercase;
+ }
+ body.editorial-web .flow-main:has(#panel-mood:not([hidden])) #step-footer{
+  position:relative!important;bottom:auto!important;display:flex!important;
+  box-sizing:border-box!important;align-items:center;justify-content:space-between;
+  gap:14px;height:72px!important;min-height:72px!important;
+  margin:8px 0 0!important;padding:8px 0!important;border-top:0!important;
+  border-bottom:1px solid #343638!important;background:#08090a!important;backdrop-filter:none!important;
+ }
+ body.editorial-web .flow-main:has(#panel-mood:not([hidden])) #step-back{display:none!important}
+ body.editorial-web #panel-mood #step-footer #direction-summary{
+  flex:1;min-width:0;margin:0!important;color:#ecebe6;font-size:11px;font-weight:600;
+ }
+ body.editorial-web #panel-mood #step-next{
+  display:inline-flex!important;box-sizing:border-box!important;flex:0 0 auto!important;
+  width:auto!important;min-width:235px!important;min-height:50px!important;
+  margin:0!important;padding:11px 18px!important;justify-content:space-between;align-items:center;
+  border:1px solid #bbb7ae!important;border-radius:3px!important;
+  background:#f4f1ea!important;color:#101112!important;
+  font-family:DM,'Helvetica Neue',Arial,sans-serif!important;font-size:16px!important;
+  letter-spacing:normal!important;box-shadow:none!important;
+ }
+ body.editorial-web #panel-mood #step-next .editorial-next-label{
+  display:inline-block!important;white-space:nowrap;text-transform:none;transform:scaleY(1.1);
+ }
+ body.editorial-web #panel-mood #step-next .editorial-next-verb{font-size:16px;font-weight:650;letter-spacing:-.018em}
+ body.editorial-web #panel-mood #step-next .editorial-next-target{font-size:15.5px;font-weight:410;letter-spacing:-.018em}
+ body.editorial-web #panel-mood #step-next .editorial-next-mobile{display:none!important}
+}
+@media(min-width:801px) and (max-height:760px){
+ body.editorial-web #panel-style .stage-visual,
+ body.editorial-web #panel-mood .stage-visual{height:clamp(180px,25svh,198px)!important;min-height:0!important}
+ body.editorial-web #panel-style .stage-copy,
+ body.editorial-web #panel-mood .stage-copy{bottom:58px!important}
+ body.editorial-web #panel-mood .stage-copy h2{font-size:clamp(48px,5vw,76px)!important}
+}
+@media(max-width:800px){
+ body.editorial-web #panel-mood .stage-visual{height:clamp(180px,28svh,230px)!important;min-height:0!important}
+ body.editorial-web #panel-mood .stage-copy{left:14px;bottom:20px;max-width:calc(100% - 28px)}
+ body.editorial-web #panel-mood .stage-copy h2{
+  font-family:Impact,'Arial Narrow',DM,Arial,sans-serif!important;font-weight:700!important;
+  font-size:clamp(31px,7.7vw,58px)!important;line-height:.95;letter-spacing:.01em;
+  text-transform:uppercase;margin:7px 0 11px;
+ }
+ body.editorial-web #panel-mood .stage-copy p{font-size:11px;line-height:1.3}
+ body.editorial-web #panel-mood .atelier-section-top{display:none!important}
+ body.editorial-web #panel-mood .atelier-workspace{padding-top:10px!important}
+ body.editorial-web #panel-mood .atelier-source-tabs{margin-bottom:12px}
+ body.editorial-web #panel-mood #direction-cards{gap:8px}
+ body.editorial-web #panel-mood .editorial-world-arrow{display:none}
+}
+
+/* Full Editorial reference cards use the approved Identity frame at every step. */
+#editorial-flow{
+ --editorial-rail-height:clamp(290px,calc(33svh + 10px),324px);
+ --editorial-card-width:clamp(215px,18vw,244px);
+ --editorial-upload-width:clamp(180px,14.5vw,240px);
+ --editorial-track-bottom:0px;
+}
+@media(min-width:1200px){
+ #editorial-flow{--editorial-upload-width:clamp(200px,14.5vw,240px)}
+}
+@media(min-width:801px) and (max-height:760px){
+ #editorial-flow{--editorial-rail-height:clamp(192px,32svh,238px)}
+}
+@media(max-width:800px){
+ #editorial-flow{
+  --editorial-rail-height:clamp(272px,33svh,295px);
+  --editorial-card-width:211px;--editorial-upload-width:180px;
+  --editorial-track-bottom:2px;
+ }
+}
+@media(max-width:600px){
+ #editorial-flow{--editorial-rail-height:216px;--editorial-card-width:154px;--editorial-upload-width:112px}
+ body.editorial-web #editorial-flow #panel-style .stage-visual{
+  height:clamp(180px,28svh,230px)!important;min-height:0!important;
+ }
+ #editorial-flow #panel-style .atelier-source-tabs{
+  flex-wrap:wrap;column-gap:clamp(4px,calc((100vw - 300px)*.17),20px);row-gap:0;
+ }
+ #editorial-flow :is(#panel-style,#panel-mood) .atelier-source-tabs .atelier-tab{
+  min-height:44px;font-size:12px;
+ }
+ body.editorial-web #editorial-flow .flow-main:has(#panel-model:not([hidden])) #step-next{
+  min-width:0!important;
+ }
+ #editorial-flow #editorial-footer-cast #editorial-cast-empty{font-size:12px;line-height:1.35}
+ body.editorial-web #editorial-flow #panel-model .editorial-casting-top{
+  min-height:44px;grid-template-columns:minmax(0,1fr) auto 44px!important;
+ }
+ #editorial-flow #panel-model .editorial-casting-top h3{grid-column:1;grid-row:1}
+ #editorial-flow #panel-model #editorial-mobile-upload{display:inline-flex!important;grid-area:1/2}
+ #editorial-flow #panel-model[data-model-mode="casting"] #editorial-mobile-upload{visibility:hidden}
+ #editorial-flow #panel-model #editorial-mobile-search{grid-area:1/3;width:44px}
+}
+@media(min-width:1551px){
+ /* Five photographs fit the cast track. Location uses its full-width track. */
+ #editorial-flow :is(#editorial-cast-track,#saved-character-gallery,#outfit-gallery,#direction-cards){
+  --editorial-card-width:min(280px,calc((100cqw - 64px - var(--editorial-reserved-width,0px))/5));
+ }
+ #editorial-flow #direction-cards{--editorial-reserved-width:calc(var(--editorial-upload-width) + 16px)}
+}
+body.editorial-web #editorial-flow :is(#casting-reference-gallery,#editorial-outfit-rail){
+ grid-template-columns:var(--editorial-upload-width) minmax(0,1fr)!important;
+}
+body.editorial-web #editorial-flow #panel-model :is(.editorial-cast-pinned,.editorial-cast-rail),
+body.editorial-web #editorial-flow #editorial-outfit-rail{height:var(--editorial-rail-height)!important}
+body.editorial-web #editorial-flow #editorial-outfit-rail{
+ grid-template-rows:minmax(0,1fr);min-height:0!important;max-height:none!important;
+}
+body.editorial-web #editorial-flow :is(#editorial-cast-track,#saved-character-gallery,#outfit-gallery,#direction-cards){
+ container-type:inline-size;box-sizing:border-box;height:var(--editorial-rail-height)!important;
+ padding-bottom:var(--editorial-track-bottom)!important;
+}
+body.editorial-web #editorial-flow :is(#editorial-cast-track,#outfit-gallery,#direction-cards)>:is(.atelier-reference,.atelier-look,.direction-card),
+body.editorial-web #editorial-flow #panel-model #saved-character-gallery .editorial-saved-cast{
+ flex:0 0 var(--editorial-card-width)!important;width:var(--editorial-card-width)!important;
+ height:calc(var(--editorial-rail-height) - var(--editorial-track-bottom))!important;
+ min-width:0!important;max-width:none!important;min-height:0!important;max-height:none!important;
+ box-sizing:border-box;aspect-ratio:auto!important;
+}
+/* Crop one square photograph from the four-by-two sheet at any card ratio. */
+#editorial-flow #direction-cards .direction-card-atlas{
+ --atlas-cell:max(var(--editorial-card-width),calc(var(--editorial-rail-height) - var(--editorial-track-bottom)));
+ background-size:calc(4 * var(--atlas-cell)) calc(2 * var(--atlas-cell));
+ background-position:calc(50% + (1.5 - var(--atlas-column)) * var(--atlas-cell))
+                     calc(50% + (.5 - var(--atlas-row)) * var(--atlas-cell));
 }

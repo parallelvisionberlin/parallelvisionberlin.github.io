@@ -58,7 +58,7 @@ test('approved original Image cards have second frame without replacing their pr
 });
 
 test('Raver is a distinct, two-frame Inspiration card and never a new backend Mood',()=>{
-  assert.equal(INSPIRATION_SCENES.length,48);
+  assert.equal(INSPIRATION_SCENES.length,49);
   const raver=byId('raver');
   assert.equal(raver.cover,RAVER_INSPIRATION_SCENE.cover);
   assert.equal(raver.examples.length,RAVER_INSPIRATION_SCENE.examples.length);
@@ -92,5 +92,5 @@ test('Eros, Hotel, Post-Human and Desert preserve the existing recipes while off
   const catalog=read('inspiration-catalog.js');
   assert.match(catalog,/OWNER_ORIGINAL_HOVER_FRAMES/);
   assert.match(catalog,/item\?\.examples\?\.length>1\?item\.examples\[1\]\.cover/);
-  assert.match(read('inspiration-catalog.css'),/img\[src\*="\/inspiration-sets\/"/);
+  assert.match(read('inspiration-catalog.css'),/object-position:var\(--crop,center\)/);
 });

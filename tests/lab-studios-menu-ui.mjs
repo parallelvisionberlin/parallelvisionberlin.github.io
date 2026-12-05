@@ -50,7 +50,9 @@ try{
   };
   assertFit(await measure(),visibleHeight);
   assert.equal(await page.locator('.pv-studios-tile').count(),4);
-  assert.deepEqual(await page.locator('.pv-studios-tile strong').allTextContents(),['ALTER','FashionStudio','FullEditorial','RetouchStudio']);
+  assert.deepEqual(await page.locator('.pv-studios-tile strong').allTextContents(),['ALTER','FashionStudio','FullEditorial','CharacterStudio']);
+  assert.equal(await page.locator('.pv-studios-retouch-link').count(),0);
+  assert.match(await page.locator('.pv-studios-character-link').getAttribute('href'),/character-studio\.html$/);
   if(width<=900){
    const shorter=visibleHeight-100;
    await page.evaluate(height=>window.__resizeMenuViewport(height),shorter);

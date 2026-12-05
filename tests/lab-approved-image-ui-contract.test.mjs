@@ -164,3 +164,17 @@ test('compact Image prompt displays the complete approved hint without changing 
   assert.match(studio,/<textarea\s+id="image-composer-prompt"[^>]*placeholder="What do you imagine\?"/,
     'approved prompt copy remains unchanged');
 });
+
+test('PV Still price checking does not create a visible fake generation card',()=>{
+  const display=section(lab,'function renderPendingImageCards(){','\nfunction beginImageFeedback(');
+  assert.match(display,/entry\.title==='Checking live price'&&!entry\.error/,
+    'temporary quote status must not appear in History');
+  assert.match(display,/if\(!visible\|\|!entry/,
+    'stale provisional cards must still be removed');
+  assert.match(lab,/feedback\.phase\('Checking live price','No image has been generated or charged\.'\)/,
+    'keep price checking itself, only silence its visual placeholder');
+  assert.match(lab,/if\(entry\)\{entry\.error=true;entry\.title=dispatched\?/,
+    'failed requests must still surface as actionable History errors');
+  assert.match(studio,/quietStillQuote=20261123-v1/,
+    'the Image script version must expose the UI-only fix on deployment');
+});

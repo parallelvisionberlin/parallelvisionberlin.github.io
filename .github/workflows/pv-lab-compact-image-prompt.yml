@@ -4,8 +4,11 @@ on:
     paths:
       - 'lab/lab.js'
       - 'lab/higgsfield.css'
+      - 'lab/image-ratio-picker.css'
+      - 'lab/image-ratio-picker.js'
       - 'lab/studio.html'
       - 'tests/lab-image-prompt-dock-ui.mjs'
+      - 'tests/lab-image-ratio-picker-browser.mjs'
       - 'tests/lab-customer-image-ui.mjs'
       - 'lab/customer-image-pricing.js'
       - 'lab/image-credit-preview.js'
@@ -33,6 +36,10 @@ jobs:
           import {chromium as engine} from './node_modules/playwright/index.mjs';
           export const chromium={launch:options=>engine.launch({...options,executablePath:process.env.PV_CHROMIUM_EXECUTABLE})};
           JS
+      - name: Verify Image ratio menu visual alignment on desktop and phone
+        env:
+          PV_PLAYWRIGHT_MODULE: /tmp/pv-image-prompt-check/chromium.mjs
+        run: node tests/lab-image-ratio-picker-browser.mjs
       - name: Test long prompt paste with independent scrolling and visible controls
         env:
           PV_PLAYWRIGHT_MODULE: /tmp/pv-image-prompt-check/chromium.mjs
@@ -46,5 +53,7 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: pv-image-compact-long-prompt-previews
-          path: test-results/pv-compact-composer-*.png
+          path: |
+            test-results/pv-compact-composer-*.png
+            test-results/pv-ratio-picker-*.png
           retention-days: 2

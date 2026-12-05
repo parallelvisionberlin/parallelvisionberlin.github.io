@@ -1,3 +1,46 @@
+## 2026-11-25 | Quiet Image Studio backdrop (approved option 2)
+
+- Owner approved the second refined mobile mockup: near-black center with very restrained petroleum-blue edge illumination, no photography or texture. Explicitly background-only; no redesign.
+- Source baseline db821123e50c183055f3cdba024830d70b1244b1; branch fix/image-quiet-background-20261125.
+- Scoped CSS-only paint override in image-chrome-hero-20261031.css, with cache refresh in studio.html. Same treatment on public, signed-in welcome and reopened Inspiration, including phone. Native, Discreet Mode, populated History, other tools, layout and generation untouched.
+- Existing browser assertions now target the newly approved gradient rather than the superseded photograph; retain role pixel parity, layout, mobile overflow and Discreet checks. No paid generation. Required CI and production verification pending.
+
+## 2026-11-23 | PV Still compact resolution suffix correction
+
+- Owner screenshot: default Soul 2 resolution pill looks like `108Q` because the terminal lowercase `p` of `1080p` is cramped against the narrow chip's dropdown decoration.
+- Display-only correction: in web Image deck, show `1080` / `720` for Soul 2. Retain underlying option values `1080p` / `720p` and expose the complete unit in the select title. Native interface keeps full `p` suffix.
+- No changes to deck widths, output dimensions, provider parameters, pricing, job submission or character image selection. Scoped regression verifies web/native display and unchanged values. Browser render and Cloudflare publication require separate verification.
+
+## 2026-11-23 | PV Still single real ratio selector (no-photo case)
+
+- Owner screenshots show two visible ratio boxes in PV Still with no photo: dimmed `source` from Higgsfield Soul 2 and active `16:9` from the shared deck, which was mistakenly mirroring the generic Seedream `ratio` control.
+- Fix: the shared ratio popover mirrors `hf-bar-ratio` only for actual Soul 2, including its available manual formats; changing it dispatches the Soul 2 `change` handler, which owns quote invalidation and explicit selection. All other Image models still use `ratio`.
+- Hide only the redundant legacy Higgsfield ratio selector in the web Image deck; native retains that selector. The shared pill stays visible in PV Still even though the generic ratio settings field is hidden.
+- No Base image: the backend resolves `source` to 16:9, so display and select 16:9, and disable the meaningless Auto/Source option. Adding a Base restores Auto/Source unless the user explicitly selected a manual ratio. With Base, Auto is labeled as such and its icon/tooltip reflects the detected source proportion.
+- No model, provider, costs, credits, job queue, generated image settings, reference handoff or locked deck geometry changed. Focused unit/static tests; browser CI and Cloudflare deployment require separate verification.
+
+## 2026-11-23 | Seedream → PV Still retains Base/first photo without losing references
+
+- Owner issue: on selecting PV Still after loading a photo in Seedream, the Image deck loses its photo; PV Still requires a separate single-file source slot while Seedream stores input photos as ordered references.
+- In the Image model transition, PV Still borrows the designated Base photo (or the first uploaded reference when none is marked Base) as its exact source File and uploaded asset ID. If Seedream already had a separate source, it is parked and restored when leaving PV Still.
+- The PV Still deck displays only its selected Base/source tile, not the other reference tiles. The full Seedream list, ordering, notes and roles remain unchanged and return when switching back. The source borrow has its own disposable preview URL and cannot revoke the original reference's URLs.
+- Reset while PV Still releases parked source URLs, and switching Studio tools restores the original Image draft first. Explicit PV Still uploads still use the existing source picker.
+- No generation provider/quote/credits/pricing changes. No paid image generation. New tests verify Base precedence, first-photo fallback, role/array preservation, restoration, reset cleanup and deck scope. Requires CI and production verification separately.
+
+## 2026-11-23 | Aspect-ratio menu visual alignment repair
+- Owner screenshots: requested Higgsfield compact inline ratio control and subtle labeled popover; live PV LAB implementation stacked its rectangle icon above `16:9`, retained a focus border, right-aligned a taller menu and omitted its heading.
+- Root cause: the ratio trigger CSS selector repeated `.composer-ratio-shell.pv-ratio-ready` twice, so the intended button flex layout never matched.
+- Repair only Image ratio presentation: explicit horizontal 85px trigger (58px phone), quieter charcoal popover aligned with the trigger's left edge, `Aspect ratio` heading, portrait/square/landscape display order, selected checkmark and subtle bright-hover. Only model-available ratios appear. Pointer selection no longer forces a focus outline, keyboard navigation remains.
+- No model options added/removed; original native select remains authoritative for pricing and generation. No other deck geometry or features touched. Browser checks, merge and Cloudflare production verification must be recorded separately.
+
+## 2026-11-22 | Visual Image aspect-ratio picker (PR candidate)
+
+- Owner supplied Higgsfield control and PV LAB Image deck screenshots, requesting a compact, dark aspect-ratio popover with shape pictograms and brighter hover feedback. Covers PV Still, Seedream and other Image models via the existing shared ratio select. No new model ratio values.
+- `image-ratio-picker.js` reads the existing model-filtered Image select, mirrors selected value, and dispatches the same input/change events so existing pricing, output-size logic, billing and history remain authoritative. It closes on outside click/Escape and supports keyboard selection. Native shell retains the original select.
+- `image-ratio-picker.css` provides a charcoal upward-opening menu, ratio-shaped outline icons, neutral active check, brighter hover and compact 85px toolbar width (58px mobile). No Image deck outer geometry, Generate, Mood, provider, credit or prompt changes.
+- `studio.html` adds the visual control beside the original select and versioned CSS; `lab.js` connects refresh to its existing composer sync and clears the menu on tool switches. `tests/lab-image-ratio-picker.test.mjs` checks icons, wiring and no-loss select semantics.
+- No paid provider calls. Branch `feature/image-aspect-ratio-menu-20261122`; CI, merge, Cloudflare and authenticated visual behavior require separate verification.
+
 ## 2026-11-22 | Blank Base + Identity → full-person transfer (candidate)
 
 - Owner request: in the Image deck, a Base photo followed by Identity photos and **no typed prompt** should replace the pictured main person's visible identity, skin tone, hairstyle and supported physique, while retaining the Base pose, camera, setting and outfit coverage; photographic quality of the existing environment can improve without redesigning the place.

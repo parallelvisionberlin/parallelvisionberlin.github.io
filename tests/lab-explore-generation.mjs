@@ -17,6 +17,7 @@ async function takeMoodHandoff(id){const packet=await readMoodHandoff(id);if(win
 import {moodById} from './moods.js';
 let owner=true,ownerAccount=true,config={enabled:true},customerMode=false,customerGenerationReady=true,userId=window.testUser||'user_Test',epoch=1,busy=false,imageSubmissionPending=false,imageSubmissionStage='',references=[],imageEngine='',imageProcessing='',imageReferenceMode='',tool='image',previewRevision=0,autoPreview=null;
 const $=id=>document.getElementById(id),studioRoute=()=>new URLSearchParams(location.search).get('tool')||'image',setTool=t=>tool=t,syncStudioRoute=()=>{},clearMedia=()=>references=[],update=()=>{},notify=s=>$('notice').textContent=s,submissionBlocked=()=>window.testBlocked||false;
+const waitForGenerationWindow=async()=>{},isPreSubmitCancelled=e=>e?.code==='PV_LAB_PRE_SUBMIT_CANCELLED';
 const moodUI={restore(value){window.restoredMood=value}},beginImageFeedback=()=>({phase(){},finish(){},fail(e){window.failure=e.message}});
 async function addReferences(files,ids){references=files.map((file,i)=>({file,id:ids?.[i],width:480,height:640}));window.restoredFile=files[0]?.name;}
 const resetPreview=()=>{},setActive=j=>window.job=j,surfaceHistoryJob=()=>{},refreshHistorySoon=()=>{},money=n=>'$'+n;
@@ -248,7 +249,12 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
  assert.ok(Math.abs(uploadedHeight-editorHeight)<2,
    scenario+': selecting a photo cannot resize the expanded Mood card');
  assert.equal(await button.textContent(),'Generate');
- assert.equal(await button.isDisabled(),false,'Generate is available as soon as photo or direction is present');
+ if(scenario==='review'){
+   await page.waitForFunction(()=>document.querySelector('#mc-look-dialog').classList.contains('is-generation-blocked'));
+   assert.equal(await button.isDisabled(),true,'Account review keeps Generate disabled after photo selection');
+ }else{
+   assert.equal(await button.isDisabled(),false,'Generate is available as soon as photo or direction is present');
+ }
  assert.equal(paid,0);
  if(scenario.startsWith('zero')){
    await page.locator('#mc-look-status.is-access-notice').waitFor({state:'attached'});
@@ -282,7 +288,6 @@ try{for(const scenario of ['desktop','mobile','small','guest','zero','zero-mobil
      assert.match(await page.locator('.mc-prepay-lede').textContent(),/€3.*300 credits/);
      assert.equal(await page.locator('#mc-look-file-label-text').textContent(),'source.png');
    }else{
-     await page.waitForFunction(()=>document.querySelector('#mc-look-dialog').classList.contains('is-generation-blocked'));
      const action=page.locator('#mc-look-access-action');
      assert.equal(await button.isDisabled(),true,'Review holds prevent generation');
      assert.equal(await action.isVisible(),true,'Review holds provide a next step');

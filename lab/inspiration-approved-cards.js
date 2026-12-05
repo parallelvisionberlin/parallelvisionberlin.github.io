@@ -6,6 +6,7 @@
 export const PUBLISHED_INSPIRATION_SCENE_IDS=Object.freeze([
   // Owner-approved, coherent concept/photo series.
   'lost-highway',
+  'midnight-heat',
   'desert-stop',
   'raver',
   'eros-lingerie',
@@ -17,7 +18,7 @@ export const PUBLISHED_INSPIRATION_SCENE_IDS=Object.freeze([
   'silver-uniform',
   'archive-2001',
   'night-flash',
-  'soft-focus',
+  'soft-pastel-film',
   'chrome-oracle'
 ]);
 
@@ -40,3 +41,39 @@ export const INSPIRATION_REVIEW_NOTES=Object.freeze({
   'private-cinema':'Dreamcore train scene, not a Paris hotel and TV',
   'berlin-2063':'Metal sculpture macro rather than a post-human Berlin skyline'
 });
+
+// Explore All has its own reading order and art-directed crops. The carousel
+// and publication gate remain independent.
+export const EXPLORE_INSPIRATION_LAYOUT=Object.freeze([
+  ['dream-blur',1,1,'53% 37%'],
+  ['hong-kong-nights',3,4,'50% 32%'],
+  ['fashion-editorial',4,5,'53% 34%'],
+  ['desert-sculptures',3,5,'86% center'],
+  ['fisheye-2000',1,1,'50% 38%'],
+  ['90s-cinema',4,3,'50% 35%'],
+  ['chrome-skin',4,5],
+  ['hotel-intimacy',4,5,'50% 35%'],
+  ['polaroid-600',4,5],
+  ['lost-highway',3,2],
+  ['hyper-pop',4,5],
+  ['80s-film',4,5,'50% 42%'],
+  ['frutiger-aero',4,3],
+  ['raver',3,4,'50% 30%'],
+  ['dreamcore',3,4],
+  ['midnight-reverie',4,5,'50% 30%'],
+  ['archive-2001',4,3],
+  ['sumi-ink',3,2],
+  ['post-human',3,4],
+  ['soft-pastel-film',1,1],
+  ['berlin-rave',3,4],
+  ['midnight-heat',3,4,'50% 35%'],
+  ['desert-stop',4,5],
+  ['fallen-angel',16,9],
+  ['chrome-couture',3,2],
+  ['kodak-gold',3,4,'50% 30%'],
+  ['eros-lingerie',4,5,'50% 35%'],
+  ['synthetic-romance',16,9],
+  ['night-flash',4,3],
+  ['silver-uniform',4,5,'50% 25%'],
+  ['chrome-oracle',3,2]
+]);

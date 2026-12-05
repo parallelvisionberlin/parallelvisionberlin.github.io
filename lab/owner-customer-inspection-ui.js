@@ -6,6 +6,7 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
   const el=(tag,cls,value)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(value!==undefined)n.textContent=String(value);return n;};
   function clear(){
     serial++;controller?.abort();controller=null;previewController?.abort();previewController=null;
+    host?.querySelectorAll('dialog.owner-inspect-lightbox[open]').forEach(d=>d.close());
     host?.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load();});
     for(const url of urls)URL.revokeObjectURL(url);
     urls.clear();host?.replaceChildren();host=null;
@@ -18,7 +19,7 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
     const valid=()=>!signal.aborted&&turn===serial&&accountRevision===revision()&&ownerReady();
     const section=el('section','owner-inspect-section');
     section.append(el('h3','','Generation quality review'),el('p','owner-customer-activity-caption',
-      'Internal quality assurance · Owner access is logged · Retained generated results only'));
+      'Internal quality assurance · Owner access is logged'));
     const toolbar=el('div','owner-inspect-toolbar'),filters={};
     for(const [key,label] of [['mood','Mood'],['feature','Feature'],['model','Model'],['status','Status']]){
       const wrap=el('label','owner-inspect-filter-label',label),select=el('select','owner-inspect-filter');
@@ -40,11 +41,14 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
     previous.addEventListener('click',()=>{page--;void load();});next.addEventListener('click',()=>{page++;void load();});
     nav.append(previous,count,next);section.append(toolbar,status,viewer,grid,nav);container.append(section);
     let page=1,pageSerial=0,previewSerial=0,viewerUrl=null;
+    const referenceUrls=new Set();
     function clearViewer(){
       previewSerial++;previewController?.abort();previewController=null;
+      viewer.querySelectorAll('dialog.owner-inspect-lightbox[open]').forEach(d=>d.close());
       viewer.querySelectorAll('video').forEach(v=>{v.pause();v.removeAttribute('src');v.load();});
       viewer.replaceChildren();viewer.hidden=true;
       if(viewerUrl){URL.revokeObjectURL(viewerUrl);urls.delete(viewerUrl);viewerUrl=null;}
+      for(const url of referenceUrls){URL.revokeObjectURL(url);urls.delete(url);}referenceUrls.clear();
     }
     const money=value=>Number.isFinite(Number(value))?'$'+Number(value).toFixed(4):'Not recorded';
     const readableKey={resolution:'Resolution',aspectRatio:'Aspect ratio',referenceMode:'Reference mode',outputFormat:'Output format',duration:'Duration',audio:'Audio',quality:'Quality',processing:'Processing',seed:'Seed',strength:'Strength',identityStrength:'Identity strength',generationMode:'Generation mode',count:'Image count',batchCount:'Batch count'};
@@ -122,41 +126,42 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
       finance.append(stats);side.append(finance);
       const main=el('div','owner-inspect-detail-main');
       const userPrompt=item.originalDirection||item.storedPrompt||'';
-      const userSource=item.originalDirection?'RECORDED ORIGINAL':'STORED JOB';
+      const userSource=item.originalDirection?'ORIGINAL':'RECORDED';
       const userCardBody=el('p','owner-inspect-detail-prompt',userPrompt||'No direction was recorded.');
-      main.append(labeledCard(item.originalDirection?'Original customer direction':'Stored job prompt',
+      main.append(labeledCard(item.originalDirection?'Original customer prompt':'Generation prompt',
         userSource,userCardBody,
-        item.originalDirection?'Original direction retained with the Mood metadata.':
-          'The exact untouched customer input was not separately retained. This job prompt may include composition instructions.'));
+        item.originalDirection?'Original customer text retained with this Mood.':
+          'The exact customer text was not saved separately. This may include instructions added by PV LAB.'));
       const providerSaved=item.promptSource==='saved-provider-request',providerPrompt=item.prompt||'';
       const enhanceBody=el('div','owner-inspect-enhancement-body');
       const base=item.storedPrompt||item.originalDirection||'',index=providerSaved&&base?providerPrompt.indexOf(base):-1;
       const before=index>=0?providerPrompt.slice(0,index).trim():'';
       const after=index>=0?providerPrompt.slice(index+base.length).trim():'';
-      if(providerSaved&&index>=0&&(before||after)){
-        enhanceBody.append(el('p','owner-inspect-enhancement-summary','The saved provider request contains additional instructions around the stored job prompt.'));
-        for(const [label,value] of [['Before the job prompt',before],['After the job prompt',after]]){
+      enhanceBody.append(el('p','owner-inspect-enhancement-summary',
+        !providerSaved?'The final provider prompt was not saved.':
+        index>=0&&(before||after)?'PV LAB added instructions around the recorded generation prompt.':
+        providerPrompt===base?'No additional text in the saved provider prompt.':
+        'The saved provider prompt is available, but its changes cannot be separated reliably.'));
+      if(before||after){
+        const added=el('details','owner-inspect-raw-request');
+        added.append(el('summary','','Show instructions added by PV LAB'));
+        for(const [label,value] of [['Prefix',before],['Suffix',after]]){
           if(!value)continue;
           const itemRow=el('div','owner-inspect-enhancement-excerpt');
-          itemRow.append(el('strong','',label),el('p','',value.length>310?value.slice(0,310).trimEnd()+'…':value));
-          enhanceBody.append(itemRow);
+          itemRow.append(el('strong','',label),el('pre','',value));added.append(itemRow);
         }
-      }else{
-        enhanceBody.append(el('p','owner-inspect-enhancement-summary',
-          providerSaved?'A provider request was saved, but its differences cannot be isolated reliably from the stored job prompt.':
-            'The exact final submitted provider prompt was not retained for this job.'));
+        enhanceBody.append(added);
       }
       if(providerSaved){
-        const raw=el('details','owner-inspect-raw-request'),summary=el('summary','','View exact saved provider prompt');
-        raw.append(summary,el('pre','',providerPrompt));enhanceBody.append(raw);
+        const raw=el('details','owner-inspect-raw-request');
+        raw.append(el('summary','','Show full prompt sent to model ('+providerPrompt.length+' characters)'),el('pre','',providerPrompt));enhanceBody.append(raw);
       }
       if(item.storedPrompt&&item.originalDirection&&item.storedPrompt!==item.originalDirection){
         const composed=el('details','owner-inspect-raw-request');
-        composed.append(el('summary','','View composed job prompt'),el('pre','',item.storedPrompt));
-        enhanceBody.append(composed);
+        composed.append(el('summary','','Show recorded generation prompt'),el('pre','',item.storedPrompt));enhanceBody.append(composed);
       }
-      main.append(labeledCard('PV LAB / provider composition',providerSaved?'SAVED PROVIDER REQUEST':'NOT RETAINED',
-        enhanceBody,'Only verifiable differences are shown. Provider transformations are not inferred when no exact comparison exists.'));
+      main.append(labeledCard('Prompt sent to model',providerSaved?'SAVED REQUEST':'NOT SAVED',enhanceBody,
+        providerSaved?'From the saved provider request, not a reconstruction.':''));
       const mood=el('section','owner-inspect-single-line');
       mood.append(el('h4','','Mood'),el('strong','',item.mood||settings.moodId||'None recorded'));
       if(settings.moodIntensity!==undefined)mood.append(el('span','',formatValue(settings.moodIntensity)+'% intensity'));
@@ -173,12 +178,13 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
         const tiles=el('div','owner-inspect-reference-tiles');
         for(let i=0;i<Math.min(refCount,20);i++){
           const tile=el('div','owner-inspect-reference-tile');
-          tile.append(el('strong','',String(i+1).padStart(2,'0')),el('span','','Private input'));
+          tile.append(el('strong','',String(i+1).padStart(2,'0')),el('span','',item.referenceReviewEnabled?'Loading reference…':'Private input'));
+          if(item.referenceReviewEnabled)tile.dataset.referenceIndex=String(i);
           tiles.append(tile);
         }
         references.append(tiles);
       }else references.append(el('p','owner-inspect-detail-note','No image references recorded.'));
-      references.append(el('p','owner-inspect-detail-note','Input uploads remain private. The review shows their recorded count, not their photographs or unverified roles.'));
+      references.append(el('p','owner-inspect-detail-note',item.referenceReviewEnabled?'Retained job-linked references only. Access is logged.':'Reference previews are not authorized for this generation.'));
       main.append(references);
       main.append(el('p','owner-inspect-job-id','Job ID: '+item.jobId+' · Created '+formatDate(item.createdAt)));
       columns.append(side,main);panel.append(columns);
@@ -187,6 +193,31 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
     function resetMedia(){
       clearViewer();
       for(const url of urls)URL.revokeObjectURL(url);urls.clear();
+    }
+    function openImageLightbox(url,trigger,label='Full-size generated image'){
+      const dialog=el('dialog','owner-inspect-lightbox');
+      dialog.setAttribute('aria-label',label);
+      const bar=el('div','owner-inspect-lightbox-bar');
+      const zoom=el('button','owner-inspect-action','Actual size'),close=el('button','owner-inspect-action','Close image');
+      zoom.type=close.type='button';
+      const stage=el('div','owner-inspect-lightbox-stage');
+      const img=el('img','owner-inspect-lightbox-image');img.alt=label;img.src=url;
+      zoom.addEventListener('click',()=>{
+        const actual=stage.classList.toggle('is-actual');
+        zoom.textContent=actual?'Fit screen':'Actual size';
+        stage.scrollTop=stage.scrollLeft=0;
+      });
+      const dismiss=()=>{
+        if(dialog.open)dialog.close();
+        dialog.remove();
+        if(trigger.isConnected)trigger.focus();
+      };
+      close.addEventListener('click',dismiss);
+      dialog.addEventListener('keydown',e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();dismiss();}});
+      dialog.addEventListener('cancel',e=>{e.preventDefault();dismiss();});
+      dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+      bar.append(zoom,close);stage.append(img);dialog.append(bar,stage);viewer.append(dialog);
+      dialog.showModal();close.focus();
     }
     async function open(item,button){
       clearViewer();previewController=new AbortController();
@@ -197,6 +228,27 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
       close.addEventListener('click',()=>{clearViewer();button.focus();});
       viewer.append(detail(item,media,close));
       close.focus();
+      const current=()=>valid()&&currentPage===pageSerial&&preview===previewSerial&&!previewSignal.aborted;
+      const tiles=[...viewer.querySelectorAll('[data-reference-index]')];
+      let refCursor=0;
+      const loadReferences=async()=>{
+        while(refCursor<tiles.length&&current()){
+          const tile=tiles[refCursor++],index=tile.dataset.referenceIndex;
+          try{
+            const response=await request('/api/admin/customers/inspect-media?'+new URLSearchParams({customerId:customer.id,jobId:item.jobId,referenceIndex:index}),{method:'GET',cache:'no-store',signal:previewSignal});
+            if(!response.ok||!['image/jpeg','image/png','image/webp'].includes(response.headers.get('content-type')?.split(';')[0]))throw Error();
+            const blob=await response.blob();
+            if(!current())return;
+            const url=URL.createObjectURL(blob);urls.add(url);referenceUrls.add(url);
+            const img=el('img','');const role=item.referenceRoles?.[Number(index)];
+            img.alt='Input reference '+(Number(index)+1)+(role&&role!=='none'?' · '+role.charAt(0).toUpperCase()+role.slice(1):'');img.src=url;
+            const expand=el('button','owner-inspect-reference-expand');expand.type='button';expand.setAttribute('aria-label','Expand '+img.alt);
+            expand.append(img,el('span','',img.alt));expand.addEventListener('click',()=>openImageLightbox(url,expand,'Full-size input reference'));
+            tile.replaceChildren(expand);
+          }catch{if(current())tile.textContent='Reference '+(Number(index)+1)+' unavailable';}
+        }
+      };
+      void Promise.all(Array.from({length:Math.min(3,tiles.length)},loadReferences));
       if(!item.hasPreview)return;
       try{
         const response=await request('/api/admin/customers/inspect-media?'+new URLSearchParams({customerId:customer.id,jobId:item.jobId}),
@@ -210,7 +262,14 @@ export function createOwnerCustomerInspectionUI({call,request,ownerReady,revisio
         const node=el(item.mediaKind==='video'?'video':'img','owner-inspect-full');
         if(item.mediaKind==='video'){node.controls=true;node.preload='metadata';node.playsInline=true;}
         else node.alt='Generated result for '+(item.mood||item.feature||'quality review');
-        node.src=url;media.replaceChildren(node);
+        node.src=url;
+        if(item.mediaKind==='image'){
+          const expand=el('button','owner-inspect-result-expand');expand.type='button';
+          expand.setAttribute('aria-label','Expand generated image');
+          expand.append(node,el('span','','Expand image'));
+          expand.addEventListener('click',()=>openImageLightbox(url,expand));
+          media.replaceChildren(expand);
+        }else media.replaceChildren(node);
       }catch(error){if(valid()&&currentPage===pageSerial&&preview===previewSerial)media.textContent=error.message||'Private preview unavailable.';}
     }
     async function thumbnail(item,button,currentPage){

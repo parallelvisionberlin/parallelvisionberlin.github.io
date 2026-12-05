@@ -2,8 +2,17 @@
 <html lang="en">
 
 <head>
+  <link rel="alternate" type="text/markdown" title="Parallel Vision public catalog" href="https://parallel-vision-anam-token.parallelvision.workers.dev/catalog/public">
 
 <meta charset="UTF-8">
+<script>
+  if (location.protocol === "http:" && ["parallelvisionlabel.com", "www.parallelvisionlabel.com"].includes(location.hostname)) {
+    const secure = new URL(location.href);
+    secure.protocol = "https:";
+    secure.host = "parallelvisionlabel.com";
+    location.replace(secure.href);
+  }
+</script>
 <meta name="p:domain_verify" content="204ba8a29448c44f44f2669c5dee76d7"/>
 
 <script id="home-mobile-entry-position">
@@ -106,7 +115,7 @@ src="https://ct.pinterest.com/v3/?event=init&tid=2613417397136&noscript=1" />
 
 <link rel="stylesheet" href="./css/base.css?v=20260814-1">
   <link rel="stylesheet" href="./css/home.css?v=20261024-faf-shadow-final">
-  <link rel="stylesheet" href="./css/nina-access.css?v=20260917-invitation">
+  <link rel="stylesheet" href="./css/nina-access.css?v=20261205-credit-access">
   <link rel="stylesheet" href="./css/revamp.css?v=20261017-centered-releases-v3">
   <link rel="stylesheet" href="./css/label-recognition.css?v=20261026-1">
 
@@ -115,7 +124,7 @@ src="https://ct.pinterest.com/v3/?event=init&tid=2613417397136&noscript=1" />
 <style>
 /* Nina's presence leads the pre-call experience. */
 .nina-intro { align-items: flex-end; overflow-y: auto; }
-.nina-intro::before { inset: 0; background: url("./assets/optimized/nina-fok/Canon.webp") center 30% / cover no-repeat; opacity: 1; filter: brightness(.58) saturate(.72); transform: none; animation: ninaPortraitBreath 10s ease-in-out infinite; animation-play-state: paused; }
+.nina-intro::before { inset: 0; background: url("./assets/optimized/nina-fok/NinaV3-Canon.webp") center 30% / cover no-repeat; opacity: 1; filter: brightness(.58) saturate(.72); transform: none; animation: ninaPortraitBreath 10s ease-in-out infinite; animation-play-state: paused; }
  #ninaOverlay.is-open .nina-intro::before { animation-play-state: running; }
 .nina-intro::after { background: linear-gradient(0deg,#000 0%,rgba(0,0,0,.9) 22%,rgba(0,0,0,.35) 56%,rgba(0,0,0,.12) 100%); pointer-events: none; }
 .nina-intro-content { width: min(680px,calc(100% - 40px)); padding: 24px 0 32px; margin-block: auto 0; flex-shrink: 0; }
@@ -288,8 +297,30 @@ body.pv-home #contact .contact-socials a::after { content: none; display: none; 
 </style>
 <style id="nina-call-viewport-fit">
   /* Keep the animated portrait inside the stage; scroll only the controls when needed. */
-  #ninaOverlay .nina-intro { overflow: hidden; }
-  #ninaOverlay .nina-intro::before { filter: brightness(.72) saturate(.76); }
+  #ninaOverlay .nina-intro { overflow: hidden; background-color: #17181a; }
+  /* Fit the approved portrait to the available height instead of cropping the hair.
+     Keep the original breathing keyframes and lighting; anchor the zoom at the top. */
+  body #ninaOverlay .nina-intro::before {
+    inset: 0 auto auto 50%;
+    width: auto;
+    height: min(90%, calc(120% - 235px));
+    aspect-ratio: 16 / 9;
+    translate: -50% 0;
+    background-position: center top;
+    background-size: 100% 100%;
+    transform-origin: 50% 0;
+    filter: brightness(.72) saturate(.76);
+    mask-image: linear-gradient(90deg,transparent,#000 10%,#000 90%,transparent), linear-gradient(180deg,#000 0%,#000 88%,transparent);
+    mask-composite: intersect;
+  }
+  @media(min-width:701px) {
+    body #ninaOverlay .nina-intro .nina-intro-code { bottom: 158px; }
+    body #ninaOverlay .nina-intro .nina-intro-subtitle { bottom: 120px; }
+    body #ninaOverlay .nina-intro .nina-intro-content .nina-open-live { bottom: 44px; }
+  }
+  @media(max-width:700px) {
+    body #ninaOverlay .nina-intro::before { height: min(90%, calc(120% - 305px), 170vw); }
+  }
   #ninaOverlay .nina-intro::after { background: linear-gradient(0deg,#000 0%,rgba(0,0,0,.88) 20%,rgba(0,0,0,.2) 58%,rgba(0,0,0,.05) 100%); }
   #ninaOverlay .nina-intro-content { box-sizing: border-box; max-height: 100%; overflow-y: auto; overflow-x: hidden; overscroll-behavior: contain; padding: 24px 4px; margin-block: auto 0; }
   #ninaOverlay .nina-window.is-fallback-fullscreen { position: fixed; inset: 0; width: 100%; height: 100dvh; max-width: none; max-height: none; border: 0; margin: 0; }
@@ -562,6 +593,7 @@ body.pv-home #berlin.berlin-entry .berlin-entry-content { position:relative; z-i
 
     <div class="home-utility-controls">
       <button class="home-mobile-menu-toggle" id="homeMobileMenuToggle" type="button" aria-expanded="false" aria-controls="homePrimaryLinks">Menu</button>
+      <button class="nina-buy-link" type="button" data-nina-buy aria-haspopup="dialog">Buy credits</button>
       <div class="nina-account-shell" id="ninaAccountShell">
         <button class="nina-account-toggle" id="ninaAccountToggle" type="button" aria-label="Open account menu" aria-expanded="false" aria-controls="ninaAccountPanel">
           <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25"></circle><path d="M5.75 19c.55-3.25 2.64-5.25 6.25-5.25s5.7 2 6.25 5.25"></path></svg>
@@ -866,7 +898,7 @@ body.pv-home #berlin.berlin-entry .berlin-entry-content { position:relative; z-i
 
 
       <a class="release-card" href="./amazonia.html" aria-label="Discover Amazonia by Alejandro Molinari featuring Victor Schaeffer">
-        <img src="./assets/artworks/amazonia.webp" alt="Amazonia artwork by Alejandro Molinari featuring Victor Schaeffer" decoding="async" loading="lazy" width="128" height="128">
+        <img src="./assets/artworks/amazonia-pv017-768.webp" srcset="./assets/artworks/amazonia-pv017-768.webp 768w, ./assets/artworks/amazonia-pv017.webp 2048w" sizes="(max-width: 620px) 90vw, (max-width: 1024px) 45vw, 280px" alt="Amazonia record sleeve by Alejandro Molinari featuring Victor Schaeffer" decoding="async" loading="lazy" width="768" height="768">
         <span class="release-title">Amazonia</span>
         <span class="release-meta">Alejandro Molinari feat. Victor Schaeffer</span>
         <span class="release-meta">Parallel Vision / Re-release</span>
@@ -2361,6 +2393,7 @@ body.pv-home #berlin.berlin-entry .berlin-entry-content { position:relative; z-i
 
 
           <p class="nina-eligibility-status" id="ninaEligibilityStatus" role="status" aria-live="polite">Checking Signal Credits</p>
+          <button class="nina-buy-link nina-balance-buy" type="button" data-nina-buy aria-haspopup="dialog">Buy credits</button>
 
           <button
             class="nina-open-live"
@@ -2405,7 +2438,7 @@ body.pv-home #berlin.berlin-entry .berlin-entry-content { position:relative; z-i
 
   <script src="./js/home.js?v=20260905-hero-final" defer></script>
 
-<script type="module" src="./js/nina-access.js?v=20261018-owner-agency1"></script>
+<script type="module" src="./js/nina-access.js?v=20261205-credit-access"></script>
 
 
 </body>

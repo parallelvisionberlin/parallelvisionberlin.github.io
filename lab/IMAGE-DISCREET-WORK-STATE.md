@@ -1,5 +1,17 @@
 # PV LAB Image Studio: Discreet Mode
 
+## 2026-11-24: owner correction — History-only Hide control
+- Public Inspiration (first-image or reopened) has no eye button on web desktop/mobile. Private History retains Hide/Show and existing saved preference. A previously concealed canvas retains Show as a recovery control, not a new Hide action.
+- CSS-only product change, cache bump and corresponding browser expectations. No change to cards, deck, navigation, native interface, auth, worker, credits or generation.
+- Focused synthetic Chromium selector/interaction fixture passed 1739x864 and 390x844: private History hide/show, visible Inspiration no eye, first-image no eye, concealed legacy-state recovery. Full Studio CI and Cloudflare release are distinct.
+- Base 35b39546e82b44e0057fb70ae8668a91cde87a11; branch fix/history-only-discreet-eye-20261124.
+
+## 2026-11-24: reopened Inspiration remains visible in Discreet Mode
+- Owner screenshots show the atmospheric backdrop and crossed eye but still-visible Inspiration cards.
+- Cause: the populated-History discovery reveal selector in image-moods-return.css has greater specificity than the hidden-state display rule. Restrict that reveal selector to html without pv-image-previews-hidden; no layout redesign or privacy preference change.
+- Bump only the affected stylesheet cache key. Add actual hide/show assertions to the existing populated-History browser test, which previously checked the backdrop only.
+- Base: ef53d5c5faf1904dc6316571e77db10e7987728c. Branch: fix/image-discreet-inspiration-20261124. Browser and required CI checks pending; no production publication verified. No Worker, provider, credits or billing changes.
+
 ## Active: History CI fixture repair (2026-10-29)
 - Base/latest main reproduced: `70f87bbee522c3ab58eb2eb8551d04b3444d7190`.
 - Video CI job `123472975446`: 859 tests, 855 pass, four History failures; browser steps never ran.

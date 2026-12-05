@@ -11,7 +11,7 @@ import {pathToFileURL} from 'node:url';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
 const boot=source.indexOf("try{clerk=await loadLabAccount();");const bootEnd=source.indexOf("\n// Soul composer:",boot);assert.ok(boot>0&&bootEnd>boot);
-const testSource=source.slice(0,boot)+source.slice(bootEnd)+`clerk={isSignedIn:true,user:{id:'test'},session:{id:'synthetic-session',getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;userId='test';config={enabled:true,geminiEnabled:true,falEnabled:true,dailyLimitUsd:10,videoEngines:['wan','seedance'],concurrency:{image:4,video:1}};$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();await loadSoulProIdentity();await restoreStudioEntry();update();window.__labTest={lock,settled:()=>!busy&&!imageSubmissionPending&&!fastImageHandoff.active(),setBusy:value=>{busy=!!value;update();},setCustomerMode:value=>{customerMode=!!value;update();}};`;
+const testSource=source.slice(0,boot)+source.slice(bootEnd)+`clerk={isSignedIn:true,user:{id:'test'},session:{id:'synthetic-session',getToken:async()=> 'synthetic-token'},signOut:async()=>{}};owner=true;userId='test';config={enabled:true,seedream55Enabled:true,geminiEnabled:true,falEnabled:true,dailyLimitUsd:10,videoEngines:['wan','seedance'],concurrency:{image:4,video:1}};$('app').hidden=false;$('gate').hidden=true;await loadHistory();await loadPacks();await loadSoulProIdentity();await restoreStudioEntry();update();window.__labTest={lock,settled:()=>!busy&&!imageSubmissionPending&&!fastImageHandoff.active(),setBusy:value=>{busy=!!value;update();},setCustomerMode:value=>{customerMode=!!value;update();}};`;
 const server=http.createServer((req,res)=>{const pathname=new URL(req.url,'http://localhost').pathname;const path=resolve(root,'.'+pathname+(pathname.endsWith('/')?'index.html':''));if(!path.startsWith(root+'/')||!existsSync(path)){res.writeHead(404).end();return;}res.setHeader('Content-Type',({'.html':'text/html','.js':'text/javascript','.css':'text/css'})[extname(path)]||'text/plain');res.end(pathname==='/lab/lab.js'?testSource:readFileSync(path));});
 await new Promise(r=>server.listen(4179,'127.0.0.1',r));
 const browser=await chromium.launch({headless:true});
@@ -191,8 +191,52 @@ async function imageForm(x){
   await x.page.selectOption('#ratio:visible, #image-composer-ratio:visible','16:9');
   await setLegacyOutputFormat(x.page,'png');
 }
+async function verifyReferenceBudget(width){
+  const x=await workspace({width,height:width===390?844:900});
+  const page=x.page,prompt=page.locator('#image-composer-prompt');
+  await prompt.fill('X');
+  await page.locator('#reference-images').setInputFiles(['front','profile'].map(name=>({name:name+'.png',mimeType:'image/png',buffer:png})));
+  await waitRefs(page,2);await ready(page);
+  if(width===390&&!await page.locator('#composer-reference-intent-toggle').isVisible())
+    await page.locator('#image-composer-mobile-more').click();
+  await page.click('#composer-reference-intent-toggle');
+  await page.click('[data-reference-intent="references"]');
+  await page.locator('.composer-reference-role').nth(1).selectOption('identity');
+  const preview=page.locator('#reference-guidance-text');
+  const initial=await preview.textContent();
+  const opener='Keep the café light.\nKeep this line exactly: #987543. ';
+  const direction=opener.padEnd(5652-initial.length+1,'.');
+  await prompt.fill(direction);
+  const compiled=await preview.textContent();
+  assert.ok(compiled.length<=5000&&compiled.includes(direction),'The complete authored text fits after compaction');
+  assert.match(compiled,/Reference 1 \[General reference\]/);
+  assert.match(compiled,/Reference 2 \[Identity\]/);
+  assert.equal(await prompt.inputValue(),direction);
+  assert.equal(await page.locator('#image-composer-generate').isEnabled(),true);
+  const longest=direction.padEnd(4999,'x');
+  await prompt.fill(longest);
+  const overhead=(await preview.textContent()).length-longest.length;
+  const tooLong=longest.slice(0,5001-overhead);
+  await prompt.fill(tooLong);
+  assert.equal((await preview.textContent()).length,5001);
+  assert.equal(await page.locator('#image-composer-generate').isDisabled(),true);
+  assert.equal(count(x,'/api/quotes'),0);assert.equal(count(x,'/api/jobs'),0);
+  await prompt.fill(direction);
+  await page.locator('#image-composer-generate').click();
+  await waitAccepted(x,1);
+  assert.equal(count(x,'/api/quotes'),1);assert.equal(count(x,'/api/jobs'),1);
+  const quote=x.requests.find(r=>r.path==='/api/quotes').data;
+  assert.equal(quote.settings.prompt,direction);
+  assert.deepEqual(quote.settings.referenceRoles.map(r=>r.role),['none','identity']);
+  assert.deepEqual(x.errors,[]);
+  ok('Reference budget '+width+'px: '+compiled.length+' characters fit, 5,001 blocked, one explicit mocked job');
+  await x.context.close();
+ }
 try{
  let x;
+ if(process.env.PV_REFERENCE_FLOW_ONLY){
+  for(const width of [1440,390])await verifyReferenceBudget(width);
+ }
  // Retouch is a true route, not an overlay that forgets Image settings.
  {
   x=await workspace();
@@ -230,8 +274,7 @@ try{
     model:document.querySelector('#image-composer-model-label').textContent.trim(),
     role:document.querySelector('#reference-list .reference-item select')?.value||''
   })),before,'Image sources, prompt, model and ratio must remain untouched');
-  await x.page.locator('.pv-studios-trigger').click();
-  await x.page.locator('.pv-studios-retouch-link').click();
+  await x.page.locator('#tool-retouch').evaluate(button=>button.click());
   assert.match(x.page.url(),/tool=retouch/);
   await retouchTopAndBackButton(x.page);
   await x.page.click('#precision-return');
@@ -281,8 +324,7 @@ try{
   assert.match(x.page.url(),/tool=image/);
   // Public customers can inspect Retouch, but no metered service is enabled.
   await x.page.evaluate(()=>window.__labTest.setCustomerMode(true));
-  await x.page.locator('.pv-studios-trigger').click();
-  await x.page.locator('.pv-studios-retouch-link').click();
+  await x.page.locator('#tool-retouch').evaluate(button=>button.click());
   assert.equal(await x.page.locator('#precision-access-note').isVisible(),true);
   assert.equal(await x.page.locator('#precision-tool-magic').isDisabled(),true);
   assert.equal(await x.page.locator('#precision-generate').isDisabled(),true);

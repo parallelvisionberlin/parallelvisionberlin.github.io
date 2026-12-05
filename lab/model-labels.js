@@ -3,6 +3,7 @@
 // Used by History/Assets, the image viewer, status summaries, and pending cards.
 // Keep this independent of the DOM so older saved jobs can be tested unchanged.
 const exactModelNames=Object.freeze([
+  [/^openai\/gpt-image-2\.6-sunburst\//,'GPT Image 2.6'],
   [/^bytedance\/seedream-5\.0-lite\//,'Seedream 5 Lite'],
   [/^bytedance\/seedream-5\.5\//,'Seedream 5.5'],
   [/^bytedance\/seedream-5\.0-pro\//,'Seedream 5 Pro'],
@@ -19,6 +20,7 @@ const exactModelNames=Object.freeze([
 ]);
 
 const engineNames=Object.freeze({
+  gptimage:'GPT Image 2.6',
   seedream55:'Seedream 5.5',
   seedream:'Seedream 5 Pro',
   seedreamlite:'Seedream 5 Lite',

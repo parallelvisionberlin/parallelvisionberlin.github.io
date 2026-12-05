@@ -74,10 +74,15 @@
     const title=surface.querySelector('h1,h2');
     const first=grid.querySelector(':scope > button');
     if(!title||!first)return;
-    surface.classList.add('pv-phone-inspiration-lift');
+    if(!surface.classList.contains('pv-phone-inspiration-lift'))
+      surface.classList.add('pv-phone-inspiration-lift');
     const header=document.getElementById('studio-header');
     const headerBottom=header?.getBoundingClientRect().bottom||0;
-    const availableLift=Math.max(0,title.getBoundingClientRect().top-headerBottom-12);
+    const historyReturn=surface===welcome&&app.classList.contains('pv-moods-discovery-open')
+      ?document.getElementById('history-moods-toggle'):null;
+    const topBoundary=historyReturn?.getClientRects().length
+      ?Math.max(headerBottom,historyReturn.getBoundingClientRect().bottom):headerBottom;
+    const availableLift=Math.max(0,title.getBoundingClientRect().top-topBoundary-12);
     const overlap=Math.max(0,grid.getBoundingClientRect().bottom-deck.getBoundingClientRect().top+12);
     const lift=Math.ceil(Math.min(overlap,availableLift));
     if(lift>0)surface.style.setProperty('--pv-phone-inspiration-lift',lift+'px');
@@ -254,6 +259,7 @@
   window.addEventListener('pv-guest-photos-changed',sync);
   window.addEventListener('resize',sync,{passive:true});
   window.addEventListener('pageshow',sync);
+  document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync();});
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',sync,{once:true});
   else sync();
 })();

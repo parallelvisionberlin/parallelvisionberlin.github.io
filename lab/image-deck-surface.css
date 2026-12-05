@@ -235,7 +235,9 @@ html:not(.pv-native-lab) #image-composer .composer-reference-intent{
         line-height:16px!important;
         padding:5px 4px!important;
       }
-      & [data-deck-slot="controls"]{grid-area:1 / 2!important;align-self:center!important;height:45px!important;min-height:45px!important;gap:5px!important}
+      & [data-deck-slot="controls"]{grid-area:1 / 2!important;align-self:center!important;height:45px!important;min-height:45px!important;gap:1px!important}
+      /* The signed-in ratio picker reserves 85px for its 68px control and arrow. */
+      & #pv-guest-ratio{margin-inline-end:17px!important}
       & [data-deck-control="retouch"]{display:none!important}
       & [data-deck-slot="generate"]{grid-area:1 / 3!important;align-self:center!important;width:128px!important;min-width:128px!important;height:52px!important;min-height:52px!important;max-height:52px!important;border-radius:11px!important;font-size:16px!important}
     }
@@ -320,6 +322,17 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-s
     border:1px solid #484a4c!important;border-radius:10px!important;
     background:linear-gradient(145deg,#323436,#242628)!important;color:#f1f1ef!important;
   }
+  /* The clear button shares the portrait's grid cell and sits at its upper-right corner. */
+  & #composer-character-remove:not([hidden]){
+    display:grid;place-items:center;position:relative;z-index:3;box-sizing:border-box;
+    width:24px;min-width:24px;height:24px;min-height:24px;padding:0;
+    margin:0 3px calc(var(--pv-character-size) - 27px) 0;
+    border:1px solid #ffffff4d;border-radius:5px;background:#111d;color:#fff;
+    font:500 16px/1 Arial,sans-serif;cursor:pointer;
+  }
+  & #composer-character-remove[hidden]{display:none!important}
+  & #composer-character-remove:focus-visible{outline:2px solid #fff;outline-offset:1px}
+  & #composer-character-remove:disabled{cursor:not-allowed;opacity:.5}
   & #composer-character::before{
     content:'+';position:absolute;z-index:2;top:5px;left:5px;
     display:grid;place-items:center;width:18px;height:18px;border-radius:4px;
@@ -351,7 +364,7 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-s
     & [data-deck-slot="prompt"]{grid-area:1 / 1!important;min-height:64px!important;height:auto!important;max-height:none!important}
     & #image-composer-prompt{min-height:54px!important;max-height:136px!important;white-space:pre-wrap!important}
     & [data-deck-slot="controls"]{grid-area:2 / 1!important;height:41px!important;min-height:41px!important;gap:6px!important}
-    & #composer-character:not([hidden]){grid-area:1 / 2 / 3 / 3!important;align-self:end!important;justify-self:end!important}
+    & :is(#composer-character,#composer-character-remove):not([hidden]){grid-area:1 / 2 / 3 / 3!important;align-self:end!important;justify-self:end!important}
     & #image-composer-generate{
       grid-area:1 / 3 / 3 / 4!important;align-self:end!important;width:144px!important;min-width:144px!important;
       height:84px!important;min-height:84px!important;max-height:84px!important;border-radius:13px!important;
@@ -367,7 +380,7 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-s
     & .image-composer-top{grid-area:1 / 1 / 2 / 4!important;min-width:0!important}
     & .composer-controls{grid-area:2 / 1 / 3 / 4!important;display:flex!important;flex-wrap:wrap!important;width:100%!important;min-width:0!important}
     & .composer-flex{display:none!important}
-    & #composer-character:not([hidden]){grid-area:3 / 2!important;align-self:end!important;justify-self:end!important}
+    & :is(#composer-character,#composer-character-remove):not([hidden]){grid-area:3 / 2!important;align-self:end!important;justify-self:end!important}
     & #image-composer-generate{grid-area:3 / 3!important;align-self:end!important;width:144px!important;min-width:144px!important;height:84px!important;min-height:84px!important}
   }
 }
@@ -376,7 +389,11 @@ html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-s
     --pv-character-size:50px;grid-template-columns:50px minmax(0,1fr)!important;
     & .image-composer-top{grid-area:1 / 1 / 2 / 3!important}
     & .composer-controls{grid-area:2 / 1 / 3 / 3!important}
-    & #composer-character:not([hidden]){grid-area:3 / 1!important}
+    & :is(#composer-character,#composer-character-remove):not([hidden]){grid-area:3 / 1!important}
+    & #composer-character-remove:not([hidden]){
+      margin:0 0 calc(var(--pv-character-size) - 24px) 0;
+      border-top-right-radius:10px;
+    }
     & #image-composer-generate{grid-area:3 / 2!important;width:100%!important;min-width:0!important;height:56px!important;min-height:56px!important}
     & #composer-character-name{font-size:8px!important;padding:12px 4px 4px!important}
     & #composer-character::before{top:3px;left:3px;width:15px;height:15px;font-size:15px}
@@ -440,25 +457,3 @@ html:not(.pv-native-lab) #app.image-studio-active #image-composer
 #soul-mood-use {background:#eceee9;color:#191b19;border:1px solid #eceee9}
 #soul-mood-remove {background:transparent;color:#d0d4cf;border:1px solid #494e48}
 @media(max-width:479px){#soul-mood-dialog {padding:24px}#soul-mood-dialog .soul-mood-actions {display:grid;grid-template-columns:1fr 1fr}}
-
-/* PV Still: dismiss only the selected Soul ID. Overlay the Character grid
-   cell without adding a column, changing the deck frame or nesting buttons. */
-html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-still-character #composer-character-remove:not([hidden]){
-  display:grid!important;grid-area:1 / 2 / 3 / 3!important;place-items:center!important;
-  position:relative!important;z-index:5!important;box-sizing:border-box!important;
-  justify-self:end!important;align-self:end!important;
-  margin:0 4px calc(var(--pv-character-size) - 24px) 0!important;
-  width:20px!important;min-width:20px!important;height:20px!important;min-height:20px!important;
-  padding:0!important;border:1px solid #ffffff4d!important;border-radius:5px!important;
-  color:#fff!important;background:#111c!important;font:500 16px/1 Arial,sans-serif!important;
-  cursor:pointer!important;
-}
-#image-composer #composer-character-remove[hidden]{display:none!important}
-#image-composer #composer-character-remove:disabled{cursor:not-allowed!important;opacity:.5}
-#image-composer #composer-character-remove:focus-visible{outline:2px solid #fff!important;outline-offset:2px!important}
-@media(max-width:1179px),(max-height:679px){
-  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-still-character #composer-character-remove:not([hidden]){grid-area:3 / 2!important}
-}
-@media(max-width:899px){
-  html:not(.pv-native-lab) #main #app.image-studio-active #image-composer.has-pv-still-character #composer-character-remove:not([hidden]){grid-area:3 / 1!important}
-}

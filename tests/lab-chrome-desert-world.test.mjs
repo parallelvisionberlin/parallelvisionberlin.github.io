@@ -32,16 +32,35 @@ test('preset skips Styling and Location, ordinary Full Editorial retains four st
 test('preset handoff, crop, credit preflight and review are present',()=>{
  assert.match(full,/const curatedWorld=resolveEditorialWorld\(location\.search\)/);
  assert.match(full,/if\(curatedWorld\)void loadWorldReferences\(\)/);
- assert.match(full,/curatedWorld\?curatedWorld\.prompt/);
- assert.match(full,/async function worldReferenceFile\(reference\)/);
+ assert.match(full,/curatedWorld&&!platformSelected\(\)\?curatedWorld\.prompt/,'Chrome Desert supplies its prompt unless Platform replaces the environment');
+ assert.match(full,/async function worldReferenceFile\(reference,worldName='Chrome Desert'\)/);
+ assert.match(full,/blob\.type!==\(reference\.type\|\|'image\/jpeg'\)/,'Default Chrome Desert scenery must still be JPEG');
  assert.match(full,/await fetch\(reference\.src/);
- assert.match(full,/await loadWorldReferences\(\);if\(worldLoadError\)throw worldLoadError/);
+ assert.match(full,/if\(curatedWorld&&!campaign\)\{await loadWorldReferences\(\);if\(worldLoadError\)throw worldLoadError/,'The active Chrome Desert preset must load successfully before quoting');
  assert.match(full,/previousEditorialStep\(step,Boolean\(curatedWorld\)\)/);
  assert.match(full,/nextEditorialStep\(step,Boolean\(curatedWorld\)\)/);
  assert.match(html,/id="editorial-world-preset" hidden/);
  assert.match(html,/id="editorial-review-world" hidden/);
  assert.match(html,/full-editorial-world-preset\.css/);
- assert.match(full,/const quotes=await Promise\.all/);
+ assert.match(full,/for\(const plan of plans\)\{\s*if\(revisionId!==revision\)return;\s*const response=await api\('\/api\/quotes'/,'Review prices each current shot after the previous references have been verified');
  assert.match(full,/validQuote\(q\)/);
  assert.match(full,/if\(!profile\)\{await signIn\(\);return\}/);
+});
+
+test('curated-world context is compact on desktop and phone with no tab overlap',()=>{
+ const css=readFileSync(path.join(root,'lab/full-editorial-world-preset.css'),'utf8');
+ const compact=css.slice(css.indexOf('/* Compact featured-world context on all browsers.'));
+ assert.ok(css.includes('/* Compact featured-world context on all browsers.'),'New scoped rules exist');
+ assert.match(compact,/@media\(min-width:601px\)/);
+ assert.match(compact,/@media\(max-width:600px\)/);
+ assert.match(compact,/grid-template-columns:58px minmax\(0,1fr\) auto/);
+ assert.match(compact,/grid-template-columns:48px minmax\(0,1fr\) auto/);
+ assert.match(compact,/#panel-model\[data-model-mode="casting"\] \.editorial-casting-tabs/);
+ assert.match(compact,/#panel-model\[data-model-mode="saved"\] \.editorial-casting-tabs/);
+ assert.match(compact,/margin-top:0!important/);
+ assert.match(compact,/\.editorial-world-preset-copy p\{\s*display:none/);
+ assert.match(compact,/body\.editorial-web\.editorial-world-active #panel-model/);
+ assert.match(html,/full-editorial-world-preset\.css\?v=20261123-world-compact-desktop-mobile1/);
+ assert.match(html,/<small>World selected<\/small>/);
+ assert.match(html,/href="\.\/full-editorial\.html\?start=1">Start from scratch<\/a>/);
 });

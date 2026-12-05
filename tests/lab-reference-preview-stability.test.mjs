@@ -74,6 +74,31 @@ test('Composer preserves image DOM and source during repeated updates and upload
   f.first.role='identity';f.sync();
   assert.ok(f.tray.rebuilds>rebuilds,'A deliberate reference edit still rebuilds controls');
 });
+test('PV Still previews its active source with mouse or keyboard and keeps removal independent',()=>{
+  const {ctx,sync,tray}=fixture();
+  const file={name:'source.png'},previews=[];
+  Object.assign(ctx,{imageEngine:'soulpro',isSoul2:()=>true,owner:true,
+    file,sourceUrl:'blob:base',sourceWidth:1800,sourceHeight:2400,
+    viewReference:(item,index)=>previews.push({item,index})});
+  const event={preventDefault(){},stopPropagation(){}};
+  sync();
+  const tile=tray.children[0],image=tile.children[0];
+  assert.equal(tile.onclick,undefined,'The tile must not open the file chooser');
+  assert.equal(tile.onkeydown,undefined,'Remove must handle its own keyboard activation');
+  assert.equal(image.attributes['aria-label'],'Preview base image');
+  image.events.click(event);
+  for(const key of ['Enter',' '])image.events.keydown({...event,key});
+  assert.equal(previews.length,3);
+  for(const {item,index} of previews){
+    assert.equal(index,0);
+    assert.equal(item.file,file);
+    assert.deepEqual([item.width,item.height],[1800,2400]);
+  }
+  ctx.busy=true;sync();image.events.click(event);
+  ctx.busy=false;sync();assert.equal(tile.draggable,false);
+  ctx.sourceUrl='blob:replacement';image.events.click(event);
+  assert.equal(previews.length,3,'Busy and stale previews are ignored');
+});
 test('Thumbnail error falls back once and ends with a readable unavailable state',()=>{
   const f=fixture();f.sync();const tile=f.tray.children[0],image=tile.children[0];
   image.events.error();assert.equal(image.src,'blob:preview');
@@ -87,4 +112,11 @@ test('Discreet concealment and nonblinking disabled header are preserved',()=>{
   assert.match(css,/#studio-header \.tool-switch \.tool-tab:disabled\{opacity:1/);
   // Require a cache-versioned Studio module without pinning an obsolete release ID.
   assert.match(html,/<script type="module" src="\.\/lab\.js\?v=[a-zA-Z0-9_-]+/);
+});
+
+test('The production Studio entry URL stays within the verified request size',()=>{
+  const entry=html.match(/<script type="module" src="(\.\/lab\.js\?[^"]+)"/);
+  assert.ok(entry,'Studio must load the versioned app module');
+  const url=new URL(entry[1].replaceAll('&amp;','&'),'https://pvlab.studio/studio');
+  assert.ok(url.href.length<=2048,'Long historical cache queries returned HTTP 400 on the production route');
 });

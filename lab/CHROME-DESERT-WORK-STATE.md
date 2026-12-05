@@ -30,3 +30,11 @@
 
 ## Remaining limitation
 - No authenticated customer session or paid image generation was executed in production. Public guest route and the mocked exact-quote contract are verified, but real user billing/provider completion is not claimed.
+
+## Compact Create World handoff / 2026-11-23
+- User's iPhone and desktop screenshots show that the tall Chrome Desert confirmation pushes the actual casting gallery down. On desktop, `full-editorial-identity-refresh.css` also assigns casting tabs a -40px top margin, which overlays the world confirmation card.
+- A prior phone-only PR #1141 was not merged, and therefore was not live. This replacement is based on newer main and covers desktop, tablet and phone.
+- The selected world is now shown as a borderless ~50px-high context strip, with thumbnail, short title and the existing Start from scratch link. Descriptive copy is hidden. Only curated-world routes are affected.
+- Desktop world routes restore casting and saved tabs to normal flow to remove overlap. Standard Full Editorial, loading of scenery references, model selection, review, wallet quote and job creation are not changed.
+- Files: `lab/full-editorial-world-preset.css`, versioned reference in `lab/full-editorial.html`, focused regression in `tests/lab-chrome-desert-world.test.mjs`.
+- Validation: source and CI checks pending; publication to Cloudflare and signed-in testing must be separately verified.

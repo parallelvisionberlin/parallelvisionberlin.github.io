@@ -67,6 +67,14 @@ jobs:
         run: |
           npm install --prefix /tmp/pv-first-image --no-audit --no-fund playwright@1.62.1
           /tmp/pv-first-image/node_modules/.bin/playwright install --with-deps chromium
+      - name: Verify editorial masonry, ranking and photo handoff
+        env:
+          PV_PLAYWRIGHT_MODULE: /tmp/pv-first-image/node_modules/playwright/index.mjs
+        run: node tests/lab-mobile-mood-entry.mjs --editorial-catalog-only
+      - name: Verify signed-in mobile Inspiration catalog and resume
+        env:
+          PV_PLAYWRIGHT_MODULE: /tmp/pv-first-image/node_modules/playwright/index.mjs
+        run: node tests/lab-first-image-instant-browser.mjs --inspiration-toggle-only
       - name: Verify mobile Mood selection scrolls to Generate without keyboard
         env:
           PV_PLAYWRIGHT_MODULE: /tmp/pv-first-image/node_modules/playwright/index.mjs
@@ -75,3 +83,23 @@ jobs:
         env:
           PV_PLAYWRIGHT_MODULE: /tmp/pv-first-image/node_modules/playwright/index.mjs
         run: node tests/lab-first-image-instant-browser.mjs
+
+  stability-browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install isolated browsers for the affected cancellation and resume paths
+        run: |
+          npm install --prefix /tmp/pv-stability --no-audit --no-fund playwright@1.62.1
+          /tmp/pv-stability/node_modules/.bin/playwright install --with-deps chromium webkit
+      - name: Verify five-second cancellation, one submission and iOS-engine resume without paid calls
+        env:
+          PV_PLAYWRIGHT_MODULE: /tmp/pv-stability/node_modules/playwright/index.mjs
+        run: |
+          PV_BROWSER_ENGINE=chromium node tests/lab-first-image-instant-browser.mjs --cancel-window-only
+          PV_BROWSER_ENGINE=webkit node tests/lab-first-image-instant-browser.mjs --cancel-window-only
+          PV_BROWSER_ENGINE=webkit node tests/lab-first-image-instant-browser.mjs --inspiration-toggle-only

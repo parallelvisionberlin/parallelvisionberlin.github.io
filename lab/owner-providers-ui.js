@@ -84,7 +84,7 @@ export function renderOwnerProviderFinances(data){
       stat('Last successful sync',timeString(p.lastSuccess),p.lastChecked?'Checked '+timeString(p.lastChecked):'')
     );
     const actions=element('div','owner-provider-detail-action');
-    const link=element('a','',p.id==='fashn'?'API dashboard ↗':'Billing dashboard ↗');
+    const link=element('a','',p.id==='fashn'?'API dashboard':'Billing dashboard');
     link.href=billingUrls[p.id];link.target='_blank';link.rel='noopener noreferrer';
     actions.append(statusOf(p),link);row.append(actions);
     if(p.id==='spicy'&&p.funding){

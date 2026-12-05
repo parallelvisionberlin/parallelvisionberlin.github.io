@@ -15,7 +15,7 @@ let ninaWebQualityPending = false;
 let ninaWebQualityDone = false;
 let ninaWebAuthResuming = false;
 
-const DEVELOPMENT = window.location.protocol === "http:";
+const DEVELOPMENT = window.location.protocol === "http:" && ["localhost", "127.0.0.1", "[::1]"].includes(window.location.hostname);
 const ANAM_SESSION_TOKEN_ENDPOINT = DEVELOPMENT
   ? `http://${window.location.hostname}:8787/session-token`
   : "https://parallel-vision-anam-token.parallelvision.workers.dev/session-token";
@@ -155,6 +155,9 @@ let ninaCreditsBalance = null;
 let ninaCreditsLoadPromise = null;
 let ninaCreditsLoadUserId = "";
 let ninaOwnerBypass = false;
+let ninaAccountLookup = null;
+let ninaEligibilityRevision = 0;
+let ninaObservedSession = null;
 let ninaCreditsPurchasePending = false;
 let ninaCheckoutReturnPromise = null;
 let ninaCreditsPurchaseTrigger = null;
@@ -277,7 +280,7 @@ function readNinaAuthReturn() {
     const value = JSON.parse(stored || "null");
     const url = new URL(value?.path || "", window.location.origin);
     if (url.origin !== window.location.origin || !value?.path?.startsWith("/")) return null;
-    return { path: `${url.pathname}${url.search}${url.hash}`, action: value.action === "signal" ? "signal" : "" };
+    return { path: `${url.pathname}${url.search}${url.hash}`, action: ["signal", "credits"].includes(value.action) ? value.action : "" };
   } catch { return null; }
 }
 
@@ -516,6 +519,18 @@ function updateNinaAccountControls(clerk = ninaClerk) {
   if (ninaAccountNewsletter) ninaAccountNewsletter.hidden = true;
   const userLabel = clerk?.user?.fullName || clerk?.user?.firstName || clerk?.user?.primaryEmailAddress?.emailAddress || "Connected account";
   if (ninaAccountName) ninaAccountName.textContent = userLabel;
+  const session = signedIn ? clerk.session : null;
+  if (ninaObservedSession !== session) {
+    ninaObservedSession = session;
+    ninaAccountLookup = null;
+    ninaCreditsRequest += 1;
+    ninaCreditsLoadPromise = null;
+    ninaCreditsBalance = null;
+    ninaOwnerBypass = false;
+    if (ninaOverlay?.classList.contains("is-open") && !ninaConnecting && !ninaClient) {
+      void refreshNinaEligibility();
+    }
+  }
   if (signedIn) {
     void loadAccountDisplayName(clerk, userLabel);
     void loadSignalCreditBalance(clerk);
@@ -553,18 +568,43 @@ function syncNinaAccountCreditActions(balance, language = document.documentEleme
   }
 }
 
+// Only these authenticated reads may retry a 401. Never replay a session or payment POST.
+async function readNinaAccountEndpoint(session, path) {
+  const controller = new AbortController();
+  const url = ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "") + path;
+  const read = async () => {
+    for (const refresh of [false, true]) {
+      const token = await session.getToken(refresh ? { skipCache: true } : undefined);
+      if (controller.signal.aborted) throw new Error("Account check cancelled");
+      if (!token) throw Object.assign(new Error("Sign in required"), { code: "sign_in_required" });
+      const response = await fetch(url, {
+        signal: controller.signal, cache: "no-store",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/json" }
+      });
+      if (response.status === 401 && !refresh) continue;
+      const data = await response.json();
+      if (!response.ok) throw Object.assign(new Error("Account check failed"), {
+        code: response.status === 401 ? "sign_in_required" : data?.code
+      });
+      return { data, token };
+    }
+  };
+  try { return await withNinaDeadline(read()); }
+  finally { controller.abort(); }
+}
+
 async function loadAccountDisplayName(clerk = ninaClerk, fallback = "Connected account") {
   if (ninaAccountNewsletter) ninaAccountNewsletter.hidden = true;
   if (ninaAccountAgency) ninaAccountAgency.hidden = true;
   if (!ninaAccountName || !clerk?.isSignedIn || !clerk?.session) return;
-  try {
-    const token = await clerk.session.getToken();
-    const response = await fetch(`${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}/api/account`, {
-      cache: "no-store",
-      headers: { "Authorization": `Bearer ${token}`, "Accept": "application/json" }
-    });
-    const data = await response.json().catch(() => ({}));
-    if (response.ok) {
+  const session = clerk.session;
+  if (ninaAccountLookup?.session === session) return ninaAccountLookup.promise;
+  const lookup = { session };
+  ninaAccountLookup = lookup;
+  lookup.promise = (async () => {
+    try {
+      const { data, token } = await readNinaAccountEndpoint(session, "/api/account");
+      if (clerk.session !== session || ninaAccountLookup !== lookup) return;
       if (typeof data.displayName === "string" && data.displayName.trim()) ninaAccountName.textContent = data.displayName.trim();
       if (ninaAccountAnalytics) ninaAccountAnalytics.hidden = data.role !== "owner";
       if (ninaAccountAgency) ninaAccountAgency.hidden = data.role !== "owner";
@@ -572,11 +612,15 @@ async function loadAccountDisplayName(clerk = ninaClerk, fallback = "Connected a
       if (ninaAccountNewsletter) ninaAccountNewsletter.hidden = data.role !== "user";
       ninaReferralCodeValue = normalizedReferralCode(data.referral_code);
       ninaReferralLink = typeof data.referral_link === "string" ? data.referral_link : "";
-      await submitCapturedReferral(clerk, data, token);
+      void submitCapturedReferral(clerk, data, token);
+      return data.role;
+    } catch {
+      if (clerk.session === session && ninaAccountLookup === lookup) ninaAccountName.textContent = fallback;
+    } finally {
+      if (ninaAccountLookup === lookup) ninaAccountLookup = null;
     }
-  } catch {
-    ninaAccountName.textContent = fallback;
-  }
+  })();
+  return lookup.promise;
 }
 
 function loadSignalCreditBalance(clerk = ninaClerk, force = false) {
@@ -603,18 +647,7 @@ function loadSignalCreditBalance(clerk = ninaClerk, force = false) {
   ninaCreditsLoadUserId = userId;
   ninaCreditsLoadPromise = (async () => {
     try {
-      const token = await clerk.session.getToken();
-      if (!token) throw new Error("Account token unavailable");
-      const response = await fetch(`${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}/api/nina/credits`, {
-        headers: { "Authorization": `Bearer ${token}`, "Accept": "application/json" },
-        cache: "no-store"
-      });
-      const data = await response.json();
-      if (!response.ok) {
-        const error = new Error(typeof data?.error === "string" ? data.error : "Signal Credit balance unavailable");
-        error.code = data?.code;
-        throw error;
-      }
+      const { data } = await readNinaAccountEndpoint(clerk.session, "/api/nina/credits");
       if (!Number.isSafeInteger(data?.balance) || data.balance < 0) throw new Error("Invalid Signal Credit balance");
       if (requestId !== ninaCreditsRequest) return null;
       ninaTrialPromotion.observeUsage(clerk.user, data);
@@ -637,12 +670,12 @@ function loadSignalCreditBalance(clerk = ninaClerk, force = false) {
         ninaSignalCredits.textContent = "Unavailable";
         if (ninaLiveTime) ninaLiveTime.textContent = "Unavailable";
       }
-      ninaSignalCredits.dataset.state = verificationRequired ? "verification-required" : "unavailable";
+      ninaSignalCredits.dataset.state = verificationRequired ? "verification-required" : error?.code === "sign_in_required" ? "signin" : "unavailable";
       logDevelopmentError("Signal Credit balance unavailable.", error);
       return null;
     }
   })().finally(() => {
-    if (ninaCreditsLoadUserId === userId) {
+    if (requestId === ninaCreditsRequest) {
       ninaCreditsLoadPromise = null;
       ninaCreditsLoadUserId = "";
     }
@@ -652,7 +685,7 @@ function loadSignalCreditBalance(clerk = ninaClerk, force = false) {
 
 function loadNinaClerkUI() {
   if (window.__internal_ClerkUICtor) return Promise.resolve(window.__internal_ClerkUICtor);
-  if (!ninaClerkUILoading) ninaClerkUILoading = new Promise((resolve, reject) => {
+  if (!ninaClerkUILoading) ninaClerkUILoading = withNinaDeadline(new Promise((resolve, reject) => {
     const script = document.createElement("script");
     script.src = `https://${CLERK_CONFIGURATION.frontendDomain}/npm/@clerk/ui@1/dist/ui.browser.js`;
     script.async = true;
@@ -662,45 +695,52 @@ function loadNinaClerkUI() {
       : reject(new Error("Clerk UI did not initialize")), { once: true });
     script.addEventListener("error", () => reject(new Error("Unable to load Clerk UI")), { once: true });
     document.head.appendChild(script);
-  }).catch(error => {
+  })).catch(error => {
     ninaClerkUILoading = null;
     throw error;
   });
   return ninaClerkUILoading;
 }
 
+async function loadWebClerk() {
+  const { Clerk } = await import("https://esm.sh/@clerk/clerk-js@6?bundle");
+  const ClerkUI = await loadNinaClerkUI();
+  const clerk = new Clerk(CLERK_CONFIGURATION.publishableKey);
+  await clerk.load({ ui: { ClerkUI } });
+  return clerk;
+}
+
 async function initializeNinaAuth() {
   // The app uses its native session, not a second Clerk browser client.
   if (location.pathname === "/nina-app.html" && window.__PV_NINA_AUTH_PROVIDER__) {
-    if (!ninaAuthInitialization) ninaAuthInitialization = window.__PV_NINA_AUTH_PROVIDER__()
+    if (!ninaAuthInitialization) ninaAuthInitialization = withNinaDeadline(window.__PV_NINA_AUTH_PROVIDER__())
       .then(clerk => { ninaClerk = clerk; updateNinaAccountControls(clerk); return clerk; })
-      .catch(error => { ninaAuthInitialization = null; throw error; });
+      .catch(() => { ninaAuthInitialization = null; return null; });
     return ninaAuthInitialization;
   }
   if (!ninaAuthInitialization) ninaAuthInitialization = (async () => {
     if (ninaSignIn) ninaSignIn.disabled = true;
     if (ninaSignInEmail) ninaSignInEmail.disabled = true;
-    const { Clerk } = await import("https://esm.sh/@clerk/clerk-js@6?bundle");
-    const ClerkUI = await loadNinaClerkUI();
-    const clerk = ninaClerk || new Clerk(CLERK_CONFIGURATION.publishableKey);
-    await clerk.load({ ui: { ClerkUI } });
-    ninaClerk = clerk;
-    clerk.addListener?.(() => {
-      updateNinaAccountControls(clerk);
-      if (NINA_WEB_FLOW) queueMicrotask(() => resumeNinaWebAuth(clerk));
-      if (clerk.isSignedIn && new URLSearchParams(window.location.search).get("ninaCredits") === "success") {
-        queueMicrotask(() => void handleSignalCreditReturn());
-      }
-    });
+    const clerk = ninaClerk || await withNinaDeadline(loadWebClerk(), 15000);
+    if (!ninaClerk) {
+      ninaClerk = clerk;
+      clerk.addListener?.(() => {
+        updateNinaAccountControls(clerk);
+        if (NINA_WEB_FLOW) queueMicrotask(() => resumeNinaWebAuth(clerk));
+        if (clerk.isSignedIn && new URLSearchParams(window.location.search).get("ninaCredits") === "success") {
+          queueMicrotask(() => void handleSignalCreditReturn());
+        }
+      });
+    }
     updateNinaAccountControls(clerk);
     const callbackUrl = new URL(window.location.href);
     if (callbackUrl.searchParams.get("nina_clerk_callback") === "1") {
       callbackUrl.searchParams.delete("nina_clerk_callback");
-      await clerk.handleRedirectCallback({
+      await withNinaDeadline(clerk.handleRedirectCallback({
         redirectUrl: callbackUrl.href,
         afterSignInUrl: callbackUrl.href,
         afterSignUpUrl: callbackUrl.href
-      });
+      }), 15000);
       if (clerk.isSignedIn && clerk.session) trackNinaAuthCompleted();
       return clerk;
     }
@@ -726,7 +766,7 @@ async function initializeNinaAuth() {
 
 async function authenticationHeaders() {
   const clerk = await initializeNinaAuth();
-  const token = await clerk?.session?.getToken?.();
+  const token = await withNinaDeadline(clerk?.session?.getToken?.());
   if (token) return { "Content-Type": "application/json", "Authorization": `Bearer ${token}` };
   return clerk ? { "Content-Type": "application/json" } : legacyOwnerMemoryHeaders();
 }
@@ -785,6 +825,9 @@ function initializeSignalCreditPurchaseUI() {
       closeNinaAccountPanel();
       void routeNinaTrigger(event.currentTarget);
     } else openSignalCreditPurchase();
+  });
+  document.querySelectorAll("[data-nina-buy]").forEach(button => {
+    button.addEventListener("click", () => openSignalCreditPurchase());
   });
   syncAccountLanguage();
   ninaCreditsPurchaseClose.addEventListener("click", () => closeSignalCreditPurchase(true));
@@ -879,6 +922,7 @@ function initializeNinaLiveTimeControls() {
   stage.appendChild(ninaLiveTimeControls);
   ninaLiveCountdown = ninaLiveTimeControls.querySelector(".nina-live-countdown");
   ninaGetMoreTime = ninaLiveTimeControls.querySelector("button");
+  if (NINA_WEB_FLOW) ninaGetMoreTime.textContent = "Buy credits";
   ninaGetMoreTime.addEventListener("click", () => openSignalCreditPurchase());
 }
 
@@ -940,12 +984,20 @@ function clearSignalCreditCheckoutState() {
 
 async function startSignalCreditCheckout(packId) {
   if (ninaCreditsPurchasePending || !SIGNAL_CREDIT_PACK_IDS.has(packId)) return;
+  if ((ninaClient || ninaUsageSessionId) && !window.confirm("End your conversation with Nina and continue to secure checkout?")) return;
   setCheckoutPending(true);
   ninaCreditsPurchaseStatus.textContent = "Preparing checkout...";
   const checkoutEndpoint = `${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}/api/nina/credits/checkout`;
   const endpointUrl = new URL(checkoutEndpoint);
   try {
     const clerk = await withNinaDeadline(initializeNinaAuth());
+    if (NINA_WEB_FLOW && clerk && !clerk.isSignedIn) {
+      setCheckoutPending(false);
+      closeSignalCreditPurchase(true);
+      storeNinaAuthReturn("credits");
+      await clerk.openSignIn();
+      return;
+    }
     const token = await withNinaDeadline(clerk?.session?.getToken?.());
     if (!clerk?.isSignedIn || !token) {
       console.warn("Signal Credit checkout has no authenticated session.", {
@@ -1456,25 +1508,53 @@ function showNinaSignInRequired() {
   setNinaScrim("SIGN IN TO OPEN THE SIGNAL", "", "Memory and Signal Credits are connected to your account.", "SIGN IN");
   if (ninaEligibilityStatus) ninaEligibilityStatus.textContent = "SIGN IN TO OPEN THE SIGNAL";
   ninaStatus.textContent = "SIGN IN REQUIRED";
+  startNina.disabled = false;
+  startNina.textContent = "SIGN IN";
+  ninaPrimaryAction = "signin";
   ninaScrimAction = "signin";
 }
 
-async function refreshNinaEligibility() {
-  const clerk = await initializeNinaAuth();
-  if (!clerk?.isSignedIn || !clerk?.session) {
-    if (ninaPrivateAccessVerified) {
-      showNinaReady(null, "PRIVATE ACCESS VERIFIED");
-      return null;
-    }
-    showNinaSignInRequired();
-    return null;
-  }
+function showNinaEligibilityError(message) {
+  showNinaFailure(message);
+  if (ninaEligibilityStatus) ninaEligibilityStatus.textContent = message;
+  ninaPrimaryAction = ninaScrimAction = "eligibility";
+}
+
+async function checkNinaAccess(clerk) {
+  const session = clerk.session;
+  // The account Worker verifies this role. Session creation independently authenticates it again.
+  const role = await loadAccountDisplayName(clerk);
+  if (clerk.session !== session || !clerk.isSignedIn) return { state: "signin" };
+  if (role === "owner") return { state: "owner" };
   const balance = await loadSignalCreditBalance(clerk, true);
-  if (ninaOwnerBypass) showNinaReady(null, "OWNER SIGNAL · UNMETERED");
-  else if (balance === 0) showNoSignalCredits();
-  else if (Number.isSafeInteger(balance) && balance > 0) showNinaReady(balance);
-  else showNinaFailure("Unable to confirm your Signal Credit balance. Try again.");
-  return balance;
+  if (clerk.session !== session || !clerk.isSignedIn) return { state: "signin" };
+  if (ninaOwnerBypass) return { state: "owner" };
+  if (balance === 0) return { state: "empty" };
+  if (Number.isSafeInteger(balance) && balance > 0) return { state: "ready", balance };
+  return { state: ninaSignalCredits?.dataset.state || "unavailable" };
+}
+
+function showNinaAccessResult(result) {
+  if (result.state === "owner") showNinaReady(null, "OWNER SIGNAL · UNMETERED");
+  else if (result.state === "ready") showNinaReady(result.balance);
+  else if (result.state === "empty") showNoSignalCredits();
+  else if (result.state === "signin") showNinaSignInRequired();
+  else showNinaEligibilityError(result.state === "verification-required"
+    ? "Confirm your email to open the signal."
+    : "Unable to confirm your Signal Credits. Try again.");
+}
+
+async function refreshNinaEligibility() {
+  const revision = ++ninaEligibilityRevision;
+  const current = () => revision === ninaEligibilityRevision && ninaOverlay.classList.contains("is-open") && !ninaConnecting && !ninaClient;
+  if (!current()) return;
+  showNinaEligibilityLoading();
+  const clerk = await initializeNinaAuth();
+  if (!current()) return;
+  if ((!clerk?.isSignedIn || !clerk.session) && ninaPrivateAccessVerified) return showNinaReady(null, "PRIVATE ACCESS VERIFIED");
+  if (!clerk) return showNinaEligibilityError("Unable to reach sign-in. Try again.");
+  const result = clerk.isSignedIn && clerk.session ? await checkNinaAccess(clerk) : { state: "signin" };
+  if (current()) showNinaAccessResult(result);
 }
 
 function stopNinaMicrophone() {
@@ -1671,8 +1751,8 @@ async function setupNinaMicrophones() {
       const savedId = readPreferredMicrophone();
       const capture = acquireNinaMicrophone(savedId);
       sequence = ninaMicrophoneSequence;
-      await capture;
-      const microphones = await listMicrophones();
+      await withNinaDeadline(capture, 15000);
+      const microphones = await withNinaDeadline(listMicrophones());
       if (attempt !== ninaAttempt || sequence !== ninaMicrophoneSequence) return;
       if (!microphones.length) {
         stopNinaMicrophone();
@@ -1849,10 +1929,10 @@ function clearNinaAnalyticsHeartbeat() {
   ninaAnalyticsHeartbeatTimer = null;
 }
 
-function ninaAnalyticsRequest(path, body, keepalive = false) {
+function ninaAnalyticsRequest(path, body, keepalive = false, headers = ninaAnalyticsHeaders) {
   return fetch(`${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}${path}`, {
     method: "POST",
-    headers: ninaAnalyticsHeaders || { "Content-Type": "application/json" },
+    headers: headers || { "Content-Type": "application/json" },
     body: JSON.stringify({ visitorId: ninaVisitorId, ...body }),
     keepalive
   });
@@ -1862,12 +1942,16 @@ async function startNinaAnalyticsSession() {
   if (!ninaAnalyticsEntryId || ninaAnalyticsSessionId) return ninaAnalyticsSessionId;
   if (ninaAnalyticsStartPromise) return ninaAnalyticsStartPromise;
   const entryId = ninaAnalyticsEntryId;
+  const conversationId = ninaServerConversationId || null;
   ninaAnalyticsStartPromise = (async () => {
     try {
-      ninaAnalyticsHeaders = await authenticationHeaders();
-      const response = await ninaAnalyticsRequest("/api/nina/analytics/start", { clientEntryId: entryId });
+      const headers = await authenticationHeaders();
+      if (entryId !== ninaAnalyticsEntryId) return "";
+      ninaAnalyticsHeaders = headers;
+      const response = await ninaAnalyticsRequest("/api/nina/analytics/start", { clientEntryId: entryId, conversationId });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || entryId !== ninaAnalyticsEntryId || typeof data.sessionId !== "string") return "";
+      if (!response.ok || typeof data.sessionId !== "string") return "";
+      if (entryId !== ninaAnalyticsEntryId) return data.sessionId; // The pending end owns this response.
       ninaAnalyticsSessionId = data.sessionId;
       clearNinaAnalyticsHeartbeat();
       ninaAnalyticsHeartbeatTimer = setInterval(() => {
@@ -1896,13 +1980,15 @@ async function startNinaAnalyticsSession() {
 
 function endNinaAnalyticsSession(reason = "ended") {
   clearNinaAnalyticsHeartbeat();
-  const sessionId = ninaAnalyticsSessionId;
+  const idOrPendingStart = ninaAnalyticsSessionId || ninaAnalyticsStartPromise;
   const clientEntryId = ninaAnalyticsEntryId;
+  const headers = ninaAnalyticsHeaders;
   ninaAnalyticsSessionId = "";
   ninaAnalyticsEntryId = "";
   ninaAnalyticsStartPromise = null;
-  if (!sessionId || !clientEntryId) return Promise.resolve(null);
-  return ninaAnalyticsRequest("/api/nina/analytics/end", { sessionId, clientEntryId, reason }, true)
+  if (!idOrPendingStart || !clientEntryId) return Promise.resolve(null);
+  return Promise.resolve(idOrPendingStart).then(sessionId => sessionId
+    ? ninaAnalyticsRequest("/api/nina/analytics/end", { sessionId, clientEntryId, reason }, true, headers) : null)
     .catch(error => logDevelopmentError("Nina analytics end unavailable.", error));
 }
 
@@ -2324,28 +2410,22 @@ async function connectNina() {
   if (ninaStoppingPromise) await ninaStoppingPromise;
   if (ninaConnecting || ninaClient || !ninaOverlay.classList.contains("is-open")) return;
   ninaConnecting = true; // Guards duplicate eligibility and connection requests.
+  const opening = ninaAttempt;
   const clerk = await initializeNinaAuth();
+  if (opening !== ninaAttempt) return;
   const signedIn = Boolean(clerk?.isSignedIn && clerk?.session);
   if (!signedIn && !ninaPrivateAccessVerified) {
     ninaConnecting = false;
-    showNinaSignInRequired();
+    if (clerk) showNinaSignInRequired();
+    else showNinaEligibilityError("Unable to reach sign-in. Try again.");
     return;
   }
   if (signedIn) {
-    const balance = await loadSignalCreditBalance(clerk, true);
-    if (ninaSignalCredits?.dataset.state === "verification-required") {
+    const result = await checkNinaAccess(clerk);
+    if (opening !== ninaAttempt || !ninaOverlay.classList.contains("is-open")) return;
+    if (result.state !== "ready" && result.state !== "owner") {
       ninaConnecting = false;
-      showNinaFailure("Confirm your email to open the signal.");
-      return;
-    }
-    if (!ninaOwnerBypass && balance === 0) {
-      ninaConnecting = false;
-      showNoSignalCredits();
-      return;
-    }
-    if (!ninaOwnerBypass && (!Number.isSafeInteger(balance) || balance < 0)) {
-      ninaConnecting = false;
-      showNinaFailure("Unable to confirm your Signal Credit balance. Try again.");
+      showNinaAccessResult(result);
       return;
     }
   }
@@ -2358,7 +2438,7 @@ async function connectNina() {
   let connectionPhase = "microphone";
   try {
     if (!ninaMicrophoneStream?.getAudioTracks().some(track => track.readyState === "live")) {
-      await acquireNinaMicrophone(ninaMicrophoneSelect.value);
+      await withNinaDeadline(acquireNinaMicrophone(ninaMicrophoneSelect.value), 15000);
     }
     if (attempt !== ninaAttempt || !ninaOverlay.classList.contains("is-open")) return;
     connectionPhase = "memory";
@@ -2422,9 +2502,8 @@ async function connectNina() {
     if (ninaOverlay.classList.contains("is-open")) {
       if (error?.code === "insufficient_credits") showNoSignalCredits();
       else if (error?.code === "email_verification_required") showNinaFailure("Confirm your email to open the signal.");
-      else if (error?.code === "sign_in_required") {
-        showNinaFailure("Sign in to open a paid Live Nina transmission.");
-      } else if (connectionPhase === "microphone") {
+      else if (error?.code === "sign_in_required") showNinaSignInRequired();
+      else if (connectionPhase === "microphone") {
         ninaMicrophoneStatus.textContent = microphoneFailure(error);
         showNinaFailure(microphoneFailure(error));
       } else showNinaFailure("Nina could not connect. Please try again.");
@@ -2477,15 +2556,14 @@ function unlockNinaAccessScroll() {
   window.scrollTo(0, ninaScrollPosition);
 }
 
-function openNinaExperience() {
+function openNinaExperience(checkEligibility = true) {
   if (!ninaAccessVerifiedForCurrentOpen) ninaScrollPosition = window.scrollY;
   ninaAccessVerifiedForCurrentOpen = true;
   if (ninaAccess.classList.contains("is-open")) closeNinaAccess(true);
   ninaOverlay.classList.add("is-open");
   ninaOverlay.setAttribute("aria-hidden", "false");
   document.body.style.overflow = "hidden";
-  showNinaEligibilityLoading();
-  void refreshNinaEligibility();
+  if (checkEligibility) void refreshNinaEligibility();
 }
 
 function openNinaAccess() {
@@ -2574,7 +2652,10 @@ async function closeNinaWindow() {
 async function routeNinaTrigger(trigger) {
   lastNinaTrigger = trigger || openNina;
   const clerk = await initializeNinaAuth();
-  if (clerk?.isSignedIn && clerk?.session) openNinaExperience();
+  if (!clerk) {
+    openNinaExperience(false);
+    showNinaEligibilityError("Unable to reach sign-in. Try again.");
+  } else if (clerk.isSignedIn && clerk.session) openNinaExperience();
   else openNinaAccess();
 }
 
@@ -2600,7 +2681,7 @@ function resetInlineEmailSignIn() {
 function resumeNinaWebAuth(clerk) {
   if (!NINA_WEB_FLOW || ninaWebAuthResuming || !clerk?.isSignedIn || !clerk?.session) return;
   const intent = readNinaAuthReturn();
-  if (intent?.action !== "signal") return;
+  if (!["signal", "credits"].includes(intent?.action)) return;
   if (new URLSearchParams(window.location.search).has("ninaCredits")) return;
   // OAuth callback must finish before changing its URL or opening the call UI.
   if (new URLSearchParams(window.location.search).has("nina_clerk_callback")) return;
@@ -2612,7 +2693,8 @@ function resumeNinaWebAuth(clerk) {
     trackNinaAuthCompleted();
     clerk.closeSignUp?.();
     clerk.closeSignIn?.();
-    if (!ninaClient && !ninaOverlay.classList.contains("is-open")) openNinaExperience();
+    if (intent.action === "credits") openSignalCreditPurchase();
+    else if (!ninaClient && !ninaOverlay.classList.contains("is-open")) openNinaExperience();
   } finally { ninaWebAuthResuming = false; }
 }
 
@@ -2717,6 +2799,21 @@ ninaEmailForgotPassword?.addEventListener("click", async () => {
     await clerk.openSignIn({ initialValues: { emailAddress: ninaEmailAddress.value.trim() } });
   }
 });
+async function signInForNinaAccess() {
+  const clerk = await initializeNinaAuth();
+  if (!clerk) return showNinaEligibilityError("Unable to reach sign-in. Try again.");
+  try {
+    // A twice-rejected token may still look signed in to the SDK. End only
+    // this session, and only after the visitor explicitly chooses SIGN IN.
+    if (clerk.isSignedIn && clerk.session?.id && clerk.signOut) {
+      await withNinaDeadline(clerk.signOut({ sessionId: clerk.session.id }));
+    }
+    await openNinaAccountAuth("signin");
+  } catch {
+    showNinaEligibilityError("Unable to reach sign-in. Try again.");
+  }
+}
+
 async function openNinaAccountAuth(mode) {
   const clerk = await initializeNinaAuth();
   if (!clerk) return;
@@ -2762,6 +2859,8 @@ document.addEventListener("fullscreenchange", syncNinaFullscreen);
 document.addEventListener("webkitfullscreenchange", syncNinaFullscreen);
 startNina.addEventListener("click", () => {
   if (ninaPrimaryAction === "credits") openSignalCreditPurchase();
+  else if (ninaPrimaryAction === "eligibility") void refreshNinaEligibility();
+  else if (ninaPrimaryAction === "signin") void signInForNinaAccess();
   else connectNina();
 });
 ninaReferralEntry?.addEventListener("click", () => void openNinaReferralPanel());
@@ -2778,7 +2877,8 @@ ninaReferralPanel?.addEventListener("click", event => {
 });
 ninaScrimButton.addEventListener("click", () => {
   if (ninaScrimAction === "credits") openSignalCreditPurchase();
-  else if (ninaScrimAction === "signin") void openNinaAccountAuth("signin");
+  else if (ninaScrimAction === "eligibility") void refreshNinaEligibility();
+  else if (ninaScrimAction === "signin") void signInForNinaAccess();
   else connectNina();
 });
 ninaPostSignalReturn?.addEventListener("click", () => void closeNinaWindow());
@@ -2835,6 +2935,9 @@ document.addEventListener("keydown", event => {
   if (ninaAccess.classList.contains("is-open")) closeNinaAccess();
   else if (ninaOverlay.classList.contains("is-open")) closeNinaWindow();
 });
+window.addEventListener("online", () => {
+  if (ninaPrimaryAction === "eligibility") void refreshNinaEligibility();
+});
 window.addEventListener("pagehide", () => void stopNinaSession("pagehide"));
 window.addEventListener("beforeunload", () => void stopNinaSession("beforeunload"));
 window.addEventListener("pageshow", resetCheckoutAfterHistoryRestore);
@@ -2856,6 +2959,7 @@ void initializeNinaAuth().then(clerk => {
   }
   if (authReturn) {
     sessionStorage.removeItem(NINA_AUTH_RETURN_KEY);
+    if (authReturn.action === "credits") { openSignalCreditPurchase(); return; }
     if (authReturn.action === "signal") {
       openNinaExperience();
       return;

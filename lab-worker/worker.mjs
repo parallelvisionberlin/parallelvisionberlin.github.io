@@ -1,3 +1,4 @@
+import {REFERENCE_REVIEW_POLICY,referenceUploadMetadata} from './reference-review-policy.mjs';
 import {localCurrency} from './local-currency.mjs';
 import {musicPublicRoute,musicAdminRoute,pruneMusicEvents,MUSIC_LINKS_VERSION} from './music-links.mjs';
 import {refreshPartnerCostFx} from './partner-generation-costs.mjs';
@@ -13,7 +14,9 @@ import {processSignupWelcomeEmails} from './signup-welcome-email.mjs';
 import {allowedLabParty} from './native-auth.mjs';
 import {BROWSER_ORIGINS,LEGACY_ISSUER,STUDIO_ISSUER,originsForClerkSession} from './clerk-issuer-policy.mjs';
 import {linkedStudioIdentity,migrationRoute} from './clerk-migration.mjs';
+import {mcpOwner,imageCatalog,prepareImages,submitImages,statusImages,ownerIntentRoute,generationEnabled} from './mcp-generation.mjs';
 import {prepareCharacterTransform,characterTransformPrompt,TRANSFORM_MAX_ESTIMATE_MICROS} from './higgsfield-video-transform.mjs';
+import {magiParameters,prepareMagi,MAGI_VERSION} from './magi.mjs';
 import {klingSpicyParameters,prepareKlingSpicyInput} from './kling-spicy.mjs';
 import {ensureCustomer,isLabCustomer,customerSession,customerRoute,stripeWebhook,creditsForUsd,verifyClosureBilling} from './customer-billing.mjs';
 import {recordMoodOfferEvent,pruneMoodOfferEvents} from './mood-offer-funnel.mjs';
@@ -33,6 +36,7 @@ import {normalizeImageReplacement,validateImageReplacement,imageReplacementRoute
 import {IMAGE_PRICES,IMAGE_RATIOS,imageModelParameters,buildImageModelInput} from './image-models.mjs';
 import {KREA3_EDIT,KREA3_TEXT,krea3Parameters,krea3EstimateMicros,krea3Input} from './krea3.mjs';
 import {FLASH_TEXT,FLASH_EDIT,seedreamFlashParameters,seedreamFlashInput} from './seedream-flash.mjs';
+import {GPT_IMAGE_TEXT,GPT_IMAGE_EDIT,gptImageParameters,gptImageInput} from './gpt-image.mjs';
 import {QWEN3_TEXT,QWEN3_EDIT,Z_IMAGE_SPICY,experimentalImageParameters,buildExperimentalImageInput} from './experimental-image-models.mjs';
 import {ensureGalleryDimensions} from './gallery-dimensions.mjs';
 import {serveGalleryThumbnail,galleryThumbnailKey} from './gallery-thumbnails.mjs';
@@ -44,7 +48,7 @@ import {KREA_MODEL,isKreaTrigger,kreaEstimateMicros,kreaInferenceInput} from './
 import {reinterpretParameters,buildReinterpretInput} from './soul-reinterpret.mjs';
 /* Parallel Vision Lab. Private owner-only workspace, no public media bucket.
    The hosted provider is opt-in; no provider key or moderation bypass in source. */
-import {seedanceParameters, prepareSeedance, REFERENCE_MIME, sniffReference} from './seedance.mjs';
+import {seedanceParameters, prepareSeedance, mediaLabels, REFERENCE_MIME, sniffReference} from './seedance.mjs';
 import {seedanceExtendCostEstimate,SEEDANCE_EXTEND_ESTIMATE_VERSION} from '../lab/seedance-extend-cost.js';
 import {seedanceVariantParameters,prepareSeedanceVariant} from './seedance-variants.mjs';
 import {seedreamLiteParameters,seedreamLiteInput,SEEDREAM_LITE_TEXT,SEEDREAM_LITE_EDIT} from './seedream-lite.mjs';
@@ -68,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION = 'pv-lab-2026-11-03-paid-onboarding';
+export const VERSION='pv-lab-2026-12-05-editorial-reference-verification';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -87,6 +91,7 @@ const GEMINI_RATIOS = ['auto','1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','
 const RATIOS = ['auto','1:1','4:3','3:4','16:9','9:16','3:2','2:3','4:5','5:4','21:9','9:21','2:1','1:2','3:1','1:3'];
 const MODEL = MODEL_IMAGE; // Stable encryption context for existing stored provider keys.
 const DOC = 'https://spicyapi.ai/models/wan-3-0';
+import {imageGalleryHistoryQuery} from './image-gallery-history.mjs';
 const RESOLUTIONS = new Set(['480p','720p','1080p']);
 const SOUL_PRO_IDENTITY_PACK='__pv_soul_pro_nina__';
 // No hard-coded provider price. A live, bound quote is required before each paid request.
@@ -215,21 +220,38 @@ async function config(env,owner) {
   }
   return first(env,'SELECT * FROM settings WHERE owner_id=?',owner);
 }
-function publicConfig(c,falEnabled=false) {return {concurrency:CONCURRENCY,seedream55Enabled:true,imageReplacementEnabled:true,configured:!!c,enabled:!!(c?.enabled&&c?.terms_confirmed),dailyLimitUsd:c?.customer_no_daily_cap?null:(c?.daily_limit_microusd||10000000)/1000000,provider:'SpicyAPI',videoEngines:['wan','wanprime','h3','h3max','h3spicy','seedance','seedance15','seedance4k','kling3',...(falEnabled?['h3maxfal','omni']:[])],model:'Wan 3.0 / Wan Prime / MiniMax H3 / H3 Max / H3 Spicy / H3 Max Reference FAL / Gemini Omni Flash 1.1 / Seedance 2.5 / Kling 3.0 / Seedream 5.0 Pro / Image Upscaler',documentation:DOC,pricingNote:'SpicyAPI videos use a live bound quote. fal.ai video routes use the current published per-second estimate shown before confirmation. Provider billing remains authoritative.'};}
-async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET') {
+function publicConfig(c,falEnabled=false) {return {concurrency:CONCURRENCY,gptImageEnabled:true,seedream55Enabled:true,imageReplacementEnabled:true,configured:!!c,enabled:!!(c?.enabled&&c?.terms_confirmed),dailyLimitUsd:c?.customer_no_daily_cap?null:(c?.daily_limit_microusd||10000000)/1000000,provider:'SpicyAPI',videoEngines:['wan','wanprime','h3','h3max','h3spicy','seedance','seedance15','seedance4k','kling3','magi2',...(falEnabled?['h3maxfal','omni']:[])],model:'Wan 3.0 / Wan Prime / MiniMax H3 / H3 Max / H3 Spicy / H3 Max Reference FAL / Gemini Omni Flash 1.1 / Seedance 2.5 / Kling 3.0 / MAGI-2 / Seedream 5.0 Pro / Image Upscaler',documentation:DOC,pricingNote:'SpicyAPI videos use a live bound quote. fal.ai video routes use the current published per-second estimate shown before confirmation. Provider billing remains authoritative.'};}
+async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',timeoutMs=20000) {
   let r;
+  const referenceOperation=path==='/common/upload-url'||/^\/files\/[^/]+\/commit$/.test(path);
+  const referenceTransportError=error=>{
+    const e=new HttpError(502,'The provider could not be reached.');
+    e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';return e;
+  };
   try {
-    r=await fetch(VENDOR+path,{method,headers:{Authorization:'Bearer '+key,'Accept':'application/json',...(data?{'Content-Type':'application/json'}:{}),...(idempotency?{'Idempotency-Key':idempotency}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(20000),redirect:'follow'});
-  } catch {
+    r=await fetch(VENDOR+path,{method,headers:{Authorization:'Bearer '+key,'Accept':'application/json',...(data?{'Content-Type':'application/json'}:{}),...(idempotency?{'Idempotency-Key':idempotency}:{})},body:data?JSON.stringify(data):undefined,signal:AbortSignal.timeout(timeoutMs),redirect:'follow'});
+  } catch(error) {
+    if(referenceOperation)throw referenceTransportError(error);
     const paid=path==='/jobs/createTask';
     const e=new HttpError(502,paid?'Submission could not be confirmed. Check history and the provider before retrying.':'The provider could not be reached. No generation was submitted by this request.');e.definite=!paid;throw e;
   }
-  const raw=await r.text();let result=null;
+  let raw;
+  try{raw=await r.text();}catch(error){if(referenceOperation)throw referenceTransportError(error);throw error;}
+  let result=null;
   try{result=raw?JSON.parse(raw):null;}catch{}
   if(!r.ok || !result || Number(result.code)!==200){
-    const code=Number(result?.code), definite=(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
+    const code=Number(result?.code);
+    const quote=path==='/jobs/quote', submission=path==='/jobs/createTask';
+    // Only the documented refusal proves a paid task was never accepted.
+    // The legacy message is also safe to explain on a non-billable quote.
+    const unavailable=(quote||submission)&&!result?.data?.taskId&&!result?.taskId&&
+      (code===50301||(quote&&/^model is currently unavailable[.!]?$/i.test(result?.msg||'')));
+    const definite=unavailable||(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
     let message;
-    if(code===40901)message='Provider quote expired or changed. Review a new price before generating.';
+    if(unavailable){
+      const label=data?.model===SEEDREAM55_EDIT?'Seedream 5.5 image editing':data?.model===SEEDREAM55_TEXT?'Seedream 5.5':'The selected model';
+      message=label+' is currently unavailable. '+(quote?'No generation was submitted.':'The provider declined this generation.')+' No credits were spent on this request. Try again later.';
+    }else if(code===40901)message='Provider quote expired or changed. Review a new price before generating.';
     else if(code===40201)message='SpicyAPI [40201]: insufficient available provider balance for this request. Check Billing, including funds held for pending jobs. '+cleanProviderDetail(result?.msg)+' This is separate from your Lab daily budget. No new generation was submitted.';
     else if(code===40202)message='SpicyAPI [40202]: a provider spending limit was reached. '+cleanProviderDetail(result?.msg)+' Check the named limit in API Keys or Team; a platform limit can only reset. This is separate from your Lab daily budget. No new generation was submitted.';
     else if(code===40301)message='This API key is not allowed to use the selected model. Enable that model route in your provider API-key settings.';
@@ -239,7 +261,23 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET')
     else if(code===403||r.status===403)message='SpicyAPI refused the API request. Check email verification, key restrictions and provider account status.';
     else if(!result)message='SpicyAPI returned an unexpected response (HTTP '+r.status+'). Check the request status before retrying.';
     else message=typeof result.msg==='string'&&result.msg?('SpicyAPI: '+result.msg):'Provider rejected the request. Check its console for details.';
-    const e=new HttpError(definite?422:502,message);e.definite=definite;throw e;
+    const e=new HttpError(unavailable?503:definite?422:502,message);e.definite=definite;
+    if(referenceOperation){
+      // A commit conflict can also mean expired or rejected. Only poll a busy verifier.
+      const busyMessage=/verification (?:is )?(?:busy|(?:already )?(?:running|in progress))|(?:already|currently) (?:being verified|verifying)|verifier is busy/i.test(result?.msg||'');
+      const commitBusy=path.endsWith('/commit')&&(r.status===429||
+        (busyMessage&&(r.ok||[409,500,502,503,504].includes(r.status))));
+      e.referenceHttpStatus=r.status;
+      e.referenceCode=Number.isSafeInteger(code)?code:null;
+      e.referenceRetryable=commitBusy||(!definite&&[408,500,502,503,504].includes(r.status));
+      e.referenceFailure=commitBusy?'verification_busy':'http';
+      if(commitBusy){
+        const header=r.headers.get('Retry-After')?.trim()||'';
+        const delay=/^\d+$/.test(header)?Number(header)*1000:Date.parse(header)-now();
+        e.referenceRetryAfterMs=Number.isNaN(delay)?0:Math.max(0,delay);
+      }
+    }
+    throw e;
   }
   return result.data;
 }
@@ -301,16 +339,18 @@ function parseParameters(value) {
   }
   if(value.type!=='image'&&['h3maxfal','omni'].includes(value.engine))return falVideoParameters(value,{fail,referenceLabels});
   if(value.type!=='image'&&value.engine==='seedance')return seedanceParameters(value,{fail,referenceLabels});
+  if(value.type!=='image'&&value.engine==='magi2')return magiParameters(value,{fail,referenceLabels,mediaLabels});
   if(value.type!=='image'&&value.engine==='kling3')return klingSpicyParameters(value,{fail});
   if(value.type!=='image'&&['seedance15','seedance4k'].includes(value.engine))return seedanceVariantParameters(value,{fail});
   if(value.engine&&!['wan','wanprime','h3','h3max','h3spicy'].includes(value.engine)&&value.type!=='image')fail(400,'Unknown video model.');
   const prompt=typeof value.prompt==='string'?value.prompt.trim():'';
   const referenceMode=value.referenceMode==='references'?'references':'base';
   const referenceRoles=referenceLabels(value.referenceRoles,10);
-  if(value.type==='image'&&['seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(value.engine)&&referenceMode==='references'){
+  if(value.type==='image'&&['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(value.engine)&&referenceMode==='references'){
     for(const r of referenceRoles)if(r.role==='base')r.role='none';
     if(!value.aspectRatio||value.aspectRatio==='auto')value={...value,aspectRatio:'16:9'};
   }
+  if(value.type==='image'&&value.engine==='gptimage')return gptImageParameters({...value,referenceMode},{fail,referenceRoles,moodMetadata:imageMoodMetadata});
   if(value.type==='image'&&value.engine==='flash')return seedreamFlashParameters({...value,referenceMode},{fail,referenceRoles,moodMetadata:imageMoodMetadata});
   if(value.type==='image'&&value.engine==='kling')return imageModelParameters({...value,referenceMode},{fail,referenceRoles});
   if(value.type==='image'&&value.engine==='krea3')return {...krea3Parameters({...value,referenceMode},{fail,referenceRoles}),...imageMoodMetadata(value)};
@@ -398,11 +438,13 @@ function assembledPrompt(p) {
   }
   const labels=(p.referenceRoles||[]).slice(0,p.referenceSourceIds?.length||0).map((r,i)=>r.role!=='none'||r.note?'Reference '+(i+1)+(r.name?' ('+r.name+')':'')+': '+(r.role!=='none'?r.role+'. ':'')+r.note:'').filter(Boolean);
   if(p.engine==='seedance')for(let i=0;i<labels.length;i++)labels[i]=labels[i].replace(/^Reference (\d+)/,'@Image$1');
+  else if(p.engine==='magi2')for(let i=0;i<labels.length;i++)labels[i]=labels[i].replace(/^Reference (\d+)/,'@image_$1');
   else if(p.engine==='h3maxfal')for(let i=0;i<labels.length;i++)labels[i]=labels[i].replace(/^Reference (\d+)/,'Image $1');
   else if(p.engine==='omni')for(let i=0;i<labels.length;i++)labels[i]=labels[i].replace(/^Reference (\d+)/,(_,n)=>'<IMAGE_REF_'+(Number(n)-1)+'>');
   const mediaLabels=p.engine==='seedance'?['referenceVideos','referenceAudio'].flatMap((key,k)=>(p[key]||[]).slice(0,p[k===0?'referenceVideoIds':'referenceAudioIds']?.length||0).map((r,i)=>'@'+(k===0?'Video':'Audio')+(i+1)+(r.name?' ('+r.name+')':'')+(r.note?': '+r.note:''))):[];
-  const prompt=[p.prompt,...labels,...mediaLabels].join('\n');
-  if(prompt.length>(p.type==='image'||p.engine==='seedance'?5000:6000))fail(400,'Prompt plus reference notes is too long. Shorten the notes.');
+  const magiMedia=p.engine==='magi2'?['referenceVideos','referenceAudio'].flatMap((key,k)=>(p[key]||[]).slice(0,p[k===0?'referenceVideoIds':'referenceAudioIds']?.length||0).map((r,i)=>'@'+(k===0?'video_':'audio_')+(i+1)+(r.note?': '+r.note:''))):[];
+  const prompt=[p.prompt,...labels,...mediaLabels,...magiMedia].join('\n');
+  if(prompt.length>(p.engine==='magi2'?15000:p.type==='image'||p.engine==='seedance'?5000:6000))fail(400,'Prompt plus reference notes is too long. Shorten the notes.');
   return prompt;
 }
 async function prepareInput(env,owner,data,p,url) {
@@ -438,6 +480,7 @@ async function prepareInput(env,owner,data,p,url) {
     }};
   }
   if(p.engine==='kling'){if(url)fail(400,'Use the Kling image generation route.');const ids=data.referenceSourceIds||[],refs=ids.length?await sources(env,owner,ids,1):[];p.referenceSourceIds=refs.map(a=>a.id);return {primary:refs[0]||null,input:{}};}
+  if(p.engine==='magi2')return prepareMagi(env,owner,data,p,url,{fail,source,sources,signedInput,assembledPrompt});
   if(p.engine==='kling3')return prepareKlingSpicyInput(env,owner,data,p,url,{fail,source,signedInput});
   if(p.provider==='higgsfield'){if(url)fail(400,'Use the Soul 2 generation route.');const primary=await source(env,owner,data.sourceId);return {primary,input:{}};}
   if(p.mode==='upscale'&&p.provider==='fal'){
@@ -604,6 +647,15 @@ async function prepareInput(env,owner,data,p,url) {
     p.model=refs.length||builtInMoodReferenceCount(p)?SEEDREAM_LITE_EDIT:SEEDREAM_LITE_TEXT;
     input=seedreamLiteInput(p,{prompt:assembledPrompt(p)});
     if(refs.length&&url)input.image_urls=await Promise.all(refs.map(a=>signedInput(env,url,a.id)));
+  }else if(p.type==='image'&&p.engine==='gptimage'){
+    const ids=data.referenceSourceIds||[];
+    if(!Array.isArray(ids)||ids.length>10)fail(400,'GPT Image accepts up to 10 reference images in PV LAB.');
+    const refs=ids.length?await sources(env,owner,ids,10):[];
+    if(refs.some(a=>!['image/jpeg','image/png','image/webp'].includes(a.mime)||a.bytes>10000000))fail(400,'GPT Image references must be JPEG, PNG or WebP up to 10 MB each.');
+    primary=refs[0]||null;p.referenceSourceIds=refs.map(a=>a.id);p.lastSourceId=null;
+    p.model=refs.length||builtInMoodReferenceCount(p)?GPT_IMAGE_EDIT:GPT_IMAGE_TEXT;
+    input=gptImageInput(p,refs.length+builtInMoodReferenceCount(p));
+    if(refs.length&&url)input.image_urls=await Promise.all(refs.map(a=>signedInput(env,url,a.id)));
   }else if(p.type==='image'&&['qwen3','zspicy'].includes(p.engine)){
     const ids=data.referenceSourceIds||[];
     if(!Array.isArray(ids))fail(400,'Reference photos must be a list.');
@@ -681,6 +733,7 @@ async function packReferences(env,owner,data,name) {
   const usedViews=new Set();
   return list.map((asset,i)=>{
     const ref={id:asset.id,...normalizeReferenceLabel({...labels[i],name:asset.filename})};
+    if(!character)delete ref.characterView;
     const view=data.referenceRoles?.[i]?.characterView;
     if(character&&view!=null){
       if(!CHARACTER_VIEWS.has(view)||usedViews.has(view))fail(400,'Choose one photograph per Character angle.');
@@ -881,7 +934,34 @@ function validUploadUrl(value) {
     throw new Error('Unexpected provider upload location.');
   return u.href;
 }
-async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn=[],forceFresh=false) {
+// Reference preparation only; never pass a quote or paid task submission here.
+// A lost upload-ticket response may leave one unused ticket to expire. SpicyAPI
+// ignores idempotency keys on ticket creation; committing the same file is idempotent.
+// https://docs.spicyapi.ai/docs/media and https://docs.spicyapi.ai/docs/idempotency
+async function referencePreparationStep(stage,deadline,operation) {
+  for(let attempt=1;;attempt++){
+    const remaining=deadline-now();
+    if(remaining<=0)throw new Error(stage+' exceeded the reference preparation time limit.');
+    try{return await operation(Math.min(20000,remaining));}
+    catch(error){
+      const busy=error?.referenceFailure==='verification_busy';
+      const delay=busy?Math.max(1000*2**(attempt-1),error.referenceRetryAfterMs):500;
+      const retry=error?.referenceRetryable===true&&attempt<(busy?4:2)&&delay<=10000&&deadline-now()>delay+500;
+      console.warn('PV LAB reference preparation',{stage,attempt,outcome:retry?'retry':'failed',
+        kind:error?.referenceFailure||'rejected',httpStatus:error?.referenceHttpStatus||null,
+        providerCode:error?.referenceCode??null,delayMs:retry?delay:null});
+      if(!retry){
+        if(busy)throw new HttpError(503,'Your photos are still being verified. Try checking the price again in a moment. No generation was submitted and no credits were used.');
+        const failure=new Error(stage+': '+cleanProviderDetail(error?.message||'Provider request failed.'));
+        failure.referenceExpired=stage==='Upload commit'&&(error?.referenceHttpStatus===404||
+          (error?.referenceHttpStatus===409&&/expired/i.test(error.message)));
+        throw failure;
+      }
+      await new Promise(resolve=>setTimeout(resolve,delay));
+    }
+  }
+}
+async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn=[],forceFresh=false,deadline=now()+100000) {
   const assets=[...(ids.length?await sources(env,owner,ids,max):[]),...builtIn];
   if(assets.length>max)fail(400,'Too many image references for this model.');
   // Validate the entire batch before any transfer. Keep the private originals unchanged.
@@ -914,38 +994,39 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
             fail(400,'Seedream accepts at most 36 megapixels per input image. PV Lab must prepare a resized working copy first. Reload the editor and try again. No paid generation was submitted.');
         }
         const existing=await first(env,
-          'SELECT uri FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
-          owner,providerKeyFingerprint,referenceKey,now()+15*60000);
-        if(!forceFresh&&existing&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
-        const ticket=await vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length});
-        if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
-          !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
-          !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
-          throw new Error('Provider did not return a usable upload ticket.');
-        const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
-        if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
-          headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
-        // Only retry the idempotent upload of the same bytes to the same ticket.
-        // Never retry paid task creation or change the declared file/headers.
-        let put;
-        for(let attempt=0;attempt<2;attempt++){
-          put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(20000)});
-          await put.body?.cancel();
-          if(put.ok||attempt===1||![408,500,502,503,504].includes(put.status))break;
-          await new Promise(resolve=>setTimeout(resolve,500));
+          'SELECT uri,expires_at FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
+          owner,providerKeyFingerprint,referenceKey,now());
+        if(!forceFresh&&existing?.expires_at>now()+15*60000&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
+        // A bare file ID records a successful PUT awaiting verification. It is never a model input.
+        const pending=!forceFresh&&/^fil_[A-Za-z0-9_-]{8,128}$/.test(existing?.uri||'');
+        const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
+        const upload=()=>transferReference(bytes,a,key,deadline,reference);
+        let ticket=pending?{fileId:existing.uri,expiresAt:existing.expires_at}:await upload();
+        const commit=()=>referencePreparationStep('Upload commit',deadline,timeoutMs=>vendorRequest('/files/'+ticket.fileId+'/commit',key,undefined,undefined,'POST',timeoutMs));
+        let committed;
+        try{
+          try{committed=await commit();}
+          catch(error){
+            if(!pending||!error.referenceExpired)throw error;
+            ticket=await upload();committed=await commit();
+          }
+        }catch(error){
+          if(error instanceof HttpError&&error.status===503){
+            // A concurrent verifier may already have published a ready URI. Keep that winner.
+            try{await run(env,`INSERT INTO lab_spicy_reference_cache(owner_id,provider_key_fingerprint,ref_key,uri,expires_at,touched_at) VALUES(?,?,?,?,?,?)
+              ON CONFLICT(owner_id,provider_key_fingerprint,ref_key) DO UPDATE SET uri=excluded.uri,expires_at=excluded.expires_at,touched_at=excluded.touched_at
+              WHERE lab_spicy_reference_cache.uri NOT LIKE 'spicy://%' OR lab_spicy_reference_cache.expires_at<=?`,
+              owner,providerKeyFingerprint,referenceKey,ticket.fileId,ticket.expiresAt,now(),now()+15*60000);}catch{}
+          }
+          throw error;
         }
-        if(!put.ok){
-          const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
-          throw new Error(reference+' could not be transferred (HTTP '+put.status+').'+([408,500,502,503,504].includes(put.status)?' The provider upload service failed after one retry. Please try again shortly.':''));
-        }
-        const committed=await vendorRequest('/files/'+encodeURIComponent(ticket.fileId)+'/commit',key,undefined,undefined,'POST');
         if(!committed||committed.status!=='ready'||committed.fileId!==ticket.fileId||
           committed.bytes!==bytes.length||committed.contentType!==a.mime||!FILE_URI.test(committed.uri||'')||
           committed.uri!=='spicy://f/'+ticket.fileId||!Number.isFinite(Date.parse(committed.expiresAt))||
           Date.parse(committed.expiresAt)<=now()+600000)throw new Error('Provider has not verified a usable reference upload.');
         if(typeof committed.sha256!=='string'||committed.sha256.toLowerCase()!==digest)
           throw new Error('Provider reference checksum does not match the original image.');
-        // Never cache quote prices, only owner-scoped verified reference URIs.
+        // Only a fully verified URI can replace the pending file ID and be used for pricing.
         // A failed cache write must not block the already verified image transfer.
         try{
           await run(env,
@@ -959,9 +1040,37 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
   const attempts=await Promise.allSettled(Array.from({length:Math.min(3,assets.length)},()=>work()));
   const failure=attempts.find(r=>r.status==='rejected');
   // Validation failures must remain actionable 400s, not generic provider 502s.
-  if(failure?.reason instanceof HttpError&&failure.reason.status===400)throw failure.reason;
-  if(failure)fail(502,'Reference preparation failed: '+cleanProviderDetail(failure.reason?.message||'Upload timed out.')+' No generation was submitted.');
+  if(failure?.reason instanceof HttpError&&[400,503].includes(failure.reason.status))throw failure.reason;
+  if(failure){
+    const detail=cleanProviderDetail(failure.reason?.message||'Upload timed out.').replace(/\s*No (?:new )?generation was submitted(?: by this request)?\./gi,'');
+    fail(502,'Reference preparation failed: '+detail+' No generation was submitted.');
+  }
   return result;
+}
+async function transferReference(bytes,a,key,deadline,reference){
+  const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
+  if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
+    !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
+    !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
+    throw new Error('Provider did not return a usable upload ticket.');
+  const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
+  if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
+    headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
+  // Retry only identical bytes, signed URL and headers; never retry task creation.
+  await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
+    let put;
+    try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+    catch(error){
+      const e=new Error('The provider upload connection failed.');
+      e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+    }
+    try{await put.body?.cancel();}catch{}
+    if(!put.ok){
+      const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
+      e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+    }
+  });
+  return {fileId:ticket.fileId,expiresAt:Date.parse(ticket.expiresAt)};
 }
 function cleanProviderDetail(value) {
   return (typeof value==='string'||typeof value==='number')?String(value)
@@ -1239,15 +1348,22 @@ async function refreshFalJob(env,j,p){
 }
 
 async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
-  if(!['queued','running','saving'].includes(j.state)||!j.provider_id)return;
-  const params=JSON.parse(j.params||'{}');if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
+  if(!j.provider_id||!['queued','running','saving','uncertain'].includes(j.state))return;
+  const params=JSON.parse(j.params||'{}');
+  // Reconcile only an acknowledged task, never submit or infer a refund.
+  // Unknown IDs and every other provider retain their existing review policy.
+  if(j.state==='uncertain'&&!['higgsfield','spicy','spicyapi'].includes(params.provider))return;
+  if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
   if(j.state==='saving'&&j.remote_url){
     const saveLock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(!saveLock.meta.changes)return;
     try{await copyResult(env,j,j.remote_url);}
     catch(e){const detail=String(e?.message||'temporary archive error').replace(/[\r\n]/g,' ').slice(0,220);await run(env,'UPDATE jobs SET error=?,updated_at=? WHERE id=?','Archive retry: '+detail+' The provider result is safe; generation slots are released while saving retries.',now(),j.id);}
     return;
   }
-  if(params.provider==='higgsfield')return refreshHiggsfield(env,j,params,hfDeps());
+  if(params.provider==='higgsfield'){
+    const knownStatus={...params,statusUrl:params.statusUrl||'/requests/'+encodeURIComponent(j.provider_id)+'/status'};
+    return refreshHiggsfield(env,j,knownStatus,hfDeps());
+  }
   if(params.provider==='fal')return refreshFalJob(env,j,params);
   if(params.provider==='fashn')return refreshFashionJob(env,j,{run,stmt,copyResult});
   const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-(forcedByBoundCallback?1000:8000));
@@ -1512,12 +1628,12 @@ async function receiveSpicyMoodCallback(request,env,ctx){
   return new Response(null,{status:204});
 }
 
-async function route(request,env,ctx) {
+async function route(request,env,ctx,mcpIdentity=null) {
   const url=new URL(request.url),origin=request.headers.get('origin')||'';
   if(origin&&!ORIGINS.has(origin))fail(403,'Origin not allowed.');
   if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{'Access-Control-Allow-Methods':'GET,HEAD,POST,DELETE,OPTIONS','Access-Control-Allow-Headers':'Authorization,Content-Type,X-Filename,X-Photo-Count,Range,X-PV-Lab-Client,X-Replacement-Job-Id','Access-Control-Max-Age':'600'}});
   if(url.pathname==='/api/public/local-currency'&&request.method==='GET')return localCurrency(request);
-  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1'});
+  if(url.pathname==='/health'&&request.method==='GET')return json({ok:true,magi2:MAGI_VERSION,privateMcpImages:'20261126-private-images-v1',version:VERSION,nativeAppAuth:'mobile-v1',musicLinks:MUSIC_LINKS_VERSION,operations:OWNER_OPERATIONS_VERSION,imageReplacement:'20261106-replacement1',seedanceExtendReferences:'20261112-extend-refs1',seedanceExtendProvider:'spicy-only-20261121',seedream55:'20261113-seedream55-1',amatistaPlayground:'20261121-private-workspace-1',amatistaStudio:'20261121-name-v2',amatistaReferral:'20261121-verified-alias-v1',esteroStudio:'20261124-verified-studio-v1',teranStudio:'20261126-partner-deck-v1',videoUpscaleInputs:'20261118-large-video-2',spicyVideoUpscale:'20261122-source-seconds-v1',videoTransformProvider:'spicyapi-seedance25-edit-20261119',videoTransformCreditRate:'20261119-seedance25-160',videoTransformRetailCharge:'20261119-source-seconds-v1',videoReferenceRetailCharge:'20261119-reference-seconds-v1',videoExtendPricing:'20261122-conservative-supplier-max-v1',videoExtendEstimate:'20261122-source-verified-final-estimate-v1',videoSettlementRecovery:'20261119-spicy-settlement-null-v1',maskedRetouchBeta:'20261121-owner-spicy-mask-v1',galleryHistoryFilters:'20261128-history-sync1',libraryHistoryFilters:'20261130-library-filter-v1',gptImage:'20261125-gpt-image26-v1',ownerReferenceReview:REFERENCE_REVIEW_POLICY});
   if(url.pathname.startsWith('/api/music/public/'))return musicPublicRoute(request,env);
   // PV LAB anonymous traffic uses its own origin-checked, bounded payload.
   if(url.pathname==='/api/public/traffic'&&request.method==='POST')return recordLabTraffic(request,env);
@@ -1531,8 +1647,8 @@ async function route(request,env,ctx) {
   if(url.pathname.startsWith('/api/webhooks/spicy/wakeup/'))return receiveSpicyMoodWakeup(request,env,ctx);
   if(url.pathname==='/api/webhooks/spicy'&&request.method==='POST')return receiveSpicyMoodCallback(request,env,ctx);
   if(!url.pathname.startsWith('/api/'))fail(404,'Not found.');
-  if(/^\/api\/partners\/(vitolas|bellini|robin|amatista)\/link$/.test(url.pathname))return publicPartnerLink(request,env);
-  const identity=await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
+  if(/^\/api\/partners\/(vitolas|bellini|robin|amatista|teran)\/link$/.test(url.pathname)||url.pathname==='/api/partners/teran/go')return publicPartnerLink(request,env);
+  const identity=mcpIdentity||await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
   const {id:owner,issuer:authIssuer}=identity,path=url.pathname,method=request.method;
   if(path.startsWith('/api/migration/')){
     const answer=await migrationRoute(request,env,identity);
@@ -1548,10 +1664,11 @@ async function route(request,env,ctx) {
       status:409,headers:{'Content-Type':'application/json','Cache-Control':'no-store','X-PV-Lab-Onboarding':'required'}
     });
   }
+  if(path.startsWith('/api/mcp/intents/'))return ownerIntentRoute(request,env,identity);
   if(path.startsWith('/api/music/admin/'))return musicAdminRoute(request,env,owner);
   if(path==='/api/admin/partner-payouts'||/^\/api\/admin\/partners\/(bellini-studio|robin-studio)\/payouts/.test(path))return partnerPayoutRoute(request,env,owner,{ownerView:true});
   if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio)\//.test(path))return partnerVoucherRoute(request,env,owner,{ownerView:true});
-  if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio|amatista-playground)$/.test(path))return ownerPartnerDashboardRoute(request,env,owner);
+  if(/^\/api\/admin\/partners\/(vitolas-studio|bellini-studio|robin-studio|amatista-playground|estero-estudio|teran-studio)$/.test(path))return ownerPartnerDashboardRoute(request,env,owner);
   if(path.startsWith('/api/admin/agency/'))return agencyAdminRoute(request,env,owner);
   if(path==='/api/admin/operations')return ownerOperationsRoute(request,env,owner);
   if(path.startsWith('/api/admin/'))return labAdminRoute(request,env,owner,{decryptKey});
@@ -1630,20 +1747,6 @@ async function route(request,env,ctx) {
   );
   if(customer&&safetyDirectSubmit&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true')
     await checkCustomerPromptSafety(env,request);
-  // Higgsfield submits only a quote ID, so screen its stored bound prompt once.
-  if(customer&&method==='POST'&&path==='/api/higgsfield/generate'&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
-    const submission=await body(request);
-    if(submission.confirm===true&&UUID.test(submission.quoteId||'')){
-      const already=await first(env,'SELECT id FROM jobs WHERE quote_id=? AND owner_id=?',submission.quoteId,owner);
-      if(!already){
-        const bound=await first(env,'SELECT params FROM quotes WHERE id=? AND owner_id=?',submission.quoteId,owner);
-        if(bound){
-          const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:JSON.parse(bound.params||'{}')})});
-          await checkCustomerPromptSafety(env,checkRequest);
-        }
-      }
-    }
-  }
   // Dataset training and the metered pose-preview route have no job-wallet charge yet.
   if(customer&&method==='POST'&&(
     path==='/api/soul/datasets'||path==='/api/soul/characters'||
@@ -1681,7 +1784,24 @@ async function route(request,env,ctx) {
     // For customer accounts require separate commercial API resale permission.
     // Keep the existing owner-only creative service unchanged.
     if(customer&&env.LAB_CUSTOMER_HIGGSFIELD_ENABLED!=='true')fail(403,'Higgsfield models are not yet offered to PV Lab customers. No request submitted.');
-    return json(await higgsfieldRoute(request,env,owner,url,hfDeps()),request.method==='POST'?202:200);
+    const deps=hfDeps();
+    // Higgsfield submits only a quote ID, so screen its stored bound prompt once.
+    if(customer&&method==='POST'&&path==='/api/higgsfield/generate'&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
+      const submission=await body(request);
+      // The request stream is single-use. The route must receive this same validated object.
+      deps.body=()=>submission;
+      if(submission.confirm===true&&UUID.test(submission.quoteId||'')){
+        const already=await first(env,'SELECT id FROM jobs WHERE quote_id=? AND owner_id=?',submission.quoteId,owner);
+        if(!already){
+          const bound=await first(env,'SELECT params FROM quotes WHERE id=? AND owner_id=?',submission.quoteId,owner);
+          if(bound){
+            const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:JSON.parse(bound.params||'{}')})});
+            await checkCustomerPromptSafety(env,checkRequest);
+          }
+        }
+      }
+    }
+    return json(await higgsfieldRoute(request,env,owner,url,deps),method==='POST'?202:200);
   }
   if(path==='/api/session'&&method==='GET'){
     if(customer){
@@ -1770,6 +1890,19 @@ async function route(request,env,ctx) {
   if(path==='/api/packs'&&method==='POST'){
     const data=await body(request),name=String(data.name||'').trim().slice(0,100);
     if(!name)fail(400,'Give the pack a name.');
+    if(elementCategoryFromName(name)?.category==='characters'){
+      const refs=await packReferences(env,owner,data,name),serialized=JSON.stringify(refs),id=crypto.randomUUID();
+      // Competing tabs or a lost response must not create another private identity.
+      // SQLite evaluates both guards in the insert, so separate requests cannot race the checks.
+      const inserted=await run(env,`INSERT INTO packs(id,owner_id,name,refs,created_at)
+        SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM packs WHERE owner_id=? AND name=? COLLATE NOCASE)
+        AND (SELECT COUNT(*) FROM packs WHERE owner_id=?)<40`,id,owner,name,serialized,now(),owner,name,owner);
+      if(inserted.meta.changes)return json({id,name,refs},201);
+      const existing=await first(env,'SELECT id,name,refs FROM packs WHERE owner_id=? AND name=? COLLATE NOCASE ORDER BY created_at,id LIMIT 1',owner,name);
+      if(existing?.name===name&&existing.refs===serialized)return json({id:existing.id,name,refs});
+      if(existing)fail(409,'You already saved a Character with this name. Choose another name.');
+      fail(409,'Keep up to 40 reference packs.');
+    }
     if((await first(env,'SELECT COUNT(*) AS n FROM packs WHERE owner_id=?',owner)).n>=40)fail(409,'Keep up to 40 reference packs.');
     const refs=await packReferences(env,owner,data,name);
     const id=crypto.randomUUID();await run(env,'INSERT INTO packs(id,owner_id,name,refs,created_at) VALUES(?,?,?,?,?)',id,owner,name,JSON.stringify(refs),now());
@@ -1830,7 +1963,7 @@ async function route(request,env,ctx) {
     if(replacementUpload)return json(await storeReplacementUpload(env,owner,replacementUpload,bytes,{fail,first,run,storedImageDimensions}),201);
     const id=crypto.randomUUID(),key=`${owner}/sources/${id}`;let filename='source.'+(mime==='image/jpeg'?'jpg':mime.split('/')[1]);
     try{filename=decodeURIComponent(request.headers.get('x-filename')||filename).replace(/[\r\n\x00-\x1f]/g,'').slice(0,180);}catch{}
-    await env.LAB_MEDIA.put(key,bytes,{httpMetadata:{contentType:mime}});
+    await env.LAB_MEDIA.put(key,bytes,{httpMetadata:{contentType:mime},customMetadata:referenceUploadMetadata(env)});
     try{await run(env,"INSERT INTO assets(id,owner_id,object_key,kind,mime,filename,bytes,created_at) VALUES(?,?,?,'source',?,?,?,?)",id,owner,key,mime,filename,bytes.length,now());}catch(e){await env.LAB_MEDIA.delete(key);throw e;}
     return json({id,filename,bytes:bytes.length},201);
   }
@@ -2073,8 +2206,8 @@ async function route(request,env,ctx) {
     const data=await body(request),p=parameters(data.settings);
     const quoteCount=data.count===undefined?1:Number(data.count);
     if(!Number.isInteger(quoteCount)||quoteCount<1||quoteCount>4)fail(400,'Choose 1 to 4 images for one price check.');
-    if(quoteCount>1&&!(p.type==='image'&&['seedream55','seedream','seedreamlite','flash','qwen3','zspicy'].includes(p.engine)&&p.mode==='image'&&p.provider==='spicy'))fail(400,'Multiple prices in one request are supported only for SpicyAPI image generation.');
-    if(!['upscale','reinterpret'].includes(p.mode)&&!p.prompt&&!(p.engine==='seedance'&&p.mode==='transform')&&!(supportsReferenceGuidance(p)&&Array.isArray(data.referenceSourceIds)&&data.referenceSourceIds.length>0))fail(400,'Add a prompt or at least one reference photograph.');
+    if(quoteCount>1&&!(p.type==='image'&&['gptimage','seedream55','seedream','seedreamlite','flash','qwen3','zspicy'].includes(p.engine)&&p.mode==='image'&&p.provider==='spicy'))fail(400,'Multiple prices in one request are supported only for SpicyAPI image generation.');
+    if(!['upscale','reinterpret'].includes(p.mode)&&!p.prompt&&!(p.engine==='magi2'&&p.mode==='start'&&data.sourceId)&&!(p.engine==='seedance'&&p.mode==='transform')&&!(supportsReferenceGuidance(p)&&Array.isArray(data.referenceSourceIds)&&data.referenceSourceIds.length>0))fail(400,'Add a prompt or at least one reference photograph.');
     // SpicyAPI Extend only accepts one source video. Never switch providers
     // or silently omit attached identity photos when quoting a continuation.
     if(p.engine==='seedance'&&p.mode==='extend'&&
@@ -2170,7 +2303,7 @@ async function route(request,env,ctx) {
       if(!Array.isArray(ids)||ids.length!==p.referenceSourceIds.length||new Set(ids).size!==ids.length)fail(400,'Prepared video references must match the selected images in order.');
       const transfers=await sources(env,owner,ids,p.engine==='seedance'?30:10);
       p.transferSourceIds=transfers.map(a=>a.id);
-      input.reference_image_urls=await stageImageReferences(env,owner,p.transferSourceIds,key,p.engine==='seedance'?30:10);
+      input.reference_image_urls=await stageImageReferences(env,owner,p.transferSourceIds,key,p.engine==='seedance'?30:10,0,[],false,quoteStartedAt+100000);
     }
     if(p.type==='image'){
       const originals=['upscale','reinterpret'].includes(p.mode)?[primary.id]:p.referenceSourceIds;
@@ -2184,7 +2317,7 @@ async function route(request,env,ctx) {
         p.transferNotes=transfers.map((a,i)=>a.id===originals[i]?'':originalsData[i].filename+': original '+(originalsData[i].bytes/1048576).toFixed(2)+' MiB; provider working copy '+(a.bytes/1048576).toFixed(2)+' MiB.').filter(Boolean);
       }
       if(originals.length||builtIn.length){
-        const uris=await stageImageReferences(env,owner,p.transferSourceIds||[],key,10,['seedream55','seedream','seedreamlite','flash'].includes(p.engine)?36000000:0,builtIn);
+        const uris=await stageImageReferences(env,owner,p.transferSourceIds||[],key,10,['seedream55','seedream','seedreamlite','flash'].includes(p.engine)?36000000:0,builtIn,false,quoteStartedAt+100000);
         if(['upscale','reinterpret'].includes(p.mode))input.image_url=uris[0];else input.image_urls=uris;
       }
     }
@@ -2214,7 +2347,7 @@ async function route(request,env,ctx) {
         /file|reference|image_url|staged|expired|asset|uri/i.test(String(error.message||''));
       if(!badReference)throw error;
       const references=await stageImageReferences(env,owner,p.transferSourceIds||[],key,10,36000000,
-        builtInMoodReferences(p),true);
+        builtInMoodReferences(p),true,quoteStartedAt+100000);
       payload.input.image_urls=references;
       replies=await Promise.all(Array.from({length:quoteCount},()=>vendorRequest('/jobs/quote',key,payload)));
     }
@@ -2429,15 +2562,27 @@ async function route(request,env,ctx) {
         id,now(),quoteId,owner);}catch{}
     return json({job:jobView(await first(env,'SELECT * FROM jobs WHERE id=?',id))},202);
   }
+  // Read-only recovery of an acknowledged generation whose POST response was
+  // lost. Exact quote and authenticated owner scope prevent history guessing.
+  if(path==='/api/jobs'&&method==='GET'&&url.searchParams.has('quoteId')){
+    const quoteId=uid(url.searchParams.get('quoteId'));
+    const job=await first(env,'SELECT * FROM jobs WHERE quote_id=? AND owner_id=?',quoteId,owner);
+    return json({job:job?jobView(job):null});
+  }
   if(path==='/api/jobs'&&method==='GET'&&url.searchParams.get('library')==='1'){
-    const data=await libraryJobs(env,owner,url,{rows,uid,fail,jobView});
+    const data=await libraryJobs(env,owner,url,{rows,uid,fail,jobView,allowedMoodIds:IMAGE_MOOD_IDS});
     const active=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','saving','uncertain') ORDER BY created_at,id",owner);
     const activeJobs=active.map(jobView);return json({...data,activeJobs,active:activeJobs[0]||null,concurrency:CONCURRENCY});
   }
   if(path==='/api/jobs'&&method==='GET') {
     const before=Number(url.searchParams.get('before')||now()+1),afterId=url.searchParams.get('afterId')||'~';
     if(!Number.isSafeInteger(before)||before<0||afterId.length>40)fail(400,'Invalid history cursor.');
-    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?)) ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId);
+    // The Image gallery receives already-filtered pages. Filter on persisted JSON
+    // metadata BEFORE LIMIT instead of repeatedly downloading 20 unrelated jobs.
+    let galleryFilter;
+    try{galleryFilter=imageGalleryHistoryQuery(url.searchParams,IMAGE_MOOD_IDS);}
+    catch(error){fail(400,error.message);}
+    const list=await rows(env,'SELECT * FROM jobs WHERE owner_id=? AND (created_at<? OR (created_at=? AND id<?))'+galleryFilter.where+' ORDER BY created_at DESC,id DESC LIMIT 21',owner,before,before,afterId,...galleryFilter.args);
     const more=list.length>20;if(more)list.pop();const last=list.at(-1);
     const active=await rows(env,"SELECT * FROM jobs WHERE owner_id=? AND state IN ('submitting','queued','running','saving','uncertain') ORDER BY created_at,id",owner);
     const activeJobs=active.map(jobView);
@@ -2543,7 +2688,7 @@ async function maintenance(env) {
   // Leave at least a full provider timeout and 60s grace before review.
   const checkedAt=now();
   await run(env,"UPDATE jobs SET state='uncertain',error='Submission was interrupted. No new generation was sent; check provider activity before retrying.',updated_at=? WHERE state='submitting' AND ((COALESCE(json_extract(params,'$.provider'),'')='gemini' AND updated_at<?) OR (COALESCE(json_extract(params,'$.provider'),'')!='gemini' AND updated_at<?))",checkedAt,checkedAt-240000,checkedAt-120000);
-  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') ORDER BY last_poll LIMIT 5");
+  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') OR (state='uncertain' AND provider_id IS NOT NULL AND json_extract(params,'$.provider') IN ('higgsfield','spicy','spicyapi')) ORDER BY last_poll LIMIT 5");
   for(const j of pending){const owner=await env.OWNER_DB.prepare("SELECT id FROM users WHERE id=? AND role='owner' AND auth_provider='clerk'").bind(j.owner_id).first();if(owner||await isLabCustomer(env,j.owner_id))await refreshJob(env,j);}
   await run(env,'DELETE FROM quotes WHERE expires_at<? AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.quote_id=quotes.id)',now());
   const unused=await rows(env,"SELECT * FROM assets WHERE kind='source' AND created_at<? ORDER BY created_at LIMIT 30",now()-86400000);
@@ -2552,6 +2697,44 @@ async function maintenance(env) {
 async function accountMaintenance(env){
   try{await processAccountClosures(env,verifyClosureBilling);}
   finally{await processStudioIdentityDeletions(env);}
+}
+// Only the named Cloudflare RPC entrypoint exports this capability. Public HTTP
+// cannot inject an identity, method, URL, owner ID or arbitrary provider input.
+export async function mcpBridge(subject,operation,args,env,ctx) {
+  const identity=await mcpOwner(env,subject);
+  const allowed=new Set(['catalog','prepare','submit','status','upload']);
+  if(!allowed.has(operation))fail(403,'Unsupported private operation.');
+  async function call(path,method='GET',data=null,binary=null){
+    const permitted=method==='GET'?/^\/api\/(jobs\/[a-f0-9-]{36}|assets\/[a-f0-9-]{36}(?:\/thumbnail)?)$/.test(path):
+      new Set(['/api/quotes','/api/jobs','/api/higgsfield/quote','/api/higgsfield/generate','/api/fal/krea-3','/api/image-models/generate','/api/gemini/jobs','/api/uploads']).has(path);
+    if(!permitted)fail(403,'Private route not permitted.');
+    const request=new Request('https://parallel-vision-lab.parallelvision.workers.dev'+path,{
+      method,headers:method==='POST'?{'Content-Type':binary?.mime||'application/json',...(binary?{'X-Filename':'chatgpt-reference'}:{})}:{},
+      body:method==='POST'?(binary?.bytes||JSON.stringify(data)):undefined
+    });
+    const result=await route(request,env,ctx,identity);
+    if(!result.ok)fail(result.status,'PV LAB operation unavailable. No automatic retry.');
+    return result.headers.get('content-type')?.startsWith('application/json')?result.json():result;
+  }
+  if(operation==='catalog')return imageCatalog(env,identity);
+  if(operation==='prepare')return prepareImages(env,identity,args,parameters);
+  if(operation==='submit')return submitImages(env,identity,args.requestId,call);
+  if(operation==='upload'){
+    generationEnabled(env);
+    if(!args||!['image/png','image/jpeg','image/webp'].includes(args.mimeType)||typeof args.base64!=='string'||args.base64.length>5592408||args.base64.length%4!==0||!/^[A-Za-z0-9+/]*={0,2}$/.test(args.base64))fail(400,'Use a PNG, JPEG or WebP up to 4 MiB.');
+    const bytes=Uint8Array.from(atob(args.base64),c=>c.charCodeAt(0));
+    if(!bytes.length||bytes.length>4*1024*1024)fail(413,'Reference image exceeds 4 MiB.');
+    const result=await call('/api/uploads','POST',null,{bytes,mime:args.mimeType});
+    return {assetId:result.asset?.id||result.id};
+  }
+  return statusImages(env,identity,args.requestId,call,true,async assetId=>{
+    const response=await call('/api/assets/'+uid(assetId)+'/thumbnail');
+    const bytes=await limitedBody(response,2*1024*1024);
+    const mimeType=response.headers.get('Content-Type')?.split(';')[0];
+    if(!['image/png','image/jpeg','image/webp'].includes(mimeType))fail(415,'Image preview unavailable.');
+    let binary='';for(let i=0;i<bytes.length;i+=8192)binary+=String.fromCharCode(...bytes.subarray(i,i+8192));
+    return {base64:btoa(binary),mimeType,downloadUrl:await signedInput(env,new URL('https://parallel-vision-lab.parallelvision.workers.dev'),assetId,1800)};
+  });
 }
 export default {
   async fetch(request,env,ctx) {

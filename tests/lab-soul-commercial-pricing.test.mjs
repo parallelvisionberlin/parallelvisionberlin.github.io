@@ -98,8 +98,30 @@ test('site copy and customer training panel show credits without editing owner p
   assert.match(ui,/setCustomerPricing\(price\)/);
   assert.match(ui,/customerTrainingCredits\+' credits'/);
   assert.match(app,/hf\.setCustomerPricing\(customerMode\?/);
-  assert.match(app,/customerMode\?q\.creditCost\.toLocaleString\(\)\+' credits':money\(q\.estimatedUsd\)/);
+  assert.match(app,/generate\.setAttribute\('aria-label',creditCost\?'Generate · '\+creditCost/,'The Generate control discloses the customer credit price');
   assert.match(landing,/class="lab-pricing-options"/,'The updated tabbed monthly/one-time pricing UI remains published');
   assert.match(landing,/See the cost before you create\./,'Customers can still see the price before generating');
   assert.doesNotMatch(landing,/up to 85 Soul 2 images/);
+});
+
+test('customer Soul ID route reserves exactly 400 credits under the live quote parity guard',async t=>{
+  const db=sqliteFixture(t);if(!db)return;
+  db.exec(read('../lab-worker/migrations/0008-soul-id-launch-credits.sql'));
+  db.exec("CREATE TRIGGER test_quote_parity AFTER INSERT ON lab_credit_entries WHEN NEW.kind='generation' BEGIN SELECT RAISE(ABORT,'quote mismatch') WHERE EXISTS(SELECT 1 FROM jobs WHERE id=substr(NEW.reference,5) AND json_extract(params,'$.customerChargeCredits')<>-NEW.delta_credits); END");
+  const run=(q,...args)=>db.prepare(q).run(...args);
+  const owner='user_customer',asset='b0f563e2-97ee-4b12-931f-0307400c7381';
+  run('INSERT INTO lab_customers(id,clerk_subject,created_at,updated_at) VALUES(?,?,1,1)',owner,owner);
+  run("INSERT INTO lab_credit_entries VALUES('initial',?,500,'adjustment','initial',1)",owner);
+  run('INSERT INTO assets VALUES(?,?,?,?,?,?,?,?)',asset,owner,'base.png','source','image/png','base.png',100,1);
+  const deps={fail:(status,message)=>{throw Object.assign(Error(message),{status});},body:r=>r.json(),first:async(e,q,...args)=>db.prepare(q).get(...args),run:async(e,q,...args)=>({meta:{changes:run(q,...args).changes}}),now:()=>Date.now(),config:async()=>({daily_limit_microusd:10000000}),sources:async()=>[{id:asset,mime:'image/png'}],signedInput:async()=> 'https://lab.test/synthetic.png',jobView:j=>j};
+  const previous=globalThis.fetch;let calls=0;
+  globalThis.fetch=async()=>{calls++;return Response.json({id:'d0f563e2-97ee-4b12-931f-0307400c7381'});};
+  try{
+    const url=new URL('https://lab.test/api/higgsfield/characters');
+    const result=await higgsfieldRoute(new Request(url,{method:'POST',body:JSON.stringify({name:'Synthetic test',referenceSourceIds:[asset],confirmTraining:true})}),{HF_CREDENTIALS:'test:key'},owner,url,deps);
+    assert.equal(result.job.state,'queued');
+    assert.equal(JSON.parse(result.job.params).customerChargeCredits,400);
+    assert.equal(db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(owner).balance_credits,100);
+    assert.equal(calls,1);
+  }finally{globalThis.fetch=previous;}
 });
