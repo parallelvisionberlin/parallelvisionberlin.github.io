@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import test from "node:test";
 import { createVoucher, redeemVoucher, VoucherError } from "../src/vouchers.js";
 
-function voucherDb() {
+function voucherDb({ redemptionChanges = 1, throwAfterCommit = false } = {}) {
   const accounts = new Map();
   const vouchers = [];
   const redemptions = [];
@@ -33,10 +33,14 @@ function voucherDb() {
         redemptions.push(redemption);
         transactions.push({ id, user_id: userId, amount: voucher.credit_amount, source: "voucher" });
         account.balance += voucher.credit_amount; account.lifetime_credited += voucher.credit_amount; account.updated_at = redeemedAt;
-        return { meta: { changes: 1 } };
+        if (throwAfterCommit) throw new Error("Write acknowledgement lost");
+        return { meta: { changes: redemptionChanges } };
       }
       throw new Error(`Unexpected run: ${query}`);
     }, async first() {
+      if (query.includes("FROM voucher_redemptions WHERE id = ? AND user_id = ?")) {
+        return redemptions.find(row => row.id === values[0] && row.user_id === values[1]) || null;
+      }
       if (query.includes("FROM signal_credit_accounts")) return accounts.get(values[0]) || null;
       if (query.includes("FROM vouchers WHERE code = ?")) {
         const voucher = vouchers.find(row => row.code.toLowerCase() === String(values[1]).toLowerCase());
@@ -61,6 +65,23 @@ test("single-use voucher credits one authenticated account exactly once", async 
   assert.equal(db.accounts.get("user-1").balance, 20);
   assert.equal(db.redemptions.length, 1);
   assert.equal(db.transactions.length, 1);
+});
+
+test("committed redemption succeeds regardless of affected-row metadata or lost write acknowledgement", async () => {
+  for (const options of [{ redemptionChanges: 0 }, { redemptionChanges: 3 }, { throwAfterCommit: true }]) {
+    const db = voucherDb(options), env = envFor(db);
+    const voucher = await create(env, "NOEXPIRY", { creditAmount: 100, expiresAt: "" });
+    assert.equal(voucher.expiresAt, null);
+    const result = await redeemVoucher(env, "user-1", "NOEXPIRY");
+    assert.equal(result.balance, 100);
+    assert.equal(result.creditAmount, 100);
+    await rejectsCode(redeemVoucher(env, "user-1", "NOEXPIRY"), "already_redeemed");
+    await rejectsCode(redeemVoucher(env, "user-2", "NOEXPIRY"), "voucher_limit_reached");
+    assert.equal(db.accounts.get("user-1").balance, 100);
+    assert.equal(db.accounts.get("user-2").balance, 0);
+    assert.equal(db.redemptions.length, 1);
+    assert.equal(db.transactions.length, 1);
+  }
 });
 
 test("limited vouchers stop at capacity and concurrent attempts cannot duplicate credits", async () => {
