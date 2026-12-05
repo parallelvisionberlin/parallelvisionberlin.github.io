@@ -2877,6 +2877,10 @@ test('Beauty Studio binds independent lip edits to the Seedream 5.5 provider inp
       const quote=await result.json();
       validateBeautyQuote(quote,settings,portrait,Date.now(),references[1]);
       assert.deepEqual(quote.settings.referenceSourceIds,references);
+      assert.equal(quote.settings.referenceMode,'base');
+      assert.match(quotedRequest.input.prompt,/Reference 1 \[Base image\]/);
+      assert.doesNotMatch(quotedRequest.input.prompt,/There is no base image/i);
+      if(makeup!=='keep')assert.match(quotedRequest.input.prompt,/Preserve the natural lip outline and proportions of the person in Reference 1/);
       assert.equal(quotedRequest.input.image_urls.length,references.length);
       for(const fragment of [...expected,direction])assert.ok(quotedRequest.input.prompt.includes(fragment),fragment);
       assert.equal(quotedRequest.model,'bytedance/seedream-5.5/edit');
@@ -2907,6 +2911,9 @@ test('Beauty Studio binds independent hairstyle and colour references in order t
   validateBeautyQuote(quote,settings,ids[0],Date.now(),ids.slice(1));
   assert.throws(()=>validateBeautyQuote(quote,settings,ids[0],Date.now(),[ids[1],ids[3],ids[2]]));
   assert.equal(quotedRequest.input.image_urls.length,4);
+  assert.deepEqual(quote.settings.referenceRoles.map(ref=>ref.role),['base','custom','custom','custom']);
+  assert.match(quotedRequest.input.prompt,/Reference 1 \[Base image\][^\n]*sole source of facial identity/);
+  assert.doesNotMatch(quotedRequest.input.prompt,/There is no base image/i);
   assert.match(quotedRequest.input.prompt,/Reference 3[^\n]*hairstyle silhouette/i);
   assert.match(quotedRequest.input.prompt,/Reference 4[^\n]*only the hair colour/i);
   assert.match(quotedRequest.input.prompt,/Never transfer the reference person/);
