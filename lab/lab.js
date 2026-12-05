@@ -31,7 +31,7 @@ import {createCustomerImagePricing} from './customer-image-pricing.js?v=20261016
 import {customerImagePriceKey,pricedBoundQuotes,imageAutoRatio} from './image-credit-preview.js?v=20261010-customer-credits1&imageRatio=20261016-inherit1';
 import {captureReferralCode,claimReferral} from './referral-capture.js?v=20261010-referrals1';
 captureReferralCode();
-import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1&publicStill=1';
+import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&characterPicker=20261205v1&previous=20261013-character-studio1&publicStill=1';
 import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261127-magi2-v1&previous=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
 import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-effects-posters1';
 import {createVideoModelPicker} from './video-model-picker.js?v=20261127-magi2-v1&previous=20261111-spicy-extend1';
@@ -1833,6 +1833,9 @@ function syncComposerOptions(){
   $('composer-character').classList.toggle('has-selected-character',isSoul2()&&!!hf.current());
   if(isSoul2())$('composer-character').title=hf.current()?'Selected character: '+selected:'Choose a saved character. Without one, the face may change.';
   $('composer-character').disabled=busy;
+  const remove=$('composer-character-remove');
+  remove.hidden=!portraitTile||!hf.current();
+  remove.disabled=busy;
   const portrait=isSoul2()?hf.current()?.portraitAssetId:identity?soulProIdentity.refs?.[0]?.id:trained?composerCharacterAsset($('soul-character').value):packs.find(p=>p.id===$('pack-select').value)?.refs?.[0]?.id;
   const key=selected+':'+(portrait||'')+':'+(trained?$('soul-character').value:'');
   if(key!==composerPortraitKey){composerPortraitKey=key;composerAssetPhoto($('composer-character-photo'),portrait,trained&&$('soul-character').value?selected:'',trained?$('soul-character').value:'');}
@@ -1846,6 +1849,13 @@ function closeComposerLibrary(){
 }
 function closeComposerAddMenu(){
   // The + opens the native file chooser directly. Saved packs have their own arrow.
+}
+function chooseComposerCharacter(id){
+  if(busy||!isSoul2())return;
+  hf.select(id);
+  closeComposerLibrary();
+  update();
+  $('composer-character').focus({preventScroll:true});
 }
 function openComposerLibrary(){
   if(busy)return;
@@ -1862,7 +1872,7 @@ function renderComposerLibrary(){
   if(isSoul2()){
     $('composer-library-title').textContent='MAKE YOUR OWN CHARACTER';$('composer-library-note').textContent='Upload photos from different angles to create your character. Then use the same identity across new images in PV Lab.';
     $('composer-library-create').textContent='Create Soul ID';$('composer-library-manage').hidden=false;$('composer-library-manage').textContent='Manage characters';$('composer-library-delete').hidden=true;
-    hf.renderLibrary($('composer-library-cards'));return;
+    hf.renderLibrary($('composer-library-cards'),chooseComposerCharacter);return;
   }
 
   const trained=imageEngine==='soul',identity=imageEngine==='soulpro';
@@ -1898,6 +1908,7 @@ function renderComposerLibrary(){
   if(!entries.length){const empty=document.createElement('p');empty.className='fine';empty.textContent=trained?'No trained characters yet. Train one to keep it here.':'No saved packs yet. Add photos and save a pack to reuse it here.';grid.append(empty);}
 }
 $('composer-character').onclick=()=>{if(busy)return;if($('composer-library').hidden)openComposerLibrary();else closeComposerLibrary();};
+$('composer-character-remove').onclick=()=>chooseComposerCharacter('');
 $('composer-library-close').onclick=closeComposerLibrary;
 $('composer-character-create').onclick=()=>{if(busy)return;closeComposerLibrary();void hf.open({create:true});};
 $('composer-library-delete').onclick=()=>{if(!busy)$('pack-delete').click();};
@@ -6599,7 +6610,7 @@ function syncSoulBar(){
     const target=active?imageComposer.querySelector('.image-composer-toolbar'):controls;
     character.dataset.deckControl=active?'character':'identity';
     character.classList.add('composer-settings-pill');
-    if(character.parentElement!==target)target.insertBefore(character,$(active?'image-composer-generate':'image-composer-edit-area'));
+    if(character.parentElement!==target)target.insertBefore(character,$(active?'composer-character-remove':'image-composer-edit-area'));
     $('scene-characters-open').hidden=active;
   }
   document.querySelectorAll('.hf-bar-control').forEach(el=>el.hidden=!active);

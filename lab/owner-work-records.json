@@ -8213,6 +8213,73 @@
       "doNotRepeat": [
         "Do not issue a paid PV Still generation to verify the confirmation UI."
       ]
+    },
+    {
+      "id": "pv-still-character-deselect-20261122",
+      "title": "PV Still saved character selection and removal",
+      "component": "Image / PV Still selected Soul ID",
+      "status": "needs_verification",
+      "summary": "Choosing a ready saved character or No character closes the Image composer picker and returns focus to the tile. A separate × in the upper-right clears the selection using the same path. The saved character can be selected again.",
+      "nextAction": "Check the PR and Cloudflare deployment for the reviewed source, then verify the custom domain serves the versioned assets.",
+      "baselineSha": "49ad2b0b4f8601fd28596b8c6b653a77e6ec8cc4",
+      "reviewedSha": null,
+      "branch": "fix/pv-still-character-remove-20261122",
+      "files": [
+        "lab/higgsfield-ui.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/image-deck-surface.css",
+        "tests/lab-night-flash-soul-ui.mjs"
+      ],
+      "links": [
+        {
+          "label": "Removal PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1144"
+        },
+        {
+          "label": "Image Studio",
+          "url": "https://pvlab.studio/studio?tool=image"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Approved Image UI contract and Soul deck geometry",
+          "result": "passed",
+          "scope": "8 contract tests and 20 combinations across 5 viewport sizes."
+        },
+        {
+          "label": "Owner and customer selection and removal",
+          "result": "passed",
+          "scope": "Selection and removal, focus return, Base photo, saved character reuse, prompt and Mood were checked with desktop clicks and phone taps for owner and customer fixtures."
+        },
+        {
+          "label": "Existing shared Studio suite failures",
+          "result": "documented",
+          "scope": "Pristine main and the candidate fail identically on 54px vs 64px Generate dock, guest/signed-in resolution positioning and 12.5px vs 13px guest prompt."
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "pvlab.studio / Cloudflare Pages pvlab-studio",
+        "limitations": [
+          "A real signed-in customer session is separate from the local mocked role checks."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Keep the locked Image deck footprint and generate position.",
+        "Do not delete saved Soul ID to deselect it.",
+        "No paid image generation is needed for this UI-only action."
+      ],
+      "updatedAt": "2026-12-05",
+      "evidence": [
+        {
+          "kind": "automated_test",
+          "summary": "The original picker remained open when the completed test character was selected on main.",
+          "scope": "Local browser reproduction with fixture data.",
+          "limitations": []
+        }
+      ]
     }
   ]
 }
