@@ -2650,3 +2650,9 @@ body #ninaOverlay .nina-intro:has(.nina-balance-buy) #ninaEligibilityStatus { bo
 .nina-web-flow .nina-live-time-controls { flex-direction: column; align-items: flex-end; gap: 0; }
 .nina-web-flow .nina-memory-controls { pointer-events: none; }
 .nina-web-flow .nina-memory-controls button { pointer-events: auto; }
+
+.nina-commerce-summary { white-space: pre-line; line-height: 1.55; }
+.nina-commerce-offers { display: grid; gap: .45rem; }
+.nina-commerce-offers button:disabled { opacity: .55; }
+
+.nina-credits-purchase-panel { max-height: calc(100dvh - 32px); overflow-y: auto; }

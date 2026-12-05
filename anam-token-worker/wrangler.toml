@@ -1,5 +1,5 @@
 name = "parallel-vision-anam-token"
-main = "src/index.js"
+main = "src/worker/index.js"
 compatibility_date = "2026-08-18"
 workers_dev = true
 
@@ -7,6 +7,10 @@ workers_dev = true
 crons = ["*/5 * * * *"]
 
 [vars]
+NINA_ENABLED_PACKS = "signal_200,signal_300,signal_600,signal_1200,signal_3000"
+NINA_DAILY_SCHEMA = "true"
+NINA_DAILY_SALES = "false"
+NINA_DAILY_PORTAL_CONFIG = "bpc_1UiIk75JckUXomBnGGOdgUxz"
 NINA_CONTINUITY_ENABLED = "true"
 NINA_WORKSPACE_ENABLED = "true"
 # Owner trial: restore "true" to include the stored relationship summary again.
@@ -29,3 +33,11 @@ migrations_dir = "migrations"
 
 [ai]
 binding = "AI"
+
+[[durable_objects.bindings]]
+name = "NINA_DEADLINES"
+class_name = "DailyDeadline"
+
+[[migrations]]
+tag = "nina-daily-deadline-v1"
+new_sqlite_classes = ["DailyDeadline"]

@@ -6,7 +6,7 @@ Website only. `/nina-app.html` uses the existing microphone/Clerk bridge and tri
 ## Changes
 - Resume a stored `signal` intent after same-page Clerk signup/signin. Never start a call for an arbitrary signed-in page load.
 - Website trial requires user-confirmed output playback and a captured user turn before activating billing. Existing 60-second grace limit remains. Audio help stops the call and gives recovery instructions.
-- End-of-trial primary action opens the Signal Credit pack selector without preselecting or auto-purchasing the 6-minute pack. Return Later remains the secondary exit. Idle intro no longer intercepts the continuation buttons.
+- End-of-trial primary action opens the Signal Credit pack selector without preselecting or auto-purchasing a pack. Return Later remains the secondary exit. Idle intro no longer intercepts the continuation buttons.
 - Checkout-return state does not claim success merely from a URL parameter. After the existing ledger/balance confirmation, show Return to Nina.
 - Website-only recovery prompt avoids blame/teasing for possible audio problems and points to the actual controls for pricing.
 - Qualified conversation requires explicit audio confirmation, visible playing video on the client, authenticated ownership, 60 seconds since Live activation and two user/reply pairs verified from stored role/timestamps. One acquisition milestone per account; stable event ID for Pixel/CAPI retries. No message content is sent to Meta.
@@ -23,7 +23,7 @@ The new endpoint fails softly while the migration/Worker deployment is missing; 
 ## Verification before increasing advertising
 - Fresh non-owner account, Safari and Instagram/Facebook in-app browsers: signup returns to the Nina entry screen. No surprise live connection.
 - Block audio, deny microphone, close and retry: no trial activation until both explicit output confirmation and user speech. Audio help stops the call. A returned WebRTC error is not interpreted as user rejection.
-- At trial end, tap the 6-minute action and verify EUR 3.50 at Stripe. Complete only an intentional test purchase; do not treat owner/friend transactions as acquisition evidence.
+- At trial end, tap the featured 30-minute action and verify EUR 15.99 in a Stripe sandbox. Complete only a test-mode purchase; do not treat owner/friend transactions as acquisition evidence.
 - Payment return: verify credits then Return to Nina. A forged success URL must not assert payment or create credits.
 - Verify `NinaQualifiedConversation` in Meta only after deployment. Leave existing campaign optimization unchanged until it is confirmed.
 - Set the Worker variable `NINA_ANALYTICS_EXCLUDED_USER_IDS` to comma-separated internal/test account IDs. Owners are excluded automatically; other friend/test accounts are not guessed from names or demographics. Do not store private emails or transcripts in this repository.

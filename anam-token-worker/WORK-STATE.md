@@ -8,6 +8,14 @@ The existing authenticated Stripe flow verifies the returned session, reloads th
 
 Relevant files are index.html, nina-project.html, css/nina-access.css and js/nina-access.js. Run scripts/test-nina-web-browser.py for mocked desktop and phone checks. Verify published assets separately at parallelvisionlabel.com/nina-project.html. No paid provider sessions or customer payments are needed for these checks.
 
+## Five-pack release, December 5, 2026
+
+Draft PR #1318 reconciles the December 2 commerce candidate with main at `a715500`. The Worker supplies the same five quotes to guests and signed-in customers. The one-time packs are 20 minutes for €11.99, 30 for €15.99 (featured), 60 for €27.99, 120 for €49.99 and 300 for €99.99. Daily Signal sales remain disabled. Existing orders settle against their original stored quotes.
+
+Stripe Sandbox recorded one successful test payment per pack. All five Nina sandbox orders remain open and the sandbox ledger has credited none of them. The sandbox webhook signing secret is present, but the Worker lacks its Stripe test API key for retrieving paid Checkout Sessions. Bind a restricted test key with Checkout Sessions read access, resend the existing signed events and verify that each order credits its wallet exactly once.
+
+Production traffic has not switched to this catalog. The additive production D1 migration was recorded as applied in the December 2 release notes. The verified €11.99, €49.99 and €99.99 Stripe prices remain inactive pending settlement checks. Verify the Worker catalog before publishing the purchasing interface.
+
 ## Automatic public music catalog, December 5, 2026
 
 The release lookup and shared Anam catalog use the same verified public snapshot.
