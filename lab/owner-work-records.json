@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T14:22:32Z",
+  "updatedAt": "2026-12-05T14:36:00Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1908,11 +1908,11 @@
       "title": "ALTER Studio compact workspace and editorial gallery",
       "component": "ALTER Studio",
       "status": "needs_verification",
-      "summary": "The expanded editor retains the photographic three-column gallery, original crop anchors and square preview. The floating dialog uses smaller in-image captions. Removing the local source retains the look and saved results. Background pricing leaves Generate available. A click made before the verified amount is displayed does not authorize a paid job. Completed history tiles open the full-size viewer without changing the active edit or interrupting a running job. The viewer keeps its own output download and can show that job’s original on demand.",
-      "nextAction": "Check the ALTER and required branch checks, then verify the production /beauty entry and viewer assets.",
-      "baselineSha": "e6fc65a8724e43832091d84d9697b20a64fa9211",
+      "summary": "The expanded editor retains the photographic three-column gallery, original crop anchors and square preview. The floating dialog uses smaller in-image captions. Removing the local source retains the look and saved results. Background pricing leaves Generate available. A click made before the verified amount is displayed does not authorize a paid job. Completed history tiles open the full-size viewer without changing the active edit or interrupting a running job. The viewer keeps its own output download and can show that job’s original on demand. The Hair category now has separate Hairstyle and Hair Color galleries in the compact and expanded editors, each with its own source-photo Original card. Archive presets and generation use the existing controls.",
+      "nextAction": "Check the Hair browser suite and branch checks, then verify the /beauty deployment and both public hair galleries. Record exact evidence in the feature PR.",
+      "baselineSha": "e8f910cb125d0d69503401daba21d617b47da8a9",
       "reviewedSha": null,
-      "branch": "alter-saved-result-viewer",
+      "branch": "alter-hair-style-color-tabs",
       "files": [
         "lab/beauty.html",
         "lab/beauty.js",
@@ -1956,7 +1956,8 @@
         "lab/beauty-expanded-look.css",
         "lab/beauty-expanded-look.js",
         "lab/beauty-zoom.js",
-        "lab/beauty-approved-20261029.css"
+        "lab/beauty-approved-20261029.css",
+        "lab/beauty-hair.css"
       ],
       "links": [
         {
@@ -2211,14 +2212,21 @@
           "result": "passed",
           "scope": "Windblown in Chromium at 1440 × 900, 390 × 844 and 320 × 568. Square cards across five categories; desktop square preview 658 px, gallery 3 columns; phone square preview above the three-column gallery.",
           "observedAt": "2026-12-05T12:50:46Z"
+        },
+        {
+          "label": "Approved Image UI contract",
+          "result": "passed",
+          "scope": "8 existing UI contract tests on the Hair candidate.",
+          "observedAt": "2026-12-05",
+          "source": "tests/lab-approved-image-ui-contract.test.mjs"
         }
       ],
       "deployment": {
+        "environment": "Cloudflare Pages pvlab-studio /beauty",
         "state": "pending",
         "sourceSha": null,
-        "environment": "Cloudflare Pages pvlab-studio /beauty",
         "limitations": [
-          "Production evidence in this record covers the approved compact layout."
+          "Hair tabs await merged-source production verification."
         ]
       },
       "evidence": [
@@ -2364,16 +2372,14 @@
           ]
         }
       ],
-      "blockers": [
-        "Current-commit browser, price-binding and deployment evidence must be checked before publication is reported."
-      ],
+      "blockers": [],
       "doNotRepeat": [
         "Do not rebuild the initial tabbed editor or change the mixed-case title, approved hero or PV LAB favicon.",
         "No paid generations, automatic submissions or provider/pricing changes were made.",
         "Do not represent illustrative thumbnails or mocked tests as verified provider result quality.",
         "Use the selected owner-supplied HF Beauty and Window Study images; do not revert to rejected generated portraits."
       ],
-      "updatedAt": "2026-12-05T14:22:32Z"
+      "updatedAt": "2026-12-05T14:36:00Z"
     },
     {
       "id": "shared-image-soul-deck",
