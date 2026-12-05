@@ -8,6 +8,7 @@ const approvedHosts = new Set(['parallelvisionlabel.com','www.beatport.com','mus
 const profiles = {
   'alejandro-molinari.html': '.statement p.reveal',
   'awake-dreaming.html': '.identity p:not(.archive-label)',
+  'refrakt/': '.intro h2, #releases .release-label strong',
   'badwolf.html': '.bio p:not(.bio-kicker)',
   'blex.html': '.bio p:not(.bio-kicker)',
   'cabizbajo.html': '.identity p:not(.archive-label)',
@@ -17,6 +18,7 @@ const profiles = {
   'diana-lopez.html': '.profile p:not(.label)',
   'julia-payne.html': '.profile p:not(.label)'
 };
+const projects = {'berlin-2063.html':'.worlds-intro > p, .archive-carousel-heading h2, .archive-carousel-description','future-fashion.html':'.fashion-research-copy p'};
 const releases = {
   'amazonia.html': {keys:'.catalog div span', values:'.catalog div strong', prose:'.editorial p:not(.eyebrow)'},
   'come-back.html': {keys:'.dates dt', values:'.dates dd', prose:'.hero p.intro, .track .track-version, .track p'},
@@ -68,6 +70,17 @@ async function publicFile(path, fetcher, mime, maxBytes) {
   const bytes = await response.arrayBuffer();
   check(bytes.byteLength <= maxBytes,'public_source_too_large');
   return new TextDecoder().decode(bytes);
+}
+
+async function publicMarkup(html) {
+  const visible=new HTMLRewriter();
+  for(const selector of ['[hidden]','[aria-hidden="true"]','[inert]','[data-private]','[data-draft]','[data-visibility="private"]','[data-visibility="unannounced"]','template','script','style']) {
+    visible.on(selector,{element(el){el.remove();}});
+  }
+  visible.on('[style]',{element(el){
+    if(/(?:display:\s*none|visibility:\s*hidden)\b/i.test(el.getAttribute('style')))el.remove();
+  }});
+  return visible.transform(new Response(html)).text();
 }
 
 // Only the selected, publicly presented fields enter the projection. No link crawler.
@@ -168,15 +181,11 @@ function releaseSection(entry, detail, record, today, alerts) {
 export async function collectCatalog(fetcher=fetch, today=new Date().toISOString().slice(0,10), prior={}) {
   const [homepage, raw]=await Promise.all([publicFile('/index.html',fetcher,'text/html',350000),publicFile(evidencePath,fetcher,'application/json',100000)]);
   const evidence=validateEvidence(JSON.parse(raw));
-  const visible=new HTMLRewriter();
-  for(const selector of ['[hidden]','[aria-hidden="true"]','[inert]','[data-private]','[data-draft]','[data-visibility="private"]','[data-visibility="unannounced"]','template','script','style']) {
-    visible.on(selector,{element(el){el.remove();}});
-  }
-  const html=await visible.transform(new Response(homepage)).text();
+  const html=await publicMarkup(homepage);
   const home=await fields(html,{
     authority:['link[rel="alternate"][type="text/markdown"]','href'],names:'#artists .artist-index-row .artist-index-name',
     profiles:['#artists .artist-index-row','href'],rosterCount:'.artists-roster-meta b',cards:'#releases .release-card .release-title',
-    listening:'.listening-track-info',featured:'#current-release-title'
+    listeningTitles:'.listening-track-info strong',listeningCredits:'.listening-track-info span',featured:'#current-release-title'
   });
   check(home.authority.includes(publicCatalogUrl),'website_not_published');
   const count=Number(home.rosterCount.join(' ').match(/(\d+) ARTISTS?/i)?.[1]);
@@ -192,10 +201,10 @@ export async function collectCatalog(fetcher=fetch, today=new Date().toISOString
   const roster=home.names.map((name,i)=>({name,link:new URL(home.profiles[i],CATALOG_URL).href}));
   const reports=new Map();
   const pages = [...new Set([...entries.map(e=>localPage(e.url)).filter(p=>Object.hasOwn(releases,p)),
-    ...roster.map(a=>localPage(a.link)).filter(p=>Object.hasOwn(profiles,p))])];
+    ...roster.map(a=>localPage(a.link)).filter(p=>Object.hasOwn(profiles,p)),...Object.keys(projects)])];
   // Bound parallel origin requests. Only explicitly reviewed page paths are fetched.
   for(let i=0;i<pages.length;i+=4) await Promise.all(pages.slice(i,i+4).map(async p=>{
-    const d=await fields(await publicFile('/'+p,fetcher,'text/html',600000),releases[p]||{prose:profiles[p]});
+    const d=await fields(await publicMarkup(await publicFile('/'+p,fetcher,'text/html',600000)),releases[p]||{prose:profiles[p]||projects[p]});
     check(d.prose.length && d.prose.some(Boolean) && (!releases[p]?.keys || d.keys.length),'incomplete_detail');
     reports.set(p,d);
   }));
@@ -219,7 +228,7 @@ export async function collectCatalog(fetcher=fetch, today=new Date().toISOString
   }
   for(const a of roster) {
     const copy=reports.get(localPage(a.link))?.prose || [];
-    sections.push(joinLines(['## Artist profile: '+a.name,...copy,a.link]));
+    sections.push(joinLines(['## Artist profile: '+a.name,...(localPage(a.link)==='refrakt/'?['Artist archive. Entries here establish artist credits only.']:[]),...copy,a.link]));
   }
   const knownArtists=[...new Set([...(prior.knownArtists||[]),...home.names])].sort();
   const credits=entries.map(e=>e.title+' / '+e.artist);
@@ -228,9 +237,11 @@ export async function collectCatalog(fetcher=fetch, today=new Date().toISOString
   const pastCredits=knownCredits.filter(n=>!credits.includes(n));
   if(pastArtists.length) sections.push('## Earlier website roster listings\n'+pastArtists.join(', ')+'. Current membership is unconfirmed.');
   if(pastCredits.length) sections.push('## Earlier published release credits\n'+pastCredits.join('\n')+'\nHistorical homepage credits.');
+  for(const p of Object.keys(projects)) sections.push(joinLines(['## Artistic project: '+(p==='berlin-2063.html'?'Berlin 2063':'Fashion After Fabric'),...reports.get(p).prose,site+'/'+p]));
   for(const h of evidence.history) sections.push('## Public archive\n'+h.fact+'\n'+h.source);
   if(home.featured.length) sections.push('## Homepage editorial feature\n'+home.featured.join(', ')+'. Editorial placement is independent of release chronology.');
-  if(home.listening.length) sections.push('## Selected listening room\n'+home.listening.join('\n'));
+  check(home.listeningTitles.length===home.listeningCredits.length,'incomplete_listening_room');
+  if(home.listeningTitles.length) sections.push('## Selected listening room\n'+home.listeningTitles.map((t,i)=>t+' / '+home.listeningCredits[i]).join('\n'));
   probes.push({query:'Parallel Vision current website roster artist list',terms:['Current website roster',home.names[0],home.names.at(-1)]});
   const body=sections.join('\n\n')+'\n';
   check(body.length<180000,'catalog_too_large');

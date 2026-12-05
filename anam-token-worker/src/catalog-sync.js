@@ -115,7 +115,15 @@ export async function reconcile(job,api,collect=collectCatalog,now=Date.now()) {
   if(!s.pending) {
     const target=control==='rollback'?s.previous:await collect();
     insist(target?.body && target.probes?.length,'no_rollback_version');
-    if(s.active.hash===target.hash)return finish('unchanged',30,control==='rollback'?'pause':null);
+    if(s.active.hash===target.hash) {
+      // Detect out-of-band deletions and conflicting manual replacements without per-poll Anam calls.
+      if(now-(s.auditedAt||s.active.verifiedAt||0)>=24*60*minute) {
+        catalogInventory(await api.list(),s);
+        insist(await prove(api,s.active),'active_retrieval_failed');
+        s.auditedAt=now;
+      }
+      return finish('unchanged',30,control==='rollback'?'pause':null);
+    }
     if(s.rejected===target.hash && control!=='retry')return finish('candidate_rejected',60);
     // Two production observations prevent cutover during a partially propagated website release.
     if(control!=='rollback' && s.observed!==target.hash) {s.observed=target.hash;return finish('confirming_publication',5);}
@@ -150,7 +158,7 @@ export async function reconcile(job,api,collect=collectCatalog,now=Date.now()) {
   insist(same(checked,p) && checked.status==='READY','candidate_changed');
   const {attempted,misses,obsolete,rollback,...version}=p;
   s.previous=s.active;s.active={...version,verifiedAt:now};s.retire={id:s.previous.id,filename:s.previous.filename};
-  s.pending=null;s.rejected=null;s.observed=null;
+  s.pending=null;s.rejected=null;s.observed=null;s.auditedAt=now;
   await save();
   return reconcile(job,api,collect,now);
 }
@@ -185,7 +193,7 @@ export async function publicCatalogResponse(path,env) {
   catch {return Response.json({status:'unavailable'},{status:503});}
   const s=row?JSON.parse(row.state):initial();
   if(path==='/catalog/status')return Response.json({status:s.status,control:row?.control,checkedAt:s.checked?new Date(s.checked).toISOString():null,
-    activeHash:s.active.hash,artists:s.active.artists,releases:s.active.releases,discrepancies:s.active.alerts||[]},{headers:{'Cache-Control':'no-store'}});
+    activeHash:s.active.hash,lastRetrievalVerifiedAt:s.auditedAt?new Date(s.auditedAt).toISOString():null,artists:s.active.artists,releases:s.active.releases,discrepancies:s.active.alerts||[]},{headers:{'Cache-Control':'no-store'}});
   if(!s.active.artists)return new Response('Public catalog awaiting verification.',{status:503});
   return new Response(s.active.body,{headers:{'Content-Type':'text/markdown; charset=utf-8','Cache-Control':'public, max-age=60','ETag':'"'+s.active.hash+'"'}});
 }

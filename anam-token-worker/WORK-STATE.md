@@ -17,7 +17,7 @@ the document is at https://parallel-vision-anam-token.parallelvision.workers.dev
 
 The existing five-minute Worker cron checks a D1 lease. A settled run samples the
 published site every 30 minutes. A changed projection must repeat on a later
-tick before upload. The HTML inputs are homepage roster, release cards and
+tick before upload. A daily read-only Anam audit checks for drift. The HTML inputs are homepage roster, release cards and
 listening room, plus allowlisted public profile and release sections. Add new
 page layouts to src/public-catalog.js when richer extraction is needed.
 External platform observations live in catalog/public-evidence.json with source
