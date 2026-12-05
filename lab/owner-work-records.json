@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T18:16:44Z",
+  "updatedAt": "2026-12-05T22:40:00Z",
   "handoffs": [
     {
       "id": "owner",
@@ -8278,6 +8278,54 @@
           "summary": "The original picker remained open when the completed test character was selected on main.",
           "scope": "Local browser reproduction with fixture data.",
           "limitations": []
+        }
+      ]
+    },
+    {
+      "id": "private-conditioning-access-20261205",
+      "title": "Private conditioning access",
+      "component": "PV LAB generation and media",
+      "status": "in_progress",
+      "summary": "Initial draft of shared access policy and regression fixtures. Not an approved release.",
+      "nextAction": "Complete server-side catalog provenance, replay, private storage migration and verification before merging.",
+      "baselineSha": "4840ddd988ce2ae9eaa11ea070a8683ea7bdee8e",
+      "reviewedSha": null,
+      "branch": "fix/private-conditioning-access-20261205",
+      "files": [
+        "lab-worker/private-conditioning-policy.mjs",
+        "lab-worker/worker.mjs",
+        "tests/lab-private-conditioning.test.mjs"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Focused policy and projection tests",
+          "result": "documented",
+          "scope": "Test fixtures added; execution not yet verified."
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Worker and Pages",
+        "limitations": [
+          "Draft only. No production change."
+        ]
+      },
+      "blockers": [
+        "Complete end-to-end migration and compatibility verification."
+      ],
+      "doNotRepeat": [
+        "Do not deploy a partial visibility-only fix or regenerate paid media."
+      ],
+      "updatedAt": "2026-12-05",
+      "evidence": [
+        {
+          "kind": "source_review",
+          "summary": "Existing generation and archive paths reviewed; draft policy prepared.",
+          "scope": "Source inspection only.",
+          "limitations": [
+            "No signed-in production verification."
+          ]
         }
       ]
     }

@@ -1,3 +1,4 @@
+import {customerAssetReadable,protectCustomerGenerationResponse} from './private-conditioning-policy.mjs';
 import {REFERENCE_REVIEW_POLICY,referenceUploadMetadata} from './reference-review-policy.mjs';
 import {localCurrency} from './local-currency.mjs';
 import {musicPublicRoute,musicAdminRoute,pruneMusicEvents,MUSIC_LINKS_VERSION} from './music-links.mjs';
@@ -1649,6 +1650,11 @@ async function route(request,env,ctx,mcpIdentity=null) {
   if(!url.pathname.startsWith('/api/'))fail(404,'Not found.');
   if(/^\/api\/partners\/(vitolas|bellini|robin|amatista|teran)\/link$/.test(url.pathname)||url.pathname==='/api/partners/teran/go')return publicPartnerLink(request,env);
   const identity=mcpIdentity||await authenticate(request,env,{music:url.pathname.startsWith('/api/music/admin/')});
+  const response=await authenticatedRoute(request,env,ctx,identity,url);
+  if(identity.kind==='customer'&&/^\/api\/(jobs|quotes|drafts|gemini\/jobs|image-models\/generate|fal|higgsfield|precision|fashion|replacement)(\/|$)/.test(url.pathname))return protectCustomerGenerationResponse(env,identity,response,rows);
+  return response;
+}
+async function authenticatedRoute(request,env,ctx,identity,url) {
   const {id:owner,issuer:authIssuer}=identity,path=url.pathname,method=request.method;
   if(path.startsWith('/api/migration/')){
     const answer=await migrationRoute(request,env,identity);
@@ -1976,11 +1982,11 @@ async function route(request,env,ctx,mcpIdentity=null) {
   if(path.startsWith('/api/assets/')&&path.endsWith('/thumbnail')&&method==='GET') {
     const parts=path.split('/');if(parts.length!==5||parts[4]!=='thumbnail')fail(404,'Unknown preview.');
     const a=await first(env,'SELECT * FROM assets WHERE id=? AND owner_id=?',uid(parts[3]),owner);
-    if(!a)fail(404,'File not found.');
+    if(!await customerAssetReadable(env,identity,a))fail(404,'File not found.');
     return serveGalleryThumbnail(env,a,ctx);
   }
   if(path.startsWith('/api/assets/')&&method==='GET') {
-    const a=await first(env,'SELECT * FROM assets WHERE id=? AND owner_id=?',uid(path.split('/')[3]),owner);if(!a)fail(404,'File not found.');return media(request,env,a);
+    const a=await first(env,'SELECT * FROM assets WHERE id=? AND owner_id=?',uid(path.split('/')[3]),owner);if(!await customerAssetReadable(env,identity,a))fail(404,'File not found.');return media(request,env,a);
   }
   if(path==='/api/drafts'&&method==='POST') {
     const data=await body(request),p=parameters(data.settings),id=crypto.randomUUID();
