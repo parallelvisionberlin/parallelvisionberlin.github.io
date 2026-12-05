@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T04:43:14Z",
+  "updatedAt": "2026-12-05T12:35:10Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7281,7 +7281,7 @@
       "component": "Release",
       "status": "deployed",
       "summary": "Published stability consolidation #1109: five-second cancellation, original acknowledged-task recovery, same-account History retention and guarded foreground restoration. Preserved published Character Studio, Identity Transfer, prompt compression, pricing and approved visuals. Audited 75 open PV LAB PRs and closed 21 older or consolidated candidates with documented reasons. Closed #1256 after real signed-in original image/MP4 downloads and #1211 after the owner confirmed physical iPhone Chrome Inspiration and app return.",
-      "nextAction": "Keep #1051 open for administrator activation and verification of mandatory merge protection; the integration cannot administer branch protection (403). Verify account-specific Seedream 5.5 availability through the free authenticated provider catalog when provider access is available. Preserve the published runtime and passing checks; track the 31 pre-existing broad-suite failures separately.",
+      "nextAction": "Main protection is active under ruleset 28815211. Track the independent public Studio visual baseline and remaining customer verification separately.",
       "baselineSha": "a61c38077f45a193bdd5f2f913369dc075ce7c3f",
       "reviewedSha": "aafc95cdd362f6d736fe94f086c20816a19eab4c",
       "branch": "feat/pvlab-pre-submit-cancel-window-20261121",
@@ -7450,13 +7450,12 @@
       ],
       "blockers": [
         "The free authenticated Seedream 5.5 catalog check requires provider account access; public service status does not establish account-specific availability.",
-        "#1051: main is reported protected=false; no active ruleset was returned. Branch-protection read returns integration 403, and no administrative mutation tool is available. The prepared protection payload is not active enforcement.",
         "The broad suite retains 31 pre-existing baseline failures. Mandatory customer-safety and affected browser checks passed."
       ],
       "doNotRepeat": [
         "Do not use the historical migration workflow to deploy these code-only releases."
       ],
-      "updatedAt": "2026-12-04T18:11:18.189Z"
+      "updatedAt": "2026-12-05T12:35:10Z"
     },
     {
       "id": "image-reference-budget-recovery",
