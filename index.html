@@ -280,14 +280,29 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
 body.pv-home #contact .contact-socials a::after { content: none; display: none; }
 @media(max-width:700px) {
  body.pv-home .hero { min-height: 90svh; height: auto; }
- body.pv-home .hero-content { min-height: 90svh; padding: 92px 24px 88px; align-items: center; justify-content: center; }
+ body.pv-home .hero-content { box-sizing: border-box; min-height: 90svh; padding: 72px 24px 112px; align-items: center; justify-content: center; }
  body.pv-home .hero-copy { text-align: center; }
  body.pv-home .hero .hero-wordmark { text-align: center; margin: 0 auto 22px; }
  body.pv-home .hero-text { text-align: center; margin-inline: auto; }
- body.pv-home .mobile-nina-invitation { position: absolute; z-index: 6; right: 24px; bottom: calc(28px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 14px; min-height: 44px; padding: 8px 0; background: none; border: 0; border-bottom: 1px solid #ffffff60; border-radius: 0; color: #efefe9; font: 400 14px/1.4 Inter,Arial,sans-serif; letter-spacing: .035em; cursor: pointer; }
+ body.pv-home .mobile-nina-invitation { position: absolute; z-index: 6; right: 24px; bottom: calc(44px + env(safe-area-inset-bottom)); display: inline-flex; align-items: center; gap: 14px; min-height: 44px; padding: 8px 0; background: none; border: 0; border-bottom: 1px solid #ffffff60; border-radius: 0; color: #efefe9; font: 400 14px/1.4 Inter,Arial,sans-serif; letter-spacing: .035em; cursor: pointer; }
  body.pv-home .mobile-nina-invitation svg { flex-shrink: 0; }
  body.pv-home .mobile-nina-invitation:hover { border-bottom-color: #fff; }
  body.pv-home .mobile-nina-invitation:focus-visible { outline: 1px solid #fff; outline-offset: 5px; }
+}
+</style>
+<style id="mobile-home-viewport-fit">
+@media (max-width: 620px) {
+  body.pv-home .hero > nav { top: calc(8px + env(safe-area-inset-top)); gap: 0 8px; }
+  body.pv-home .home-utility-controls { gap: 8px; }
+  body.pv-home .home-mobile-menu-toggle { order: 3; min-width: 44px; min-height: 44px; padding: 0; font-size: 0; }
+  body.pv-home .home-mobile-menu-toggle::before { content: ""; width: 20px; height: 14px; border-block: 1px solid currentColor; background: linear-gradient(currentColor,currentColor) center / 100% 1px no-repeat; }
+  body.pv-home .home-mobile-menu-toggle[aria-expanded="true"]::before { border: 0; background: linear-gradient(45deg,transparent 47%,currentColor 48%,currentColor 52%,transparent 53%),linear-gradient(-45deg,transparent 47%,currentColor 48%,currentColor 52%,transparent 53%); }
+  body.pv-home .home-utility-controls > .nina-buy-link { min-height: 44px; padding-inline: 0; }
+  body.pv-home .home-utility-controls > .nina-account-shell { order: 2; }
+}
+@media (max-width: 700px) and (max-height: 680px) {
+  body.pv-home .hero-content { padding-top: 64px; padding-bottom: 94px; }
+  body.pv-home .mobile-nina-invitation { bottom: calc(16px + env(safe-area-inset-bottom)); }
 }
 </style>
 <style id="mobile-account-alignment">
