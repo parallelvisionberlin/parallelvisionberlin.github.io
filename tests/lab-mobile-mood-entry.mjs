@@ -5,6 +5,9 @@ import http from 'node:http';
 import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {MOODS} from '../lab/moods.js';
+import {MOOD_INSPIRATION_SHOTS} from '../lab/inspiration-looks.js';
+import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,explorePhotoPreview} from '../lab/inspiration-catalog-data.js';
 
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
@@ -128,17 +131,48 @@ async function verifyEditorialCatalog(){
     await green.focus();
     await page.keyboard.press('Enter');
     assert.match(await page.locator('#pv-guest-prompt').inputValue(),/rain-covered window/);
-    for(const id of ["soft-pastel-film", "polaroid-600", "berlin-rave", "synthetic-romance", "kodak-gold", "frutiger-aero", "hyper-pop", "sumi-ink", "midnight-reverie", "fallen-angel"]){
-      await explore.click();
-      const card=dialog.locator('[data-explore-id="'+id+'"]');
-      await card.focus();
-      await page.keyboard.press('Enter');
-      const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
-      assert.equal(draft.mood,id);
-      assert.equal(draft.catalogMood,true);
-      assert.equal(draft.sceneCover,null);
-      assert.equal(draft.prompt,await page.locator('#pv-guest-prompt').inputValue());
+    assert.equal(MOODS.length,18);
+    for(const width of [1536,390]){
+      await page.setViewportSize({width,height:900});
+      for(const {id} of MOODS){
+        await explore.click();
+        await page.mouse.move(0,0);
+        const card=dialog.locator('[data-explore-id="'+id+'"]');
+        await card.scrollIntoViewIfNeeded();
+        await card.focus();
+        await page.waitForFunction(id=>{
+          const image=document.querySelector('[data-explore-id="'+id+'"] > img:first-child');
+          return image?.complete&&image.naturalWidth>0;
+        },id);
+        const cover=await card.locator('img:first-child').getAttribute('src');
+        const concept=EXPLORE_MOOD_CARDS.find(item=>item.id===id)||INSPIRATION_SCENES.find(item=>item.id===id);
+        const shots=MOOD_INSPIRATION_SHOTS[id]||(concept.examples||[concept]);
+        const expected=shots.find(shot=>explorePhotoPreview(shot.cover)===cover);
+        assert.ok(expected,'The visible photograph belongs to '+id);
+        await page.keyboard.press('Enter');
+        const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+        assert.equal(draft.mood,id);
+        assert.equal(draft.catalogMood,true);
+        assert.equal(draft.sceneCover,null);
+        assert.equal(draft.prompt,expected.prompt,'The selected photograph supplies its own prompt');
+        assert.equal(draft.prompt,await page.locator('#pv-guest-prompt').inputValue());
+        assert.equal(await dialog.isVisible(),false);
+        assert.equal(await page.locator('#pv-guest-prompt').evaluate(el=>document.activeElement===el),false);
+      }
     }
+    await page.setViewportSize({width:1536,height:1024});
+    await explore.click();
+    const dreamcore=dialog.locator('[data-explore-id="dreamcore"]');
+    await dreamcore.hover();
+    const pool=dreamcore.locator('img.pv-inspiration-hover-shot.is-ready');
+    await pool.waitFor();
+    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('[data-explore-id="dreamcore"] .pv-inspiration-hover-shot')).opacity)>.5);
+    assert.deepEqual(await pool.evaluate(image=>[image.naturalWidth,image.naturalHeight]),[648,1080]);
+    await dreamcore.click();
+    const poolDraft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+    assert.equal(poolDraft.mood,'dreamcore');
+    assert.equal(poolDraft.sceneCover,null);
+    assert.equal(poolDraft.prompt,MOOD_INSPIRATION_SHOTS.dreamcore.find(shot=>shot.cover.endsWith('dreamcore-pool-card-20261122.webp')).prompt);
     await explore.click();
     const desert=dialog.locator('[data-explore-id="desert-sculptures"]');
     await desert.hover();
