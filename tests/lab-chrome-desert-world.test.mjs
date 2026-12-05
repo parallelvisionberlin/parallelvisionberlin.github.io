@@ -42,7 +42,7 @@ test('preset handoff, crop, credit preflight and review are present',()=>{
  assert.match(html,/id="editorial-world-preset" hidden/);
  assert.match(html,/id="editorial-review-world" hidden/);
  assert.match(html,/full-editorial-world-preset\.css/);
- assert.match(full,/const quotes=await Promise\.all/);
+ assert.match(full,/for\(const plan of plans\)\{\s*if\(revisionId!==revision\)return;\s*const response=await api\('\/api\/quotes'/,'Review prices each current shot after the previous references have been verified');
  assert.match(full,/validQuote\(q\)/);
  assert.match(full,/if\(!profile\)\{await signIn\(\);return\}/);
 });
