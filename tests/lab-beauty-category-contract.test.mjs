@@ -35,5 +35,6 @@ test('Arrow-free archive, PV LAB favicon and original typography remain in the d
  assert.doesNotMatch(html,/class="beauty-looks-arrow/);
  assert.match(html,/<h1>ALTER Studio<\/h1>/);
  assert.match(html,/rel="icon" href="\.\/branding\/pv-mark\.png"/);
- assert.equal((html.match(/data-beauty-original/g)||[]).length,5);
+ const originals=[...html.matchAll(/data-beauty-choice="beauty-([a-z-]+)" data-value="keep"[^>]*><span[^>]*data-beauty-original/g)];
+ assert.deepEqual(originals.map(match=>match[1]),['makeup','hair','hair-color','skin','light','color']);
 });
