@@ -1,7 +1,7 @@
 import {CINEMA_90S,prepareCinema90s,bindCinema90sHover} from './cinema-90s.js?v=20261205v2';
 import {WON_KAR_NIGHT,prepareWonKarNight} from './won-kar-night.js?v=20261106v1';
 import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
-import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1';
+import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1&cinema90s=20261205v2';
 import {EIGHTIES_TAPE_RECIPE} from './80s-film-recipe.js?v=20261024v3';
 import {prepareDreamBlurBasePrompt} from './dream-blur-base.js?v=20261024v1&dreamBlurExposure=20261102v2';
 import {HONG_KONG_FILM_FINISH,filmFinishSettings,createFilmFinishControls} from './film-finish.js?v=20261013-green-preserving-v3&hkRestore=20261018v1&hkFilmV8=20261019&hkLight=20261021v10&hkCinema=20261025v1&seedream55=1';
@@ -362,7 +362,7 @@ export function prepareMoodPrompt(input='',id='',amount=60,{engine='seedream',re
   }
   if(mood.id==='90s-cinema'&&(engine==='soul2'||MOOD_MODELS.includes(engine)))return prepareCinema90s(original,intensity,{engine,referenceCount,referenceMode});
   if(engine==='soul2'){
-    if(mood.id!=='night-flash')return {prompt:original,metadata:{},error:'Soul supports Night Flash here. Choose another image model for this Mood.'};
+    if(mood.id!=='night-flash')return {prompt:original,metadata:{},error:'Soul supports Night Flash and 90s Cinema here. Choose another image model for this Mood.'};
     if(referenceCount>1||referenceMode==='references')return {prompt:original,metadata:{},error:'Soul Night Flash accepts one base photograph and an optional trained Soul ID.'};
     return prepareSoulNightFlash(original,intensity,{hasBase:referenceCount===1});
   }
@@ -800,7 +800,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     const soulNightFlash=getEngine()==='soul2';
     const privateMood=chosen?.ownerOnly===true;
     const compatible=privateMood?soulNightFlash:MOOD_MODELS.includes(getEngine())||(soulNightFlash&&(!selected||['night-flash','90s-cinema'].includes(selected)));
-    hint.textContent=compatible?'':privateMood?'Choose PV Soul to test Won Kar Night.':soulNightFlash?'Soul supports Night Flash here. Choose another image model for this Mood.':'This image model does not support Moods. Try Seedream Pro or Lite, Krea 3, Nano Banana, Qwen Image 3.0 or Z-Image Spicy.';
+    hint.textContent=compatible?'':privateMood?'Choose PV Soul to test Won Kar Night.':soulNightFlash?'Soul supports Night Flash and 90s Cinema here. Choose another image model for this Mood.':'This image model does not support Moods. Try Seedream Pro or Lite, Krea 3, Nano Banana, Qwen Image 3.0 or Z-Image Spicy.';
     switcher.textContent=privateMood?'Use PV Soul':publicSwitcherText;
     hint.hidden=compatible;
     switcher.hidden=compatible;

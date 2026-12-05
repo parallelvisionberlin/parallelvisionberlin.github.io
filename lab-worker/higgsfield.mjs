@@ -23,8 +23,8 @@ export function soul2Parameters(value,fail,{hasBase=true}={}){
   const strength=Number(value.identityStrength??1),resolution=value.resolution||'1080p';
   let mood={};
   if(value.moodId){
-    if(!['night-flash','won-kar-night','90s-cinema'].includes(value.moodId))fail(400,'Soul supports Night Flash here. Choose another image model for this Mood.');
-    if(typeof value.moodOriginalPrompt!=='string'||!Number.isInteger(value.moodIntensity)||value.moodIntensity<1||value.moodIntensity>100)fail(400,'Choose a valid Night Flash direction and intensity.');
+    if(!['night-flash','won-kar-night','90s-cinema'].includes(value.moodId))fail(400,'Soul supports Night Flash and 90s Cinema here. Choose another image model for this Mood.');
+    if(typeof value.moodOriginalPrompt!=='string'||!Number.isInteger(value.moodIntensity)||value.moodIntensity<1||value.moodIntensity>100)fail(400,'Choose a valid Mood direction and intensity.');
     // Rebuild from authored direction; never trust a client-supplied recipe.
     const prepare=value.moodId==='won-kar-night'?prepareWonKarNight:prepareSoulNightFlash;
     const prepared=value.moodId==='90s-cinema'?prepareCinema90s(value.moodOriginalPrompt,value.moodIntensity,{engine:'soul2',hasBase}):prepare(value.moodOriginalPrompt,value.moodIntensity,{hasBase});
