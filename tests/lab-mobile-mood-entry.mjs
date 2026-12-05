@@ -32,7 +32,11 @@ const server=http.createServer((req,res)=>{
 });
 await new Promise(done=>server.listen(0,'127.0.0.1',done));
 const url='http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image';
-const browser=await chromium.launch({headless:true});
+const editorialOnly=process.argv.includes('--editorial-catalog-only');
+const browser=await chromium.launch({
+  headless:true,
+  ignoreDefaultArgs:editorialOnly?['--hide-scrollbars']:[]
+});
 async function openViewport(width,height){
   const context=await browser.newContext({
     viewport:{width,height},isMobile:width<=680,hasTouch:width<=680,
@@ -73,6 +77,35 @@ async function openViewport(width,height){
   await page.waitForFunction(()=>!!window.__pvLabGuestFiles, null,{timeout:5000});
   assert.deepEqual(errors,[],'No script/bootstrap errors before mobile interaction');
   return {page,context,errors};
+}
+async function verifyFilterStability(page,dialog){
+  await page.setViewportSize({width:1920,height:1080});
+  for(const category of ['Future','Film & Analog']){
+    await dialog.getByRole('button',{name:category,exact:true}).click();
+    const widths=await dialog.evaluate(async el=>{
+      const grid=el.querySelector('.pv-inspiration-catalog-grid');
+      const nextFrame=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+      // Size the dialog just above the height of this masonry with a classic
+      // scrollbar. Without a reserved gutter the wider layout then overflows.
+      el.style.overflowY='scroll';
+      await nextFrame();await nextFrame();
+      if(el.offsetWidth-el.clientWidth-2*el.clientLeft<=0)
+        throw new Error('The regression requires a visible classic scrollbar');
+      const content=el.querySelector('.pv-inspiration-catalog-scroll').getBoundingClientRect();
+      el.style.height=Math.ceil(content.bottom-el.getBoundingClientRect().top+el.clientTop+1)+'px';
+      el.style.removeProperty('overflow-y');
+      await nextFrame();await nextFrame();
+      const samples=[];
+      for(let i=0;i<16;i++){
+        await nextFrame();
+        samples.push(grid.clientWidth);
+      }
+      el.style.removeProperty('height');
+      return samples;
+    });
+    assert.equal(new Set(widths).size,1,category+' gallery width oscillated: '+widths);
+  }
+  await dialog.getByRole('button',{name:'All',exact:true}).click();
 }
 async function verifyEditorialCatalog(){
   const {page,context,errors}=await openViewport(1536,1024);
@@ -187,6 +220,7 @@ async function verifyEditorialCatalog(){
     for(const name of ['Close Inspiration gallery','Film & Analog']){
       assert.ok((await dialog.getByRole('button',{name,exact:true}).boundingBox()).y<150);
     }
+    await verifyFilterStability(page,dialog);
     await page.keyboard.press('Escape');
     await page.waitForFunction(()=>document.activeElement?.classList.contains('pv-inspiration-view-all'));
     assert.deepEqual(await rail(),before);
@@ -196,7 +230,7 @@ async function verifyEditorialCatalog(){
   }finally{await context.close();}
 }
 try{
-  if(process.argv.includes('--editorial-catalog-only'))await verifyEditorialCatalog();
+  if(editorialOnly)await verifyEditorialCatalog();
   else{
   mkdirSync('test-results',{recursive:true});
   // Run the exact reported no-keyboard catalog selection *before* older

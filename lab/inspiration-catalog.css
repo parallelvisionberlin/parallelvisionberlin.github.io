@@ -49,6 +49,8 @@
   max-width:none;max-height:none;min-height:0;
   background:#101112;color:#f5f3ee;border:1px solid #363737;border-radius:10px;
   overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;
+  /* Keep masonry width steady when a filtered gallery just fits. */
+  scrollbar-gutter:stable;
   scrollbar-width:thin;scrollbar-color:#555 transparent;
   font-family:"DM Sans",Arial,sans-serif;
 }
