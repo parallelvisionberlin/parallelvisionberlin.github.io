@@ -104,6 +104,8 @@ const ninaSignalCredits = byId("ninaSignalCredits");
 const ninaLiveTime = byId("ninaLiveTime");
 const ninaAccountSignOut = byId("ninaAccountSignOut");
 let ninaCommerce = null;
+let ninaPublicCatalog = null;
+let ninaPublicCatalogRequest = null;
 let ninaCommerceRefresh;
 const NINA_CREDIT_CHECKOUT_STATE_KEY = "nina_signal_credit_checkout_v1";
 const NINA_CREDIT_SNAPSHOT_KEY = "nina_signal_credit_snapshot_v1";
@@ -281,7 +283,7 @@ function readNinaAuthReturn() {
     const value = JSON.parse(stored || "null");
     const url = new URL(value?.path || "", window.location.origin);
     if (url.origin !== window.location.origin || !value?.path?.startsWith("/")) return null;
-    return { path: `${url.pathname}${url.search}${url.hash}`, action: value.action === "signal" ? "signal" : "" };
+    return { path: `${url.pathname}${url.search}${url.hash}`, action: ["signal", "credits"].includes(value.action) ? value.action : "" };
   } catch { return null; }
 }
 
@@ -789,15 +791,42 @@ async function authenticationHeaders() {
   return clerk ? { "Content-Type": "application/json" } : legacyOwnerMemoryHeaders();
 }
 
+function loadPublicNinaCatalog() {
+  if (ninaPublicCatalogRequest) return ninaPublicCatalogRequest;
+  const url = new URL("/api/nina/credits/catalog", ANAM_SESSION_TOKEN_ENDPOINT);
+  ninaPublicCatalogRequest = (async () => {
+    try {
+      const response = await fetch(url, { credentials: "omit", signal: AbortSignal.timeout(8000) });
+      if (response.ok) {
+        const catalog = await response.json();
+        ninaPublicCatalog = { packs: Array.isArray(catalog.packs) ? catalog.packs : [] };
+      } else {
+        // Older Workers have no public endpoint. They support the two shared packs.
+        ninaPublicCatalog = response.status === 404 ? {} : { packs: [] };
+      }
+    } catch {
+      ninaPublicCatalog = { packs: [] };
+    } finally {
+      ninaPublicCatalogRequest = null;
+      renderNinaCommerce();
+    }
+  })();
+  return ninaPublicCatalogRequest;
+}
+
 function renderNinaCommerce(language = document.documentElement.lang) {
   const list = ninaCreditsPackList;
   if (!list) return;
   const de = language === "de";
   const offers = list.querySelector(".nina-commerce-offers");
   const summary = list.querySelector(".nina-commerce-summary");
-  const data = ninaCommerce;
+  const guest = !ninaClerk?.isSignedIn;
+  const data = ninaCommerce || (NINA_WEB_FLOW ? ninaPublicCatalog : null);
+  const signIn = list.querySelector("[data-nina-catalog-sign-in]");
+  signIn.hidden = !(guest && NINA_WEB_FLOW);
+  signIn.textContent = de ? "Anmelden" : "Sign in";
   if (!data) {
-    summary.textContent = de ? "Zum Kaufen anmelden." : "Sign in to see available live time.";
+    summary.textContent = de ? "Angebote werden geprüft." : "Checking available packs.";
     offers.replaceChildren();
     ninaCreditsPackButtons = [];
     return;
@@ -806,13 +835,17 @@ function renderNinaCommerce(language = document.documentElement.lang) {
   const daily = data.daily;
   const names = de ? {none:"Kein Abo",active:"Aktiv",canceling:"Gekündigt",past_due:"Zahlung ausstehend",pending:"Ausstehend",canceled:"Beendet"}
     : {none:"No subscription",active:"Active",canceling:"Ends after paid period",past_due:"Payment overdue",pending:"Pending",canceled:"Ended"};
-  summary.textContent = [
-    (de ? "Guthaben" : "Credit balance") + " · " + (data.walletBalance ?? data.balance),
-    (de ? "Live-Zeit" : "Live time") + " · " + formatLiveTime(data.remainingSeconds),
-    daily && "Daily Signal · " + (names[daily.status] || (de ? "Zahlung prüfen" : "Check payment status")),
+  const accountDetails = [
+    !ninaCommerce && (guest ? (de ? "Zum Kaufen anmelden." : "Sign in at checkout.")
+      : (de ? "Guthaben derzeit nicht verfügbar." : "Balance temporarily unavailable.")),
+    ninaCommerce && (data.ownerBypass ? (de ? "Owner-Signal · unbegrenzt" : "Owner signal · unmetered")
+      : (de ? "Guthaben" : "Credit balance") + " · " + (data.walletBalance ?? data.balance)),
+    ninaCommerce && !data.ownerBypass && (de ? "Live-Zeit" : "Live time") + " · " + formatLiveTime(data.remainingSeconds),
+    daily && daily.status !== "none" && "Daily Signal · " + (names[daily.status] || (de ? "Zahlung prüfen" : "Check payment status")),
     daily?.paidUntil && (de ? "Heute verfügbar" : "Available today") + " · " + formatLiveTime(daily.remainingSeconds ?? daily.remaining*6),
     daily?.paidUntil && (de ? "Täglicher Neustart" : "Next reset") + " · " + daily.nextReset.slice(0,10) + " 00:00 UTC"
-  ].filter(Boolean).join("\n");
+  ];
+  summary.textContent = accountDetails.filter(Boolean).join("\n");
   const buttons = [];
   function offer(id,title,detail,price,featured,enabled) {
     const button = document.createElement("button");
@@ -853,7 +886,7 @@ function renderNinaCommerce(language = document.documentElement.lang) {
     }
   }
   if (daily?.manageable) offer("daily_portal","Daily Signal",de ? "Abonnement verwalten" : "Manage subscription","",false,true);
-  else if (daily) offer("daily_signal","Daily Signal",de ? "10 Min. pro UTC-Tag · ohne Übertrag" : "10 min per UTC day · no rollover",
+  else if (daily?.available && !daily.paidUntil) offer("daily_signal","Daily Signal",de ? "10 Min. pro UTC-Tag · ohne Übertrag" : "10 min per UTC day · no rollover",
     money(daily.amountEurCents)+(de ? " / Monat" : " / month"),false,daily.available && !daily.paidUntil);
   if (!buttons.some(button => button.dataset.available === "true")) {
     summary.textContent += "\n" + (de ? "Zurzeit sind keine Angebote verfügbar." : "No offers are available right now.");
@@ -884,6 +917,7 @@ function initializeSignalCreditPurchaseUI() {
       <div class="nina-credits-pack-list">
         <p class="nina-commerce-summary" aria-live="polite"></p>
         <div class="nina-commerce-offers"></div>
+        <button type="button" class="nina-account-add-credits" data-nina-catalog-sign-in hidden>Sign in</button>
       </div>
       <details class="nina-credits-about">
         <summary><span class="nina-credits-about-closed">About Signal Credits +</span><span class="nina-credits-about-open">About Signal Credits −</span></summary>
@@ -907,6 +941,7 @@ function initializeSignalCreditPurchaseUI() {
   ninaCreditsPackButtons = Array.from(modal.querySelectorAll(".nina-credits-pack"));
   ninaCreditsPurchaseClose = modal.querySelector(".nina-credits-purchase-close");
 
+  modal.querySelector("[data-nina-catalog-sign-in]").addEventListener("click", signInForCreditPurchase);
   initializeNinaLiveTimeControls();
   ninaCreditsPurchaseTrigger.addEventListener("click", () => openSignalCreditPurchase());
   ninaAccountBuyCredits.addEventListener("click", event => {
@@ -914,6 +949,9 @@ function initializeSignalCreditPurchaseUI() {
       closeNinaAccountPanel();
       void routeNinaTrigger(event.currentTarget);
     } else openSignalCreditPurchase();
+  });
+  document.querySelectorAll("[data-nina-buy]").forEach(button => {
+    button.addEventListener("click", () => openSignalCreditPurchase());
   });
   syncAccountLanguage();
   ninaCreditsPurchaseClose.addEventListener("click", () => closeSignalCreditPurchase(true));
@@ -968,7 +1006,15 @@ function setSignalCreditPurchaseView({ title, lead, status = "", packsVisible = 
 
 function openSignalCreditPurchase(view = null) {
   if (!ninaCreditsPurchaseModal) return;
-  void loadSignalCreditBalance(ninaClerk,true);
+  if (ninaClerk?.isSignedIn) {
+    void loadSignalCreditBalance(ninaClerk, true).then(balance => {
+      if (balance === null && NINA_WEB_FLOW && view?.packsVisible !== false && !ninaCreditsPurchaseModal.hidden) {
+        void loadPublicNinaCatalog();
+      }
+    });
+  } else if (NINA_WEB_FLOW && view?.packsVisible !== false) {
+    void loadPublicNinaCatalog();
+  }
   ninaCreditsReturnFocus = document.activeElement;
   const inCall = ninaOverlay.classList.contains("is-open");
   // Keep the dialog inside native/fallback fullscreen without touching the stream.
@@ -1009,6 +1055,7 @@ function initializeNinaLiveTimeControls() {
   stage.appendChild(ninaLiveTimeControls);
   ninaLiveCountdown = ninaLiveTimeControls.querySelector(".nina-live-countdown");
   ninaGetMoreTime = ninaLiveTimeControls.querySelector("button");
+  if (NINA_WEB_FLOW) ninaGetMoreTime.textContent = "Buy credits";
   ninaGetMoreTime.addEventListener("click", () => openSignalCreditPurchase());
 }
 
@@ -1068,14 +1115,35 @@ function clearSignalCreditCheckoutState() {
   try { sessionStorage.removeItem(NINA_CREDIT_CHECKOUT_STATE_KEY); } catch { /* No persistent state to clear. */ }
 }
 
+async function signInForCreditPurchase() {
+  try {
+    const clerk = await withNinaDeadline(initializeNinaAuth());
+    if (!clerk) throw new Error("Sign-in unavailable");
+    if (clerk.isSignedIn) return openSignalCreditPurchase();
+    closeSignalCreditPurchase(true);
+    storeNinaAuthReturn("credits");
+    await clerk.openSignIn();
+  } catch {
+    openSignalCreditPurchase();
+    ninaCreditsPurchaseStatus.textContent = document.documentElement.lang === "de"
+      ? "Anmeldung nicht verfügbar. Bitte erneut versuchen." : "Sign-in is unavailable. Please try again.";
+  }
+}
+
 async function startSignalCreditCheckout(packId) {
   if (ninaCreditsPurchasePending || !ninaCreditsPackButtons.some(button => button.dataset.packId === packId && !button.disabled)) return;
+  if ((ninaClient || ninaUsageSessionId) && !window.confirm("End your conversation with Nina and continue to secure checkout?")) return;
   setCheckoutPending(true);
   ninaCreditsPurchaseStatus.textContent = "Preparing checkout...";
   const checkoutEndpoint = `${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}/api/nina/credits/checkout`;
   const endpointUrl = new URL(checkoutEndpoint);
   try {
     const clerk = await withNinaDeadline(initializeNinaAuth());
+    if (NINA_WEB_FLOW && clerk && !clerk.isSignedIn) {
+      setCheckoutPending(false);
+      await signInForCreditPurchase();
+      return;
+    }
     const token = await withNinaDeadline(clerk?.session?.getToken?.());
     if (!clerk?.isSignedIn || !token) {
       console.warn("Signal Credit checkout has no authenticated session.", {
@@ -2017,10 +2085,10 @@ function clearNinaAnalyticsHeartbeat() {
   ninaAnalyticsHeartbeatTimer = null;
 }
 
-function ninaAnalyticsRequest(path, body, keepalive = false) {
+function ninaAnalyticsRequest(path, body, keepalive = false, headers = ninaAnalyticsHeaders) {
   return fetch(`${ANAM_SESSION_TOKEN_ENDPOINT.replace(/\/session-token$/, "")}${path}`, {
     method: "POST",
-    headers: ninaAnalyticsHeaders || { "Content-Type": "application/json" },
+    headers: headers || { "Content-Type": "application/json" },
     body: JSON.stringify({ visitorId: ninaVisitorId, ...body }),
     keepalive
   });
@@ -2030,12 +2098,16 @@ async function startNinaAnalyticsSession() {
   if (!ninaAnalyticsEntryId || ninaAnalyticsSessionId) return ninaAnalyticsSessionId;
   if (ninaAnalyticsStartPromise) return ninaAnalyticsStartPromise;
   const entryId = ninaAnalyticsEntryId;
+  const conversationId = ninaServerConversationId || null;
   ninaAnalyticsStartPromise = (async () => {
     try {
-      ninaAnalyticsHeaders = await authenticationHeaders();
-      const response = await ninaAnalyticsRequest("/api/nina/analytics/start", { clientEntryId: entryId });
+      const headers = await authenticationHeaders();
+      if (entryId !== ninaAnalyticsEntryId) return "";
+      ninaAnalyticsHeaders = headers;
+      const response = await ninaAnalyticsRequest("/api/nina/analytics/start", { clientEntryId: entryId, conversationId });
       const data = await response.json().catch(() => ({}));
-      if (!response.ok || entryId !== ninaAnalyticsEntryId || typeof data.sessionId !== "string") return "";
+      if (!response.ok || typeof data.sessionId !== "string") return "";
+      if (entryId !== ninaAnalyticsEntryId) return data.sessionId; // The pending end owns this response.
       ninaAnalyticsSessionId = data.sessionId;
       clearNinaAnalyticsHeartbeat();
       ninaAnalyticsHeartbeatTimer = setInterval(() => {
@@ -2064,13 +2136,15 @@ async function startNinaAnalyticsSession() {
 
 function endNinaAnalyticsSession(reason = "ended") {
   clearNinaAnalyticsHeartbeat();
-  const sessionId = ninaAnalyticsSessionId;
+  const idOrPendingStart = ninaAnalyticsSessionId || ninaAnalyticsStartPromise;
   const clientEntryId = ninaAnalyticsEntryId;
+  const headers = ninaAnalyticsHeaders;
   ninaAnalyticsSessionId = "";
   ninaAnalyticsEntryId = "";
   ninaAnalyticsStartPromise = null;
-  if (!sessionId || !clientEntryId) return Promise.resolve(null);
-  return ninaAnalyticsRequest("/api/nina/analytics/end", { sessionId, clientEntryId, reason }, true)
+  if (!idOrPendingStart || !clientEntryId) return Promise.resolve(null);
+  return Promise.resolve(idOrPendingStart).then(sessionId => sessionId
+    ? ninaAnalyticsRequest("/api/nina/analytics/end", { sessionId, clientEntryId, reason }, true, headers) : null)
     .catch(error => logDevelopmentError("Nina analytics end unavailable.", error));
 }
 
@@ -2768,7 +2842,7 @@ function resetInlineEmailSignIn() {
 function resumeNinaWebAuth(clerk) {
   if (!NINA_WEB_FLOW || ninaWebAuthResuming || !clerk?.isSignedIn || !clerk?.session) return;
   const intent = readNinaAuthReturn();
-  if (intent?.action !== "signal") return;
+  if (!["signal", "credits"].includes(intent?.action)) return;
   if (new URLSearchParams(window.location.search).has("ninaCredits")) return;
   // OAuth callback must finish before changing its URL or opening the call UI.
   if (new URLSearchParams(window.location.search).has("nina_clerk_callback")) return;
@@ -2780,7 +2854,8 @@ function resumeNinaWebAuth(clerk) {
     trackNinaAuthCompleted();
     clerk.closeSignUp?.();
     clerk.closeSignIn?.();
-    if (!ninaClient && !ninaOverlay.classList.contains("is-open")) openNinaExperience();
+    if (intent.action === "credits") openSignalCreditPurchase();
+    else if (!ninaClient && !ninaOverlay.classList.contains("is-open")) openNinaExperience();
   } finally { ninaWebAuthResuming = false; }
 }
 
@@ -3045,6 +3120,7 @@ void initializeNinaAuth().then(clerk => {
   }
   if (authReturn) {
     sessionStorage.removeItem(NINA_AUTH_RETURN_KEY);
+    if (authReturn.action === "credits") { openSignalCreditPurchase(); return; }
     if (authReturn.action === "signal") {
       openNinaExperience();
       return;

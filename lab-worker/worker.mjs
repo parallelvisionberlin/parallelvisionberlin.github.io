@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-11-30-reference-recovery';
+export const VERSION='pv-lab-2026-12-05-editorial-reference-verification';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -240,9 +240,18 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',
   let result=null;
   try{result=raw?JSON.parse(raw):null;}catch{}
   if(!r.ok || !result || Number(result.code)!==200){
-    const code=Number(result?.code), definite=(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
+    const code=Number(result?.code);
+    const quote=path==='/jobs/quote', submission=path==='/jobs/createTask';
+    // Only the documented refusal proves a paid task was never accepted.
+    // The legacy message is also safe to explain on a non-billable quote.
+    const unavailable=(quote||submission)&&!result?.data?.taskId&&!result?.taskId&&
+      (code===50301||(quote&&/^model is currently unavailable[.!]?$/i.test(result?.msg||'')));
+    const definite=unavailable||(r.status>=400&&r.status<500&&r.status!==408)||[400,401,403,40201,40202,40301,40302,40303,40901,422].includes(code);
     let message;
-    if(code===40901)message='Provider quote expired or changed. Review a new price before generating.';
+    if(unavailable){
+      const label=data?.model===SEEDREAM55_EDIT?'Seedream 5.5 image editing':data?.model===SEEDREAM55_TEXT?'Seedream 5.5':'The selected model';
+      message=label+' is currently unavailable. '+(quote?'No generation was submitted.':'The provider declined this generation.')+' No credits were spent on this request. Try again later.';
+    }else if(code===40901)message='Provider quote expired or changed. Review a new price before generating.';
     else if(code===40201)message='SpicyAPI [40201]: insufficient available provider balance for this request. Check Billing, including funds held for pending jobs. '+cleanProviderDetail(result?.msg)+' This is separate from your Lab daily budget. No new generation was submitted.';
     else if(code===40202)message='SpicyAPI [40202]: a provider spending limit was reached. '+cleanProviderDetail(result?.msg)+' Check the named limit in API Keys or Team; a platform limit can only reset. This is separate from your Lab daily budget. No new generation was submitted.';
     else if(code===40301)message='This API key is not allowed to use the selected model. Enable that model route in your provider API-key settings.';
@@ -252,8 +261,22 @@ async function vendorRequest(path,key,data,idempotency,method=data?'POST':'GET',
     else if(code===403||r.status===403)message='SpicyAPI refused the API request. Check email verification, key restrictions and provider account status.';
     else if(!result)message='SpicyAPI returned an unexpected response (HTTP '+r.status+'). Check the request status before retrying.';
     else message=typeof result.msg==='string'&&result.msg?('SpicyAPI: '+result.msg):'Provider rejected the request. Check its console for details.';
-    const e=new HttpError(definite?422:502,message);e.definite=definite;
-    if(referenceOperation){e.referenceHttpStatus=r.status;e.referenceRetryable=!definite&&[408,500,502,503,504].includes(r.status);e.referenceFailure='http';}
+    const e=new HttpError(unavailable?503:definite?422:502,message);e.definite=definite;
+    if(referenceOperation){
+      // A commit conflict can also mean expired or rejected. Only poll a busy verifier.
+      const busyMessage=/verification (?:is )?(?:busy|(?:already )?(?:running|in progress))|(?:already|currently) (?:being verified|verifying)|verifier is busy/i.test(result?.msg||'');
+      const commitBusy=path.endsWith('/commit')&&(r.status===429||
+        (busyMessage&&(r.ok||[409,500,502,503,504].includes(r.status))));
+      e.referenceHttpStatus=r.status;
+      e.referenceCode=Number.isSafeInteger(code)?code:null;
+      e.referenceRetryable=commitBusy||(!definite&&[408,500,502,503,504].includes(r.status));
+      e.referenceFailure=commitBusy?'verification_busy':'http';
+      if(commitBusy){
+        const header=r.headers.get('Retry-After')?.trim()||'';
+        const delay=/^\d+$/.test(header)?Number(header)*1000:Date.parse(header)-now();
+        e.referenceRetryAfterMs=Number.isNaN(delay)?0:Math.max(0,delay);
+      }
+    }
     throw e;
   }
   return result.data;
@@ -710,6 +733,7 @@ async function packReferences(env,owner,data,name) {
   const usedViews=new Set();
   return list.map((asset,i)=>{
     const ref={id:asset.id,...normalizeReferenceLabel({...labels[i],name:asset.filename})};
+    if(!character)delete ref.characterView;
     const view=data.referenceRoles?.[i]?.characterView;
     if(character&&view!=null){
       if(!CHARACTER_VIEWS.has(view)||usedViews.has(view))fail(400,'Choose one photograph per Character angle.');
@@ -915,17 +939,25 @@ function validUploadUrl(value) {
 // ignores idempotency keys on ticket creation; committing the same file is idempotent.
 // https://docs.spicyapi.ai/docs/media and https://docs.spicyapi.ai/docs/idempotency
 async function referencePreparationStep(stage,deadline,operation) {
-  for(let attempt=1;attempt<=2;attempt++){
+  for(let attempt=1;;attempt++){
     const remaining=deadline-now();
     if(remaining<=0)throw new Error(stage+' exceeded the reference preparation time limit.');
     try{return await operation(Math.min(20000,remaining));}
     catch(error){
-      const retry=error?.referenceRetryable===true&&attempt===1&&deadline-now()>1000;
-      // Log only fixed stage names, attempt number and classified status.
+      const busy=error?.referenceFailure==='verification_busy';
+      const delay=busy?Math.max(1000*2**(attempt-1),error.referenceRetryAfterMs):500;
+      const retry=error?.referenceRetryable===true&&attempt<(busy?4:2)&&delay<=10000&&deadline-now()>delay+500;
       console.warn('PV LAB reference preparation',{stage,attempt,outcome:retry?'retry':'failed',
-        kind:error?.referenceFailure||'rejected',httpStatus:error?.referenceHttpStatus||null});
-      if(!retry)throw new Error(stage+': '+cleanProviderDetail(error?.message||'Provider request failed.'));
-      await new Promise(resolve=>setTimeout(resolve,500));
+        kind:error?.referenceFailure||'rejected',httpStatus:error?.referenceHttpStatus||null,
+        providerCode:error?.referenceCode??null,delayMs:retry?delay:null});
+      if(!retry){
+        if(busy)throw new HttpError(503,'Your photos are still being verified. Try checking the price again in a moment. No generation was submitted and no credits were used.');
+        const failure=new Error(stage+': '+cleanProviderDetail(error?.message||'Provider request failed.'));
+        failure.referenceExpired=stage==='Upload commit'&&(error?.referenceHttpStatus===404||
+          (error?.referenceHttpStatus===409&&/expired/i.test(error.message)));
+        throw failure;
+      }
+      await new Promise(resolve=>setTimeout(resolve,delay));
     }
   }
 }
@@ -962,40 +994,39 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
             fail(400,'Seedream accepts at most 36 megapixels per input image. PV Lab must prepare a resized working copy first. Reload the editor and try again. No paid generation was submitted.');
         }
         const existing=await first(env,
-          'SELECT uri FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
-          owner,providerKeyFingerprint,referenceKey,now()+15*60000);
-        if(!forceFresh&&existing&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
-        const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
-        if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
-          !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
-          !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
-          throw new Error('Provider did not return a usable upload ticket.');
-        const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
-        if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
-          headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
-        // Retry only identical bytes, signed URL and headers; never retry task creation.
-        await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
-          let put;
-          try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+          'SELECT uri,expires_at FROM lab_spicy_reference_cache WHERE owner_id=? AND provider_key_fingerprint=? AND ref_key=? AND expires_at>?',
+          owner,providerKeyFingerprint,referenceKey,now());
+        if(!forceFresh&&existing?.expires_at>now()+15*60000&&FILE_URI.test(existing.uri)){result[i]=existing.uri;continue;}
+        // A bare file ID records a successful PUT awaiting verification. It is never a model input.
+        const pending=!forceFresh&&/^fil_[A-Za-z0-9_-]{8,128}$/.test(existing?.uri||'');
+        const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
+        const upload=()=>transferReference(bytes,a,key,deadline,reference);
+        let ticket=pending?{fileId:existing.uri,expiresAt:existing.expires_at}:await upload();
+        const commit=()=>referencePreparationStep('Upload commit',deadline,timeoutMs=>vendorRequest('/files/'+ticket.fileId+'/commit',key,undefined,undefined,'POST',timeoutMs));
+        let committed;
+        try{
+          try{committed=await commit();}
           catch(error){
-            const e=new Error('The provider upload connection failed.');
-            e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+            if(!pending||!error.referenceExpired)throw error;
+            ticket=await upload();committed=await commit();
           }
-          try{await put.body?.cancel();}catch{}
-          if(!put.ok){
-            const reference=i<ids.length?'Uploaded photo '+(i+1):'Built-in mood reference '+(i-ids.length+1);
-            const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
-            e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+        }catch(error){
+          if(error instanceof HttpError&&error.status===503){
+            // A concurrent verifier may already have published a ready URI. Keep that winner.
+            try{await run(env,`INSERT INTO lab_spicy_reference_cache(owner_id,provider_key_fingerprint,ref_key,uri,expires_at,touched_at) VALUES(?,?,?,?,?,?)
+              ON CONFLICT(owner_id,provider_key_fingerprint,ref_key) DO UPDATE SET uri=excluded.uri,expires_at=excluded.expires_at,touched_at=excluded.touched_at
+              WHERE lab_spicy_reference_cache.uri NOT LIKE 'spicy://%' OR lab_spicy_reference_cache.expires_at<=?`,
+              owner,providerKeyFingerprint,referenceKey,ticket.fileId,ticket.expiresAt,now(),now()+15*60000);}catch{}
           }
-        });
-        const committed=await referencePreparationStep('Upload commit',deadline,timeoutMs=>vendorRequest('/files/'+encodeURIComponent(ticket.fileId)+'/commit',key,undefined,undefined,'POST',timeoutMs));
+          throw error;
+        }
         if(!committed||committed.status!=='ready'||committed.fileId!==ticket.fileId||
           committed.bytes!==bytes.length||committed.contentType!==a.mime||!FILE_URI.test(committed.uri||'')||
           committed.uri!=='spicy://f/'+ticket.fileId||!Number.isFinite(Date.parse(committed.expiresAt))||
           Date.parse(committed.expiresAt)<=now()+600000)throw new Error('Provider has not verified a usable reference upload.');
         if(typeof committed.sha256!=='string'||committed.sha256.toLowerCase()!==digest)
           throw new Error('Provider reference checksum does not match the original image.');
-        // Never cache quote prices, only owner-scoped verified reference URIs.
+        // Only a fully verified URI can replace the pending file ID and be used for pricing.
         // A failed cache write must not block the already verified image transfer.
         try{
           await run(env,
@@ -1009,12 +1040,37 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
   const attempts=await Promise.allSettled(Array.from({length:Math.min(3,assets.length)},()=>work()));
   const failure=attempts.find(r=>r.status==='rejected');
   // Validation failures must remain actionable 400s, not generic provider 502s.
-  if(failure?.reason instanceof HttpError&&failure.reason.status===400)throw failure.reason;
+  if(failure?.reason instanceof HttpError&&[400,503].includes(failure.reason.status))throw failure.reason;
   if(failure){
     const detail=cleanProviderDetail(failure.reason?.message||'Upload timed out.').replace(/\s*No (?:new )?generation was submitted(?: by this request)?\./gi,'');
     fail(502,'Reference preparation failed: '+detail+' No generation was submitted.');
   }
   return result;
+}
+async function transferReference(bytes,a,key,deadline,reference){
+  const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
+  if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
+    !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
+    !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
+    throw new Error('Provider did not return a usable upload ticket.');
+  const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
+  if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
+    headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
+  // Retry only identical bytes, signed URL and headers; never retry task creation.
+  await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
+    let put;
+    try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+    catch(error){
+      const e=new Error('The provider upload connection failed.');
+      e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+    }
+    try{await put.body?.cancel();}catch{}
+    if(!put.ok){
+      const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
+      e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+    }
+  });
+  return {fileId:ticket.fileId,expiresAt:Date.parse(ticket.expiresAt)};
 }
 function cleanProviderDetail(value) {
   return (typeof value==='string'||typeof value==='number')?String(value)
@@ -1292,15 +1348,22 @@ async function refreshFalJob(env,j,p){
 }
 
 async function refreshJob(env,j,ctx=null,forcedByBoundCallback=false) {
-  if(!['queued','running','saving'].includes(j.state)||!j.provider_id)return;
-  const params=JSON.parse(j.params||'{}');if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
+  if(!j.provider_id||!['queued','running','saving','uncertain'].includes(j.state))return;
+  const params=JSON.parse(j.params||'{}');
+  // Reconcile only an acknowledged task, never submit or infer a refund.
+  // Unknown IDs and every other provider retain their existing review policy.
+  if(j.state==='uncertain'&&!['higgsfield','spicy','spicyapi'].includes(params.provider))return;
+  if(params.provider==='openrouter'){if(j.state==='saving'){const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(lock.meta.changes)try{await saveFlashResult(env,j);}catch(e){await run(env,'UPDATE jobs SET error=? WHERE id=?','Archive retry: '+String(e.message).slice(0,300),j.id);}}return;}if(params.provider==='gemini')return refreshGeminiJob(env,j,params);
   if(j.state==='saving'&&j.remote_url){
     const saveLock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-8000);if(!saveLock.meta.changes)return;
     try{await copyResult(env,j,j.remote_url);}
     catch(e){const detail=String(e?.message||'temporary archive error').replace(/[\r\n]/g,' ').slice(0,220);await run(env,'UPDATE jobs SET error=?,updated_at=? WHERE id=?','Archive retry: '+detail+' The provider result is safe; generation slots are released while saving retries.',now(),j.id);}
     return;
   }
-  if(params.provider==='higgsfield')return refreshHiggsfield(env,j,params,hfDeps());
+  if(params.provider==='higgsfield'){
+    const knownStatus={...params,statusUrl:params.statusUrl||'/requests/'+encodeURIComponent(j.provider_id)+'/status'};
+    return refreshHiggsfield(env,j,knownStatus,hfDeps());
+  }
   if(params.provider==='fal')return refreshFalJob(env,j,params);
   if(params.provider==='fashn')return refreshFashionJob(env,j,{run,stmt,copyResult});
   const lock=await run(env,'UPDATE jobs SET last_poll=? WHERE id=? AND last_poll<?',now(),j.id,now()-(forcedByBoundCallback?1000:8000));
@@ -1684,20 +1747,6 @@ async function route(request,env,ctx,mcpIdentity=null) {
   );
   if(customer&&safetyDirectSubmit&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true')
     await checkCustomerPromptSafety(env,request);
-  // Higgsfield submits only a quote ID, so screen its stored bound prompt once.
-  if(customer&&method==='POST'&&path==='/api/higgsfield/generate'&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
-    const submission=await body(request);
-    if(submission.confirm===true&&UUID.test(submission.quoteId||'')){
-      const already=await first(env,'SELECT id FROM jobs WHERE quote_id=? AND owner_id=?',submission.quoteId,owner);
-      if(!already){
-        const bound=await first(env,'SELECT params FROM quotes WHERE id=? AND owner_id=?',submission.quoteId,owner);
-        if(bound){
-          const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:JSON.parse(bound.params||'{}')})});
-          await checkCustomerPromptSafety(env,checkRequest);
-        }
-      }
-    }
-  }
   // Dataset training and the metered pose-preview route have no job-wallet charge yet.
   if(customer&&method==='POST'&&(
     path==='/api/soul/datasets'||path==='/api/soul/characters'||
@@ -1735,7 +1784,24 @@ async function route(request,env,ctx,mcpIdentity=null) {
     // For customer accounts require separate commercial API resale permission.
     // Keep the existing owner-only creative service unchanged.
     if(customer&&env.LAB_CUSTOMER_HIGGSFIELD_ENABLED!=='true')fail(403,'Higgsfield models are not yet offered to PV Lab customers. No request submitted.');
-    return json(await higgsfieldRoute(request,env,owner,url,hfDeps()),request.method==='POST'?202:200);
+    const deps=hfDeps();
+    // Higgsfield submits only a quote ID, so screen its stored bound prompt once.
+    if(customer&&method==='POST'&&path==='/api/higgsfield/generate'&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
+      const submission=await body(request);
+      // The request stream is single-use. The route must receive this same validated object.
+      deps.body=()=>submission;
+      if(submission.confirm===true&&UUID.test(submission.quoteId||'')){
+        const already=await first(env,'SELECT id FROM jobs WHERE quote_id=? AND owner_id=?',submission.quoteId,owner);
+        if(!already){
+          const bound=await first(env,'SELECT params FROM quotes WHERE id=? AND owner_id=?',submission.quoteId,owner);
+          if(bound){
+            const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:JSON.parse(bound.params||'{}')})});
+            await checkCustomerPromptSafety(env,checkRequest);
+          }
+        }
+      }
+    }
+    return json(await higgsfieldRoute(request,env,owner,url,deps),method==='POST'?202:200);
   }
   if(path==='/api/session'&&method==='GET'){
     if(customer){
@@ -1824,6 +1890,19 @@ async function route(request,env,ctx,mcpIdentity=null) {
   if(path==='/api/packs'&&method==='POST'){
     const data=await body(request),name=String(data.name||'').trim().slice(0,100);
     if(!name)fail(400,'Give the pack a name.');
+    if(elementCategoryFromName(name)?.category==='characters'){
+      const refs=await packReferences(env,owner,data,name),serialized=JSON.stringify(refs),id=crypto.randomUUID();
+      // Competing tabs or a lost response must not create another private identity.
+      // SQLite evaluates both guards in the insert, so separate requests cannot race the checks.
+      const inserted=await run(env,`INSERT INTO packs(id,owner_id,name,refs,created_at)
+        SELECT ?,?,?,?,? WHERE NOT EXISTS(SELECT 1 FROM packs WHERE owner_id=? AND name=? COLLATE NOCASE)
+        AND (SELECT COUNT(*) FROM packs WHERE owner_id=?)<40`,id,owner,name,serialized,now(),owner,name,owner);
+      if(inserted.meta.changes)return json({id,name,refs},201);
+      const existing=await first(env,'SELECT id,name,refs FROM packs WHERE owner_id=? AND name=? COLLATE NOCASE ORDER BY created_at,id LIMIT 1',owner,name);
+      if(existing?.name===name&&existing.refs===serialized)return json({id:existing.id,name,refs});
+      if(existing)fail(409,'You already saved a Character with this name. Choose another name.');
+      fail(409,'Keep up to 40 reference packs.');
+    }
     if((await first(env,'SELECT COUNT(*) AS n FROM packs WHERE owner_id=?',owner)).n>=40)fail(409,'Keep up to 40 reference packs.');
     const refs=await packReferences(env,owner,data,name);
     const id=crypto.randomUUID();await run(env,'INSERT INTO packs(id,owner_id,name,refs,created_at) VALUES(?,?,?,?,?)',id,owner,name,JSON.stringify(refs),now());
@@ -2609,7 +2688,7 @@ async function maintenance(env) {
   // Leave at least a full provider timeout and 60s grace before review.
   const checkedAt=now();
   await run(env,"UPDATE jobs SET state='uncertain',error='Submission was interrupted. No new generation was sent; check provider activity before retrying.',updated_at=? WHERE state='submitting' AND ((COALESCE(json_extract(params,'$.provider'),'')='gemini' AND updated_at<?) OR (COALESCE(json_extract(params,'$.provider'),'')!='gemini' AND updated_at<?))",checkedAt,checkedAt-240000,checkedAt-120000);
-  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') ORDER BY last_poll LIMIT 5");
+  const pending=await rows(env,"SELECT * FROM jobs WHERE state IN ('queued','running','saving') OR (state='uncertain' AND provider_id IS NOT NULL AND json_extract(params,'$.provider') IN ('higgsfield','spicy','spicyapi')) ORDER BY last_poll LIMIT 5");
   for(const j of pending){const owner=await env.OWNER_DB.prepare("SELECT id FROM users WHERE id=? AND role='owner' AND auth_provider='clerk'").bind(j.owner_id).first();if(owner||await isLabCustomer(env,j.owner_id))await refreshJob(env,j);}
   await run(env,'DELETE FROM quotes WHERE expires_at<? AND NOT EXISTS(SELECT 1 FROM jobs WHERE jobs.quote_id=quotes.id)',now());
   const unused=await rows(env,"SELECT * FROM assets WHERE kind='source' AND created_at<? ORDER BY created_at LIMIT 30",now()-86400000);

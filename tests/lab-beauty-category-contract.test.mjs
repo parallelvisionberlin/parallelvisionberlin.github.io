@@ -9,7 +9,8 @@ for(const [category,options] of Object.entries(catalog))test('ALTER '+category+'
  assert.equal(options.length,category==='makeup'?31:category==='hair'?25:9);assert.equal(new Set(options.map(o=>o.id)).size,options.length);
  for(const o of options){
   assert.ok(html.includes(`data-beauty-choice="beauty-${category}" data-value="${o.id}"`));
-  assert.ok(html.includes(`aria-label="${category[0].toUpperCase()+category.slice(1)}: ${o.label.replaceAll('&','&amp;').replaceAll('"','&quot;')}"`));
+  const label=category==='hair'&&o.id==='keep'?'Original hairstyle':category[0].toUpperCase()+category.slice(1)+': '+o.label;
+  assert.ok(html.includes(`aria-label="${label.replaceAll('&','&amp;').replaceAll('"','&quot;')}"`));
   const selected=beautySettings({...defaults,[category]:o.id});
   if(o.instruction)assert.ok(selected.prompt.includes(o.instruction),'Missing exact '+category+'/'+o.id+' direction');
   for(const other of options)if(other.id!==o.id&&other.instruction)assert.equal(selected.prompt.includes(other.instruction),false,'No stale competing '+other.id);
@@ -32,7 +33,8 @@ test('Zero intensity cannot carry hidden optional changes; monochrome retains id
 });
 test('Arrow-free archive, PV LAB favicon and original typography remain in the delivered page',()=>{
  assert.doesNotMatch(html,/class="beauty-looks-arrow/);
- assert.match(html,/<h1>ALTER <br>Studio\.<\/h1>/);
+ assert.match(html,/<h1>ALTER Studio<\/h1>/);
  assert.match(html,/rel="icon" href="\.\/branding\/pv-mark\.png"/);
- assert.equal((html.match(/data-beauty-original/g)||[]).length,5);
+ const originals=[...html.matchAll(/data-beauty-choice="beauty-([a-z-]+)" data-value="keep"[^>]*><span[^>]*data-beauty-original/g)];
+ assert.deepEqual(originals.map(match=>match[1]),['makeup','hair','hair-color','skin','light','color']);
 });

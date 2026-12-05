@@ -4,7 +4,8 @@ import http from 'node:http';
 import {readFileSync,existsSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
-const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
+const runtimes=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
+const chromium=runtimes[process.env.PV_BROWSER_ENGINE||'chromium'];
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
 const start=source.indexOf('try{clerk=await loadLabAccount();');
 const end=source.indexOf('\n',start);
@@ -14,7 +15,7 @@ clerk={isSignedIn:true,user:{id:'welcome-mock'},session:{id:'welcome-session',ge
 const mockRole=new URL(location.href).searchParams.get('mockRole')||'customer';
 const mockBalance=mockRole==='new'?0:200;
 owner=true;ownerAccount=mockRole==='owner';customerMode=!ownerAccount;customerGenerationReady=true;userId='welcome-mock';
-config={enabled:true,configured:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:false,
+config={enabled:true,configured:true,seedream55Enabled:true,gptImageEnabled:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:false,
   concurrency:{image:4,video:1}};
 wallet.connect({customer:customerMode,balanceCredits:mockBalance,billingReady:true,products:[]});
 $('app').hidden=false;$('gate').hidden=true;
@@ -32,8 +33,18 @@ if(mockRole==='guest'){
 // Test-only trigger for transitioning from an empty customer welcome to
 // one saved image without making any paid request or changing production APIs.
 window.__welcomeMockGalleryChanged=()=>syncImageGalleryEmpty();
+window.__welcomeMockSelectedMood=()=>[moodUI.selected(),moodUI.intensity()];
 window.__welcomeMockInspiration=open=>setMoodDiscoveryOpen(open);
 window.__welcomeMockSubmissionPending=()=>imageSubmissionPending;
+window.__welcomeMockHistoryRace=()=>{
+  const previousPage=historyHasPage,previousMood=historyMoodFilter;
+  try{
+    historyHasPage=false;historyMoodFilter='dream-blur';
+    syncImageGalleryEmpty();
+    showWelcomeStart({customer:customerMode,balanceCredits:200});
+    return {panelHidden:$('lab-welcome-start').hidden,galleryHidden:$('image-gallery-empty').hidden};
+  }finally{historyHasPage=previousPage;historyMoodFilter=previousMood;syncImageGalleryEmpty();}
+};
 window.__welcomeMockReady=true;
 `;
 const mime={'.html':'text/html','.js':'text/javascript','.css':'text/css','.png':'image/png',
@@ -84,6 +95,106 @@ await context.route('https://**/*',async route=>{
   return send({error:'Unmocked '+path},404);
 });
 try{
+  if(process.argv.includes('--cancel-window-only')){
+    await page.setViewportSize({width:390,height:844});
+    await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
+    await page.waitForFunction(()=>window.__welcomeMockReady===true);
+    await page.locator('#image-composer-prompt').fill('Editorial portrait in natural daylight.');
+    const generate=page.locator('#image-composer-generate');
+    const hold=page.locator('.pv-pre-submit');
+    for(const cancel of ['button','pagehide']){
+      await generate.click();
+      await hold.waitFor({state:'visible'});
+      assert.equal(submissions,0,'No paid route during the cancellation window');
+      if(cancel==='button')await hold.getByRole('button',{name:'Cancel image before generation',exact:true}).click();
+      else await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      await hold.waitFor({state:'detached'});
+      assert.equal(submissions,0,'Cancellation never submits a job');
+      assert.equal(await page.locator('#image-composer-prompt').inputValue(),'Editorial portrait in natural daylight.');
+    }
+    const accepted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
+    await generate.click();
+    await hold.waitFor({state:'visible'});
+    assert.equal(submissions,0);
+    await accepted;
+    await hold.waitFor({state:'detached'});
+    assert.equal(submissions,1,'One explicit click submits exactly once after five seconds');
+    console.log('PRE_SUBMIT_CANCEL_BROWSER_OK='+ (process.env.PV_BROWSER_ENGINE||'chromium'));
+  }else if(process.argv.includes('--inspiration-toggle-only')){
+    // Same signed-in Studio, auth/API mocks and real touch surface as the
+    // full regression; isolate navigation from pre-existing layout failures.
+    const mobile=await browser.newContext({viewport:{width:390,height:844},isMobile:true,hasTouch:true,reducedMotion:'reduce'});
+    const p=await mobile.newPage();
+    const localErrors=[];
+    p.on('pageerror',error=>localErrors.push(error.message));
+    let paid=0;
+    await mobile.route('https://**/*',async route=>{
+      const url=new URL(route.request().url());
+      if(route.request().method()==='POST'&&url.pathname==='/api/jobs')paid++;
+      return route.fulfill({contentType:'application/json',body:JSON.stringify({jobs:[],activeJobs:[],packs:[],products:[],next:null,concurrency:{image:4,video:1}})});
+    });
+    try{
+      await p.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
+      await p.waitForFunction(()=>window.__welcomeMockReady===true);
+      await p.evaluate(()=>{
+        const card=document.createElement('article');
+        card.className='card';card.dataset.kind='image';card.dataset.state='queued';
+        card.dataset.deletable='false';card.textContent='Queued';
+        document.getElementById('history').append(card);
+        document.getElementById('lab-welcome-start').hidden=true;
+        window.__welcomeMockGalleryChanged();
+      });
+      const prompt=p.locator('#image-composer-prompt'),toggle=p.locator('#history-moods-toggle');
+      const draft='Natural afternoon daylight, casual iPhone photograph, realistic skin.';
+      await prompt.fill(draft);await prompt.blur();
+      await toggle.tap();
+      await p.locator('#lab-welcome-presets').waitFor({state:'visible'});
+      assert.equal(await toggle.getAttribute('aria-pressed'),'true');
+      assert.deepEqual(await p.evaluate(()=>window.__welcomeMockHistoryRace()),{panelHidden:false,galleryHidden:false});
+      assert.equal(await prompt.inputValue(),draft);
+      const explore=p.locator('#lab-welcome-start .pv-inspiration-view-all'),dlg=p.locator('dialog.pv-inspiration-catalog');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'Fashion',exact:true}).tap();
+      await dlg.locator('.pv-inspiration-catalog-card[aria-label="Select Chrome Couture"]').tap();
+      await dlg.waitFor({state:'hidden'});
+      const originalPrompt=await prompt.inputValue();
+      assert.ok(originalPrompt.length>100&&originalPrompt!==draft,'Original Mood returns editable prompt to signed-in deck');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'All',exact:true}).tap();
+      for(const [id,intensity] of [['soft-pastel-film',70],['polaroid-600',75],['berlin-rave',80],['synthetic-romance',82],['kodak-gold',60],['frutiger-aero',60],['hyper-pop',75],['sumi-ink',60],['midnight-reverie',82],['fallen-angel',85]]){
+        await dlg.locator('[data-explore-id="'+id+'"]').tap();
+        assert.deepEqual(await p.evaluate(()=>window.__welcomeMockSelectedMood()),[id,intensity]);
+        assert.equal(await p.locator('#image-composer span').evaluateAll(nodes=>nodes.some(s=>s.textContent==='SCENE')),false);
+        await explore.tap();
+      }
+      await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
+      await dlg.waitFor({state:'hidden'});
+      const scenePrompt=await prompt.inputValue();
+      assert.ok(scenePrompt.length>100&&scenePrompt!==originalPrompt,'Scrolled scene returns editable prompt to signed-in deck');
+      await p.waitForFunction(()=>[...document.querySelectorAll('#image-composer span')].some(s=>s.textContent==='SCENE'),null,{timeout:8000});
+      await explore.tap();
+      await p.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      await dlg.waitFor({state:'hidden'});
+      await p.evaluate(()=>{
+        window.__pvLabFinishBoot();
+        document.getElementById('lab-boot').hidden=false;
+        window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true}));
+      });
+      assert.equal(await p.locator('#lab-boot').isVisible(),false,'A restored completed loader cannot cover the ready Studio');
+      assert.equal(await prompt.inputValue(),scenePrompt,'Resume preserves the signed-in prompt');
+      await explore.tap();
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      await dlg.waitFor({state:'hidden'});
+      await toggle.tap();
+      await p.locator('#history').waitFor({state:'visible'});
+      assert.equal(await p.locator('#history .card[data-state="queued"]').count(),1,'History card remains mounted');
+      assert.equal(await prompt.inputValue(),scenePrompt);
+      assert.equal(paid,0,'No selection or return action submits a job');
+      assert.deepEqual(localErrors,[]);
+      console.log('SIGNED_IN_MOBILE_INSPIRATION_LIFECYCLE_OK=1');
+    }finally{await mobile.close();}
+  }else{
   // A flow-height change must not reframe the public artwork on editor focus.
   // Compare actual painted pixels away from text/cards at two desktop sizes.
   for(const viewport of [{width:1920,height:900},{width:1280,height:720}]){
@@ -229,6 +340,12 @@ try{
         assert.ok(states.idle.controls[tool]?.w>0,role+' keeps '+tool+' visible while compact');
       assert.equal(states.idle.generate.w,128,role+' keeps Generate visible while compact');
       assert.equal(states.idle.generate.h,52,role+' retains the compact Generate proportions');
+      for(const state of ['idle','cleared']){
+        const {generate,w,h,controls}=states[state];
+        assert.ok(Math.abs(w-generate.x-generate.w-14)<2,role+' '+state+' Generate stays inside the right inset: '+JSON.stringify(states[state]));
+        assert.ok(Math.abs(generate.y-11)<2&&Math.abs(h-generate.y-generate.h-11)<2,role+' '+state+' Generate stays vertically contained');
+        for(const [name,control] of Object.entries(controls))assert.ok(control.x+control.w<=generate.x+1,role+' '+state+' '+name+' does not overlap Generate');
+      }
       assert.ok(states.focus.h===142&&states.focus.generate.w===144&&states.focus.generate.h===84,
         role+' opens the approved Owner 142px deck and Generate proportions');
       if(role!=='guest')assert.equal(await p.locator('#image-composer-edit-area').isDisabled(),role!=='owner',
@@ -952,6 +1069,7 @@ try{
     'Mobile History resumes after closing Inspiration without losing results');
   assert.deepEqual(errors,[]);
   console.log('FIRST_IMAGE_INSTANT_QUOTED_GENERATE_OK=1');
+  }
 }finally{
   await context.close();
   await browser.close();

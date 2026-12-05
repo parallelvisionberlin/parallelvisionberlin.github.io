@@ -21,7 +21,7 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
  const context=await browser.newContext({viewport:{width,height},hasTouch:width<=390,reducedMotion:motion}),page=await context.newPage();
  page.setDefaultTimeout(10000);
  await context.addInitScript(value=>{window.__beautyRole=value},role);
- const calls=[],quotes=[],jobs=[],errors=[],sources=new Map(),missingSources=new Set();let submits=0,uploads=0,delayOldResult=false;
+ const calls=[],quotes=[],jobs=[],errors=[],sources=new Map(),missingSources=new Set();let submits=0,uploads=0;
  page.on('pageerror',error=>errors.push(error.message));
  await page.route('https://**/*',async route=>{
   const request=route.request(),url=new URL(request.url());
@@ -50,10 +50,13 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
    submits++;const body=request.postDataJSON();assert.equal(body.confirm,true);const q=quotes.find(q=>q.id===body.quoteId);assert.ok(q);
    if(submitFailure)return route.abort('failed');
    const job={id:'job-'+submits,status:pendingJob?'queued':'completed',outputId:pendingJob?null:'output-'+submits,createdAt:Date.now(),settings:q.settings};jobs.unshift(job);result={job};
-  }else if(url.pathname==='/api/jobs')result={jobs,activeJobs:[]};
+  }else if(url.pathname==='/api/jobs'){
+   result={jobs,activeJobs:jobs.filter(job=>['submitting','queued','running','saving'].includes(job.status))};
+  }else if(url.pathname.startsWith('/api/jobs/')){
+   result={job:jobs.find(job=>job.id===url.pathname.split('/').pop())};
+  }
   else if(url.pathname.startsWith('/api/assets/')){
    const id=url.pathname.split('/').pop();
-   if(delayOldResult&&id==='photo-1')await new Promise(done=>setTimeout(done,1100));
    if(missingSources.has(id))return route.fulfill({status:404,contentType:'application/json',body:'{}'});
    return route.fulfill({status:200,...(sources.get(id)||{contentType:'image/webp',body:photo})});
   }
@@ -61,9 +64,10 @@ async function scenario({role='customer',width=1448,height=1086,malformed=false,
  });
  await page.goto(base+'/lab/beauty.html');await page.waitForFunction(()=>!!window.__beautyAccount);
  if(role!=='guest')await page.locator('#beauty-account').waitFor({state:'visible'});
- return {context,page,calls,quotes,jobs,errors,sources,missingSources,delayOldResult:()=>{delayOldResult=true},get submits(){return submits},get uploads(){return uploads}};
+ return {context,page,calls,quotes,jobs,errors,sources,missingSources,get submits(){return submits},get uploads(){return uploads}};
 }
 const input={name:'portrait.webp',mimeType:'image/webp',buffer:photo};
+const hairTab=(scope,setting)=>scope.locator('[data-hair-tab="'+setting+'"]');
 async function testPhoto(page,width,height,colour){
  const data=await page.evaluate(({width,height,colour})=>{const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;const ctx=canvas.getContext('2d');ctx.fillStyle=colour;ctx.fillRect(0,0,width,height);return canvas.toDataURL('image/png').split(',')[1];},{width,height,colour});
  return {name:`source-${width}x${height}.png`,mimeType:'image/png',buffer:Buffer.from(data,'base64')};
@@ -80,91 +84,22 @@ try{
   assert.ok(layout.button.top>=layout.panel.top+8&&layout.button.bottom<=layout.panel.bottom-5,'Generate remains inside the visible Edit Look panel at '+width+'x'+height+': '+JSON.stringify(layout));
   assert.ok(layout.ratio.bottom<=layout.photo.bottom-8,'Aspect ratio stays visible above the bottom of the hero at '+width+'x'+height+': '+JSON.stringify(layout));
   assert.ok(layout.notes.bottom+8<=layout.button.top,'Creative direction and Generate never overlap at '+width+'x'+height+': '+JSON.stringify(layout));
-  assert.ok(layout.title.right+8<=layout.photo.left&&layout.photo.right+8<=layout.panel.left,'Approved layout keeps settings left, image centered and tools right');
-  assert.ok(layout.panel.left>=0&&layout.panel.right<=width&&layout.scrollWidth<=width,'Workspace fits horizontally');
-
-  // The finished composition must be visibly different from the old boxed layout
-  // while keeping the exact approved image and full-size editing controls.
-  const editorial=await page.evaluate(()=>{
-   const grid=document.querySelector('.beauty-editor-grid');
-   const pseudo=getComputedStyle(grid,'::before');
-   const panel=document.querySelector('.beauty-edit-panel').getBoundingClientRect();
-   const cards=[...document.querySelectorAll('.beauty-looks-list [data-look]')];
-   const track=document.querySelector('.beauty-looks-list').getBoundingClientRect();
-   const previews=[...document.querySelectorAll('.beauty-preset-group:not([hidden]) .beauty-choice-photo')];
+  assert.ok(layout.title.bottom<=layout.photo.top && layout.photo.right+8<=layout.panel.left,'Title and upload canvas sit together to the left of Edit Look');
+  assert.ok(layout.panel.left>=0 && layout.panel.right<=width && layout.scrollWidth<=width,'Workspace fits horizontally');
+  const composition=await page.evaluate(()=>{
+   const photo=document.querySelector('#beauty-photo-drop'),gallery=document.querySelector('#beauty-looks-list');
    return {
-    hero:pseudo.backgroundImage,
-    mask:pseudo.maskImage||pseudo.webkitMaskImage,
-    background:getComputedStyle(grid).backgroundColor,
-    overflow:getComputedStyle(grid).overflowX,
-    panelWidth:panel.width,
-    thumbnails:previews.length,
-    minThumbHeight:Math.min(...previews.map(el=>el.getBoundingClientRect().height)),
-    titleSize:parseFloat(getComputedStyle(document.querySelector('.beauty-editorial-heading h1')).fontSize),
-    lookCount:cards.length,
-    fullDeck:cards.every(el=>{const r=el.getBoundingClientRect();return r.left>=track.left-2&&r.right<=track.right+2;})
+    fabric:getComputedStyle(photo).backgroundImage,
+    galleryTop:gallery.getBoundingClientRect().top,
+    galleryScrolls:gallery.scrollWidth>gallery.clientWidth,
+    galleryCount:gallery.querySelectorAll('[data-look]').length,
+    title:getComputedStyle(document.querySelector('h1')).fontSize
    };
   });
-  assert.match(editorial.hero,/atelier\/hero\.webp/,'Approved mock photograph is the new hero asset');
-  assert.equal(editorial.lookCount,20,'All 20 editorial directions render');
-  if(width>=1350){
-   const spread=await page.locator('#beauty-looks-list').evaluate(track=>{
-    const viewport=track.getBoundingClientRect();
-    return [...track.querySelectorAll('[data-look]')].slice(0,5).map(card=>{
-     const box=card.getBoundingClientRect();
-     const visible=Math.max(0,Math.min(box.right,viewport.right)-Math.max(box.left,viewport.left));
-     return visible/box.width;
-    });
-   });
-   assert.equal(spread.length,5);
-   assert.ok(spread.slice(0,4).every(v=>v>.98),'First four Editorial Looks are fully visible at '+width+': '+spread);
-   assert.ok(spread[4]>.10&&spread[4]<.37,'A glimpse of the fifth look signals scrolling at '+width+': '+spread);
-  }
-
-  if(width>1000){
-   assert.match(editorial.mask,/gradient/,'Hero has a real photographic fade into the archive');
-   assert.equal(editorial.background,'rgba(0, 0, 0, 0)','Hero no longer has the hard gray rectangle');
-   assert.equal(editorial.overflow,'visible','Hero is not clipped at its former hard bottom');
-   assert.ok(editorial.panelWidth>=(width>=1366?365:330),'Edit Look panel remains full-size: '+width+'px '+editorial.panelWidth);
-   assert.equal(editorial.thumbnails,31,'Makeup displays thirty photograph presets plus Original');
-   assert.ok(editorial.minThumbHeight>=80,'Right-hand visual presets are readable, not tiny');
-   assert.equal(editorial.fullDeck,false,'Archive has true horizontal overflow instead of squeezing six cards');
-   if(width>=1440)assert.ok(editorial.titleSize>=70,'Desktop ALTER title has the approved editorial scale');
-  }
-  // The wider desktop panel must leave the original photographic hero untouched.
-  if(width>=1366){
-   const review=await page.evaluate(async()=>{
-    const link=document.querySelector('link[href*="beauty-panel-widen-20261107.css"]');
-    if(!link)return null;
-    const snapshot=()=>{
-     const grid=document.querySelector('.beauty-editor-grid');
-     const hero=getComputedStyle(grid,'::before');
-     const rect=el=>{const r=el.getBoundingClientRect();return {x:Math.round(r.x),y:Math.round(r.y),w:Math.round(r.width),h:Math.round(r.height),bottom:Math.round(r.bottom)};};
-     return {grid:rect(grid),photo:rect(document.querySelector('.beauty-photo')),
-       panel:rect(document.querySelector('.beauty-edit-panel')),
-       look:rect(document.querySelector('.beauty-looks-heading')),
-       archiveCard:rect(document.querySelector('#beauty-looks-list [data-look]')),
-       thumb:rect(document.querySelector('#beauty-panel-makeup [data-value="natural"] .beauty-choice-photo')),
-       bg:[hero.backgroundImage,hero.backgroundPosition,hero.backgroundSize,hero.maskImage,hero.opacity],
-       title:rect(document.querySelector('.beauty-editorial-heading h1'))};
-    };
-    const improved=snapshot();link.disabled=true;
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    const original=snapshot();link.disabled=false;
-    await new Promise(resolve=>requestAnimationFrame(resolve));
-    return {improved,original};
-   });
-   assert.ok(review,'Wider Edit Look stylesheet is loaded');
-   const {improved,original}=review;
-   assert.deepEqual(improved.bg,original.bg,'Hero image, position, size, fade and opacity remain unchanged');
-   assert.deepEqual(improved.grid,original.grid,'Hero background canvas geometry remains unchanged');
-   assert.deepEqual(improved.title,original.title,'Original ALTER heading geometry remains unchanged');
-   assert.equal(improved.archiveCard.h,original.archiveCard.h,'Editorial archive card height stays unchanged');
-   assert.ok(improved.panel.w>=Math.min(590,Math.max(460,width*.35))-1,'Edit Look is deliberately wider');
-   assert.ok(improved.thumb.w>=original.thumb.w+15,'Presets gain at least 15px of photo width');
-   assert.ok(improved.thumb.h>=80,'Scrollable Makeup presets remain legible at desktop sizes');
-   assert.ok(improved.panel.bottom<=improved.look.y+1,'The bigger editor cannot overlap the archive heading');
-  }
+  assert.match(composition.fabric,/alter-fabric-20261205\.webp/);
+  assert.ok(composition.galleryTop>=layout.panel.bottom && composition.galleryScrolls);
+  assert.equal(composition.galleryCount,20);
+  assert.ok(parseFloat(composition.title)<=46);
   await page.locator('.beauty-breadcrumb button').click({trial:true});
   assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'./branding/pv-mark.png');
   await page.locator('#beauty-generate').click({trial:true});
@@ -179,9 +114,6 @@ try{
   assert.equal(src.length,20,'Twenty editorial cards are in the archive');
   assert.equal(new Set(src).size,20,'Every editorial direction has a distinct photographic asset');
 
-  // Explicitly approved redesign: new photo assets, five tabs, continuous archive.
-  const hero=await page.locator('.beauty-editor-grid').evaluate(el=>getComputedStyle(el,'::before').backgroundImage);
-  assert.match(hero,/atelier\/hero\.webp/,'The approved mock photograph is the background');
   assert.equal(await page.locator('.beauty-looks-arrow').count(),0,'Removed arrow controls are absent, including from keyboard focus');
   // Larger cards intentionally overflow; keyboard/arrows must reach every card.
   const fit=await page.locator('.beauty-looks-list').evaluate(track=>{
@@ -205,7 +137,6 @@ try{
   await page.keyboard.press('Enter');
   assert.match(await page.locator('#beauty-direction').inputValue(),/natural light/i,'Enter applies the focused look');
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
-  await page.locator('#beauty-reference-dialog button[value=apply]').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'bold','Makeup card changes the generation setting');
   await page.locator('#beauty-reset-look').click();
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'keep','Reset returns editing settings to defaults');
@@ -221,7 +152,7 @@ try{
   await s.context.close();
  }
 
- // Reference inspection is independent of selection, pricing and job submission.
+ // Compact selection is immediate; explicit Expand opens a reversible reference inspection.
  for(const width of [1440,390,320]){
   const s=await scenario({role:'customer',width,height:900}),{page}=s;
   const panel=page.locator('#beauty-panel-makeup'),grid=panel.locator('.beauty-choice-list');
@@ -235,6 +166,10 @@ try{
   const scrollTop=await grid.evaluate(el=>el.scrollTop);
   assert.equal(scrollTop,initialScroll);
   const dialog=page.locator('#beauty-reference-dialog');
+  assert.equal(await selection.inputValue(),'pin-up');
+  assert.equal(await tile.getAttribute('aria-pressed'),'true');
+  assert.equal(await dialog.evaluate(el=>el.open),false,'Compact makeup selection must not open the expanded deck');
+  await open.click();
   assert.equal(await dialog.evaluate(el=>el.open),true);
   assert.equal(await dialog.locator('img').getAttribute('src'),expected);
   await dialog.locator('img').evaluate(img=>img.decode());
@@ -255,14 +190,17 @@ try{
   await dialog.screenshot({path:'test-results/beauty-customize-'+width+'.png'});
   if(width===320)await dialog.getByRole('button',{name:'Cancel',exact:true}).click();else await page.keyboard.press('Escape');
   await open.evaluate(el=>new Promise(resolve=>requestAnimationFrame(()=>resolve())));
-  assert.equal(await selection.inputValue(),'keep');
+  assert.equal(await selection.inputValue(),'pin-up','Cancel preserves the compact selection');
   assert.equal(await page.locator('#beauty-lip-color').inputValue(),'keep');
   assert.equal(await grid.evaluate(el=>el.scrollTop),scrollTop);
-  assert.equal(await tile.evaluate(el=>document.activeElement===el),true);
+  assert.equal(await open.evaluate(el=>document.activeElement===el),true);
   assert.equal(s.calls.length,requestCount);
   await open.click();await page.keyboard.press('Escape');
   assert.equal(await open.evaluate(el=>document.activeElement===el),true);
   await grid.locator('[data-value="graphic"]').click();
+  assert.equal(await selection.inputValue(),'graphic');
+  assert.equal(await dialog.evaluate(el=>el.open),false);
+  await open.click();
   const preview=dialog.getByRole('img',{name:'Graphic liner makeup preview'});
   await preview.evaluate(img=>img.decode());
   assert.equal(await preview.evaluate(img=>img.naturalWidth),896);
@@ -278,7 +216,7 @@ try{
  for(const width of [1440,390,320]){
   const s=await scenario({width,height:width===320?568:850}),{page}=s;
   const dialog=page.locator('#beauty-reference-dialog'),expand=page.getByRole('button',{name:'Expand Edit Look',exact:true});
-  const apply=dialog.getByRole('button',{name:'Apply',exact:true});
+  const apply=dialog.getByRole('button',{name:'Apply Look',exact:true});
   const tab=name=>dialog.getByRole('tab',{name,exact:true});
   const card=(name,value)=>dialog.locator('#expanded-gallery-'+name+' button[value="'+value+'"]');
   const readScroll=gallery=>gallery.evaluate(el=>[el.scrollLeft,el.scrollTop]);
@@ -288,12 +226,19 @@ try{
   let geometry,compactGeometry;
   for(const name of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+name).click();
-   const compactTile=await page.locator('#beauty-panel-'+name+' .beauty-choice-list button:visible').first().boundingBox();
+   const compactCards=page.locator('#beauty-panel-'+name+' .beauty-choice-list button:visible');
+   const compactTile=await compactCards.first().boundingBox();
+   const gridFits=await compactCards.evaluateAll(cards=>{
+    const rects=cards.map(card=>card.getBoundingClientRect());
+    return rects.every((r,i)=>Math.abs(r.width-r.height)<1 && Math.abs(r.width-rects[0].width)<1 && (i<3 || r.top>=rects[i-3].bottom+1));
+   });
+   assert.ok(gridFits,'Every compact row has non-overlapping square cards in '+name);
    if(!compactGeometry)compactGeometry=compactTile;
    assert.ok(Math.abs(compactTile.width-compactGeometry.width)<=1 && Math.abs(compactTile.height-compactGeometry.height)<=1,'Compact geometry: '+width+'/'+name+' '+JSON.stringify([compactTile,compactGeometry]));
    await expand.click();
-   assert.equal(await dialog.locator('[aria-selected=true]').getAttribute('id'),'expanded-tab-'+name);
-   const tiles=dialog.locator('#expanded-gallery-'+name+' button');
+   assert.equal(await dialog.locator('.expanded-tabs [aria-selected=true]').getAttribute('id'),'expanded-tab-'+name);
+   const grid=dialog.locator(name==='hair'?'#expanded-gallery-hair .expanded-gallery:visible':'#expanded-gallery-'+name);
+   const tiles=grid.locator('.expanded-card');
    const metrics=await tiles.evaluateAll(items=>items.map(item=>{
     const box=item.getBoundingClientRect(),img=item.firstElementChild.getBoundingClientRect(),label=item.lastElementChild;
     return [box.width,box.height,img.width,img.height,label.scrollWidth<=label.clientWidth+1];
@@ -302,9 +247,18 @@ try{
    for(const item of metrics){
     assert.ok(item[4] && item.slice(0,4).every((n,i)=>Math.abs(n-geometry[i])<=1.1),'Expanded geometry: '+width+'/'+name);
    }
-   if(width<651){
-    assert.ok(await tiles.first().evaluate(el=>{const grid=el.parentElement;return grid.scrollWidth>grid.clientWidth && [...grid.children].some(c=>{const r=c.getBoundingClientRect(),b=grid.getBoundingClientRect();return r.left<b.right-1&&r.right>b.right+1;});}));
-   }
+   assert.ok(await grid.evaluate(el=>{
+    const cards=[...el.children].map(c=>c.getBoundingClientRect());
+    return el.scrollWidth<=el.clientWidth+1 && cards[0].top===cards[2].top && cards[3].top>cards[0].bottom;
+   }),'Three stable columns in catalog order');
+   const frame=await dialog.locator('.beauty-reference-frame').boundingBox();
+   assert.ok(Math.abs(frame.width-frame.height)<=1,'Square reference preview');
+   const modal=await dialog.boundingBox(), viewport=page.viewportSize();
+   assert.ok(modal.x>=10 && modal.y>=10 && modal.x+modal.width<=viewport.width-10 && modal.y+modal.height<=viewport.height-10,'Original workspace remains visible around the modal');
+   if(width>=390)assert.ok(metrics[0][0]>compactTile.width+2,'Expanded presets exceed compact card width at '+width);
+   const listBox=await grid.boundingBox();
+   if(width>650)assert.ok(listBox.x+listBox.width<=frame.x);
+   else assert.ok(frame.y+frame.height<=listBox.y+1);
    await page.keyboard.press('Escape');
    assert.ok(await expand.evaluate(el=>el===document.activeElement));
   }
@@ -317,6 +271,20 @@ try{
    await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollTop>0);
    assert.equal(await page.evaluate(()=>scrollY),top);
    await list.evaluate(el=>el.scrollTop=0);
+  }
+  await card('makeup','twiggy-lashes').click();
+  const caption=dialog.locator('.expanded-description'),title=dialog.locator('#beauty-reference-title');
+  assert.match(await caption.innerText(),/individually painted lower lashes/);
+  assert.ok(await title.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=18));
+  const photoBox=await dialog.locator('.beauty-reference-frame').boundingBox();
+  for(const el of [title,caption]){
+   const box=await el.boundingBox();
+   assert.ok(box && box.x>=photoBox.x && box.y>=photoBox.y && box.x+box.width<=photoBox.x+photoBox.width+1 && box.y+box.height<=photoBox.y+photoBox.height+1,'Title and description sit inside the photograph');
+  }
+  if(width<=390){
+   const browse=await dialog.locator('.expanded-browse').boundingBox();
+   const intensity=await dialog.locator('.expanded-intensity').boundingBox();
+   assert.ok(browse.y>=photoBox.y+photoBox.height && browse.y>=intensity.y+intensity.height,'Browse buttons leave the photograph and intensity control clear');
   }
   const first=card('makeup','clean-girl');await first.click();
   assert.match(await dialog.locator('.beauty-reference-frame').evaluate(el=>el.style.getPropertyValue('--preview-thumb')),/clean-girl-card/);
@@ -332,17 +300,29 @@ try{
   await tab('Hair').click();await card('hair','natural-afro').click();
   await image.evaluate(img=>img.decode());assert.ok(await image.evaluate(img=>img.naturalWidth>=1024));
   if(width<651){
+   const shade=hairTab(dialog,'beauty-hair-color');
+   await shade.tap();
    await card('hair','silver').tap();
-   assert.equal(await dialog.locator('.expanded-reference-kind').innerText(),'Color reference');
+   const nextColor=await card('hair','silver').evaluate(button=>button.nextElementSibling.textContent);
    await dialog.getByRole('button',{name:'Next reference'}).tap();
-   assert.equal(await dialog.locator('#beauty-reference-title').innerText(),'Blunt Bob');
-   assert.equal(await dialog.locator('.expanded-reference-kind').innerText(),'Style reference');
-   assert.equal(await dialog.locator('#expanded-shade-control select').inputValue(),'silver');
-   assert.ok(await dialog.locator('#expanded-option-control select').evaluate(el=>parseFloat(getComputedStyle(el).fontSize)>=16));
+   assert.equal(await dialog.locator('#beauty-reference-title').innerText(),nextColor);
+   assert.equal(await shade.getAttribute('aria-selected'),'true');
+   assert.match(await hairTab(dialog,'beauty-hair').innerText(),/Natural Afro/);
+   await hairTab(dialog,'beauty-hair').tap();
    assert.equal(await page.evaluate(()=>visualViewport.scale),1);
   }
   await card('hair','finger-waves').click();
-  await dialog.locator('#expanded-shade-control select').selectOption('rich-copper');
+  const intensity=dialog.getByRole('slider',{name:'Intensity'});
+  await intensity.fill('70');
+  const compare=dialog.getByRole('button',{name:'Original',exact:true});
+  await compare.click();
+  assert.equal(await image.getAttribute('src'),await page.locator('#beauty-photo-preview').getAttribute('src'));
+  await compare.click();
+  assert.match(await image.getAttribute('src'),/finger-waves/);
+  assert.equal(await page.locator('#beauty-strength').inputValue(),'50');
+  await hairTab(dialog,'beauty-hair-color').click();
+  await card('hair','rich-copper').click();
+  await hairTab(dialog,'beauty-hair').click();
   await tab('Makeup').click();
   assert.match(await dialog.locator('#beauty-draft-finish summary').innerText(),/Gloss/);
   assert.deepEqual(await readScroll(dialog.locator('#expanded-gallery-makeup')),makeupScroll);
@@ -353,19 +333,23 @@ try{
   assert.ok(await apply.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.right<=innerWidth;}));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await dialog.screenshot({path:'test-results/beauty-expanded-'+width+'.png'});
+  await page.screenshot({path:'test-results/beauty-floating-workspace-'+width+'.png'});
   await apply.click();await page.getByRole('button',{name:/Generate · 31 credits/}).waitFor();
   assert.equal(s.quotes.length,count+1);
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'clean-girl');
   assert.equal(await page.locator('#beauty-hair').inputValue(),'finger-waves');
   assert.equal(await page.locator('#beauty-hair-color').inputValue(),'rich-copper');
+  assert.equal(await page.locator('#beauty-strength').inputValue(),'70');
   const settings=s.quotes.at(-1).settings;
   assert.deepEqual(settings.referenceSourceIds,['photo-1','photo-2','photo-3','photo-4']);
   assert.match(settings.prompt,/gloss/i);
   const expectedFiles=['atelier/alter-makeup-clean-girl-20261119.webp','references/hair/04-finger-waves.webp','references/hair/26-rich-copper.webp'];
   expectedFiles.forEach((file,i)=>assert.deepEqual(s.sources.get('photo-'+(i+2)).body,readFileSync('lab/visuals/beauty/'+file)));
   await expand.click();await card('makeup','bold').click();await tab('Hair').click();await card('hair','sleek-bun').click();
+  await dialog.getByRole('button',{name:'Reset',exact:true}).click();
+  assert.equal(await intensity.inputValue(),'50');
   await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
-  await expand.click();assert.equal(await first.getAttribute('aria-pressed'),'true');
+  await expand.click();assert.equal(await intensity.inputValue(),'70');assert.equal(await first.getAttribute('aria-pressed'),'true');
   await tab('Hair').click();assert.equal(await card('hair','finger-waves').getAttribute('aria-pressed'),'true');
   await apply.click();await page.waitForTimeout(250);assert.equal(s.quotes.length,count+1);assert.equal(s.submits,0);
   if(width===1440){
@@ -387,7 +371,7 @@ try{
   const color=dialog.getByRole('group',{name:'Lip color'}),finish=dialog.getByRole('group',{name:'Lip finish'});
   const openColor=()=>dialog.locator('#beauty-draft-color summary').click();
   const openFinish=()=>dialog.locator('#beauty-draft-finish summary').click();
-  const apply=dialog.getByText('Apply',{exact:true});
+  const apply=dialog.getByText('Apply Look',{exact:true});
   await open.click();assert.equal(await dialog.locator('img').isVisible(),false);await apply.click();
   await Promise.all([page.waitForRequest(r=>r.url().endsWith('/api/quotes')),page.locator('#beauty-photo').setInputFiles(input)]);
   await open.click();await openColor();await color.getByRole('radio',{name:'Classic Red',exact:true}).check();await apply.click();
@@ -398,11 +382,11 @@ try{
   const n=s.quotes.length;
   await open.click();await apply.click();await page.waitForTimeout(240);assert.equal(s.quotes.length,n);
   const tile=page.locator('[data-beauty-choice="beauty-makeup"][data-value="old-hollywood"]');
-  await tile.click();await openColor();assert.equal(await color.getByRole('radio',{name:'Original'}).isChecked(),true);
+  await tile.click();await open.click();await openColor();assert.equal(await color.getByRole('radio',{name:'Original'}).isChecked(),true);
   await openFinish();await finish.getByRole('radio',{name:'Gloss',exact:true}).check();await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.match(s.quotes.at(-1).settings.prompt,/Preserve the lip colour from Reference 2/);
-  await tile.click();await openFinish();assert.equal(await finish.getByRole('radio',{name:'Gloss'}).isChecked(),true);
+  await tile.click();await open.click();await openFinish();assert.equal(await finish.getByRole('radio',{name:'Gloss'}).isChecked(),true);
   await openColor();await color.getByRole('radio',{name:'Nude',exact:true}).check();await apply.click();
   await page.waitForFunction(()=>document.getElementById('beauty-generate').textContent.includes('credits'));
   assert.deepEqual(s.quotes.at(-1).settings.referenceSourceIds,['photo-1','photo-2']);
@@ -429,41 +413,46 @@ try{
   const makeupTile=await page.locator('#beauty-panel-makeup .beauty-choice-list button').first().boundingBox();
   for(const tab of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+tab).click();
-   const geometry=await page.locator('#beauty-panel-'+tab+' .beauty-choice-list').evaluate(el=>{
+   const geometry=await page.locator('#beauty-panel-'+tab+' .beauty-choice-list:visible').evaluate(el=>{
     const buttons=[...el.children].filter(button=>!button.hidden);const rects=buttons.map(n=>n.getBoundingClientRect());
     return {count:buttons.length,rows:new Set(rects.map(r=>Math.round(r.top))).size,cols:new Set(rects.map(r=>Math.round(r.left))).size,clipped:rects.some(r=>r.bottom>el.getBoundingClientRect().bottom+1)};
    });
-   assert.deepEqual(geometry,{count:tab==='makeup'?31:tab==='hair'?30:9,rows:tab==='makeup'?11:tab==='hair'?10:3,cols:3,clipped:true});
+   assert.equal(geometry.count,tab==='makeup'?31:tab==='hair'?25:9);
+   assert.equal(geometry.rows,Math.ceil(geometry.count/3));
+   assert.equal(geometry.cols,3);
+   if(geometry.rows>3)assert.ok(geometry.clipped);
   }
   await page.locator('#beauty-tab-hair').click();
-  const hairGrid=page.locator('#beauty-panel-hair .beauty-choice-list');
-  assert.equal(await page.locator('#beauty-hair-family').inputValue(),'all');
-  const allHairCards=hairGrid.locator('button:visible');
-  assert.deepEqual(await allHairCards.evaluateAll(cards=>cards.slice(0,6).map(card=>card.dataset.value)),
-   ['architectural-updo','silver','blunt-bob','finger-waves','natural-afro','dusty-pink']);
-  assert.equal(await allHairCards.last().getAttribute('data-value'),'sleek-bun');
-  await hairGrid.evaluate(grid=>{grid.scrollTop=grid.scrollHeight;});
-  assert.ok(await allHairCards.last().evaluate(tile=>{
-   const rect=tile.getBoundingClientRect(),grid=tile.parentElement.getBoundingClientRect();
-   return rect.top>=grid.top-1 && rect.bottom<=grid.bottom+1;
-  }),'The last of all 30 photos is reachable without changing category');
-  for(const family of ['0','1','2','3','4']){
-   await page.locator('#beauty-hair-family').selectOption(family);
-   assert.equal(await hairGrid.evaluate(grid=>grid.scrollTop),0);
-   const tiles=page.locator('#beauty-panel-hair .beauty-choice-list button:visible');
-   assert.equal(await tiles.count(),6);
+  const hairPanel=page.locator('#beauty-panel-hair');
+  for(const [setting,count,first] of [
+   ['beauty-hair',25,['keep','high-ponytail','blunt-bob']],
+   ['beauty-hair-color',7,['keep','platinum-blonde','silver']]
+  ]){
+   await hairTab(hairPanel,setting).click();
+   const grid=hairPanel.locator('.beauty-choice-list:visible'),tiles=grid.locator('button');
+   assert.equal(await grid.count(),1);
+   assert.equal(await tiles.count(),count);
+   assert.deepEqual(await tiles.evaluateAll(cards=>cards.slice(0,3).map(card=>card.dataset.value)),first);
+   assert.ok(await tiles.evaluateAll((items,id)=>items.every(card=>card.dataset.beautyChoice===id),setting));
+   assert.equal(await grid.evaluate(el=>el.scrollTop),0);
    for(const tile of await tiles.all()){
     const box=await tile.boundingBox();
     assert.ok(Math.abs(box.width-makeupTile.width)<=1 && Math.abs(box.height-makeupTile.height)<=1,'Hair cards match Makeup at '+width);
+    if(await tile.getAttribute('data-value')==='keep')continue;
     const shown=await tile.evaluate(async button=>{
      const photo=button.querySelector('.beauty-choice-photo'),img=new Image();
      img.src=photo.style.backgroundImage.slice(5,-2);await img.decode();
      const rect=photo.getBoundingClientRect(),label=button.querySelector('.beauty-choice-name').getBoundingClientRect();
-     return getComputedStyle(photo).backgroundSize==='cover'&&rect.width>0&&rect.height>0&&rect.bottom<=label.top+1;
+     return getComputedStyle(photo).backgroundSize==='cover'&&rect.width>0&&rect.height>0&&label.top>=rect.top && Math.abs(label.bottom-rect.bottom)<=1;
     });
-    assert.ok(shown,'The hairstyle is framed above its label');
+    assert.ok(shown,'Each preset carries its label along the lower edge');
    }
-   await page.locator('#beauty-panel-hair').screenshot({path:'test-results/beauty-hair-'+width+'-'+family+'.png'});
+   await hairPanel.screenshot({path:'test-results/beauty-'+setting+'-'+width+'.png'});
+   await grid.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+   assert.ok(await tiles.last().evaluate(tile=>{
+    const rect=tile.getBoundingClientRect(),grid=tile.parentElement.getBoundingClientRect();
+    return rect.top>=grid.top-1 && rect.bottom<=grid.bottom+1;
+   }),'The last preset is reachable within '+setting);
   }
   await page.locator('#beauty-tab-makeup').click();
   // Inspect all 30 tiles, including rows beyond the initial scroll viewport.
@@ -474,7 +463,7 @@ try{
    const style=getComputedStyle(photo), bounds=photo.getBoundingClientRect();
    return {preset:tile.dataset.value, boxWidth:bounds.width, boxHeight:bounds.height, position:style.backgroundPosition,
     full:photo.dataset.fullPreview,size:style.backgroundSize, top:label.getBoundingClientRect().top,
-    bottom:photo.getBoundingClientRect().bottom,width:img.naturalWidth,height:img.naturalHeight};
+    labelBottom:label.getBoundingClientRect().bottom,bottom:photo.getBoundingClientRect().bottom,width:img.naturalWidth,height:img.naturalHeight};
   })));
   assert.equal(faces.length,30);
   assert.equal(faces.filter(face=>face.full).length,30);
@@ -492,7 +481,7 @@ try{
    const renderedWidth=face.boxHeight*scale*face.width/face.height;
    const eyeX=face.boxWidth-renderedWidth*(1-eyeAxis[face.preset]/256);
    assert.ok(Math.abs(eyeX/face.boxWidth-.5)<.045,'Centered Makeup eyes: '+face.preset);
-   assert.ok(face.width>0&&face.height>0&&face.top>=face.bottom-.5,'Label is below the photograph');
+   assert.ok(face.width>0&&face.height>0&&face.top<face.bottom && Math.abs(face.labelBottom-face.bottom)<1,'Label is inside the lower edge of the photograph');
   }
   const scrollMax=await makeupGrid.evaluate(el=>el.scrollHeight-el.clientHeight);
   const slices=Math.ceil(scrollMax/(await makeupGrid.evaluate(el=>el.clientHeight*.48)));
@@ -536,6 +525,91 @@ try{
   await s.context.close();
  }
 
+ // Hairstyle and color have independent Original cards in both editors.
+ for(const width of [1440,390]){
+  const s=await scenario({width,height:900}),{page}=s;
+  const panel=page.locator('#beauty-panel-hair'),dialog=page.locator('#beauty-reference-dialog');
+  const expand=page.locator('#beauty-reference-open'),generate=page.locator('#beauty-generate');
+  const inputPhoto=page.locator('#beauty-photo'),source=page.locator('#beauty-photo-preview');
+  const pick=(setting,value)=>panel.locator('[data-beauty-choice="'+setting+'"][data-value="'+value+'"]').click();
+  const style='beauty-hair',color='beauty-hair-color';
+  const compactOriginals=panel.locator('[data-value=keep] .beauty-choice-photo');
+  const expandedOriginals=dialog.locator('#expanded-gallery-hair .expanded-card[value=keep] .expanded-card-photo');
+  async function expectOriginals(url){
+   for(const originals of [compactOriginals,expandedOriginals]){
+    assert.equal(await originals.count(),2);
+    for(const background of await originals.evaluateAll(items=>items.map(el=>getComputedStyle(el).backgroundImage))){
+     assert.equal(background,url?'url("'+url+'")':'none','Both Original cards follow the uploaded source');
+    }
+   }
+  }
+  async function expectHairQuote(hairstyle,hairColor){
+   await page.getByRole('button',{name:/Generate · \d+ credits/}).waitFor();
+   const {referenceRoles,referenceSourceIds}=s.quotes.at(-1).settings;
+   const expected=['ALTER makeup: Soft Goth'];
+   if(hairstyle)expected.push('ALTER hairstyle: high-ponytail');
+   if(hairColor)expected.push('ALTER hair color: Platinum Blonde');
+   assert.deepEqual(referenceRoles.slice(1).map(role=>role.name),expected);
+   assert.equal(new Set(referenceSourceIds).size,expected.length+1);
+   assert.equal(await page.locator('#beauty-makeup').inputValue(),'soft-goth');
+   assert.equal(s.submits,0,'Browsing, selecting and applying never submits a generation');
+  }
+  await page.locator('#beauty-tab-hair').click();
+  await expand.click();
+  await expectOriginals(null);
+  await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+  await inputPhoto.setInputFiles(input);
+  await page.getByRole('button',{name:/Generate · 23 credits/}).waitFor();
+  const firstUrl=await source.getAttribute('src');
+  assert.ok(firstUrl);
+  await expectOriginals(firstUrl);
+  await page.locator('#beauty-tab-makeup').click();
+  await page.locator('[data-beauty-choice="beauty-makeup"][data-value="soft-goth"]').click();
+  await page.locator('#beauty-tab-hair').click();
+  await pick(style,'high-ponytail');
+  await hairTab(panel,color).click();
+  await pick(color,'platinum-blonde');
+  assert.match(await hairTab(panel,style).innerText(),/High Ponytail/);
+  assert.match(await hairTab(panel,color).innerText(),/Platinum Blonde/);
+  assert.ok(await generate.isEnabled());
+  assert.doesNotMatch(await generate.innerText(),/checking price/i);
+  await expectHairQuote(true,true);
+  await panel.screenshot({path:'test-results/beauty-hair-color-selected-'+width+'.png'});
+  await expand.click();
+  assert.equal(await hairTab(dialog,color).getAttribute('aria-selected'),'true');
+  assert.match(await hairTab(dialog,style).innerText(),/High Ponytail/);
+  assert.match(await hairTab(dialog,color).innerText(),/Platinum Blonde/);
+  await hairTab(dialog,style).click();
+  await dialog.locator('.expanded-card[data-setting="beauty-hair"][value="keep"]').click();
+  await dialog.getByRole('button',{name:'Apply Look',exact:true}).click();
+  assert.equal(await hairTab(panel,style).getAttribute('aria-selected'),'true');
+  assert.equal(await page.locator('#beauty-hair-color').inputValue(),'platinum-blonde');
+  await expectHairQuote(false,true);
+  await pick(style,'high-ponytail');
+  await panel.screenshot({path:'test-results/beauty-hairstyle-selected-'+width+'.png'});
+  await hairTab(panel,color).click();
+  await pick(color,'keep');
+  assert.equal(await page.locator('#beauty-hair').inputValue(),'high-ponytail');
+  await expectHairQuote(true,false);
+  await inputPhoto.setInputFiles(await testPhoto(page,240,320,'#8a5549'));
+  await page.waitForFunction(prior=>{
+   const img=document.getElementById('beauty-photo-preview');return img.src && img.src!==prior && !img.hidden;
+  },firstUrl);
+  await expectHairQuote(true,false);
+  await expectOriginals(await source.getAttribute('src'));
+  const settings=s.quotes.at(-1).settings;
+  await generate.click(); // Intercepted /api/jobs accepts only a confirmed mock quote.
+  await page.locator('#beauty-result').waitFor({state:'visible'});
+  assert.equal(s.submits,1);
+  assert.deepEqual(s.jobs[0].settings,settings);
+  await page.locator('#beauty-remove-photo').click();
+  await source.waitFor({state:'hidden'});
+  await expectOriginals(null);
+  assert.equal(await page.locator('#beauty-hair').inputValue(),'high-ponytail');
+  assert.deepEqual(s.errors,[]);
+  await s.context.close();
+ }
+
  // Verify visible choices, quotes and preset/manual precedence use the same reviewed contract.
  for(const width of [1440,390]){
   const s=await scenario({role:'customer',width,height:900}),{page}=s;
@@ -546,22 +620,36 @@ try{
    await page.locator('#beauty-tab-'+category).click();
    for(const option of options){
     const control=page.locator('[data-beauty-choice="beauty-'+category+'"][data-value="'+option.id+'"]');
-    if(category==='hair' && option.id==='keep'){assert.match(await control.innerText(),/Original style/);await control.click();continue;}
-    if(category==='hair')await page.locator('#beauty-hair-family').selectOption(await control.getAttribute('data-family'));
+    if(category==='hair' && option.id==='keep'){assert.match(await control.innerText(),/Original hairstyle/i);await control.click();continue;}
     assert.equal(await control.locator('.beauty-choice-name').innerText(),option.label);
     assert.equal(await control.locator('.beauty-choice-name').evaluate(el=>getComputedStyle(el).opacity),'1','Labels stay readable without hover');
     const before=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     await control.click();
-    if(category==='makeup')await page.locator('#beauty-reference-dialog button[value=apply]').click();
+    assert.equal(await page.locator('#beauty-reference-dialog').evaluate(el=>el.open),false,'Compact selection must not expand the deck');
     const after=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     assert.equal(after[category],option.id);
     for(const other of Object.keys(before))if(other!==category)assert.equal(after[other],before[other],'A category never changes another category');
+    if(category==='skin' && option.id!=='keep'){
+     const preview=control.locator('.beauty-choice-photo');
+     assert.match(await preview.getAttribute('style'),new RegExp('skin-20261203/'+option.id+'-card\\.webp'));
+     await page.locator('#beauty-reference-open').click();
+     const dialog=page.locator('#beauty-reference-dialog');
+     assert.equal(await dialog.locator('.expanded-tabs [aria-selected=true]').getAttribute('id'),'expanded-tab-skin');
+     await page.waitForFunction(()=>{
+      const image=document.getElementById('beauty-reference-image');
+      return image.complete&&image.naturalWidth===896&&image.naturalHeight===896;
+     });
+     assert.match(await dialog.locator('#beauty-reference-image').getAttribute('src'),new RegExp('/'+option.id+'-preview\\.webp$'));
+     if(['natural','fresh'].includes(option.id))await dialog.screenshot({path:'test-results/beauty-skin-'+option.id+'-'+width+'.png'});
+     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+     assert.equal(await page.locator('#beauty-skin').inputValue(),option.id);
+    }
    }
   }
   await page.locator('#beauty-tab-hair').click();
-  await page.locator('#beauty-hair-family').selectOption('3');
+  await hairTab(page.locator('#beauty-panel-hair'),'beauty-hair').click();
   await page.locator('[data-value="architectural-updo"]').click();
-  await page.locator('#beauty-hair-family').selectOption('4');
+  await hairTab(page.locator('#beauty-panel-hair'),'beauty-hair-color').click();
   await page.locator('[data-value="dusty-pink"]').click();
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('credits'));
   assert.equal(await page.locator('#beauty-hair').inputValue(),'architectural-updo');
@@ -576,7 +664,7 @@ try{
   await page.locator('#beauty-direction').fill('Keep my jacket exactly as uploaded.');
   await page.locator('[data-beauty-choice="beauty-light"][data-value="flash"]').click();
   assert.equal(await page.locator('#beauty-direction').inputValue(),'Keep my jacket exactly as uploaded.','Manual writing is never erased');
-  assert.equal(await page.locator('[data-beauty-original].has-source').count(),5,'Original thumbnails use the current uploaded photo');
+  assert.equal(await page.locator('[data-beauty-original].has-source').count(),6,'Original thumbnails use the current uploaded photo');
   await page.locator('#beauty-reset-look').click();
   for(const tab of ['makeup','hair','skin','light','color']){
    await page.locator('#beauty-tab-'+tab).click();
@@ -604,7 +692,7 @@ try{
   for(const [tab,value] of [['makeup','metallic'],['hair','wet-look'],['skin','matte'],['light','flash'],['color','warm']]){
    await page.locator('#beauty-tab-'+tab).click();
    await page.locator(`[data-beauty-choice="beauty-${tab}"][data-value="${value}"]`).click();
-   if(tab==='makeup')await page.locator('#beauty-reference-dialog button[value=apply]').click();
+   assert.equal(await page.locator('#beauty-reference-dialog').evaluate(el=>el.open),false,'Compact selection must not expand the deck');
   }
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   assert.deepEqual(await defaults(),{makeup:'metallic',hair:'wet-look',skin:'matte',light:'flash',color:'warm',strength:'50'});
@@ -686,7 +774,6 @@ try{
   assert.equal(await viewer.evaluate(el=>el.open),true,'Completed result opens the full-size viewer');
   assert.equal(await page.locator('#beauty-zoom-image').getAttribute('src'),resultSrc,'Zoom uses the exact private generated result');
   await page.locator('#beauty-zoom-image').evaluate(image=>image.decode());
-  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-image').style.width!=='');
   await page.locator('#beauty-zoom-in').click();
   await page.locator('#beauty-zoom-in').click();
   assert.equal(await page.locator('#beauty-zoom-level').textContent(),'150%','Zoom increases above native size');
@@ -705,6 +792,70 @@ try{
   await page.waitForFunction(()=>document.querySelector('#beauty-result').hidden&&document.querySelector('#beauty-photo-preview').hidden);
   assert.equal(await page.locator('#beauty-history').textContent(),'');assert.equal(await page.locator('#beauty-direction').inputValue(),'');assert.equal(await page.locator('#beauty-photo-preview').getAttribute('src'),null);
   assert.deepEqual(s.errors,[]);await s.context.close();
+ }
+ for(const width of [1440,390]){
+  const s=await scenario({width,height:850}),{page}=s;
+  const generate=page.locator('#beauty-generate'), remove=page.getByRole('button',{name:'Remove photo'});
+  const fileInput=page.locator('#beauty-photo'), preview=page.locator('#beauty-photo-preview');
+  const preset=page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]');
+  assert.equal(await remove.isVisible(),false);
+  await fileInput.setInputFiles(input);
+  await page.getByRole('button',{name:'Generate · 23 credits'}).waitFor();
+  const changeBox=await page.getByRole('button',{name:'Change photo'}).boundingBox(),removeBox=await remove.boundingBox();
+  assert.ok(removeBox.x>=changeBox.x+changeBox.width-1 && Math.abs(removeBox.y-changeBox.y)<6,'Source actions are side by side');
+
+  let releaseQuote;
+  const gate=new Promise(resolve=>{releaseQuote=resolve;});
+  const holdPrice=async route=>{await gate;await route.fallback();};
+  await page.route('**/api/quotes',holdPrice);
+  const pricing=page.waitForRequest('**/api/quotes');
+  await preset.click();
+  await pricing;
+  assert.equal(await generate.isEnabled(),true);
+  assert.equal((await generate.innerText()).trim(),'Generate');
+  assert.equal(await generate.getAttribute('aria-busy'),'false');
+  await generate.click();
+  await generate.click();
+  assert.equal(s.submits,0);
+  releaseQuote();
+  await page.getByRole('button',{name:'Generate · 31 credits'}).waitFor();
+  assert.equal(s.submits,0,'No pending click can spend a newly quoted amount');
+  await page.unroute('**/api/quotes',holdPrice);
+  await generate.dblclick();
+  await page.locator('#beauty-result').waitFor({state:'visible'});
+  assert.equal(s.submits,1);
+  assert.deepEqual(s.jobs[0].settings,s.quotes.at(-1).settings);
+
+  await page.locator('#beauty-history button').first().waitFor();
+  const resultLayout=await page.evaluate(()=>({
+   resultBottom:document.querySelector('#beauty-result').getBoundingClientRect().bottom,
+   actionsTop:document.querySelector('#beauty-remove-photo').getBoundingClientRect().top
+  }));
+  assert.ok(resultLayout.actionsTop>=resultLayout.resultBottom-1,'Source actions outside comparison at '+width+': '+JSON.stringify(resultLayout));
+  let releaseStale;
+  const staleGate=new Promise(resolve=>{releaseStale=resolve;});
+  await page.route('**/api/quotes',async route=>{await staleGate;await route.fallback();});
+  const stale=page.waitForRequest('**/api/quotes');
+  await page.locator('#beauty-direction').fill('Retain the selected makeup');
+  await stale;
+  await remove.click();
+  const staleResponse=page.waitForResponse('**/api/quotes');
+  releaseStale();await (await staleResponse).finished();
+  assert.equal(await preview.getAttribute('src'),null);
+  assert.ok(await page.locator('#beauty-photo-empty').isVisible());
+  assert.equal(await remove.isVisible(),false);
+  assert.equal(await page.locator('#beauty-change-photo').innerText(),'Upload image');
+  assert.equal(await page.locator('#beauty-makeup').inputValue(),'bold');
+  assert.equal(await page.locator('#beauty-direction').inputValue(),'Retain the selected makeup');
+  assert.equal((await generate.innerText()).trim(),'Generate');
+  assert.equal(s.submits,1);assert.equal(s.calls.some(call=>call.method==='DELETE'),false);
+  assert.ok(await page.locator('#beauty-history button').first().isVisible());
+  await fileInput.setInputFiles(input);
+  await page.getByRole('button',{name:'Generate · 31 credits'}).waitFor();
+  assert.ok(await remove.isVisible());
+  assert.equal(s.submits,1);
+  assert.deepEqual(s.errors,[]);
+  await s.context.close();
  }
  {
   const s=await scenario({malformed:true}),{page}=s;await page.locator('#beauty-photo').setInputFiles(input);
@@ -780,25 +931,45 @@ try{
   assert.equal(s.quotes.at(-1).settings.aspectRatio,'1:1','Explicit ratio overrides the photo shape');
   await page.locator('#beauty-generate').click();await page.waitForFunction(()=>document.querySelectorAll('#beauty-history button').length===2);
   await page.locator('#beauty-generate').click({trial:true});
-  await page.locator('#beauty-history button').nth(1).click();
-  await page.waitForFunction(()=>document.querySelector('#beauty-result').dataset.beforeSourceId==='photo-1');
-  assert.equal(await page.locator('#beauty-photo-preview').evaluate(image=>image.naturalWidth),900,'History must not replace the current upload');
-  await page.locator('.beauty-before-image').evaluate(image=>image.decode());
-  assert.deepEqual(await page.locator('.beauty-before-image').evaluate(image=>[image.naturalWidth,image.naturalHeight]),[600,900],'History fetches the actual original photograph');
-  const oldSourceRequest=page.waitForRequest('**/api/assets/photo-1');
-  s.delayOldResult();await page.locator('#beauty-history button').nth(1).click();await oldSourceRequest;
-  await page.locator('#beauty-history button').nth(0).click();
-  await page.waitForTimeout(1300);
-  assert.match(await page.locator('#beauty-download').getAttribute('download'),/job-2/,'A delayed older image cannot replace the newer selection');
-   assert.equal(await page.locator('#beauty-result').getAttribute('data-before-source-id'),'photo-2','History comparison must keep the new job original rather than the previously selected job original');
+  const saved=page.locator('#beauty-history button').nth(1),viewer=page.locator('#beauty-zoom-dialog');
+  const image=page.locator('#beauty-zoom-image'),download=page.locator('#beauty-zoom-download');
+  const compare=page.locator('#beauty-zoom-compare'),sourceRequests=()=>s.calls.filter(call=>call.path==='/api/assets/photo-1').length;
+  const deckUrl=await page.locator('#beauty-result-image').getAttribute('src'),beforeRequests=sourceRequests();
+  if(width===390)await saved.tap();else await saved.click();
+  await viewer.waitFor({state:'visible'});
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-download').download.includes('job-1'));
+  const output=await download.getAttribute('href');
+  assert.equal(await image.getAttribute('src'),output,'The viewer shows the selected output');
+  assert.equal(sourceRequests(),beforeRequests,'Opening an output does not need its original');
+  await compare.click();
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-image').naturalWidth===600);
+  assert.deepEqual(await image.evaluate(el=>[el.naturalWidth,el.naturalHeight]),[600,900],'Comparison uses the original of the selected job');
+  assert.equal(await download.getAttribute('href'),output,'Download still refers to the generated output while viewing its original');
+  await compare.click();
+  assert.equal(await image.getAttribute('src'),output);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(()=>document.activeElement===document.querySelectorAll('#beauty-history button')[1]);
+  assert.equal(await page.locator('#beauty-result-image').getAttribute('src'),deckUrl);
+  assert.equal(await page.locator('#beauty-result').getAttribute('data-before-source-id'),'photo-2');
+  assert.equal(await page.locator('#beauty-photo-preview').evaluate(el=>el.naturalWidth),900,'The editor retains its upload and comparison');
+
   s.missingSources.add('photo-1');
-  await page.locator('#beauty-history button').nth(1).click();
-  await page.waitForFunction(()=>document.querySelector('#beauty-download').download.includes('job-1'));
-  assert.equal(await slider.isVisible(),false,'Unavailable original hides the comparison without substituting another person');
-  assert.equal(await page.locator('#beauty-result-image').isVisible(),true,'Saved output remains available without its original');
+  await saved.click();
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-download').download.includes('job-1'));
+  const missing=page.waitForResponse(response=>response.url().endsWith('/api/assets/photo-1')&&response.status()===404);
+  await compare.click();await missing;
+  await page.waitForFunction(()=>{
+   const button=document.querySelector('#beauty-zoom-compare');
+   return button.hidden||button.disabled||document.querySelector('#beauty-zoom-dialog').textContent.toLowerCase().includes('unavailable');
+  });
+  assert.equal(await image.getAttribute('src'),await download.getAttribute('href'),'An unavailable original leaves the saved output visible and downloadable');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
-  await page.screenshot({path:'test-results/beauty-missing-original-'+width+'.png',fullPage:true});
-  assert.equal(s.submits,2,'History selection never generates');await s.context.close();
+  assert.equal(s.submits,2,'Opening, comparing and closing a saved image never submits a job');
+  await page.evaluate(()=>window.__beautyAccount.signOut());
+  await viewer.waitFor({state:'hidden'});
+  assert.equal(await image.getAttribute('src'),null);
+  assert.equal(await download.getAttribute('href'),null);
+  assert.deepEqual(s.errors,[]);await s.context.close();
  }
  // The approved generation reference stays independent of the new presentation assets.
  {
@@ -806,7 +977,6 @@ try{
   await page.locator('#beauty-photo').setInputFiles(input);
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('23 credits'));
   await page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]').click();
-  await page.locator('#beauty-reference-dialog button[value=apply]').click();
   await page.waitForFunction(()=>document.querySelector('#beauty-generate').textContent.includes('31 credits'));
   const q=s.quotes.at(-1),references=q.settings.referenceSourceIds;
   assert.deepEqual(references,['photo-1','photo-2'],'One uploaded person and one auto-staged makeup reference');
@@ -858,10 +1028,83 @@ try{
   await page.waitForFunction(()=>!!document.querySelector('#beauty-history button img'));
   assert.equal(await page.locator('#beauty-result').isVisible(),false,'Background completion does not replace new draft');
   await page.locator('#beauty-history button').first().click();
-  await page.waitForFunction(()=>document.querySelector('#beauty-result').dataset.beforeSourceId==='photo-1');
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-dialog').open&&document.querySelector('#beauty-zoom-download').download.includes('job-1'));
+  assert.equal(await page.locator('#beauty-result').isVisible(),false,'Viewing a saved result does not replace a new draft');
   assert.equal(await page.locator('#beauty-photo-preview').evaluate(el=>el.naturalWidth),900,'New draft is preserved independently of completed job');
   assert.equal(s.submits,1);
   assert.deepEqual(s.errors,[]);await s.context.close();
+ }
+ // A delayed gallery asset, a history refresh and a live completion can overlap.
+ {
+  const s=await scenario({role:'customer',width:390,height:844,pendingJob:true}),{page}=s;
+  await page.locator('#beauty-photo').setInputFiles(input);
+  await page.getByRole('button',{name:'Generate · 23 credits'}).waitFor();
+  const settings=s.quotes[0].settings,createdAt=Date.now();
+  const saved={id:'saved-fast',status:'completed',outputId:'fast-output',createdAt,settings};
+  s.jobs.push({...saved,id:'saved-slow',outputId:'slow-output'},saved);
+  let releaseSlow;
+  const slow=new Promise(resolve=>{releaseSlow=resolve;});
+  await page.route('**/api/assets/slow-output',async route=>{await slow;await route.fallback();});
+  await page.locator('#beauty-generate').click();
+  const history=page.locator('#beauty-history button'),viewer=page.locator('#beauty-zoom-dialog'),download=page.locator('#beauty-zoom-download');
+  const pending=history.nth(0),slowTile=history.nth(1),fastTile=history.nth(2);
+  await pending.waitFor();
+  assert.equal(await pending.isDisabled(),true,'Queued results are status tiles');
+  await slowTile.tap();
+  await viewer.waitFor({state:'visible'});
+  await page.locator('#beauty-zoom-close').tap();
+  await viewer.waitFor({state:'hidden'});
+  assert.equal(await page.locator('#beauty-processing').isVisible(),true);
+  assert.equal(await page.locator('#beauty-generate').textContent(),'New edit');
+  await fastTile.tap();
+  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-download').download.includes('saved-fast'));
+  const visibleOutput=await download.getAttribute('href');
+  const staleFinished=page.waitForResponse('**/api/assets/slow-output');
+  releaseSlow();await staleFinished;
+  s.jobs[0].status='completed';s.jobs[0].outputId='output-1';
+  await page.waitForFunction(()=>document.querySelector('#beauty-download').download.includes('job-1')&&!document.querySelector('#beauty-result').hidden);
+  await page.waitForFunction(()=>document.querySelectorAll('#beauty-history button img').length===3);
+  assert.equal(await viewer.isVisible(),true,'Job completion leaves the selected gallery image open');
+  assert.equal(await page.locator('#beauty-zoom-image').getAttribute('src'),visibleOutput);
+  assert.equal(await download.getAttribute('href'),visibleOutput,'The selected output survives thumbnail refresh and older requests');
+  assert.equal(await page.evaluate(async url=>(await fetch(url)).ok,visibleOutput),true,'The open output stays downloadable across history refresh');
+  await page.locator('#beauty-zoom-close').tap();
+  assert.equal(await page.locator('#beauty-processing').isVisible(),false,'The editor shows the completed active job on return');
+
+  // Hold the saved portrait until after the modal's first layout at each viewport.
+  const portrait=await testPhoto(page,1200,1600,'#32465b');
+  s.sources.set('fast-output',{contentType:portrait.mimeType,body:portrait.buffer});
+  const stage=viewer.locator('#beauty-zoom-stage');
+  const geometry=()=>viewer.evaluate(dialog=>{
+   const toolbar=dialog.querySelector('.beauty-zoom-toolbar'),stage=dialog.querySelector('#beauty-zoom-stage');
+   const bounds=[dialog,toolbar,stage].map(node=>{const {x,y,width,height}=node.getBoundingClientRect();return [x,y,width,height];});
+   return {bounds,overflow:[stage.scrollWidth-stage.clientWidth,stage.scrollHeight-stage.clientHeight]};
+  });
+  for(const viewport of [{width:390,height:844},{width:1910,height:913}]){
+   await page.setViewportSize(viewport);
+   let release;
+   const held=new Promise(resolve=>{release=resolve;});
+   await page.route('**/api/assets/fast-output',async route=>{await held;await route.fallback();},{times:1});
+   const requested=page.waitForRequest('**/api/assets/fast-output');
+   await page.locator('#beauty-refresh').click();await requested;
+   await fastTile.click();
+   await viewer.waitFor({state:'visible'});
+   const loading=await geometry();
+   release();
+   await page.waitForFunction(()=>document.querySelector('#beauty-zoom-image').naturalWidth===1200);
+   await page.locator('#beauty-zoom-image').evaluate(img=>img.decode());
+   await page.getByRole('button',{name:'Show original'}).waitFor();
+   const fitted=await geometry();
+   assert.deepEqual(fitted.bounds,loading.bounds,'Opening a saved portrait keeps the modal, toolbar and stage in place at '+viewport.width);
+   assert.deepEqual(loading.overflow,[0,0],'Loading does not introduce scrollbars');
+   assert.deepEqual(fitted.overflow,[0,0],'The full portrait fits without scrollbars or rounding overflow');
+   await page.getByRole('button',{name:'Zoom in'}).click();
+   assert.ok(await stage.evaluate(node=>node.scrollHeight>node.clientHeight),'A native-size portrait can still be panned');
+   await page.getByRole('button',{name:'Fit',exact:true}).click();
+   assert.deepEqual(await geometry(),fitted,'Returning to Fit restores the original geometry');
+   await page.locator('#beauty-zoom-close').click();
+  }
+  assert.equal(s.submits,1);assert.deepEqual(s.errors,[]);await s.context.close();
  }
  // The homepage uses the real new menu, retaining its original Fashion URL.
  {
@@ -875,7 +1118,7 @@ try{
   await s.page.locator('.pv-studios-trigger').click();
   await s.page.getByRole('link',{name:'Alter',exact:true}).click();
   await s.page.waitForURL('**/lab/beauty.html');
-  assert.equal(await s.page.locator('h1').textContent(),'ALTER Studio.');await s.context.close();
+  assert.equal(await s.page.locator('h1').textContent(),'ALTER Studio');await s.context.close();
  }
  console.log('PASS Beauty: desktop/mobile, menu, guest isolation, owner/customer, exact credits, one submit, stale quotes, ambiguity and logout privacy');
 }finally{await browser.close();server.close();}

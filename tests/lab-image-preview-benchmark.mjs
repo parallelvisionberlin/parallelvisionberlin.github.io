@@ -6,15 +6,16 @@ import {execFileSync} from 'node:child_process';
 import {pathToFileURL} from 'node:url';
 
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
+const baseRef=process.env.PV_BENCHMARK_BASE||'origin/main';
 const baseline={};
 for(const file of ['image-tools.js','image-worker.js']){
-  baseline[file]=execFileSync('git',['show','origin/main:lab/'+file],{encoding:'utf8'});
+  baseline[file]=execFileSync('git',['show',baseRef+':lab/'+file],{encoding:'utf8'});
 }
 const current={
   'image-tools.js':readFileSync('lab/image-tools.js','utf8'),
   'image-worker.js':readFileSync('lab/image-worker.js','utf8')
 };
-assert.notEqual(baseline['image-tools.js'],current['image-tools.js'],'Run on a PR with a code change');
+assert.ok(Object.keys(current).some(file=>baseline[file]!==current[file]),'Run on a PR with a preview implementation change');
 const server=http.createServer((req,res)=>{
   const url=new URL(req.url,'http://127.0.0.1'),parts=url.pathname.split('/').filter(Boolean);
   if(parts.length===0){res.writeHead(200,{'Content-Type':'text/html'}).end('<!doctype html><title>Preview timing</title>');return;}

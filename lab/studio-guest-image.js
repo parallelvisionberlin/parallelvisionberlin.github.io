@@ -1,6 +1,6 @@
-import {INSPIRATION_SCENES} from './inspiration-catalog-data.js?v=20261123-scene1';
+import {explorePhotoPreview,inspirationCatalogMoodId,resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
-import {INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
+import {catalogMoodShot,INSPIRATION_VARIATIONS,createInspirationRotation,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204';
 // Public-only Image Studio preview. No authentication, wallet or generation API calls.
 const gate=document.getElementById('gate');
 const composer=document.getElementById('pv-guest-composer');
@@ -10,7 +10,7 @@ const moodButton=document.getElementById('pv-guest-moods');
 const draftKey='pv-lab-guest-image-draft-v1';
 const inspirationRotation=createInspirationRotation(sessionStorage);
 
-let selected='',guestScene=null;
+let selected='',guestScene=null,catalogMood=false;
 function showSelection(){
   for(const button of cards)button.setAttribute('aria-pressed',String(button.dataset.guestMood===selected));
   // Guest UI only previews the authenticated model and does not submit a job.
@@ -23,22 +23,24 @@ function showSelection(){
   if(resolution?.firstChild?.nodeType===3)resolution.firstChild.nodeValue=chrome?CHROME_COUTURE_DEFAULTS.resolution.toUpperCase()+' ':'1K ';
 }
 function storeDraft(){
-  try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,sceneId:guestScene?.id||null,at:Date.now()}));}catch{}
+  try{sessionStorage.setItem(draftKey,JSON.stringify({prompt:prompt.value.slice(0,5000),mood:selected,catalogMood,sceneId:guestScene?.id||null,sceneCover:guestScene?.cover||null,at:Date.now()}));}catch{}
 }
 try{
   const saved=JSON.parse(sessionStorage.getItem(draftKey)||'null');
   if(saved&&Number.isFinite(saved.at)&&Date.now()-saved.at<30*60*1000&&saved.at<Date.now()+60000){
     prompt.value=typeof saved.prompt==='string'?saved.prompt.slice(0,5000):'';
-    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)?saved.mood:'';
-    const scene=INSPIRATION_SCENES.find(item=>item.id===saved.sceneId&&item.sceneReference);
+    selected=Object.hasOwn(INSPIRATION_VARIATIONS,saved.mood)?saved.mood:inspirationCatalogMoodId(saved.mood)||'';
+    catalogMood=saved.catalogMood===true;
+    const scene=resolveInspirationSceneReference(saved.sceneId,saved.sceneCover);
     guestScene=scene?{id:scene.id,cover:scene.sceneReference}:null;
   }
 }catch{}
 showSelection();
-cards.forEach(button=>button.addEventListener('click',()=>{
-  const choice=inspirationRotation.select(button.dataset.guestMood,prompt.value,{replace:true});
-  if(!choice)return;
-  selected=button.dataset.guestMood;
+function useGuestMood(id,cover){
+  if(!gate||gate.hidden||gate.dataset.guestTool!=='image')return false;
+  const choice=cover?catalogMoodShot(id,cover):inspirationRotation.select(id,prompt.value,{replace:true});
+  if(!choice)return false;
+  selected=id;catalogMood=!!cover;
   guestScene=null;drawPhotos();
   prompt.value=choice.prompt;
   showSelection();storeDraft();
@@ -58,11 +60,18 @@ cards.forEach(button=>button.addEventListener('click',()=>{
   }
   // Desktop also keeps focus on the chosen card. Editing starts only after
   // the user intentionally clicks the prompt deck.
-}));
+  prompt.dispatchEvent(new Event('input',{bubbles:true}));
+  return true;
+}
+cards.forEach(button=>button.addEventListener('click',()=>useGuestMood(button.dataset.guestMood)));
+window.addEventListener('pv-inspiration-original',event=>{
+  if(event.detail?.applied)return;
+  event.detail.applied=useGuestMood(event.detail.id,event.detail.cover)===true;
+});
 window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
-  if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden)return;
-  selected='';
+  if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!gate||gate.hidden||gate.dataset.guestTool!=='image')return;
+  selected=inspirationCatalogMoodId(scene.moodId)||'';catalogMood=!!selected;
   guestScene=typeof scene.sceneReference==='string'&&scene.sceneReference?{id:scene.id,cover:scene.sceneReference}:null;
   drawPhotos();
   prompt.value=scene.prompt.slice(0,5000);
@@ -92,7 +101,7 @@ function drawPhotos(){
   photoStrip.replaceChildren();
   if(guestScene){
     const tile=document.createElement('div');tile.className='pv-guest-photo pv-guest-scene';
-    const photo=document.createElement('img');photo.src=guestScene.cover;photo.alt='Scene Reference';
+    const photo=document.createElement('img');photo.src=explorePhotoPreview(guestScene.cover);photo.alt='Scene Reference';
     const marker=document.createElement('span');marker.textContent='SCENE';marker.className='pv-guest-scene-marker';
     const remove=document.createElement('button');remove.type='button';
     remove.className='pv-guest-photo-remove';remove.textContent='×';remove.setAttribute('aria-label','Remove Scene Reference');
@@ -142,7 +151,9 @@ photoPicker?.addEventListener('change',()=>{
   const notice=document.getElementById('auth-status');
   if(notice)notice.textContent=issue||'Photos are ready on this device. Sign in only when you choose Generate.';
 });
-window.addEventListener('pagehide',()=>{
+window.addEventListener('pagehide',event=>{
+  // A cached page resumes with the same File objects and visible preview URLs.
+  if(event.persisted)return;
   for(const url of previewUrls)URL.revokeObjectURL(url);
   previewUrls=[];
 });

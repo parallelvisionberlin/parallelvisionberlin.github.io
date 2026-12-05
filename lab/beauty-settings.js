@@ -47,7 +47,7 @@ export function beautySettings({makeup:makeupId='editorial',lipColor='keep',lipF
  const customLips=value>0&&(lipColor!=='keep'||lipFinish!=='keep');
  let makeupDirection=makeup[makeupId];
  if(customLips){
-  const base=makeupReference?'Match the '+makeupChoice.label+' makeup in Reference 2, including the eyes, cheeks and lip shape.':'Keep the original makeup everywhere except the lips.';
+  const base=makeupReference?'Match the '+makeupChoice.label+' makeup in Reference 2 on the eyes, cheeks and lips. Preserve the natural lip outline and proportions of the person in Reference 1.':'Keep the original makeup everywhere except the lips.';
   const origin=makeupReference?'Reference 2':'the original photograph';
   const shade=lipColor==='keep'?'Preserve the lip colour from '+origin+'.':'Use '+shades[lipColor]+' lip colour.';
   const finish=lipFinish==='keep'?'Preserve the lip finish from '+origin+'.':'Use a '+finishes[lipFinish]+' lip finish.';
@@ -66,15 +66,14 @@ export function beautySettings({makeup:makeupId='editorial',lipColor='keep',lipF
  'Believable fashion photography, realistic skin and hair; no plastic smoothing or reshaped anatomy.',extra&&value>0?`Additional direction: ${extra}`:''].filter(Boolean).join('\n');
  // Resolve Auto before quoting so the provider's reference-edit fallback cannot silently force 16:9.
  const quotedAspectRatio=aspectRatio==='auto'?beautyAutoRatio(sourceWidth,sourceHeight,model):aspectRatio;
- const hasLookReference=makeupReference||value>0&&(styleRef||hairShade);
- const referenceRoles=[{name:String(filename).slice(0,160),role:hasLookReference?'base':'identity',note:hasLookReference?'This is the final photograph. Keep the exact person, facial features, skin tone, pose, framing, clothes and background. Preserve original lighting unless the Light control requests a change; apply only that selected lighting adjustment.':'Preserve the identity and distinctive facial features of this person.'}];
+ const referenceRoles=[{name:String(filename).slice(0,160),role:'base',note:'Use Reference 1 as the sole source of facial identity. Keep the exact person, facial features, skin tone, pose, framing, clothes and background. Preserve original lighting unless the Light control requests a change.'}];
  if(makeupReference)referenceRoles.push({name:'ALTER makeup: '+makeupChoice.label,role:'custom',note:customLips?'Transfer only makeup onto Reference 1. Follow the explicit lip instructions for colour and finish. '+(styleRef||hairShade?'Ignore the makeup reference’s hair.':'Preserve the identity, hair, lighting and background of Reference 1.'):'Transfer only the precise makeup on this face onto Reference 1. Match makeup colour, placement, shape, edges, blending and finish. Never copy the reference face, anatomy, hair, skin, lighting or background.'});
  if (value>0 && (styleRef || hairShade)) {
   const exclude=' Never transfer the reference person’s identity, facial features, makeup, clothing, background or lighting.';
   if (styleRef) referenceRoles.push({name:'ALTER hairstyle: '+hairId,role:'custom',note:'Transfer only the hairstyle silhouette, length and texture onto the person in Reference 1. Ignore this reference’s hair colour.'+exclude});
   if (hairShade) referenceRoles.push({name:'ALTER hair color: '+hairShade.label,role:'custom',note:'Use only the hair colour from this image. Ignore its haircut, hair shape and texture.'+exclude});
  }
- return {type:'image',mode:'image',engine:model==='seedream-pro'?'seedream':model,referenceMode:'references',prompt,resolution:selectedResolution,aspectRatio:quotedAspectRatio,outputFormat:'png',referenceRoles};
+ return {type:'image',mode:'image',engine:model==='seedream-pro'?'seedream':model,referenceMode:'base',prompt,resolution:selectedResolution,aspectRatio:quotedAspectRatio,outputFormat:'png',referenceRoles};
 }
 export function validateBeautyQuote(quote,settings,sourceId,at=Date.now(),additionalSources=[]){
  if(typeof quote?.id!=='string'||!quote.id||quote.id.length>100||!Number.isSafeInteger(quote.creditCost)||quote.creditCost<1||!Number.isFinite(quote.expiresAt)||quote.expiresAt<=at)throw Error('The server could not confirm a current credit price. Nothing was generated.');
@@ -82,6 +81,11 @@ export function validateBeautyQuote(quote,settings,sourceId,at=Date.now(),additi
  const expectedCount=settings.referenceRoles?.length;
  if(expectedCount!==ids.length || ids.some(id=>typeof id!=='string'||!id) || new Set(ids).size!==ids.length)throw Error('The reference list did not match the selected look. Nothing generated.');
  const returned=quote.settings;
+ if(returned?.referenceMode!=='base'||returned.referenceRoles?.length!==expectedCount||
+    settings.referenceRoles.some((expected,index)=>{
+     const actual=returned.referenceRoles[index];
+     return actual?.role!==expected.role||actual.note!==expected.note;
+    }))throw Error('The quote did not preserve the base photo and its reference instructions. Nothing was generated.');
  if(!returned||returned.type!=='image'||returned.mode!=='image'||returned.engine!==settings.engine||returned.prompt!==settings.prompt||returned.resolution!==settings.resolution||returned.aspectRatio!==settings.aspectRatio||returned.referenceSourceIds?.length!==ids.length||ids.some((id,i)=>returned.referenceSourceIds[i]!==id))throw Error('The price did not match this photograph and these settings. Nothing was generated.');
  return quote;
 }

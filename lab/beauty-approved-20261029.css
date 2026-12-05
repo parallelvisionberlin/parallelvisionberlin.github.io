@@ -287,3 +287,16 @@
  .beauty-zoom-tools button,.beauty-zoom-tools a{min-width:28px;height:32px;padding:0 7px;font-size:12px;}
  .beauty-zoom-stage{height:calc(100dvh - 58px);}
 }
+
+#beauty-zoom-dialog [hidden],#beauty-zoom-image:not([src]){display:none;}
+#beauty-zoom-stage{position:relative;}
+#beauty-zoom-stage:not(.is-zoomed){overflow:hidden;}
+#beauty-zoom-stage:not(.is-zoomed) .beauty-zoom-canvas{width:100%;height:100%;}
+#beauty-zoom-stage:not(.is-zoomed) img{max-width:100%;max-height:100%;}
+#beauty-zoom-download:not([href]){visibility:hidden;}
+#beauty-zoom-status{position:absolute;inset:0 0 auto;z-index:1;margin:0;padding:8px 12px;background:#171819;color:#ececea;font-size:13px;}
+@media(max-width:640px){
+ #beauty-zoom-dialog[open]{display:flex;flex-direction:column;}
+ #beauty-zoom-dialog .beauty-zoom-tools{flex-wrap:wrap;justify-content:flex-end;}
+ #beauty-zoom-stage{min-height:0;}
+}

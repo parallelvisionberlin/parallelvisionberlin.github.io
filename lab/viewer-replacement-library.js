@@ -1,6 +1,6 @@
 // Read-only adapters for the existing private Elements/photo-pack library.
 // No analysis, training, provider generation or Image-deck mutation.
-import {elementAttachmentIndices,elementReferenceNote} from './scene-library.js?v=20261107-guided-replace1';
+import {elementAttachmentIndices,elementReferenceNote,characterPhotoMetadata} from './scene-library.js?v=20261107-guided-replace1&charViews=1';
 export const REPLACEMENT_KINDS=Object.freeze([
   {id:'person',category:'characters',label:'Character',plural:'Characters',target:'person',role:'identity',icon:'person',placeholder:'Describe the new person…'},
   {id:'outfit',category:'outfits',label:'Outfit',plural:'Outfits',target:'outfit',role:'outfit',icon:'outfit',placeholder:'Describe the new outfit…'},
@@ -32,7 +32,7 @@ export async function loadViewerReference(item,kindId,{read,limit,isCurrent,dire
   // Limited models may use a smaller disclosed facial subset; full person still
   // requires the complete approved Character capacity.
   const indices=kindId==='face'
-    ?item.refs.map((ref,i)=>ref?.id&&ref.role!=='body'?i:null).filter(i=>i!==null).slice(0,capacity)
+    ?item.refs.map((ref,i)=>ref?.id&&ref.role!=='body'&&!ref.characterView?.startsWith('body-')?i:null).filter(i=>i!==null).slice(0,capacity)
     :elementAttachmentIndices(item,direction,capacity);
   if(!indices.length)throw Error('This model has no compatible identity reference for a face replacement.');
   // Three bounded workers reduce latency without a burst of eight full-size
@@ -49,9 +49,9 @@ export async function loadViewerReference(item,kindId,{read,limit,isCurrent,dire
         const file=await read(ref.id,(item.title||'Reference')+'-'+(i+1));
         if(!isCurrent())throw Error('The image session changed.');
         refs[position]={file,id:ref.id,label:{...ref,name:ref.name||item.title,
-          role:kindId==='person'&&ref.role==='body'?'body':kind.role,
+          role:kind.category==='characters'?(ref.role||kind.role):kind.role,
           elementId:item.id,elementName:item.title,elementCategory:kind.category,elementView:i,elementCount:item.refs.length,
-          note:elementReferenceNote(item,i)}};
+          note:elementReferenceNote(item,i),...characterPhotoMetadata(item,i)}};
         completed++;
         onProgress(completed,indices.length);
       }catch(error){failure=error;return;}

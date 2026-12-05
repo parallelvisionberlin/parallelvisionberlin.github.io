@@ -7,7 +7,7 @@ import { workspaceEnabled, memoryControls, correctionContext, saveMemoryControl,
 import { memoryWorkspace } from './memory-workspace.js';
 import { enqueueMemoryJob, processMemoryJob, drainMemoryJobs } from './memory-jobs.js';
 import { journalContext, saveJournal } from './nina-journal.js';
-import { lookupCatalog } from './catalog.js';
+import { syncPublicCatalog, publicCatalogResponse, lookupSyncedCatalog } from './catalog-sync.js';
 import { recordSessionSetup, storeConversationEvents, conversationDiagnostics } from './conversation-diagnostics.js';
 import { applyAudioInputPolicy, audioInputDiagnostics } from './audio-input.js';
 import { RUNTIME_REVISION, conversationModeGuidance, CONVERSATION_RHYTHM, TURN_INTEGRITY_GUARD, restoreEverydayLife, OWNER_ARRIVAL_CONTEXT, NEW_NAME_INSTRUCTION, CONTEXT_BOUNDARY, createStartupTimer, prepareSessionContext, promptFingerprint, summarizeSessionPerformance } from "./conversation-runtime.js";
@@ -386,7 +386,7 @@ async function handleNinaAnalyticsStart(request, env, origin) {
   const caller = await authenticateAnalyticsCaller(request, env, body, origin);
   if (caller instanceof Response) return caller;
   try {
-    return jsonResponse(await startNinaAnalyticsSession(env, { ...caller, clientEntryId: body.clientEntryId }), 200, origin);
+    return jsonResponse(await startNinaAnalyticsSession(env, { ...caller, clientEntryId: body.clientEntryId, conversationId: body.conversationId }), 200, origin);
   } catch (error) {
     const invalid = error?.message === "invalid_analytics_entry";
     return jsonResponse({ error: invalid ? "Invalid analytics entry" : "Analytics session unavailable" }, invalid ? 400 : 503, origin);
@@ -765,6 +765,12 @@ async function handleDelete(request, env, origin) {
   return jsonResponse({ deleted }, 200, origin);
 }
 
+function publicSignalCreditPacks(env) {
+  return Object.values(signalCreditCatalog(env)).map(({ packId, credits, amountEurCents, enabled }) => ({
+    packId, credits, amountEurCents, enabled
+  }));
+}
+
 async function handleSignalCredits(request, env, origin) {
   const identity = await authenticateAccountIdentity(request, env);
   if (!identity) return jsonResponse({ error: "Account authentication required" }, 401, origin);
@@ -778,7 +784,7 @@ async function handleSignalCredits(request, env, origin) {
     const account = (!dailySchema && trial.account) || await getSignalCreditBalance(env, identity.user.id);
     const daily = env.NINA_DAILY_SCHEMA === "true" ? await dailyState(env,identity.user.id) : null;
     const balance = account.balance + (daily?.remaining || 0);
-    const packs = Object.values(signalCreditCatalog(env)).map(({packId,credits,amountEurCents,enabled}) => ({packId,credits,amountEurCents,enabled}));
+    const packs = publicSignalCreditPacks(env);
     return jsonResponse({ ...account, balance, walletBalance:account.balance, daily, packs, remainingSeconds: creditsToSeconds(account.balance) + (daily?.remainingSeconds || 0), ownerBypass: identity.user.role === "owner" }, 200, origin);
   } catch (error) {
     if (error instanceof ClerkVerificationError) {
@@ -1030,7 +1036,7 @@ async function handleMemoryWorkspaceRequest(request,env,origin,url) {
   if(!user)return jsonResponse({error:'Sign in required'},401,origin);
   try {
     if(url.pathname==='/api/nina/memory-workspace'&&request.method==='GET')return jsonResponse(await memoryWorkspace(env,user),200,origin);
-    if(url.pathname==='/api/nina/catalog'&&request.method==='GET')return jsonResponse(await lookupCatalog(url.searchParams.get('query')||''),200,origin);
+    if(url.pathname==='/api/nina/catalog'&&request.method==='GET')return jsonResponse(await lookupSyncedCatalog(url.searchParams.get('query')||'',env),200,origin);
     if(url.pathname==='/api/nina/conversation-diagnostics'&&request.method==='GET')return jsonResponse(await conversationDiagnostics(env,user,url.searchParams.get('conversationId')),200,origin);
     const raw=await request.text();if(raw.length>60000)throw new MemoryEditError('Request too large.',413);
     let body;try{body=JSON.parse(raw);}catch{throw new MemoryEditError('Invalid JSON.');}
@@ -1047,11 +1053,15 @@ async function handleMemoryWorkspaceRequest(request,env,origin,url) {
 
 export default {
   async scheduled(_event, env, ctx) {
+    ctx.waitUntil(observeBackgroundJob('public_catalog', () => syncPublicCatalog(env)));
     ctx.waitUntil(observeBackgroundJob('memory_retry', () => drainMemoryJobs(env)));
     ctx.waitUntil(observeBackgroundJob('live_usage_cleanup', () => expireStaleLiveNinaSessions(env)));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(request.method==='GET' && ['/catalog/public','/catalog/status'].includes(url.pathname)) {
+      return publicCatalogResponse(url.pathname,env);
+    }
     const origin = request.headers.get("Origin") || "";
     if(url.pathname==='/tools/lookup-music-catalog'&&request.method==='POST') {
       if(!workspaceEnabled(env))return jsonResponse({error:'Not found'},404);
@@ -1100,6 +1110,9 @@ export default {
       if (url.pathname === "/memory/metadata" && request.method === "GET") return handleMetadata(request, env, origin);
       if (url.pathname === "/memory/export" && request.method === "GET") return handleExport(request, env, origin);
       if (url.pathname === "/memory" && request.method === "DELETE") return handleDelete(request, env, origin);
+      if (url.pathname === "/api/nina/credits/catalog" && request.method === "GET") {
+        return jsonResponse({ packs: publicSignalCreditPacks(env) }, 200, origin);
+      }
       if (url.pathname === "/api/nina/credits" && request.method === "GET") return handleSignalCredits(request, env, origin);
       if (url.pathname === "/api/nina/credits/history" && request.method === "GET") return handleSignalCreditHistory(request, env, origin);
       if (url.pathname === "/api/signal-credits/grant" && request.method === "POST") return handleSignalCreditGrant(request, env, origin);

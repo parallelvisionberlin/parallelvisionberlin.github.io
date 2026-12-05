@@ -23,9 +23,14 @@ test('Beauty Auto derives provider-supported aspect ratio from uploaded photo',(
  for(const model of ['seedream','seedream-pro','flash']){
   const settings=beautySettings({model,aspectRatio:'auto',sourceWidth:800,sourceHeight:1200,filename:'portrait.webp'});
   assert.equal(settings.aspectRatio,'2:3','Auto should match the source photo portrait shape');
-  assert.equal(settings.referenceMode,'references');
+  assert.equal(settings.referenceMode,'base');
   const accepted={id:'q',creditCost:23,expiresAt:2000,settings:{...settings,referenceSourceIds:['photo-1','makeup-1']}};
   assert.equal(validateBeautyQuote(accepted,settings,'photo-1',1000,'makeup-1'),accepted);
+  for(const inconsistent of [
+   {referenceMode:'references'},
+   {referenceRoles:settings.referenceRoles.map((role,i)=>i===0?{...role,role:'none'}:role)},
+   {referenceRoles:settings.referenceRoles.map((role,i)=>i===1?{...role,note:''}:role)}
+  ])assert.throws(()=>validateBeautyQuote({...accepted,settings:{...accepted.settings,...inconsistent}},settings,'photo-1',1000,'makeup-1'),/base photo/);
   assert.throws(()=>validateBeautyQuote({...accepted,settings:{...accepted.settings,aspectRatio:'4:5'}},settings,'photo-1',1000,'makeup-1'));
   assert.throws(()=>validateBeautyQuote({...accepted,settings:{...accepted.settings,referenceSourceIds:['other-photo','makeup-1']}},settings,'photo-1',1000,'makeup-1'));
  }

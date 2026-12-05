@@ -7,6 +7,7 @@ import http from 'node:http';
 import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {PRE_SUBMIT_WINDOW_MS} from '../lab/pre-submit-cancel.js';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
 const boot=source.indexOf("try{clerk=await loadLabAccount();");const bootEnd=source.indexOf("\n// Soul composer:",boot);assert.ok(boot>0&&bootEnd>boot);
@@ -104,11 +105,16 @@ async function workspace({failure='',width=1440,height=1000,initial=[],savedPack
  try{await page.waitForFunction(()=>!!window.__labTest,undefined,{timeout:12000});}
  catch(e){console.error('IMAGE_STUDIO_BOOT_DIAGNOSTICS',JSON.stringify({url:page.url(),title:await page.title(),errors,requests:requests.slice(0,9),scripts:await page.locator('script[src]').evaluateAll(a=>a.map(el=>el.src))}));throw e;}
  if(!png)png=Buffer.from(await page.evaluate(()=>{const c=document.createElement('canvas');c.width=c.height=320;const x=c.getContext('2d');x.fillStyle='#333';x.fillRect(0,0,320,320);x.fillStyle='#aaa';x.fillRect(75,75,170,170);return c.toDataURL().split(',')[1];}),'base64');
- return {page,context,requests,errors,dialogs,jobs,accepted:()=>accepted,releaseStillQuotes:stillQuotes.resolve};
+ return {page,context,requests,errors,dialogs,jobs,quoteDelay,accepted:()=>accepted,releaseStillQuotes:stillQuotes.resolve};
 }
 const count=(x,path,method='POST')=>x.requests.filter(r=>r.path===path&&r.method===method).length;
 const ready=page=>page.waitForFunction(()=>!document.querySelector('#resolution').disabled);
-const waitAccepted=async(x,n)=>{const until=Date.now()+7000;while(x.accepted()<n&&Date.now()<until)await new Promise(r=>setTimeout(r,40));};
+async function waitAccepted(workspace, expected){
+  const deadline=Date.now()+workspace.quoteDelay+PRE_SUBMIT_WINDOW_MS+3000;
+  while(workspace.accepted()<expected&&Date.now()<deadline){
+    await new Promise(resolve=>setTimeout(resolve,40));
+  }
+}
 const waitRefs=(page,n)=>page.waitForFunction(expected=>document.querySelectorAll('#reference-list .reference-item').length===expected,n);
 async function retouchTopAndBackButton(page){
   await page.waitForFunction(()=>window.scrollY<2);

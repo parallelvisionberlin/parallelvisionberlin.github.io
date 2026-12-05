@@ -105,7 +105,9 @@ test('explicit Inspiration card clicks replace a previous preset or custom promp
   const auth=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
   assert.match(auth,/inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true\}\)/);
-  assert.match(guest,/inspirationRotation\.select\(button\.dataset\.guestMood,prompt\.value,\{replace:true\}\)/);
+  assert.match(guest,/inspirationRotation\.select\(id,prompt\.value,\{replace:true\}\)/);
+  assert.match(guest,/cards\.forEach\(button=>button\.addEventListener\('click',\(\)=>useGuestMood\(button\.dataset\.guestMood\)\)\)/);
+  assert.match(guest,/event\.detail\.applied=useGuestMood\(event\.detail\.id,event\.detail\.cover\)===true/);
 });
 
 test('guest and signed-in studio can share rotation through session storage',()=>{
@@ -141,7 +143,7 @@ test('authenticated Inspiration skips other invisible Mood photos but includes D
   const lab=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
   const guest=readFileSync(new URL('../lab/studio-guest-image.js',import.meta.url),'utf8');
   const html=readFileSync(new URL('../lab/studio.html',import.meta.url),'utf8');
-  assert.match(lab,/const choice=inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true\}\)/);
+  assert.match(lab,/choice=cover\?catalogMoodShot\(id,cover\):inspirationRotation\.select\(id,\$\('prompt'\)\.value,\{replace:true\}\)/);
   assert.match(lab,/const preserveWorkspace=choice\.preserved\|\|references\.length>0\|\|!!file/);
   assert.match(lab,/inspirationMoodId=underlyingMood/);
   assert.match(lab,/disableAutoMoodReferences:shouldOmitAutomaticMoodReferencesForInspiration\(inspirationMoodId,selected\.moodId\)/);

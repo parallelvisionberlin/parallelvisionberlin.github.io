@@ -27,9 +27,13 @@ export async function lookupCatalog(query='',fetcher=fetch) {
       cache={entries,time:Date.now()};
     } catch {if(!cache||Date.now()-cache.time>86400000)throw new Error('Catalog temporarily unavailable');stale=true;}
   }
+  return searchCatalog(query,cache.entries,CATALOG_URL,cache.time,stale);
+}
+export function searchCatalog(query,entries,source,time,stale=false) {
+  if(typeof query!=='string'||query.length>160)throw new Error('Use a short catalog search.');
   const terms=normalize(query).split(/\s+/).filter(Boolean);
-  const results=cache.entries.map(entry=>({entry,score:terms.filter(term=>normalize(Object.values(entry).filter(Boolean).join(' ')).includes(term)).length}))
+  const results=entries.map(entry=>({entry,score:terms.filter(term=>normalize(Object.values(entry).filter(Boolean).join(' ')).includes(term)).length}))
     .filter(row=>!terms.length||row.score>0).sort((a,b)=>b.score-a.score).slice(0,8).map(row=>row.entry);
-  return {results,source:CATALOG_URL,fetchedAt:new Date(cache.time).toISOString(),stale,
+  return {results,source,fetchedAt:new Date(time).toISOString(),stale,
     interpretation:'Published catalog metadata only. Missing metadata is unknown. A link does not mean Nina listened to the audio.'};
 }

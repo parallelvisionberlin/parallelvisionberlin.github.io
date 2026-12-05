@@ -1,3 +1,4 @@
+import {loadViewerReference} from '../lab/viewer-replacement-library.js';
 import {beautySettings,validateBeautyQuote} from '../lab/beauty-settings.js';
 import {grainPng} from '../lab-worker/film-finish.mjs';
 import test from 'node:test';
@@ -22,13 +23,22 @@ class DB {
  constructor(sql=''){this.db=new DatabaseSync(':memory:');this.db.exec(sql);}
  prepare(sql) {
   const db=this.db;
-  return {bind(...params) {return {
-   first:async()=>db.prepare(sql).get(...params)||null,
-   all:async()=>({results:db.prepare(sql).all(...params)}),
-   run:async()=>({meta:{changes:Number(db.prepare(sql).run(...params).changes)}})
-  };}};
+  return {bind(...params) {
+   const execute=()=>({meta:{changes:Number(db.prepare(sql).run(...params).changes)}});
+   return {
+    first:async()=>db.prepare(sql).get(...params)||null,
+    all:async()=>({results:db.prepare(sql).all(...params)}),
+    run:async()=>execute(),execute
+   };
+  }};
  }
- async batch(statements){this.db.exec('BEGIN');try{const a=[];for(const s of statements)a.push(await s.run());this.db.exec('COMMIT');return a;}catch(e){this.db.exec('ROLLBACK');throw e;}}
+ async batch(statements){
+  this.db.exec('BEGIN');
+  try{
+   const results=statements.map(statement=>statement.execute());
+   this.db.exec('COMMIT');return results;
+  }catch(error){this.db.exec('ROLLBACK');throw error;}
+ }
 }
 function fixture(){const db=new DB(readFileSync(new URL('../lab-worker/schema.sql',import.meta.url),'utf8')),owner=new DB("CREATE TABLE users(id TEXT,auth_provider TEXT,auth_subject TEXT,role TEXT); INSERT INTO users VALUES('owner-internal','clerk','user_Owner','owner'),('guest','clerk','user_Guest','user');");const objects=new Map(),objectMetadata=new Map();const env={LAB_DB:db,OWNER_DB:owner,LAB_SECRET:'synthetic-test-secret-do-not-use-in-production-01234567890',FAL_KEY:'fal-synthetic-test-key',LAB_MEDIA:{async put(k,value,options){objectMetadata.set(k,options?.customMetadata||{});objects.set(k,new Uint8Array(await new Response(value).arrayBuffer()));},async get(k,options){if(!objects.has(k))return null;const v=objects.get(k),r=options?.range,part=r&&typeof r.offset==='number'?v.slice(r.offset,r.offset+r.length):v;return{body:new Response(part).body,size:v.length,arrayBuffer:async()=>part.slice().buffer};},async head(k){return objects.has(k)?{size:objects.get(k).length}:null;},async delete(k){objects.delete(k);}}};return{env,objects,objectMetadata};}
 let calls=[],quotedRequest=null,createCount=0,providerState='queued',createMode='ok',maxPrice='2.700000';
@@ -430,6 +440,60 @@ test('Saving retries the stored provider output directly and never consumes a Sp
 
 const imageSettings={type:'image',prompt:'An architectural model on a white plinth',resolution:'2k',aspectRatio:'4:5',outputFormat:'png'};
 
+test('acknowledged interrupted Spicy and Higgsfield tasks recover without another submission',async()=>{
+  const original=globalThis.fetch;
+  for(const provider of ['spicy','higgsfield']){
+    const {env}=fixture();await setup(env);env.HF_CREDENTIALS='synthetic-key';
+    const id=crypto.randomUUID(),providerId=crypto.randomUUID(),t=Date.now()-20000;
+    const params={...imageSettings,provider,model:provider==='higgsfield'?'higgsfield-ai/soul/v2/image-to-image':'bytedance/seedream-5.5/edit'};
+    env.LAB_DB.db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,estimate_microusd,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?,?)").run(id,'owner-internal',JSON.stringify(params),providerId,20000,t,t);
+    env.LAB_DB.db.prepare('INSERT INTO spend(job_id,owner_id,estimate_microusd,created_at) VALUES(?,?,?,?)').run(id,'owner-internal',20000,t);
+    let lookups=0;const before=createCount;
+    globalThis.fetch=async(url,options={})=>{
+      const u=new URL(url);
+      if(u.hostname==='api.higgsfield.ai'){
+        assert.equal(options.method,'GET');assert.equal(u.pathname,'/requests/'+providerId+'/status');lookups++;
+        return Response.json({status:'completed',images:[{url:'https://cdn.spicyapi.ai/test.png'}]});
+      }
+      if(u.pathname.endsWith('/jobs/recordInfo')){
+        assert.equal(options.method,'GET');assert.equal(u.searchParams.get('taskId'),providerId);lookups++;
+        return Response.json({code:200,data:{taskId:providerId,state:'succeeded',output:{assets:[{mime:'image/png',url:'https://cdn.spicyapi.ai/test.png'}]}}});
+      }
+      return original(url,options);
+    };
+    try{
+      const response=await req(env,'/api/jobs/'+id);assert.equal(response.status,200);
+      const job=(await response.json()).job;assert.equal(job.status,'completed');assert.ok(job.outputId);
+      assert.equal(lookups,1);assert.equal(createCount,before);
+      assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(id).n,1);
+    }finally{globalThis.fetch=original;}
+  }
+});
+
+test('interrupted recovery isolates other providers, missing task IDs and failed lookups',async()=>{
+  const original=globalThis.fetch;
+  try{
+    for(const provider of ['gemini','fal','openrouter','fashn','future-provider','higgsfield','spicy']){
+      const {env}=fixture();env.HF_CREDENTIALS='synthetic-key';await setup(env);
+      const id=crypto.randomUUID(),t=Date.now()-20000;
+      const providerId=provider==='spicy'?null:crypto.randomUUID();
+      const params={...imageSettings,provider,engine:provider==='gemini'?'gemini':'seedream55',processing:'batch'};
+      env.LAB_DB.db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,estimate_microusd,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?,?)").run(id,'owner-internal',JSON.stringify(params),providerId,20000,t,t);
+      env.LAB_DB.db.prepare('INSERT INTO spend(job_id,owner_id,estimate_microusd,created_at) VALUES(?,?,?,?)').run(id,'owner-internal',20000,t);
+      let lookups=0;
+      globalThis.fetch=async(url,options={})=>{
+        if(new URL(url).pathname==='/.well-known/jwks.json')return original(url,options);
+        lookups++;assert.equal(new URL(url).hostname,'api.higgsfield.ai');
+        assert.equal(options.method,'GET');return new Response('Not found',{status:404});
+      };
+      const job=(await (await req(env,'/api/jobs/'+id)).json()).job;
+      assert.equal(job.status,'uncertain',provider);assert.equal(lookups,provider==='higgsfield'?1:0,provider);
+      assert.equal(env.LAB_DB.db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(id).n,1);
+      globalThis.fetch=original;
+    }
+  }finally{globalThis.fetch=original;}
+});
+
 function filmImagesFixture(){
   let renders=0;
   return {get renders(){return renders;},async info(){return {width:64,height:64};},input(){return {
@@ -601,6 +665,75 @@ test('paused customer can discover draft video models without receiving spending
   assert.equal(createCount,count);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n,0);
 });
+for(const withPhoto of [true,false]){
+  test('PV Still public confirmation with prompt safety, '+(withPhoto?'uploaded photo':'text only'),async t=>{
+    const {env}=fixture(),db=env.LAB_DB.db,origin='https://pvlab.studio',customer='user_PvLabV2StillTest';
+    for(const migration of ['0006-customers-billing','0008-soul-id-launch-credits','0017-clerk-domain-links'])
+      db.exec(readFileSync(new URL('../lab-worker/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+    const subject='user_StillTest',authToken=await token(subject,{iss:'https://clerk.pvlab.studio',azp:origin});
+    db.prepare('INSERT INTO lab_customers (id,clerk_subject,created_at,updated_at) VALUES(?,?,1,1)').run(customer,customer);
+    db.prepare("INSERT INTO lab_clerk_identity_links VALUES(?,?,'customer',1)").run(subject,customer);
+    db.prepare("INSERT INTO lab_credit_entries VALUES('funding',?,9,'purchase','funding',1)").run(customer);
+    const balance=()=>db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(customer).balance_credits;
+    const post=(path,options)=>req(env,path,{method:'POST',authToken,...options,headers:{Origin:origin,...options.headers}});
+    const generate='/api/higgsfield/generate';
+    let classification='safe',checks=0,submissions=0,rejectProvider=false;
+    const prompt='Editorial photograph of a sculpture';
+    Object.assign(env,{LAB_STUDIO_AUTH_ENABLED:'true',LAB_PUBLIC_GENERATION_ENABLED:'true',LAB_CHECKOUT_ENABLED:'true',
+      LAB_STRIPE_SECRET_KEY:'sk_test_fixture',LAB_STRIPE_WEBHOOK_SECRET:'whsec_fixture',LAB_CUSTOMER_SPICY_API_KEY:KEY,
+      LAB_CUSTOMER_HIGGSFIELD_ENABLED:'true',LAB_MINOR_PROMPT_SAFETY_ENABLED:'true',HF_CREDENTIALS:'test:fixture',
+      AI:{async run(model,input){checks++;assert.match(input.messages[0].content,/Editorial photograph of a sculpture/);return {response:classification};}}});
+    const originalFetch=globalThis.fetch;
+    t.after(()=>{globalThis.fetch=originalFetch;});
+    globalThis.fetch=async(url,options)=>{
+      const address=new URL(url);
+      if(address.hostname!=='api.higgsfield.ai')return originalFetch(url,options);
+      if(address.pathname.startsWith('/estimate/'))return Response.json({usd:'0.006'});
+      const input=JSON.parse(options.body),id=crypto.randomUUID();
+      assert.equal(typeof input.image_url,withPhoto?'string':'undefined');
+      assert.equal(input.aspect_ratio,withPhoto?'9:16':'16:9');
+      submissions++;
+      if(rejectProvider)return Response.json({}, {status:422});
+      return Response.json({request_id:id,status_url:'https://api.higgsfield.ai/requests/'+id+'/status'});
+    };
+    let sourceId=null;
+    if(withPhoto){
+      const upload=await post('/api/uploads',{raw:pngDimensions(1080,1920),headers:{'Content-Type':'image/png','X-Filename':'reference.png'}});
+      assert.equal(upload.status,201,await upload.clone().text());sourceId=(await upload.json()).id;
+    }
+    const quote=async()=>{
+      const response=await post('/api/higgsfield/quote',{data:{sourceId,referenceSourceIds:[],settings:{type:'image',prompt,resolution:'1080p',aspectRatio:'source'}}});
+      assert.equal(response.status,202,await response.clone().text());const q=await response.json();
+      assert.equal(q.creditCost,7);assert.equal(q.sourceId,sourceId);return {quoteId:q.id,confirm:true};
+    };
+    const data=await quote();assert.equal(balance(),9);assert.equal(checks,0);
+    if(withPhoto){
+      for(const [raw,mime,expected] of [['{','application/json',400],[' '.repeat(32001),'application/json',413],['{}','text/plain',415]]){
+        const response=await post(generate,{raw,headers:{'Content-Type':mime}});
+        assert.equal(response.status,expected);
+      }
+      classification='unsafe\nS4';
+      assert.equal((await post(generate,{data})).status,422);
+      assert.equal(checks,1);assert.equal(submissions,0);assert.equal(balance(),9);
+      classification='safe';
+    }
+    rejectProvider=!withPhoto;
+    const response=await post(generate,{data});
+    assert.equal(response.status,202,await response.clone().text());const {job}=await response.json();
+    assert.equal(job.status,rejectProvider?'failed':'queued');assert.equal(balance(),rejectProvider?9:2);
+    assert.equal(submissions,1);assert.equal(checks,withPhoto?2:1);const originalChecks=checks;
+    const replay=await post(generate,{data});assert.equal(replay.status,202);
+    assert.equal((await replay.json()).job.id,job.id);assert.equal(submissions,1);assert.equal(checks,originalChecks);
+    const entries=db.prepare("SELECT kind,delta_credits FROM lab_credit_entries WHERE customer_id=? AND kind IN ('generation','refund') ORDER BY rowid").all(customer);
+    assert.deepEqual(entries.map(row=>[row.kind,row.delta_credits]),rejectProvider?[['generation',-7],['refund',7]]:[['generation',-7]]);
+    if(rejectProvider){
+      rejectProvider=false;
+      const success=await post(generate,{data:await quote()});assert.equal(success.status,202);
+      assert.equal((await success.json()).job.status,'queued');assert.equal(submissions,2);assert.equal(balance(),2);
+    }
+  });
+}
+
 test('new customer: signed signup, paid credits once, generation, private download, return gallery and failed-job refund',async()=>{
   const {env}=fixture(),db=env.LAB_DB.db,customer='user_LaunchQA',other='user_LaunchOther';
   for(const file of ['0006-customers-billing.sql','0007-lab-referrals.sql','0008-soul-id-launch-credits.sql','0011-customer-lifecycle.sql','0024-owner-acquisition.sql'])db.exec(readFileSync(new URL('../lab-worker/migrations/'+file,import.meta.url),'utf8'));
@@ -741,6 +874,21 @@ async function seedreamTestReference(env,name,marker=0,width=512,height=512){
 async function uploadGuidanceReference(env,name,marker){
   return seedreamTestReference(env,name,marker);
 }
+test('Concurrent private character creates share one ID and conflicting drafts retain the original',async()=>{
+  const {env}=fixture();await setup(env);
+  const front=await seedreamTestReference(env,'portrait.png',67);
+  const draft={name:'PVSCENE1|characters|Workspace Actor',referenceSourceIds:[front],referenceRoles:[{role:'identity',characterView:'face-front'}]};
+  const post=data=>req(env,'/api/packs',{method:'POST',data});
+  const attempts=await Promise.all([post(draft),post(draft)]);
+  assert.deepEqual(attempts.map(r=>r.status).sort(),[200,201]);
+  const [first,again]=await Promise.all(attempts.map(r=>r.json()));assert.equal(first.id,again.id);
+  const conflict=await post({...draft,name:'PVSCENE1|characters|workspace actor',referenceRoles:[{role:'custom',note:'Different look'}]});
+  assert.equal(conflict.status,409);
+  const db=env.LAB_DB.db;assert.equal(db.prepare('SELECT COUNT(*) AS n FROM packs').get().n,1);
+  for(let i=1;i<40;i++)db.prepare('INSERT INTO packs VALUES(?,?,?,?,?)').run(crypto.randomUUID(),'owner-internal','prior-'+i,'[]',i);
+  assert.equal((await post(draft)).status,200,'A retry at capacity recovers the existing pack');
+  assert.equal((await post({...draft,name:'PVSCENE1|characters|Too many'})).status,409);
+});
 test('Character edits retain pack identity and protect photos, ownership and the visual profile',async()=>{
   const {env}=fixture();
   await setup(env);
@@ -860,11 +1008,7 @@ test('Hong Kong 1K editing retains user Base and sends two exact photographic St
   }
 });
 
-test('Seedream uses SpicyAPI with ordered images, compiled properties and reusable detail metadata',async()=>{
-  const{env}=fixture();await setup(env);
-  const ids=await Promise.all(['base','hands','coat','identity'].map((name,i)=>uploadGuidanceReference(env,name+'.png',i+1)));
-  const labels=[{name:'base.png',role:'base',note:''},{name:'hands.png',role:'detail',target:'hands',note:'Keep natural proportions.'},{name:'coat.png',role:'outfit',target:'coat',note:''},{name:'identity.png',role:'identity',note:''}];
-  const settings={...imageSettings,engine:'seedream',prompt:'Keep the room.',referenceRoles:labels};
+function mockOrderedSpicyUploads(){
   const originalFetch=globalThis.fetch,staged=new Map();let uploadNumber=0;
   globalThis.fetch=async(url,options={})=>{
     const u=new URL(url);
@@ -881,6 +1025,15 @@ test('Seedream uses SpicyAPI with ordered images, compiled properties and reusab
     }
     return originalFetch(url,options);
   };
+  return {staged,restore:()=>{globalThis.fetch=originalFetch;}};
+}
+
+test('Seedream uses SpicyAPI with ordered images, compiled properties and reusable detail metadata',async()=>{
+  const{env}=fixture();await setup(env);
+  const ids=await Promise.all(['base','hands','coat','identity'].map((name,i)=>uploadGuidanceReference(env,name+'.png',i+1)));
+  const labels=[{name:'base.png',role:'base',note:''},{name:'hands.png',role:'detail',target:'hands',note:'Keep natural proportions.'},{name:'coat.png',role:'outfit',target:'coat',note:''},{name:'identity.png',role:'identity',note:''}];
+  const settings={...imageSettings,engine:'seedream',prompt:'Keep the room.',referenceRoles:labels};
+  const {staged,restore}=mockOrderedSpicyUploads();
   try{
     const before=createCount,response=await req(env,'/api/quotes',{method:'POST',data:{settings,referenceSourceIds:ids}});
     assert.equal(response.status,200,await response.clone().text());const q=await response.json();
@@ -917,7 +1070,57 @@ test('Seedream uses SpicyAPI with ordered images, compiled properties and reusab
     const packed=await req(env,'/api/packs',{method:'POST',data:{name:'Hand and coat edit',referenceSourceIds:ids,referenceRoles:labels}});assert.equal(packed.status,201);
     const pack=await packed.json();assert.equal(pack.refs[1].target,'hands');assert.equal(pack.refs[2].target,'coat');
     const listed=await (await req(env,'/api/packs')).json();assert.deepEqual(listed.packs.find(x=>x.id===pack.id).refs,pack.refs);
-  }finally{globalThis.fetch=originalFetch;}
+  }finally{restore();}
+});
+
+test('Seedream 5.5 sends the ordered private Character bytes, angle map and authored notes through quote, submission and History',async()=>{
+  const oldPrice=maxPrice,{staged,restore}=mockOrderedSpicyUploads();
+  const views=['body-back','face-front',undefined,'face-side','body-front',undefined,undefined,undefined];
+  createMode='ok';providerState='queued';
+  try{
+    for(const count of [6,8]){
+      const {env}=fixture();await setup(env);
+      const base=await seedreamTestReference(env,'base.png',90);
+      const mask=await seedreamTestReference(env,'selection.png',91);
+      const ids=[],labels=[];
+      for(let i=0;i<count;i++){
+        ids.push(await seedreamTestReference(env,'photo-'+i+'.png',i+1));
+        labels.push({role:'identity',characterView:views[i],note:'Character @Muse: match facial identity only. Do not copy clothing, pose, light or background. Exact note '+i+'.'});
+      }
+      const saved=await req(env,'/api/packs',{method:'POST',data:{name:'PVSCENE1|characters|Muse',engine:'seedance',referenceSourceIds:ids,referenceRoles:labels}});
+      assert.equal(saved.status,201,await saved.clone().text());
+      const pack=await saved.json();
+      const bundle=await loadViewerReference({...pack,title:'Muse',category:'characters',profile:{signature:'Visible freckles and wavy hair.',shots:[{index:2,description:'Mid-body view.'}]}},'person',{
+        limit:10,isCurrent:()=>true,read:async id=>new File(['fixture'],id)});
+      const sourceIds=[base,...ids],roles=[{role:'base'},...bundle.refs.map(ref=>ref.label)];
+      const settings={...imageSettings,type:'image',mode:'image',engine:'seedream55',prompt:'Keep the original photograph.',resolution:'1.5k',
+        aspectRatio:'1:1',referenceMode:'base',referenceRoles:roles,replacement:{version:1,scope:'person',originalSourceId:base,maskSourceId:mask,referenceSourceIds:ids}};
+      maxPrice='0.02';
+      const response=await req(env,'/api/quotes',{method:'POST',data:{settings,referenceSourceIds:sourceIds}});
+      assert.equal(response.status,200,await response.clone().text());
+      const quote=await response.json(),input=quotedRequest.input;
+      assert.equal(quotedRequest.model,'bytedance/seedream-5.5/edit');
+      assert.deepEqual(input.image_urls.map(uri=>staged.get(uri.split('/').at(-1)).bytes.at(-1)),[90,...ids.map((_,i)=>i+1)]);
+      assert.equal(input.prompt,compileImagePrompt(settings.prompt,roles,{...settings,referenceSourceIds:sourceIds}));
+      assert.ok(input.prompt.length<=5000);
+      assert.match(input.prompt,/Photo 2 \(body-back\): full-body back/);
+      assert.match(input.prompt,/Photo 3 \(face-front\): front face: facial identity, natural skin pigmentation/);
+      assert.match(input.prompt,/Photo 5 \(face-side\): profile: facial geometry and depth/);
+      assert.match(input.prompt,/Photo 6 \(body-front\): full-body front: physique/);
+      assert.doesNotMatch(input.prompt,/match facial identity only/);
+      assert.match(input.prompt,/screenshot overlays.*watermarks and attribution/);
+      assert.equal(input.prompt.split('Visible freckles and wavy hair.').length,2);
+      assert.match(input.prompt,/Photo 4 visual profile: Mid-body view/);
+      ids.forEach((_,i)=>assert.ok(input.prompt.includes('Exact note '+i+'.')));
+      const submission=await req(env,'/api/jobs',{method:'POST',data:{quoteId:quote.id,confirm:true}});
+      assert.equal(submission.status,202,await submission.clone().text());
+      const {job}=await submission.json();
+      const history=await (await req(env,'/api/jobs')).json(),stored=history.jobs.find(x=>x.id===job.id).settings;
+      assert.deepEqual(stored.referenceSourceIds,sourceIds);
+      assert.deepEqual(stored.referenceRoles.slice(1).map(r=>[r.characterView,r.note]),labels.map(r=>[r.characterView,r.note]));
+      console.log('Seedream 5.5 mocked Base + '+count+': '+input.image_urls.length+' ordered inputs, '+input.prompt.length+' prompt characters.');
+    }
+  }finally{restore();maxPrice=oldPrice;}
 });
 
 test('A four-image Seedream batch accepts matching repeated provider quote IDs and submits four independent paid tasks',async()=>{
@@ -1060,6 +1263,37 @@ test('Image role-only edits compile automatically; invalid mappings and oversize
   }
 });
 
+test('Seedream 5.5 quotes the same recovered References-only prompt as the deck and preserves its authored settings',async()=>{
+  const {env}=fixture();await setup(env);
+  const labels=[{name:'scene.png',role:'none',note:'Keep these exact metal reflections.'},
+    {name:'identity.png',role:'identity',note:'Retain the small scar on the left cheek.'}];
+  const ids=[await seedreamTestReference(env,'scene.png',11),await seedreamTestReference(env,'identity.png',12)];
+  const options={...imageSettings,type:'image',mode:'image',engine:'seedream55',referenceMode:'references',
+    resolution:'1.5k',aspectRatio:'16:9',referenceCount:2,exactPrompt:true};
+  const recipe=direction=>prepareMoodPrompt(direction,'midnight-reverie',77,options);
+  const sample=recipe('X');
+  const fixed=compileImagePrompt(sample.prompt,labels,{...options,...sample.metadata}).length-1;
+  const original='Keep the face.\nUse the palette #8b7761, #a99884. '.padEnd(5652-fixed,'.');
+  const mood=recipe(original);assert.equal(mood.error,'');
+  const settings={...options,...mood.metadata,prompt:mood.prompt,referenceRoles:labels};
+  const preview=compileImagePrompt(mood.prompt,labels,settings);
+  assert.ok(preview.includes(mood.prompt)&&preview.length<=5000);
+  const before=calls.length;
+  const response=await req(env,'/api/quotes',{method:'POST',data:{referenceSourceIds:ids,settings}});
+  assert.equal(response.status,200,await response.clone().text());
+  const quote=await response.json();
+  assert.equal(quotedRequest.input.prompt,preview);
+  assert.equal(quote.settings.prompt,mood.prompt);
+  assert.equal(quote.settings.moodOriginalPrompt,original);
+  assert.equal(quote.settings.moodId,'midnight-reverie');
+  assert.equal(quote.settings.moodIntensity,77);
+  assert.deepEqual(quote.settings.referenceSourceIds,ids);
+  assert.deepEqual(quote.settings.referenceRoles,labels);
+  const jobRoutes=calls.slice(before).map(c=>new URL(c.url).pathname).filter(path=>/\/jobs\//.test(path));
+  assert.equal(jobRoutes.length,1);
+  assert.ok(jobRoutes[0].endsWith('/jobs/quote'));
+});
+
 test('Reference uploads retry a transient storage error once with identical bytes and never retry a paid job',async()=>{
   const {env}=fixture();await setup(env);const id=await uploadGuidanceReference(env,'base.png',42);
   const prior=globalThis.fetch;let attempts=[],statuses=[];
@@ -1106,6 +1340,7 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
     const value=faults[stage]?.shift();
     if(value==='timeout')throw new DOMException('synthetic timeout','TimeoutError');
     if(value==='network')throw new TypeError('synthetic connection error');
+    if(value&&typeof value==='object')return Response.json({code:value.code||value.status,msg:value.message},{status:value.status,headers:value.headers});
     if(value)return new Response(null,{status:value});
   };
   globalThis.fetch=async(url,options={})=>{
@@ -1155,6 +1390,33 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
       assert.equal(quoteCalls,before);const detail=(await res.json()).error;
       assert.equal((detail.match(/No generation was submitted/g)||[]).length,1);
       assert.deepEqual(financial(),original);
+    }
+    const busy={status:429,message:'Upload verification is busy; retry shortly.'};
+    const running={status:409,message:'Upload verification is already in progress.'};
+    reset();faults.commit=[busy,running];const recoveredBusy=await quote(ids.slice(0,1));
+    assert.equal(recoveredBusy.status,200,await recoveredBusy.clone().text());
+    assert.deepEqual(attempts,{ticket:1,put:1,commit:3});assert.equal(new Set(commitIds).size,1);
+    assert.deepEqual(financial(),original);
+    for(const [fault,count,status] of [
+      [busy,4,503],[{...busy,headers:{'Retry-After':'60'}},1,503],
+      [{status:409,message:'This upload ticket has expired.'},1,502]
+    ]){
+      reset();faults.commit=Array(count).fill(fault);const before=quoteCalls;
+      const result=await quote(ids.slice(0,1));assert.equal(result.status,status,await result.clone().text());
+      assert.deepEqual(attempts,{ticket:1,put:1,commit:count});assert.equal(new Set(commitIds).size,1);
+      if(status===503)assert.match((await result.json()).error,/Try checking the price again.*no credits were used/i);
+      assert.equal(quoteCalls,before);assert.deepEqual(financial(),original);
+    }
+    for(const expired of [false,true]){
+      reset();faults.commit=[{...busy,headers:{'Retry-After':'60'}}];
+      assert.equal((await quote(ids.slice(0,1))).status,503);
+      const pendingId=commitIds[0];
+      if(expired)faults.commit=[{status:409,message:'This upload ticket has expired.'}];
+      const resumed=await quote(ids.slice(0,1));
+      assert.equal(resumed.status,200,await resumed.clone().text());
+      assert.equal(commitIds[1],pendingId);assert.equal(attempts.put,expired?2:1);
+      const cached=db.prepare('SELECT uri FROM lab_spicy_reference_cache WHERE owner_id=?').get(owner);
+      assert.equal(cached.uri,'spicy://f/'+commitIds.at(-1));assert.deepEqual(financial(),original);
     }
     reset();faults.partial=true;const before=quoteCalls,failed=await quote(ids);
     assert.equal(failed.status,502,await failed.clone().text());assert.equal(quoteCalls,before);
@@ -1706,6 +1968,52 @@ test('Stored image dimension parser supports JPEG orientation and WebP headers, 
   const webp=new Uint8Array(30);webp.set(Buffer.from('RIFF'));new DataView(webp.buffer).setUint32(4,22,true);webp.set(Buffer.from('WEBPVP8X'),8);new DataView(webp.buffer).setUint32(16,10,true);webp[24]=255;webp[25]=3;webp[27]=255;webp[28]=1;
   assert.deepEqual(storedImageDimensions(webp,'image/webp'),{width:1024,height:512});
   assert.throws(()=>storedImageDimensions(webp.subarray(0,29),'image/webp'),/Truncated/);assert.throws(()=>storedImageDimensions(jpeg.subarray(0,20),'image/jpeg'),/Invalid JPEG segment/);
+});
+test('Unavailable Seedream 5.5 reference edit preserves credits and never replays a paid submission',async()=>{
+  const {env,owner,authToken}=await archiveAccount(true),db=env.LAB_DB.db;
+  const refs=[];
+  for(const marker of [11,12]){
+    const bytes=pngDimensions(512,512);bytes[bytes.length-1]=marker;
+    const upload=await req(env,'/api/uploads',{method:'POST',authToken,raw:bytes,headers:{'Content-Type':'image/png'}});
+    assert.equal(upload.status,201);refs.push((await upload.json()).id);
+  }
+  const settings={...imageSettings,engine:'seedream55',resolution:'1.5k',aspectRatio:'16:9',referenceMode:'references',referenceRoles:refs.map(()=>({role:'identity'}))};
+  const getQuote=()=>req(env,'/api/quotes',{method:'POST',authToken,data:{settings,referenceSourceIds:refs}});
+  const submit=id=>req(env,'/api/jobs',{method:'POST',authToken,data:{quoteId:id,confirm:true}});
+  const balance=()=>db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(owner).balance_credits;
+  const before=balance(),original=globalThis.fetch,price=maxPrice;
+  let stage='quote',paid=0,quotes=0;
+  globalThis.fetch=async(url,options)=>{
+    const path=new URL(url).pathname;
+    if(path.endsWith('/jobs/quote')||path.endsWith('/jobs/createTask')){
+      const payload=JSON.parse(options.body);
+      assert.equal(payload.model,'bytedance/seedream-5.5/edit');
+      assert.equal(payload.input.image_urls.length,2);
+      assert.equal(payload.input.aspect_ratio,'16:9');
+      assert.equal(payload.input.resolution,'1.5k');
+      if(path.endsWith('/jobs/quote'))quotes++;else paid++;
+      if(path.endsWith('/jobs/createTask')||stage==='quote'){
+        return Response.json({code:50301,msg:'Model is currently unavailable',data:null},{status:503});
+      }
+    }
+    return original(url,options);
+  };
+  try{
+    maxPrice='0.036';
+    const unavailable=await getQuote();
+    assert.equal(unavailable.status,503,await unavailable.clone().text());
+    assert.match((await unavailable.json()).error,/Seedream 5.5 image editing.*No generation was submitted/);
+    assert.equal(quotes,1);assert.equal(paid,0);assert.equal(balance(),before);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n,0);
+    stage='submit';
+    const priced=await getQuote();assert.equal(priced.status,200,await priced.clone().text());
+    const quote=await priced.json(),job=(await (await submit(quote.id)).json()).job;
+    assert.equal(job.status,'failed');assert.match(job.error,/provider declined/);
+    assert.equal((await (await submit(quote.id)).json()).job.id,job.id);
+    assert.equal(paid,1);assert.equal(quotes,2);assert.equal(balance(),before);
+    assert.equal(db.prepare('SELECT COUNT(*) AS n FROM spend WHERE job_id=?').get(job.id).n,0);
+    assert.equal(db.prepare("SELECT COUNT(*) AS n FROM lab_credit_entries WHERE customer_id=? AND kind='refund'").get(owner).n,1);
+  }finally{globalThis.fetch=original;maxPrice=price;}
 });
 test('Definite SpicyAPI submission rejection releases the local budget for image and upscale retries',async()=>{
   const oldPrice=maxPrice;maxPrice='0.093000';providerState='queued';
@@ -2332,6 +2640,10 @@ test('Gemini 429 batch rejection returns every reserved credit and releases all 
 
 test('maintenance never interrupts a Gemini job before its 180-second provider timeout and grace period',async()=>{
   const {env}=fixture(),db=env.LAB_DB.db,t=Date.now();
+  for(const name of ['0006-customers-billing','0018-anonymous-traffic','0040-agency-enquiries','0045-music-links','0050-music-analytics','0058-music-workspace']){
+    db.exec(readFileSync(new URL('../lab-worker/migrations/'+name+'.sql',import.meta.url),'utf8'));
+  }
+  await setup(env);
   const make=(provider,age)=>{
     const id=crypto.randomUUID();
     db.prepare("INSERT INTO jobs(id,owner_id,params,state,created_at,updated_at) VALUES(?,?,?,'submitting',?,?)")
@@ -2339,12 +2651,19 @@ test('maintenance never interrupts a Gemini job before its 180-second provider t
     return id;
   };
   const youngNano=make('gemini',181000),oldNano=make('gemini',241000),oldSeedream=make('spicy',121000);
-  let task;
-  await worker.scheduled({},env,{waitUntil(p){task=p;}});
-  if(task)await task;
+  const known=crypto.randomUUID(),knownId=crypto.randomUUID();
+  db.prepare("INSERT INTO jobs(id,owner_id,params,state,provider_id,created_at,updated_at) VALUES(?,?,?,'uncertain',?,?,?)")
+    .run(known,'owner-internal',JSON.stringify({type:'image',provider:'spicy',engine:'seedream55'}),knownId,t-20000,t-20000);
+  const previousState=providerState;providerState='queued';
+  const tasks=[];
+  const scheduledTime=Date.UTC(2026,0,1,3,2);
+  await worker.scheduled({scheduledTime},env,{waitUntil(task){tasks.push(task);}});
+  await Promise.all(tasks);
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(youngNano).state,'submitting');
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(oldNano).state,'uncertain');
   assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(oldSeedream).state,'uncertain');
+  assert.equal(db.prepare('SELECT state FROM jobs WHERE id=?').get(known).state,'queued','Cron reconciles the acknowledged original task');
+  providerState=previousState;
 });
 
 test('Nano Banana 2.1 submits to direct Google Interactions and archives the output in private R2',async()=>{
@@ -2558,6 +2877,10 @@ test('Beauty Studio binds independent lip edits to the Seedream 5.5 provider inp
       const quote=await result.json();
       validateBeautyQuote(quote,settings,portrait,Date.now(),references[1]);
       assert.deepEqual(quote.settings.referenceSourceIds,references);
+      assert.equal(quote.settings.referenceMode,'base');
+      assert.match(quotedRequest.input.prompt,/Reference 1 \[Base image\]/);
+      assert.doesNotMatch(quotedRequest.input.prompt,/There is no base image/i);
+      if(makeup!=='keep')assert.match(quotedRequest.input.prompt,/Preserve the natural lip outline and proportions of the person in Reference 1/);
       assert.equal(quotedRequest.input.image_urls.length,references.length);
       for(const fragment of [...expected,direction])assert.ok(quotedRequest.input.prompt.includes(fragment),fragment);
       assert.equal(quotedRequest.model,'bytedance/seedream-5.5/edit');
@@ -2588,6 +2911,9 @@ test('Beauty Studio binds independent hairstyle and colour references in order t
   validateBeautyQuote(quote,settings,ids[0],Date.now(),ids.slice(1));
   assert.throws(()=>validateBeautyQuote(quote,settings,ids[0],Date.now(),[ids[1],ids[3],ids[2]]));
   assert.equal(quotedRequest.input.image_urls.length,4);
+  assert.deepEqual(quote.settings.referenceRoles.map(ref=>ref.role),['base','custom','custom','custom']);
+  assert.match(quotedRequest.input.prompt,/Reference 1 \[Base image\][^\n]*sole source of facial identity/);
+  assert.doesNotMatch(quotedRequest.input.prompt,/There is no base image/i);
   assert.match(quotedRequest.input.prompt,/Reference 3[^\n]*hairstyle silhouette/i);
   assert.match(quotedRequest.input.prompt,/Reference 4[^\n]*only the hair colour/i);
   assert.match(quotedRequest.input.prompt,/Never transfer the reference person/);

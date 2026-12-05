@@ -1,0 +1,95 @@
+name: PV LAB reviewed Worker release
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/pvlab-reviewed-worker.yml'
+      - '.github/scripts/pvlab-reviewed-worker.mjs'
+      - '.github/scripts/pvlab-existing-worker.mjs'
+  workflow_run:
+    workflows: ['Verify PV Lab image references']
+    types: [completed]
+    branches: ['release/pvlab-worker/*']
+
+permissions:
+  contents: read
+  pull-requests: read
+
+env:
+  RELEASE_SHA: ${{ github.event.workflow_run.head_sha }}
+  RELEASE_REF: ${{ github.event.workflow_run.head_branch }}
+
+jobs:
+  verify:
+    if: >-
+      github.event_name == 'pull_request' ||
+      (github.event.workflow_run.event == 'push' && github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository &&
+      github.event.workflow_run.actor.login == github.repository_owner && github.event.workflow_run.head_sha != github.sha)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      base: ${{ steps.candidate.outputs.base }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Verify the reviewed source against current main
+        id: candidate
+        if: github.event_name == 'workflow_run'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/pvlab-reviewed-worker.mjs candidate
+      - name: Run existing Worker, payment, privacy and generation gates with fixtures
+        run: |
+          node --check lab-worker/worker.mjs
+          node --check .github/scripts/pvlab-reviewed-worker.mjs
+          node scripts/owner-work-state.mjs validate
+          node --test tests/lab-auth.test.mjs tests/lab-auth-google.test.mjs tests/lab-owner-auth-guard.test.mjs tests/lab-customer-billing.test.mjs tests/lab-credit-purchase-flow.test.mjs tests/lab-generation-finance.test.mjs tests/lab-customer-lifecycle.test.mjs tests/lab-customer-image-quotes.test.mjs tests/lab-worker.test.mjs tests/lab-spicy-image-credit-steps.test.mjs tests/lab-pricing-integrity.test.mjs tests/lab-seedance.test.mjs tests/lab-video-reference-upload.test.mjs tests/lab-viewer-reference-preparation.test.mjs tests/lab-image-submit-handoff.test.mjs tests/lab-video-upscale.test.mjs tests/lab-new-models-pricing.test.mjs tests/lab-sandbox-billing.test.mjs tests/lab-approved-image-ui-contract.test.mjs tests/lab-video-source-upload.test.mjs tests/lab-prompt-safety.test.mjs tests/lab-element-profiles.test.mjs tests/lab-element-profile-recovery.test.mjs tests/lab-spicy-mood-delivery.test.mjs tests/lab-mood-job-recovery.test.mjs tests/lab-mood-references.test.mjs tests/lab-mood-preflight-speed.test.mjs tests/lab-reference-mode.test.mjs
+          node --test --test-name-pattern="Worker rejects >36 MP Seedream inputs" tests/lab-seedream-input-pixels.test.mjs
+
+  release:
+    if: github.event_name == 'workflow_run'
+    needs: verify
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    concurrency:
+      group: parallel-vision-lab-production
+      cancel-in-progress: false
+    env:
+      RELEASE_MAIN: ${{ needs.verify.outputs.base }}
+      CLOUDFLARE_ACCOUNT_ID: a40ce1725295563a7b7db9fc3160480a
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ needs.verify.outputs.base }}
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Stage only the reviewed runtime files on the trusted main configuration
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node .github/scripts/pvlab-reviewed-worker.mjs candidate
+      - name: Check production version, rollback version, settings and migration
+        env:
+          RELEASE_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node .github/scripts/pvlab-reviewed-worker.mjs before
+      - name: Publish the compatible Worker without migrations
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ env.CLOUDFLARE_ACCOUNT_ID }}
+          workingDirectory: lab-worker
+          wranglerVersion: '4'
+          command: deploy --keep-vars
+      - name: Verify the exact live version and unchanged production bindings
+        id: verified
+        env:
+          RELEASE_CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node .github/scripts/pvlab-reviewed-worker.mjs after
+      - name: Record the verified source and active Cloudflare version
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ steps.verified.outputs.receipt }}
+          path: ${{ runner.temp }}/pvlab-worker-receipt.json
+          if-no-files-found: error

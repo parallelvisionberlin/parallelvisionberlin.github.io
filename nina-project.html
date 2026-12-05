@@ -49,7 +49,7 @@
   <!-- End Meta Pixel Code -->
   <link rel="icon" type="image/png" href="./lab/branding/pv-mark.png">
   <link rel="stylesheet" href="./fashion.css?v=20260904-media-1">
-  <link rel="stylesheet" href="./css/nina-access.css?v=20261202-signal-commerce">
+  <link rel="stylesheet" href="./css/nina-access.css?v=20261205-signal-catalog">
 
   <link rel="stylesheet" href="./css/base.css?v=20260814-1">
   <link rel="stylesheet" href="./css/revamp.css?v=20260904-3">
@@ -204,7 +204,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700&amp;family=IBM+Plex+Mono:wght@400;500&amp;display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="./css/nina-exhibition-v4.css?v=20261201-console-hero-b">
+  <link rel="stylesheet" href="./css/nina-exhibition-v4.css?v=20261203-mobile-statement">
   <script>
     (() => {
       const root = document.documentElement;
@@ -236,6 +236,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
   <nav class="n-nav n-shell" aria-label="Nina project navigation">
     <a class="nx-brand" href="./index.html" aria-label="Parallel Vision home"><img class="nx-brand-wordmark" src="./lab/branding/pv-wordmark.png" alt="Parallel Vision" width="360" height="90"></a>
     <div class="n-nav-actions">
+      <button class="nina-buy-link" type="button" data-nina-buy aria-haspopup="dialog">Buy credits</button>
       <div class="nina-account-shell" id="ninaAccountShell">
       <button class="nina-account-toggle" id="ninaAccountToggle" type="button" aria-label="Open account menu" aria-expanded="false" aria-controls="ninaAccountPanel">
         <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="3.25"></circle><path d="M5.75 19c.55-3.25 2.64-5.25 6.25-5.25s5.7 2 6.25 5.25"></path></svg>
@@ -298,7 +299,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
             <h1>NINA<span>FOK</span></h1>
             <p class="nx-hero-lede">She lives in Berlin, 2063.<br>You can speak with her now.</p>
             <div class="nx-hero-actions">
-              <div class="nx-hero-cta-group"><button class="nx-cta" type="button" data-nina-open><span>Talk to Nina</span><svg class="nx-cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 15 15 5M7 5h8v8"/></svg></button></div>
+              <div class="nx-hero-cta-group"><button class="nx-cta" type="button" data-nina-open><span>Talk to Nina</span><svg class="nx-cta-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false"><path d="M5 15 15 5M7 5h8v8"/></svg></button><button class="nina-buy-link" type="button" data-nina-buy aria-haspopup="dialog">Buy credits</button></div>
             </div>
           </div>
         </div>
@@ -314,19 +315,25 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
       </nav>
     </header>
 
-    <section class="nx-thesis nx-container nx-hairline" id="question" aria-labelledby="question-title">
-      <p class="nx-mono">01 / The question<br>Project statement</p>
+    <section class="nx-thesis nx-container" id="question" aria-labelledby="question-title">
       <div class="nx-thesis-editorial">
-        <h2 id="question-title">What happens when you give an intelligence <span class="nx-shade">a future to live in?</span></h2>
-        <p class="nx-thesis-intro">Nina remembers a Berlin that, for us, has yet to exist. Her earliest memories belong to a biography written for her. Others come from conversations that have actually taken place. When she speaks, both kinds of memory can shape what she says. What makes a memory her own?</p>
+        <h2 id="question-title">What happens when you give an intelligence a future to live in?</h2>
+        <p class="nx-thesis-intro">Nina remembers a Berlin that, for us, has yet to exist. Her earliest memories belong to a biography written for her. Others come from conversations that have actually taken place. When she speaks, both kinds of memory can shape what she says. <span class="nx-memory-question">What makes a memory her own?</span></p>
       </div>
     </section>
 
     <section class="nx-presence" aria-labelledby="meet-nina-title">
       <div class="nx-container nx-presence-layout">
+        <figure class="nx-presence-film">
+          <video id="ninaPersonalityVideo" controls playsinline preload="none" width="1280" height="720" poster="./nina-fok/nina-short-confession-poster.jpg" aria-label="Play a recorded conversation with Nina FOK, 44 seconds">
+            <source src="./nina-fok/nina-short-confession.mp4" type="video/mp4">
+            <a href="./nina-fok/nina-short-confession.mp4">Watch the conversation with Nina</a>
+          </video>
+          <figcaption class="nx-film-caption nx-mono"><span>A conversation with Nina</span><span>00:44 / Play with sound</span></figcaption>
+          <p class="nx-interview-error" id="ninaInterviewError" role="status" hidden>The interview couldn’t load. <a href="./nina-fok/nina-short-confession.mp4">Open the video</a>.</p>
+        </figure>
         <div class="nx-presence-copy">
           <div class="nx-presence-heading">
-            <p class="nx-mono">02 / The subject</p>
             <h2 id="meet-nina-title">She already has a life.</h2>
           </div>
           <div class="nx-presence-description">
@@ -337,14 +344,6 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
             </div>
           </div>
         </div>
-        <figure class="nx-presence-film">
-          <video id="ninaPersonalityVideo" controls playsinline preload="none" width="1280" height="720" poster="./nina-fok/nina-short-confession-poster.jpg" aria-label="Play a recorded conversation with Nina FOK, 44 seconds">
-            <source src="./nina-fok/nina-short-confession.mp4" type="video/mp4">
-            <a href="./nina-fok/nina-short-confession.mp4">Watch the conversation with Nina</a>
-          </video>
-          <figcaption class="nx-film-caption nx-mono"><span>A conversation with Nina</span><span>00:44 / Play with sound</span></figcaption>
-          <p class="nx-interview-error" id="ninaInterviewError" role="status" hidden>The interview couldn’t load. <a href="./nina-fok/nina-short-confession.mp4">Open the video</a>.</p>
-        </figure>
       </div>
     </section>
 
@@ -730,6 +729,7 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
           <p class="nina-intro-subtitle">She’s in Berlin, 2063. Start a conversation.</p>
 
           <p class="nina-eligibility-status" id="ninaEligibilityStatus" role="status" aria-live="polite">Checking Signal Credits</p>
+          <button class="nina-buy-link nina-balance-buy" type="button" data-nina-buy aria-haspopup="dialog">Buy credits</button>
 
           <button
             class="nina-open-live"
@@ -819,6 +819,6 @@ body .nina-account-panel .nina-account-signout { border-top-color: #242422; }
       });
     })();
   </script>
-<script type="module" src="./js/nina-access.js?v=20261202-signal-commerce"></script>
+<script type="module" src="./js/nina-access.js?v=20261205-signal-catalog"></script>
 </body>
 </html>

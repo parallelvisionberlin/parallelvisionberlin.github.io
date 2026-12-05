@@ -11,8 +11,13 @@ on:
       - 'lab/full-editorial-mobile-casting.css'
       - 'lab/studios-menu.js'
       - 'lab/character-studio*'
+      - 'lab/character-library-events.js'
+      - 'lab/character-portrait-handoff.js'
+      - 'lab/scene-library.js'
       - 'tests/lab-character-studio*'
       - 'lab/studio.html'
+      - 'lab/editorial-wardrobe*'
+      - 'lab/visuals/editorial-wardrobe/**'
       - 'lab/visuals/editorial-directions/**'
       - 'lab/visuals/featured-worlds/chrome-desert/**'
       - 'tests/lab-full-editorial*'
@@ -34,10 +39,12 @@ jobs:
             /lab/*.html
             /lab/*.css
             /lab/*.js
+            /lab/*.mjs
             /lab/branding/
             /lab/fonts/
             /lab/visuals/character-casting/
             /lab/visuals/editorial-directions/
+            /lab/visuals/editorial-wardrobe/
             /lab/visuals/featured-worlds/chrome-desert/
             /lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg
             /tests/lab-character-studio*

@@ -85,11 +85,10 @@ function creditDb(users = []) {
 
 const encode = value => Buffer.from(typeof value === "string" ? value : JSON.stringify(value)).toString("base64url");
 
-async function clerkAuthFixture(origin) {
+async function clerkAuthFixture(origin, issuer = "https://credit-grants.clerk.accounts.dev") {
   const keys = await crypto.subtle.generateKey({ name: "RSASSA-PKCS1-v1_5", modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: "SHA-256" }, true, ["sign", "verify"]);
   const jwk = await crypto.subtle.exportKey("jwk", keys.publicKey);
   jwk.kid = "credit-grant-key";
-  const issuer = "https://credit-grants.clerk.accounts.dev";
   return {
     issuer, jwk,
     async token(subject) {
@@ -237,6 +236,44 @@ test("credit APIs reject requests without a Clerk session", async () => {
     assert.equal(response.status, 401);
     assert.deepEqual(await response.json(), { error: "Account authentication required" });
   }
+});
+
+test("guests and signed-in customers see the same five configured pack quotes", async t => {
+  const origin = "https://parallelvisionlabel.com";
+  const config = await readFile(new URL("../wrangler.toml", import.meta.url), "utf8");
+  const flags = { NINA_ENABLED_PACKS: /^NINA_ENABLED_PACKS = "([^"]+)"$/m.exec(config)?.[1] };
+  const url = "https://worker.example/api/nina/credits/catalog";
+  const guest = await worker.fetch(new Request(url, { headers: { Origin: origin } }), flags);
+  assert.equal(guest.status, 200);
+  assert.equal(guest.headers.get("Access-Control-Allow-Origin"), origin);
+  const response = await guest.json();
+  assert.deepEqual(response, {
+    packs: [[200, 1199], [300, 1599], [600, 2799], [1200, 4999], [3000, 9999]].map(
+      ([credits, amountEurCents]) => ({ packId: "signal_" + credits, credits, amountEurCents, enabled: true })
+    )
+  });
+  const denied = await worker.fetch(new Request(url, { headers: { Origin: "https://example.com" } }), flags);
+  assert.equal(denied.status, 403);
+  assert.equal(denied.headers.get("Access-Control-Allow-Origin"), null);
+
+  const auth = await clerkAuthFixture(origin, "https://credit-catalog.clerk.accounts.dev");
+  const db = creditDb(grantUsers());
+  t.mock.method(globalThis, "fetch", async requestedUrl => {
+    if (requestedUrl === auth.issuer + "/.well-known/jwks.json") return Response.json({ keys: [auth.jwk] });
+    assert.equal(requestedUrl, "https://api.clerk.com/v1/users/user_member1");
+    return Response.json({
+      primary_email_address_id: "idn_primary",
+      email_addresses: [{ id: "idn_primary", email_address: "member@example.com", verification: { status: "verified" } }]
+    });
+  });
+  const buyer = await worker.fetch(new Request("https://worker.example/api/nina/credits", {
+    headers: { Origin: origin, Authorization: "Bearer " + await auth.token("user_member1") }
+  }), { ...flags, CLERK_ISSUER: auth.issuer, CLERK_SECRET_KEY: "clerk-test", NINA_MEMORY_DB: db });
+  assert.equal(buyer.status, 200);
+  const account = await buyer.json();
+  assert.deepEqual(account.packs, response.packs);
+  assert.equal(account.walletBalance, 30);
+  assert.equal(account.ownerBypass, false);
 });
 
 test("owner Signal Credit grants are protected, validated and idempotent", async t => {

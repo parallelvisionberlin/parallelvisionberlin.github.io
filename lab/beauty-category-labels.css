@@ -197,3 +197,23 @@ html:has(#beauty-reference-dialog[open]) {overflow:hidden}
   content: "";
   background: var(--preview-thumb) center / contain no-repeat;
 }
+
+/* The approved Skin photographs already contain their named finish. */
+#beauty-panel-skin .beauty-choice-list .beauty-choice-photo {filter:none}
+
+/* Individual expanded Hair framing; keep thumbnails and original assets intact. */
+.beauty-reference-frame[data-category=hair][data-preset=silver] {--hair-preview-focus:44%}
+.beauty-reference-frame[data-category=hair][data-preset=blunt-bob] {--hair-preview-focus:40%}
+.beauty-reference-frame[data-category=hair][data-preset=curtain-bangs] {--hair-preview-focus:29%}
+.beauty-reference-frame[data-category=hair]:is([data-preset=silver],[data-preset=blunt-bob],[data-preset=curtain-bangs]) {
+ background-position:center var(--hair-preview-focus);
+}
+.beauty-reference-frame[data-category=hair]:is([data-preset=silver],[data-preset=blunt-bob],[data-preset=curtain-bangs]) #beauty-reference-image {
+ object-position:center var(--hair-preview-focus);
+}
+.beauty-reference-frame[data-category=hair][data-preset=pixie-cut] {
+ background-size:contain;background-position:center;
+}
+.beauty-reference-frame[data-category=hair][data-preset=pixie-cut] #beauty-reference-image {
+ object-fit:contain;object-position:center;
+}

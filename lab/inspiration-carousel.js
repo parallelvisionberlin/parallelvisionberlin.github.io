@@ -1,4 +1,4 @@
-import './inspiration-catalog.js?v=20261122-dreamcore-cover1&sceneRef=20261123';
+import './inspiration-catalog.js?v=20261122-dreamcore-cover1&sceneRef=20261123&explore=20261204&pastel=20261204&dreamcorePool=20261205-native1&galleryScroll=20261205';
 // Visual browsing only. No automatic Mood changes, uploads, credits or API calls.
 for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   const track=shell.querySelector('.pv-guest-cards,.lab-welcome-presets');

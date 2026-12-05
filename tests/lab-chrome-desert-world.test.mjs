@@ -32,16 +32,17 @@ test('preset skips Styling and Location, ordinary Full Editorial retains four st
 test('preset handoff, crop, credit preflight and review are present',()=>{
  assert.match(full,/const curatedWorld=resolveEditorialWorld\(location\.search\)/);
  assert.match(full,/if\(curatedWorld\)void loadWorldReferences\(\)/);
- assert.match(full,/curatedWorld\?curatedWorld\.prompt/);
- assert.match(full,/async function worldReferenceFile\(reference\)/);
+ assert.match(full,/curatedWorld&&!platformSelected\(\)\?curatedWorld\.prompt/,'Chrome Desert supplies its prompt unless Platform replaces the environment');
+ assert.match(full,/async function worldReferenceFile\(reference,worldName='Chrome Desert'\)/);
+ assert.match(full,/blob\.type!==\(reference\.type\|\|'image\/jpeg'\)/,'Default Chrome Desert scenery must still be JPEG');
  assert.match(full,/await fetch\(reference\.src/);
- assert.match(full,/await loadWorldReferences\(\);if\(worldLoadError\)throw worldLoadError/);
+ assert.match(full,/if\(curatedWorld&&!campaign\)\{await loadWorldReferences\(\);if\(worldLoadError\)throw worldLoadError/,'The active Chrome Desert preset must load successfully before quoting');
  assert.match(full,/previousEditorialStep\(step,Boolean\(curatedWorld\)\)/);
  assert.match(full,/nextEditorialStep\(step,Boolean\(curatedWorld\)\)/);
  assert.match(html,/id="editorial-world-preset" hidden/);
  assert.match(html,/id="editorial-review-world" hidden/);
  assert.match(html,/full-editorial-world-preset\.css/);
- assert.match(full,/const quotes=await Promise\.all/);
+ assert.match(full,/for\(const plan of plans\)\{\s*if\(revisionId!==revision\)return;\s*const response=await api\('\/api\/quotes'/,'Review prices each current shot after the previous references have been verified');
  assert.match(full,/validQuote\(q\)/);
  assert.match(full,/if\(!profile\)\{await signIn\(\);return\}/);
 });

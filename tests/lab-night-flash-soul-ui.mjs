@@ -13,7 +13,11 @@ const mock=source.slice(0,start)+source.slice(end+1)+`
 clerk={isSignedIn:true,user:{id:'night-flash-mock'},session:{id:'night-flash-session',getToken:async()=> 'synthetic-token'}};
 owner=true;ownerAccount=new URL(location.href).searchParams.get('mockRole')!=='customer';customerMode=!ownerAccount;
 customerGenerationReady=true;customerBillingReady=true;customerCreditBalance=1000;userId='night-flash-mock';
-wallet.connect({customer:customerMode,balanceCredits:1000,billingReady:true,products:[]});
+function setFixtureBalance(credits){
+  wallet.connect({customer:customerMode,balanceCredits:credits,billingReady:true,products:[]});
+}
+setFixtureBalance(1000);
+window.__nightFlashBalance=setFixtureBalance;
 applyConfig({enabled:true,configured:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:true,concurrency:{image:4,video:1}});
 $('app').hidden=false;$('gate').hidden=true;setTool('image');await loadHistory();finishLabBoot();update();
 window.__nightFlashRead=()=>({settings:settings(),source:!!file,mood:moodUI.selected(),pending:imageSubmissionPending,busy,pricingPending:customerPriceIntentPending});
@@ -35,6 +39,7 @@ try{
     const context=await browser.newContext({viewport,reducedMotion:'reduce'}),page=await context.newPage();
     const errors=[],quotes=new Map(),jobs=new Map(),requests=[];let generated=0,seq=1,failQuote=false;
     let batchQuoteFailure=false,batchUncertain=false,batchQuoteNumber=0;
+    let creditCost=7,quoteClockOffset=0;
     const id=()=> '30000000-0000-4000-8000-'+String(seq++).padStart(12,'0');
     const characterId=id(),pendingId=id(),portraitId=id();
     page.on('pageerror',e=>errors.push(e.message));
@@ -54,11 +59,11 @@ try{
       if(path==='/api/higgsfield/quote'){
         batchQuoteNumber++;
         if(failQuote||batchQuoteFailure&&batchQuoteNumber%2===0)return send({error:'Fixture provider estimate unavailable'},503);
-        if(role==='owner')await new Promise(done=>setTimeout(done,100));
+        await new Promise(done=>setTimeout(done,100));
         const p=soul2Parameters(data.settings,(status,message)=>{throw new Error(message);},{hasBase:!!data.sourceId});
         if(!data.sourceId){p.model=SOUL2_TEXT_MODEL;p.mode='image';}
         if(p.aspectRatio==='source')p.aspectRatio='3:4';
-        const q={id:id(),provider:'Higgsfield',sourceId:data.sourceId||null,settings:p,estimatedUsd:.0057,maxUsd:.0057,creditCost:7,expiresAt:Date.now()+300000};
+        const q={id:id(),provider:'Higgsfield',sourceId:data.sourceId||null,settings:p,estimatedUsd:.0057,maxUsd:.0057,creditCost,expiresAt:Date.now()+quoteClockOffset+300000};
         quotes.set(q.id,q);return send(q);
       }
       if(path==='/api/higgsfield/generate'){
@@ -216,27 +221,17 @@ try{
       assert.equal(geometry.overflow,false);
       for(const box of geometry.boxes)assert.ok(box.width>0&&box.height>0&&box.x>=0&&box.right<=viewport.width+1&&box.bottom<=viewport.height+2,JSON.stringify({role,viewport,geometry}));
       await page.screenshot({path:'test-results/night-flash-soul-'+role+'-'+viewport.width+'.png'});
-      if(role==='owner'){
-        // Two rapid clicks while the live quote is pending must submit only once.
-        const accepted=page.waitForResponse(r=>r.url().endsWith('/api/higgsfield/generate'));
-        await page.evaluate(()=>{const button=document.getElementById('image-composer-generate');button.click();button.click();});
-        await accepted;
-        await page.waitForFunction(()=>!window.__nightFlashRead().pending);
-        assert.equal(generated,1,'Owner Generate checks the price and submits exactly once');
-        assert.equal(await page.locator('#quote-dialog').isVisible(),false,'No second owner price confirmation');
-      }else{
-        await page.locator('#image-composer-generate').click();
-        await page.locator('#quote-dialog').waitFor({state:'visible'});
-        assert.equal(generated,0,'Customer live-price dialog does not submit or charge');
-        assert.match(await page.locator('#quote-price').innerText(),/7\s*credits/);
-        await page.locator('[data-close="quote-dialog"]').click();
-        assert.equal(generated,0,'Cancelling the customer quote never submits');
-        await page.locator('#image-composer-generate').click();
-        await page.locator('#quote-dialog').waitFor({state:'visible'});
-        await page.locator('#confirm-generation').click();
-        await page.waitForFunction(()=>!document.getElementById('quote-dialog').open);
-        assert.equal(generated,1,'Customer confirmation submits exactly once');
+      const generate=page.locator('#image-composer-generate');
+      if(role==='customer'){
+        await page.waitForFunction(()=>document.getElementById('image-composer-generate').getAttribute('aria-label')==='Generate · 7 credits');
+        assert.equal(generated,0,'Showing a bound credit price never submits an image');
       }
+      const accepted=page.waitForResponse(r=>r.url().endsWith('/api/higgsfield/generate'));
+      await generate.evaluate(button=>{button.click();button.click();});
+      await accepted;
+      await page.waitForFunction(()=>!window.__nightFlashRead().pending);
+      assert.equal(generated,1,'Rapid clicks submit the selected image once');
+      assert.equal(await page.locator('#quote-dialog').isVisible(),false,'Generate needs no second price confirmation');
       const selectedQuote=[...quotes.values()].at(-1);
       assert.equal(selectedQuote.settings.moodId,'night-flash');assert.ok(selectedQuote.sourceId);
       assert.equal(selectedQuote.settings.moodOriginalPrompt,'Keep the expression.');
@@ -319,14 +314,23 @@ try{
         assert.equal(generated,1,'Both popup choices and Escape never generate');
 
       }
-      for(const scenario of ['two images','second quote fails','first result unconfirmed']){
+      const scenarios=['two images','second quote fails','first result unconfirmed'];
+      if(role==='customer')scenarios.push('insufficient credits','expired price changes');
+      for(const scenario of scenarios){
         batchQuoteFailure=scenario==='second quote fails';
         batchUncertain=scenario==='first result unconfirmed';
         batchQuoteNumber=0;
+        if(scenario==='expired price changes')await page.clock.install();
         await page.reload();
         await page.waitForFunction(()=>window.__nightFlashReady===true);
         await page.locator('#image-composer-model').click();
         await page.locator('.composer-model-option[data-value="soulpro"]').click();
+        if(scenario==='two images'){
+          await page.locator('#soul-base-image').setInputFiles(resolve('lab/mood-previews/hd/night-flash-20261011.jpg'));
+          await page.waitForFunction(()=>window.__nightFlashRead().source);
+          await page.locator('#image-composer-ratio').selectOption('9:16',{force:true});
+        }
+        if(scenario==='insufficient credits')await page.evaluate(()=>window.__nightFlashBalance(7));
         const counter=page.locator('#image-composer-count-wrap');
         if(viewport.width<=899&&!await counter.isVisible())await page.locator('#image-composer-mobile-more').click();
         assert.equal(await counter.isVisible(),true,'PV Still has the shared quantity control');
@@ -338,32 +342,51 @@ try{
         await page.locator('#image-composer-prompt').fill('A ceramic still life. '+scenario);
         const beforeGenerated=generated,startRequest=requests.length;
         const batchGenerate=page.locator('#image-composer-generate');
-        await batchGenerate.click();
-        if(batchQuoteFailure){
+        if(role==='customer'&&!batchQuoteFailure){
+          await page.waitForFunction(()=>document.getElementById('image-composer-generate').getAttribute('aria-label')==='Generate · 14 credits');
+          assert.equal(generated,beforeGenerated,'The batch price is visible before either job is submitted');
+          assert.doesNotMatch(await page.locator('#generation-help').textContent(),/Nina/i);
+        }
+        if(scenario==='expired price changes'){
+          // Simulate a suspended tab returning just before its automatic refresh timer runs.
+          quoteClockOffset=301000;creditCost=8;
+          await page.clock.setSystemTime(new Date(Date.now()+quoteClockOffset));
+        }
+        await batchGenerate.evaluate(button=>{button.click();button.click();});
+        if(scenario==='expired price changes'){
+          await page.waitForFunction(()=>document.getElementById('image-composer-generate').getAttribute('aria-label')==='Generate · 16 credits');
+          assert.equal(generated,beforeGenerated,'A click on the old total cannot submit at the refreshed price');
+          assert.equal(await page.locator('.pv-pre-submit').count(),0,'The outdated price never starts a submission countdown');
+          await batchGenerate.click();
+          await page.getByRole('button',{name:'Cancel image before generation'}).click();
+          await page.waitForFunction(()=>!window.__nightFlashRead().pending);
+          assert.equal(generated,beforeGenerated,'Cancelling the newly authorized batch prevents both submissions');
+        }else if(scenario==='insufficient credits'){
+          await page.locator('#lab-pricing-overlay[open]').waitFor();
+          assert.equal(generated,beforeGenerated,'A customer with only 7 credits cannot submit either image in a 14-credit batch');
+          assert.equal(await page.locator('#quote-dialog').isVisible(),false);
+        }else if(batchQuoteFailure){
           await page.waitForFunction(()=>document.getElementById('image-composer-status').textContent.includes('Fixture provider estimate unavailable'));
           assert.equal(generated,beforeGenerated,'An incomplete batch price cannot submit its first image');
           assert.equal(await page.locator('#quote-dialog').isVisible(),false);
         }else{
-          if(role==='customer'){
-            await page.locator('#quote-dialog').waitFor({state:'visible'});
-            assert.equal(generated,beforeGenerated,'The batch quote needs customer confirmation');
-            assert.match(await page.locator('#quote-price').innerText(),/14\s*credits/);
-            assert.match(await page.locator('#quote-expiry').innerText(),/2 images/);
-            if(!batchUncertain){
-              await page.locator('[data-close="quote-dialog"]').click();
-              assert.equal(generated,beforeGenerated,'Cancelling the complete quote does not generate');
-              await batchGenerate.click();
-              await page.locator('#quote-dialog').waitFor({state:'visible'});
-            }
-            await page.locator('#confirm-generation').evaluate(button=>{button.click();button.click();});
-          }
           await page.waitForFunction(()=>{
             const state=window.__nightFlashRead();
             return !state.pending&&!state.busy&&!state.pricingPending;
           });
-          assert.equal(generated-beforeGenerated,batchUncertain?1:2,'Only the selected, confirmed images are submitted');
+          assert.equal(await page.locator('#quote-dialog').isVisible(),false,'Both images use the initial Generate action');
+          assert.equal(generated-beforeGenerated,batchUncertain?1:2,'The batch stops on an unconfirmed result and otherwise submits the two requested images');
           const submitted=requests.slice(startRequest).filter(r=>r.path==='/api/higgsfield/generate');
           assert.equal(new Set(submitted.map(r=>r.data.quoteId)).size,submitted.length,'Each image uses its own bound quote');
+          if(scenario==='two images'){
+            for(const {data} of submitted){
+              const quote=quotes.get(data.quoteId);
+              assert.ok(quote.sourceId,'Each image retains its base photograph');
+              assert.equal(quote.settings.aspectRatio,'9:16');
+              assert.equal(quote.settings.resolution,'1080p');
+              assert.ok(!quote.settings.characterId,'A trained identity is optional');
+            }
+          }
           if(batchUncertain){
             await batchGenerate.dispatchEvent('click');
             assert.equal(generated-beforeGenerated,1,'An unconfirmed first image blocks further paid requests');
@@ -375,7 +398,7 @@ try{
       }
       assert.deepEqual(errors,[]);
       console.log('PASS Won Kar Night owner visibility, Soul selection and no automatic generation '+role+' '+viewport.width+'px');
-      console.log('PASS Soul Night Flash '+role+' '+viewport.width+'px: selection, text/base, unsupported Mood, geometry, bound quote, owner one-click/customer confirmation and compatibility popup');
+      console.log('PASS Soul Night Flash '+role+' '+viewport.width+'px: selection, text/base, unsupported Mood, geometry, bound quote, one-click submission and compatibility popup');
     }finally{await context.close();}
   }
 }finally{await browser.close();await new Promise(done=>server.close(done));}

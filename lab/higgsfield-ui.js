@@ -80,7 +80,7 @@ export function createSoul2UI({api,uploadAsset,assetPhoto,notify,onChange,onJob,
   }
   function render(){
     const c=current();
-    $('hf-status').textContent=!enabled?'Connect Higgsfield API to train and generate.':c?c.name+' · '+(c.state==='completed'?'ready':c.state):'No Soul ID selected. Text or base-image generations will NOT preserve Nina.';
+    $('hf-status').textContent=!enabled?'Connect Higgsfield API to train and generate.':c?c.name+' · '+(c.state==='completed'?'ready':c.state):'No character selected. Generate from a prompt or a base photo.';
     $('hf-connection').hidden=enabled;
     updateControls();
     if(customerTrainingCredits!==null){

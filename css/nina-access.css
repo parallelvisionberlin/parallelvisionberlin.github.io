@@ -2614,6 +2614,43 @@ body.nina-post-signal-visible #ninaOverlay.nina-web-flow .nina-post-signal-actio
 body.nina-post-signal-visible #ninaOverlay.nina-web-flow .nina-scrim-button { font: 500 14px/1.4 Inter,Arial,sans-serif; letter-spacing: .04em; color: #fff; border-color: rgba(255,255,255,.7); }
 body.nina-call-visible #ninaOverlay.nina-web-flow .nina-intro { visibility: hidden; }
 
+.nina-buy-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 2px 4px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: 400 13px/1.4 Inter, Arial, sans-serif;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  white-space: nowrap;
+  cursor: pointer;
+}
+.nina-buy-link:focus-visible { outline: 1px solid currentColor; outline-offset: 2px; }
+body #ninaOverlay .nina-balance-buy {
+  position: absolute;
+  right: 28px;
+  bottom: 54px;
+  padding-inline: 0;
+  color: #ddd;
+  z-index: 1;
+}
+body #ninaOverlay .nina-intro:has(.nina-balance-buy) #ninaEligibilityStatus { bottom: 86px; }
+@media (max-width: 700px) {
+  body #ninaOverlay .nina-intro:has(.nina-balance-buy) #ninaEligibilityStatus { bottom: 54px; }
+  body #ninaOverlay .nina-balance-buy { right: 16px; bottom: 20px; }
+  body #ninaOverlay .nina-intro:has(.nina-balance-buy) .nina-microphone {
+    left: 16px; right: auto; bottom: 12px; width: auto;
+  }
+  body #ninaOverlay .nina-intro:has(.nina-balance-buy) .nina-microphone-picker { left: 0; right: auto; }
+}
+
+.nina-web-flow .nina-live-time-controls { flex-direction: column; align-items: flex-end; gap: 0; }
+.nina-web-flow .nina-memory-controls { pointer-events: none; }
+.nina-web-flow .nina-memory-controls button { pointer-events: auto; }
+
 .nina-commerce-summary { white-space: pre-line; line-height: 1.55; }
 .nina-commerce-offers { display: grid; gap: .45rem; }
 .nina-commerce-offers button:disabled { opacity: .55; }
