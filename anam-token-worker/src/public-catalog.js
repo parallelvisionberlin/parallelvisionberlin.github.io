@@ -209,10 +209,14 @@ export async function collectCatalog(fetcher=fetch, today=new Date().toISOString
     reports.set(p,d);
   }));
   const remaining = new Map(evidence.releases.map(r=>[r.key,r]));
+  // The December 4 public archive independently established Vision (Remixes).
+  // An unmatched new evidence row cannot announce a release.
+  const historicalKeys=new Set(['Vision (Remixes)',...(prior.knownReleaseKeys||[])]);
+  const publishedKeys=[];
   const alerts=[], probes=[], lookupEntries=[];
   for(const e of entries) {
     const id=e.details.match(/\bPV\d+\b/)?.[0] || e.title;
-    const r=remaining.get(id);remaining.delete(id);
+    const r=remaining.get(id);remaining.delete(id);publishedKeys.push(id);
     const section=releaseSection(e,reports.get(localPage(e.url)),r,today,alerts);
     sections.push(section);
     lookupEntries.push({...e,dates:section.split('\n').filter(l=>/^(?:Beatport|All platforms|Amazon Music|Apple Music|Spotify|Label release date) \(/.test(l)).join(' ')});
@@ -223,6 +227,7 @@ export async function collectCatalog(fetcher=fetch, today=new Date().toISOString
     }
   }
   for(const r of remaining.values()) {
+    if(!historicalKeys.has(r.key))continue;
     sections.push(releaseSection(null,null,r,today,alerts));
     lookupEntries.push({title:r.title,artist:r.artist,details:r.key,status:'Historical catalog evidence',url:r.source});
   }
@@ -245,5 +250,6 @@ export async function collectCatalog(fetcher=fetch, today=new Date().toISOString
   probes.push({query:'Parallel Vision current website roster artist list',terms:['Current website roster',home.names[0],home.names.at(-1)]});
   const body=sections.join('\n\n')+'\n';
   check(body.length<180000,'catalog_too_large');
-  return {body,hash:await fingerprint(body),probes,alerts,lookupEntries,knownArtists,knownCredits,artists:count,releases:entries.length+remaining.size};
+  check(!/-----BEGIN [A-Z ]*PRIVATE KEY-----|\b(?:sk_(?:live|test)_|gh[pousr]_|github_pat_)[a-zA-Z0-9_]{12,}|\bBearer [a-zA-Z0-9._~+/-]{16,}|\b(?:password|client_secret|api_key)\s*[:=]\s*\S{6,}|\b(?:strictly confidential|owner.only notes|unpublished contract)\b/i.test(body),'private_content_marker');
+  return {body,hash:await fingerprint(body),probes,alerts,lookupEntries,knownArtists,knownCredits,knownReleaseKeys:[...new Set([...historicalKeys,...publishedKeys])].sort(),artists:count,releases:lookupEntries.length};
 }

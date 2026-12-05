@@ -25,6 +25,7 @@ test('project published HTML in the Worker parser; compare sources and ignore un
   const fixtureHome='<head><link rel="alternate" type="text/markdown" href="https://parallel-vision-anam-token.parallelvision.workers.dev/catalog/public"></head><body><div class="artists-roster-meta"><b>CURRENT ROSTER / 1 ARTIST</b></div><div id="artists"><a class="artist-index-row" href="https://example.org/"><span class="artist-index-name">Artist</span></a></div><div id="releases">'+
     ['Amazonia','Come Back'].map((name,i)=>`<a class="release-card" href="/${i?'come-back':'amazonia'}.html"><span class="release-title">${name}</span><span class="release-meta">Artist</span><span class="release-meta">${i?'PV014 / 2026':'Re-release'}</span></a>`).join('')+'</div></body>';
   const fixtureEvidence={schema:1,visibility:'public',history:[],releases:[
+    {key:'unlisted',title:'Unannounced future record',artist:'Artist',facts:[],dates:{},source:'https://www.beatport.com/'},
     {key:'Amazonia',title:'Amazonia',artist:'Artist',facts:[],dates:{Beatport:{date:'2026-11-13',source:'https://www.beatport.com/'},'Amazon Music':{date:'2026-11-27',source:'https://music.amazon.com/'}},source:'https://www.beatport.com/'},
     {key:'PV014',title:'Come Back',artist:'Artist',facts:[],dates:{Beatport:{date:'2026-12-04',source:'https://www.beatport.com/'}},source:'https://www.beatport.com/'}
   ]};
@@ -51,7 +52,7 @@ test('project published HTML in the Worker parser; compare sources and ignore un
     assert.ok(published.artists && published.releases && published.body.includes('Current website roster'));
     fixture=true;
     const initial=await get();
-    assert.ok(!initial.body.includes('Private draft'));
+    assert.ok(!initial.body.includes('Private draft'));assert.ok(!initial.body.includes('Unannounced future record'));
     assert.match(initial.body,/Amazon Music \(reviewed external listing\): 2026-11-27/);
     assert.match(initial.body,/Label release date \(label page\): unannounced/);
     assert.match(initial.body,/Beatport \(reviewed external listing\): 2026-11-13/);
