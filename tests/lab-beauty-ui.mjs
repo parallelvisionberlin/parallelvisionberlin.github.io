@@ -320,6 +320,7 @@ try{
   assert.ok(await apply.evaluate(el=>{const r=el.getBoundingClientRect();return r.bottom<=innerHeight && r.right<=innerWidth;}));
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
   await dialog.screenshot({path:'test-results/beauty-expanded-'+width+'.png'});
+  await page.screenshot({path:'test-results/beauty-floating-workspace-'+width+'.png'});
   await apply.click();await page.getByRole('button',{name:/Generate · 31 credits/}).waitFor();
   assert.equal(s.quotes.length,count+1);
   assert.equal(await page.locator('#beauty-makeup').inputValue(),'clean-girl');
@@ -728,6 +729,8 @@ try{
   assert.deepEqual(s.jobs[0].settings,s.quotes.at(-1).settings);
 
   await page.locator('#beauty-history button').first().waitFor();
+  const resultBounds=await page.locator('#beauty-result').boundingBox();
+  assert.ok((await remove.boundingBox()).y>=resultBounds.y+resultBounds.height-1,'The source actions sit outside the result comparison');
   let releaseStale;
   const staleGate=new Promise(resolve=>{releaseStale=resolve;});
   await page.route('**/api/quotes',async route=>{await staleGate;await route.fallback();});
