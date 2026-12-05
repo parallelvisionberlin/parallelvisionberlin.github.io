@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T16:56:27Z",
+  "updatedAt": "2026-12-05T16:57:32Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1908,11 +1908,11 @@
       "title": "ALTER Studio compact workspace and editorial gallery",
       "component": "ALTER Studio",
       "status": "needs_verification",
-      "summary": "The expanded editor retains the photographic three-column gallery, original crop anchors and square preview. The floating dialog uses smaller in-image captions. Removing the local source retains the look and saved results. Background pricing leaves Generate available. A click made before the verified amount is displayed does not authorize a paid job. Completed history tiles open the full-size viewer without changing the active edit or interrupting a running job. The viewer keeps its own output download and can show that job’s original on demand. The Hair category now has separate Hairstyle and Hair Color galleries in the compact and expanded editors, each with its own source-photo Original card. Archive presets and generation use the existing controls.",
-      "nextAction": "Check the Hair browser suite and branch checks, then verify the /beauty deployment and both public hair galleries. Record exact evidence in the feature PR.",
-      "baselineSha": "e8f910cb125d0d69503401daba21d617b47da8a9",
+      "summary": "The expanded editor retains the photographic three-column gallery, original crop anchors and square preview. The floating dialog uses smaller in-image captions. Removing the local source retains the look and saved results. Background pricing leaves Generate available. A click made before the verified amount is displayed does not authorize a paid job. Completed history tiles open the full-size viewer without changing the active edit or interrupting a running job. The viewer keeps its own output download and can show that job’s original on demand. The Hair category now has separate Hairstyle and Hair Color galleries in the compact and expanded editors, each with its own source-photo Original card. Archive presets and generation use the existing controls. The full-size result viewer opens at its final Fit dimensions while the image loads.",
+      "nextAction": "Check the required gates and ALTER browser suite, then compare the public viewer assets and measure Fit geometry on production.",
+      "baselineSha": "009d85625bd820b1fa01fa2b436d4537340b772e",
       "reviewedSha": null,
-      "branch": "alter-hair-style-color-tabs",
+      "branch": "alter-result-stable-fit",
       "files": [
         "lab/beauty.html",
         "lab/beauty.js",
@@ -2222,11 +2222,11 @@
         }
       ],
       "deployment": {
-        "environment": "Cloudflare Pages pvlab-studio /beauty",
         "state": "pending",
         "sourceSha": null,
+        "environment": "Cloudflare Pages pvlab-studio /beauty",
         "limitations": [
-          "Hair tabs await merged-source production verification."
+          "The stable Fit change awaits production publication."
         ]
       },
       "evidence": [
@@ -2370,6 +2370,16 @@
           "limitations": [
             "No paid requests or real-customer observation."
           ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "Recorded opening frames for portrait, landscape, and small images at 1910, 1366, 390 and 320 px. The image, stage and toolbar stayed fixed from first visible paint to settled Fit. Zoom returned to the same Fit bounds and the original/result switch preserved the frame.",
+          "scope": "Chromium with classic scrollbars and delayed synthetic private output. The 32 Image and ALTER contracts passed.",
+          "source": "tests/lab-beauty-ui.mjs",
+          "observedAt": "2026-12-05T16:57:32Z",
+          "limitations": [
+            "Synthetic output. No paid generation."
+          ]
         }
       ],
       "blockers": [],
@@ -2379,7 +2389,7 @@
         "Do not represent illustrative thumbnails or mocked tests as verified provider result quality.",
         "Use the selected owner-supplied HF Beauty and Window Study images; do not revert to rejected generated portraits."
       ],
-      "updatedAt": "2026-12-05T14:36:00Z"
+      "updatedAt": "2026-12-05T16:57:32Z"
     },
     {
       "id": "shared-image-soul-deck",

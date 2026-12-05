@@ -774,7 +774,6 @@ try{
   assert.equal(await viewer.evaluate(el=>el.open),true,'Completed result opens the full-size viewer');
   assert.equal(await page.locator('#beauty-zoom-image').getAttribute('src'),resultSrc,'Zoom uses the exact private generated result');
   await page.locator('#beauty-zoom-image').evaluate(image=>image.decode());
-  await page.waitForFunction(()=>document.querySelector('#beauty-zoom-image').style.width!=='');
   await page.locator('#beauty-zoom-in').click();
   await page.locator('#beauty-zoom-in').click();
   assert.equal(await page.locator('#beauty-zoom-level').textContent(),'150%','Zoom increases above native size');
@@ -1071,6 +1070,40 @@ try{
   assert.equal(await page.evaluate(async url=>(await fetch(url)).ok,visibleOutput),true,'The open output stays downloadable across history refresh');
   await page.locator('#beauty-zoom-close').tap();
   assert.equal(await page.locator('#beauty-processing').isVisible(),false,'The editor shows the completed active job on return');
+
+  // Hold the saved portrait until after the modal's first layout at each viewport.
+  const portrait=await testPhoto(page,1200,1600,'#32465b');
+  s.sources.set('fast-output',{contentType:portrait.mimeType,body:portrait.buffer});
+  const stage=viewer.locator('#beauty-zoom-stage');
+  const geometry=()=>viewer.evaluate(dialog=>{
+   const toolbar=dialog.querySelector('.beauty-zoom-toolbar'),stage=dialog.querySelector('#beauty-zoom-stage');
+   const bounds=[dialog,toolbar,stage].map(node=>{const {x,y,width,height}=node.getBoundingClientRect();return [x,y,width,height];});
+   return {bounds,overflow:[stage.scrollWidth-stage.clientWidth,stage.scrollHeight-stage.clientHeight]};
+  });
+  for(const viewport of [{width:390,height:844},{width:1910,height:913}]){
+   await page.setViewportSize(viewport);
+   let release;
+   const held=new Promise(resolve=>{release=resolve;});
+   await page.route('**/api/assets/fast-output',async route=>{await held;await route.fallback();},{times:1});
+   const requested=page.waitForRequest('**/api/assets/fast-output');
+   await page.locator('#beauty-refresh').click();await requested;
+   await fastTile.click();
+   await viewer.waitFor({state:'visible'});
+   const loading=await geometry();
+   release();
+   await page.waitForFunction(()=>document.querySelector('#beauty-zoom-image').naturalWidth===1200);
+   await page.locator('#beauty-zoom-image').evaluate(img=>img.decode());
+   await page.getByRole('button',{name:'Show original'}).waitFor();
+   const fitted=await geometry();
+   assert.deepEqual(fitted.bounds,loading.bounds,'Opening a saved portrait keeps the modal, toolbar and stage in place at '+viewport.width);
+   assert.deepEqual(loading.overflow,[0,0],'Loading does not introduce scrollbars');
+   assert.deepEqual(fitted.overflow,[0,0],'The full portrait fits without scrollbars or rounding overflow');
+   await page.getByRole('button',{name:'Zoom in'}).click();
+   assert.ok(await stage.evaluate(node=>node.scrollHeight>node.clientHeight),'A native-size portrait can still be panned');
+   await page.getByRole('button',{name:'Fit',exact:true}).click();
+   assert.deepEqual(await geometry(),fitted,'Returning to Fit restores the original geometry');
+   await page.locator('#beauty-zoom-close').click();
+  }
   assert.equal(s.submits,1);assert.deepEqual(s.errors,[]);await s.context.close();
  }
  // The homepage uses the real new menu, retaining its original Fashion URL.

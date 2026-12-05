@@ -1,4 +1,4 @@
-import {openSavedResult,closeResultViewer} from './beauty-zoom.js?v=20261205-result-viewer1';
+import {openSavedResult,closeResultViewer} from './beauty-zoom.js?v=20261205-stable-fit1';
 import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';

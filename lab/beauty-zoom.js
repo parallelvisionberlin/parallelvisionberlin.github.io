@@ -10,12 +10,14 @@ let level=0,view=null;
 
 function applyZoom(){
  if(!dialog.open||!image.naturalWidth||!image.naturalHeight)return;
- const scale=level===0?Math.min(1,stage.clientWidth/image.naturalWidth,stage.clientHeight/image.naturalHeight):levels[level];
- image.style.width=Math.max(1,Math.round(image.naturalWidth*scale))+'px';
+ // Fit uses the stage's CSS bounds from the first paint, including fractional pixels.
+ stage.classList.toggle('is-zoomed',level>0);
+ image.style.width=level===0?'auto':Math.round(image.naturalWidth*levels[level])+'px';
  levelText.textContent=level===0?'Fit':Math.round(levels[level]*100)+'%';
  zoomOut.disabled=level===0;zoomIn.disabled=level===levels.length-1;
+ if(level===0)return;
  requestAnimationFrame(()=>{
-  if(!dialog.open)return;
+  if(!dialog.open||level===0)return;
   stage.scrollLeft=Math.max(0,(stage.scrollWidth-stage.clientWidth)/2);
   stage.scrollTop=Math.max(0,(stage.scrollHeight-stage.clientHeight)/2);
  });
@@ -23,6 +25,7 @@ function applyZoom(){
 function setLevel(value){level=Math.max(0,Math.min(levels.length-1,value));applyZoom();}
 function message(text=''){notice.textContent=text;notice.hidden=!text;}
 function clearPreview(){
+ stage.classList.remove('is-zoomed');
  image.removeAttribute('src');image.style.removeProperty('width');
  modalDownload.removeAttribute('href');modalDownload.removeAttribute('download');modalDownload.hidden=true;
  for(const url of view?.urls||[])URL.revokeObjectURL(url);
@@ -46,9 +49,12 @@ function finishPreview(){
   (refreshed||$('beauty-refresh')).focus({preventScroll:true});
  }
 }
-function beginPreview(trigger){
+function beginPreview(trigger,loadOriginal=null){
  clearPreview();
- view={trigger,urls:[]};
+ // Reserve the final toolbar layout before showModal, including on narrow phones.
+ modalDownload.hidden=false;
+ compare.hidden=!loadOriginal;compare.disabled=true;
+ view={trigger,urls:[],loadOriginal};
  dialog.showModal();
  return view;
 }
@@ -59,7 +65,7 @@ function displayOutput(url,filename){
  modalDownload.href=url;modalDownload.download=filename;modalDownload.hidden=false;
 }
 export async function openSavedResult({trigger,loadOutput,filename,loadOriginal}){
- const entry=beginPreview(trigger);
+ const entry=beginPreview(trigger,loadOriginal);
  message('Loading image…');
  try{
   const blob=await loadOutput();
@@ -70,11 +76,11 @@ export async function openSavedResult({trigger,loadOutput,filename,loadOriginal}
   await image.decode();
   if(!current(entry))return;
   message();
-  entry.loadOriginal=loadOriginal;compare.hidden=!loadOriginal;
+  compare.disabled=!loadOriginal;
   applyZoom();
  }catch{
   if(current(entry)){
-   image.removeAttribute('src');modalDownload.removeAttribute('href');modalDownload.hidden=true;
+   image.removeAttribute('src');modalDownload.removeAttribute('href');
    message('This image could not be opened. Close the viewer and try again.');
   }
  }
