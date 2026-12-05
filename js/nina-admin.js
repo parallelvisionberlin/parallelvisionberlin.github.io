@@ -544,6 +544,13 @@ async function loadDashboard() {
     renderRange(elements.week, data.ranges.days7);
     renderRange(elements.month, data.ranges.days30);
     renderFunnel(data.funnel);
+    const sales = $("overviewSalesMetrics");
+    sales.replaceChildren();
+    for (const [label, item] of [
+      ["Account signups", data.funnel.accountSignups],
+      ["Checkouts created", data.funnel.checkoutStarts],
+      ["Paid purchases", data.funnel.purchases]
+    ]) metric(sales, label, item?.available ? number(item.value) : "N/A");
     renderCost(data.cost);
     renderSessions(data.sessions || []);
     renderRecentPreview(data.sessions || []);
