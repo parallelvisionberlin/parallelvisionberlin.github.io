@@ -7669,8 +7669,8 @@
       "title": "ALTER Skin and Light masters and Full Editorial completion",
       "component": "Studios",
       "status": "needs_verification",
-      "summary": "Skin is published and independently verified from the recovered final approved December 3 package. All 24 public files match their approved source hashes. Full Editorial parity, Platform and explicit ALTER expansion were already published and remain verified. Four native high-resolution Light originals remain unlocated.",
-      "nextAction": "Recover the exact native high-resolution Daylight, Soft studio, Low key and Window photographs. Skin release #907 is merged, published and independently verified. Retain the eight approved Light options and reuse the completed source/browser evidence.",
+      "summary": "Skin is published and independently verified from the recovered final approved December 3 package. All 24 public files match their approved source hashes. Full Editorial parity, Platform and explicit ALTER expansion were already published and remain verified. The owner has now approved a new eight-photograph Light collection, superseding recovery of the previous images. Integration is staged for release verification.",
+      "nextAction": "Verify the approved Light collection candidate, then publish and independently verify the new card and full-preview bytes. Skin release #907 remains published and independently verified.",
       "baselineSha": "5ed03afc26928b9e1e0a23239fbd74da901f60b6",
       "reviewedSha": "fd5c05cd0f0195dd75ceee085d71036b2e5b669a",
       "branch": "fix/alter-catalog-cache-20261107",
@@ -7678,6 +7678,10 @@
         "lab/beauty.html",
         "lab/beauty-category-labels.css",
         "lab/visuals/beauty/atelier/skin-20261203",
+        "lab/visuals/beauty/atelier/light-20261205",
+        "lab/beauty-look-catalog.js",
+        "tests/fixtures/alter-light-collection.json",
+        "tests/lab-beauty-light-color-previews.test.mjs",
         "tests/fixtures/alter-skin-collection.json",
         "tests/lab-beauty-skin.test.mjs",
         "tests/lab-beauty-ui.mjs",
@@ -7768,7 +7772,7 @@
         "observedAt": "2026-12-05T01:31:22.320Z",
         "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145488348142",
         "limitations": [
-          "Skin deployment 6ddcbfbc-af9d-4b4c-babd-ed7ef17bcc8a is verified. Four native Light masters remain unlocated.",
+          "Skin deployment 6ddcbfbc-af9d-4b4c-babd-ed7ef17bcc8a is verified. The newly approved Light candidate still requires release verification.",
           "Responsive production review used desktop Chromium at 1363 px and 390/320 CSS-pixel frames. Real signed-in provider output and payments were not exercised."
         ]
       },
@@ -7831,13 +7835,11 @@
           ]
         }
       ],
-      "blockers": [
-        "Native high-resolution originals for Light Daylight, Soft studio, Low key and Window remain unlocated after saved-file, conversation and repository recovery. Current recovered delivery files are 444 × 278."
-      ],
+      "blockers": [],
       "doNotRepeat": [
         "Reuse published #1329 Platform, #1332 three-deck parity and #1303/#1306/#1309 ALTER layout implementations.",
         "The final December 3 Skin release has specific later approval. Do not block it using the earlier common-model draft.",
-        "Retain the eight approved Light photographs while recovering their exact native masters.",
+        "The December 5 owner-approved eight-image Light redesign supersedes the old photographs and recovery work. Preserve its exact masters and delivery files.",
         "The separate production stability work and its administrative/provider blockers are outside this task."
       ],
       "updatedAt": "2026-12-05T01:35:25Z"

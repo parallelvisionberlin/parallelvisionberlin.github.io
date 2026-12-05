@@ -323,57 +323,57 @@ export const beautyLookCatalog={
       "id": "daylight",
       "label": "Daylight",
       "instruction": "Soft natural daylight with believable falloff.",
-      "image": "./visuals/beauty/atelier/alter-light-daylight-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/daylight-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/daylight-preview.webp"
     },
     {
       "id": "softbox",
       "label": "Soft studio",
       "instruction": "Large soft studio lighting with gentle shadows.",
-      "image": "./visuals/beauty/atelier/alter-light-softbox-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/softbox-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/softbox-preview.webp"
     },
     {
       "id": "flash",
       "label": "Direct flash",
       "instruction": "Direct on-camera flash with hard falloff and natural photographic contrast.",
-      "image": "./visuals/beauty/atelier/alter-light-flash-fixed-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/flash-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/flash-preview.webp"
     },
     {
       "id": "side",
       "label": "Side light",
       "instruction": "Directional side lighting, sculpted shadows and controlled highlights.",
-      "image": "./visuals/beauty/atelier/alter-light-side-editorial-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/side-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/side-preview.webp"
     },
     {
       "id": "low-key",
       "label": "Low key",
       "instruction": "Low-key editorial lighting, deep shadows and restrained highlights.",
-      "image": "./visuals/beauty/atelier/alter-light-low-key-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/low-key-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/low-key-preview.webp"
     },
     {
       "id": "window",
       "label": "Window",
       "instruction": "Directional window light with soft falloff and believable shadows.",
-      "image": "./visuals/beauty/atelier/alter-light-window-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/window-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/window-preview.webp"
     },
     {
       "id": "rim",
       "label": "Rim light",
       "instruction": "A restrained rim light defining the subject against the existing background; retain natural facial detail.",
-      "image": "./visuals/beauty/atelier/alter-light-rim-editorial-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/rim-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/rim-preview.webp"
     },
     {
       "id": "high-key",
       "label": "High key",
       "instruction": "Bright high-key editorial lighting with retained highlight detail, natural skin tone and realistic texture.",
-      "image": "./visuals/beauty/atelier/alter-light-high-key-fixed-20261107.webp",
-      "preview": ""
+      "image": "./visuals/beauty/atelier/light-20261205/high-key-card.webp",
+      "preview": "./visuals/beauty/atelier/light-20261205/high-key-preview.webp"
     }
   ],
   "color": [
