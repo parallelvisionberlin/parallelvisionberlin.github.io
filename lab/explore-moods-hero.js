@@ -1,3 +1,4 @@
+import {CINEMA_90S} from './cinema-90s.js?v=20261205v2';
 // Five seconds at rest, followed by a one-second dissolve. No image regeneration.
 const hero = document.querySelector('[data-hero-carousel]');
 if (hero) {
@@ -35,7 +36,7 @@ if (hero) {
       img.alt = '';
       img.decoding = 'async';
       img.style.setProperty('--hero-position', slides[index][2]);
-      img.src = `/lab/mood-previews/hero/${slides[index][0]}.webp?v=20261012-editorial-order1`;
+      img.src = slides[index][0]==='90s-cinema'?CINEMA_90S.preview:`/lab/mood-previews/hero/${slides[index][0]}.webp?v=20261012-editorial-order1`;
       cache.set(index, img.decode().then(() => img).catch(() => {
         cache.delete(index);
         return null;
@@ -119,7 +120,7 @@ if (hero) {
     img.alt='';
     img.decoding='async';
     img.style.setProperty('--hero-position',position);
-    img.src='/lab/mood-previews/hero/'+file+'.webp?v=20261121-category-hero1';
+    img.src=file==='90s-cinema'?CINEMA_90S.preview:'/lab/mood-previews/hero/'+file+'.webp?v=20261121-category-hero1';
     void img.decode().then(async()=>{
       if(await fadeTo(img,token))hero.dataset.heroSlide=file;
     }).catch(()=>{/* preserve current hero if the image cannot load */});

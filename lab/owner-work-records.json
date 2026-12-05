@@ -742,7 +742,7 @@
       "component": "Image Moods / Mood Atlas",
       "status": "needs_verification",
       "summary": "Replace forced halo, green theatrical lighting and fake sprocket borders with a source-motivated late-1990s 35mm film treatment. Distinct strength tiers at 15/60/82/100.",
-      "nextAction": "Merge PR #916 with verified application source, inspect exact Cloudflare Pages check and published module byte-for-byte, then assess a new real output separately.",
+      "nextAction": "V2 supersedes the earlier recipe. Draft PR #1366: add the two exact approved original WebPs, run required scoped tests and verify Worker-first Cloudflare deployment. Historical tests below apply only to the November revision.",
       "baselineSha": "55ff406cb991b5f0770ea2f204e4efffcaed515e",
       "reviewedSha": "0e13ac61e2efbf547ffacdc1f6765c333f781e50",
       "branch": "fix/90s-cinema-natural-light-20261107",

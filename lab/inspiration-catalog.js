@@ -4,7 +4,7 @@ import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,explorePhotoPreview,inspirationCat
 import {HOTEL_EXPLORE_COVER,OWNER_ORIGINAL_HOVER_FRAMES} from './inspiration-owner-scenes.js?v=20261117-owner1&explore=20261204';
 import {INSPIRATION_FILTERS,inspirationCategories} from './inspiration-filter-groups.js?v=20261121-filter1';
 import {PUBLISHED_INSPIRATION_SCENE_IDS,EXPLORE_INSPIRATION_LAYOUT} from './inspiration-approved-cards.js?v=20261121-curated1&explore=20261204&pastel=20261204';
-import {MOOD_INSPIRATION_SHOTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204';
+import {MOOD_INSPIRATION_SHOTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204&cinema90s=20261205v2';
 const categories=INSPIRATION_FILTERS;
 const priority=['lost-highway','desert-stop','raver','eros-lingerie','hotel-intimacy','post-human','desert-sculptures','chrome-skin','berlin-club','italian-1963','tokyo-4am','red-room'];
 const rank=new Map(priority.map((id,index)=>[id,index]));
@@ -31,7 +31,7 @@ function photo(item,deferred=false){
 // Only photographs from the curated owner archive. A missing second
 // shot is intentionally left static rather than substituted with another mood.
 const originalHoverFrames=Object.freeze({
-  '90s-cinema':'./mood-previews/90s-cinema-kitchen.webp',
+  '90s-cinema':'./mood-references/90s-cinema/01-car-interior.webp',
   'fisheye-2000':'./mood-references/fisheye-2000/02-fisheye-flash.webp',
   'hong-kong-nights':'./mood-references/hong-kong-nights/plaza-grill.webp',
   'dreamcore':'./mood-previews/dreamcore-pool-card-20261122.webp',
@@ -302,5 +302,5 @@ for(const shell of document.querySelectorAll('.inspiration-carousel-shell')){
   viewAll.addEventListener('click',openAll);shell.append(viewAll);
 }
 const stylesheet=document.createElement('link');
-stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1&sceneRef=20261123&explore=20261204&galleryScroll=20261205';
+stylesheet.rel='stylesheet';stylesheet.href='./inspiration-catalog.css?v=20261122-touch-audit1&sceneRef=20261123&explore=20261204&galleryScroll=20261205&cinema90s=20261205v2';
 document.head.append(stylesheet);

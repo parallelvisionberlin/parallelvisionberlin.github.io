@@ -1,3 +1,4 @@
+import {CINEMA_90S_REFERENCES,CINEMA_90S_STYLE_ENGINES,cinema90sCustomerReferenceLimit} from './cinema-90s.js?v=20261205v2';
 import {readMoodResource} from './mood-network.js';
 import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from './reference-guidance.js?dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&refMode=20261014-contextual-reference1&refOnlyBudget=20261018v1&fisheye=20261020v1&hkBalanced=20261023v1&hkCinema=20261025v1&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1&referenceBudget=20261203v1&charViews=1';
 import {HONG_KONG_VARIANTS,hongKongVariant} from './hong-kong-variants.js?v=20261018-user-originals2&hkRestore=20261018v1&hkCinema=20261025v1';
@@ -79,16 +80,30 @@ const FALLEN_ANGEL_REFERENCES=Object.freeze([
 ].map(ref=>Object.freeze({...ref,label:Object.freeze({name:'Fallen Angel style - '+ref.file,role:'style',note:ref.note})})));
 
 export function isMoodStyleReference(label){
-  return label?.role==='style'&&(DREAM_BLUR_REFERENCES.some(ref=>ref.label.name===label.name)||FISHEYE_2000_REFERENCES.some(ref=>ref.label.name===label.name)||EIGHTIES_FILM_REFERENCES.some(ref=>ref.label.name===label.name)||HYPER_POP_REFERENCES.some(ref=>ref.label.name===label.name)||HONG_KONG_REFERENCE_LABELS.has(label.name)||FALLEN_ANGEL_REFERENCES.some(ref=>ref.label.name===label.name));
+  return label?.role==='style'&&(CINEMA_90S_REFERENCES.some(ref=>ref.label.name===label.name)||DREAM_BLUR_REFERENCES.some(ref=>ref.label.name===label.name)||FISHEYE_2000_REFERENCES.some(ref=>ref.label.name===label.name)||EIGHTIES_FILM_REFERENCES.some(ref=>ref.label.name===label.name)||HYPER_POP_REFERENCES.some(ref=>ref.label.name===label.name)||HONG_KONG_REFERENCE_LABELS.has(label.name)||FALLEN_ANGEL_REFERENCES.some(ref=>ref.label.name===label.name));
 }
 
-// Inspiration previews normally omit invisible Style photographs. Dream Blur is
-// the exception: its four curated optical references are essential to the look.
+// Inspiration omits invisible Style photos except Dream Blur and 90s Cinema,
+// whose approved optical reference packs are essential to their treatments.
 export function shouldOmitAutomaticMoodReferencesForInspiration(inspirationMoodId, selectedMoodId){
-  return inspirationMoodId!==null&&selectedMoodId===inspirationMoodId&&selectedMoodId!=='dream-blur';
+  return inspirationMoodId!==null&&selectedMoodId===inspirationMoodId&&!['dream-blur','90s-cinema'].includes(selectedMoodId);
 }
 
 export function moodReferencePlan(settings){
+  if(settings?.moodId==='90s-cinema'){
+    if(settings.type!=='image'||settings.mode!=='image'||!CINEMA_90S_STYLE_ENGINES.includes(settings.engine))return {settings,references:[]};
+    const labels=(settings.referenceRoles||[]).map(normalizeReferenceLabel);
+    const references=CINEMA_90S_REFERENCES.filter(ref=>!labels.some(label=>label.role==='style'&&label.name===ref.label.name));
+    const customerLabels=labels.filter(label=>!CINEMA_90S_REFERENCES.some(ref=>label.role==='style'&&label.name===ref.label.name));
+    const max=cinema90sCustomerReferenceLimit(settings.engine);
+    if(customerLabels.length>max||labels.length+references.length>max+2)throw Error('90s Cinema needs two style references. Keep at most '+max+' of your own images for this model or choose another Mood. No images were removed.');
+    const referenceRoles=[...labels,...references.map(ref=>({...ref.label}))];
+    const next={...settings,referenceRoles,aspectRatio:!customerLabels.length&&settings.aspectRatio==='auto'?'16:9':settings.aspectRatio};
+    const error=referenceGuidanceError(referenceRoles,next);if(error)throw Error(error);
+    const limit=settings.engine==='seedreamlite'?3000:5000;
+    if(compileImagePrompt(next.prompt,referenceRoles,next).length>limit)throw Error('Direction, Mood and reference instructions exceed '+limit.toLocaleString('en-US')+' characters. Shorten your direction or optional reference notes.');
+    return {settings:next,references};
+  }
   if(settings?.type!=='image'||settings.mode!=='image'||!['hong-kong-nights','dream-blur','fisheye-2000','hyper-pop','80s-film','fallen-angel'].includes(settings.moodId)||!(['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21'].includes(settings.engine)||(settings.moodId==='fallen-angel'&&['qwen3','krea3'].includes(settings.engine))))
     return {settings,references:[]};
   const labels=(settings.referenceRoles||[]).map(normalizeReferenceLabel);
@@ -151,10 +166,10 @@ export function createMoodReferenceLoader({upload,fetchFile=fetch}){
         const blob=await readMoodResource(async()=>{
           check();
           const response=await fetchFile(ref.url,{credentials:'omit',signal:AbortSignal.timeout(30000)});
-          if(!response.ok)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not load. Please try again.');
+          if(!response.ok)throw Error('A '+(ref.label.name.startsWith('90s Cinema')?'90s Cinema':ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not load. Please try again.');
           return response.blob();
         },'Could not download the Mood reference. Check your connection and try again.');
-        if(!blob.size)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference is empty. Please try again.');
+        if(!blob.size)throw Error('A '+(ref.label.name.startsWith('90s Cinema')?'90s Cinema':ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference is empty. Please try again.');
         check();
         return new File([blob],ref.label.name,{type:ref.type});
       }));
@@ -168,7 +183,7 @@ export function createMoodReferenceLoader({upload,fetchFile=fetch}){
           pending=(async()=>{
             const file=staged[i],result=await upload(file);
             const id=typeof result==='string'?result:result?.id;
-            if(!id)throw Error('A '+(ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not upload. Please try again.');
+            if(!id)throw Error('A '+(ref.label.name.startsWith('90s Cinema')?'90s Cinema':ref.label.name.startsWith('Dream Blur')?'Dream Blur':ref.label.name.startsWith('Fisheye 2000')?'Fisheye 2000':ref.label.name.startsWith('Hyper Pop')?'Hyper Pop':ref.label.name.startsWith('80s Film')?'80s Film':ref.label.name.startsWith('Fallen Angel')?'Fallen Angel':'Hong Kong Nights')+' Style reference could not upload. Please try again.');
             return {id,file};
           })();
           cache.set(ref.url,pending);

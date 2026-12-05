@@ -86,7 +86,7 @@ for(const mood of MOODS){
         if(mood.id==='dream-blur'){
           assert.equal(planned.references.length,4,context+' optical Mood needs four style references');
           assert.ok(roles.slice(hasPhoto?1:0).every(r=>r.role==='style'),context+' style photos must not override identity');
-        }else if(mood.id==='fisheye-2000'){
+        }else if(['fisheye-2000','90s-cinema'].includes(mood.id)){
           assert.equal(planned.references.length,2,context+' two approved real photographic style references');
           assert.ok(roles.slice(hasPhoto?1:0).every(r=>r.role==='style'),context+' Mood does not override identity');
         }else if(mood.id==='hyper-pop'){
