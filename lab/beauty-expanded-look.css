@@ -105,9 +105,9 @@
   #beauty-reference-dialog .expanded-tabs button {flex: 1; padding-inline: 0; height: 34px}
   #beauty-reference-dialog .expanded-body {grid-template: minmax(0,1.4fr) minmax(0,1fr) / minmax(0,1fr); gap: 8px}
   #beauty-reference-dialog .expanded-stage {grid-row: 1}
-  #beauty-reference-dialog .expanded-lists {grid-row: 2; position: relative}
+  #beauty-reference-dialog .expanded-lists {grid-row: 2}
   #beauty-reference-dialog .expanded-browse {
-    display: flex; gap: 5px; position: absolute; z-index: 3; right: 6px; top: -50px;
+    display: flex; gap: 5px; align-items: center;
   }
   #beauty-reference-dialog .expanded-browse button {height: 36px; width: 36px; font-size: 20px}
   #beauty-reference-dialog .expanded-gallery {gap: 5px; padding-right: 1px}

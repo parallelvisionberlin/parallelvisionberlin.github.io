@@ -25,7 +25,7 @@
 <script defer src="./beauty-processing-fabric.js?v=20261118-video-fabric1"></script>
 <link rel="stylesheet" href="./beauty-hair.css?v=20261201-portraits2">
 <link rel="stylesheet" href="./beauty-compact-workspace.css?v=20261205-compact2&amp;sourceControls=3">
-<link rel="stylesheet" href="./beauty-expanded-look.css?v=20261205-expanded-review3">
+<link rel="stylesheet" href="./beauty-expanded-look.css?v=20261205-expanded-review4">
 </head>
 <body>
 <a class="skip" href="#beauty-form">Skip to workspace</a>
@@ -216,12 +216,7 @@
   <header><h2 id="beauty-editor-title">ALTER Studio <small>/ &nbsp;Edit Look</small></h2><button type="submit" value="cancel" class="beauty-stage-close" aria-label="Cancel">×</button></header>
   <div class="expanded-tabs" role="tablist" aria-label="Edit Look categories"></div>
   <div class="expanded-body">
-   <div class="expanded-lists">
-    <div class="expanded-browse" role="group" aria-label="Browse references">
-     <button type="button" aria-label="Previous reference" data-step="-1">‹</button>
-     <button type="button" aria-label="Next reference" data-step="1">›</button>
-    </div>
-   </div>
+   <div class="expanded-lists"></div>
    <div class="expanded-stage">
    <figure class="beauty-reference-frame">
     <img id="beauty-reference-image" alt="" hidden>
@@ -262,6 +257,10 @@
    </details>
    <label class="expanded-control" id="expanded-shade-control" hidden><span>Hair color</span><select></select></label>
    <button id="expanded-reset" type="button">Reset</button>
+   <div class="expanded-browse" role="group" aria-label="Browse references">
+    <button type="button" aria-label="Previous reference" data-step="-1">‹</button>
+    <button type="button" aria-label="Next reference" data-step="1">›</button>
+   </div>
    <button value="apply" type="submit">Apply Look</button>
   </div>
  </form>

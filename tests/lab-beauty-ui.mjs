@@ -277,6 +277,11 @@ try{
    const box=await el.boundingBox();
    assert.ok(box && box.x>=photoBox.x && box.y>=photoBox.y && box.x+box.width<=photoBox.x+photoBox.width+1 && box.y+box.height<=photoBox.y+photoBox.height+1,'Title and description sit inside the photograph');
   }
+  if(width<=390){
+   const browse=await dialog.locator('.expanded-browse').boundingBox();
+   const intensity=await dialog.locator('.expanded-intensity').boundingBox();
+   assert.ok(browse.y>=photoBox.y+photoBox.height && browse.y>=intensity.y+intensity.height,'Browse buttons leave the photograph and intensity control clear');
+  }
   const first=card('makeup','clean-girl');await first.click();
   assert.match(await dialog.locator('.beauty-reference-frame').evaluate(el=>el.style.getPropertyValue('--preview-thumb')),/clean-girl-card/);
   const image=dialog.locator('#beauty-reference-image');
