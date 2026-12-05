@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T15:36:51Z",
+  "updatedAt": "2026-12-05T15:44:12Z",
   "handoffs": [
     {
       "id": "owner",
@@ -4587,11 +4587,11 @@
       "title": "ALTER: makeup image references, Seedream 5.5, and Video-like accepted-job handoff",
       "component": "ALTER Studio",
       "status": "needs_verification",
-      "summary": "MERGED TO PRODUCTION: ALTER retains all existing approved photos/hero/layout and 20-look archive. The original 15 non-Original Makeup cards inject their exact approved makeup WebP as Reference 2 with an explicit makeup-only role, keeping user's photo as authoritative Base Reference 1. Hair/Light/Skin/Color continue as independent prompt options with one shared global Look strength. Seedream 5.5 is now the default (1.5K / Auto). On Generate the source photo fades into a full-deck Video-inspired optical textile. After provider acceptance, New edit is enabled and cannot resubmit the old quote; confirmed jobs continue polling in Results with an animated status card, private original preserved for Before/After. PR #1241 merged and Cloudflare production deployment succeeded: per-source crop anchors for legacy Makeup cards, common crop for square trends, lip-led exceptions, preloading and cache-busted assets. No asset regeneration or pricing logic changes.",
-      "nextAction": "Independently verify the live custom-domain HTML/CSS bytes (20261126-framing1 and 20261126-prewarm1), then inspect all Makeup rows and other categories at desktop and phone widths. CI screenshots show improved Makeup framing; Hair, Skin, Light and Color still use heterogeneous photographic compositions. Do not treat this as a fully verified live visual acceptance or regenerate assets without authorization.",
-      "baselineSha": "b07202ae2d6bbe6355b0aceb20fb8e597f5a5b85",
-      "reviewedSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
-      "branch": "fix/alter-preview-framing-20261126",
+      "summary": "The uploaded photograph is the authoritative base of every ALTER portrait edit. The previous ALTER request selected references-only mode, which caused the Worker to strip the base role and compile conflicting guidance. The candidate selects base mode for one or multiple inputs, validates ordered roles and notes on the returned quote, and preserves source lip shape for custom lipstick. Existing approved preset photographs and their order are retained.",
+      "nextAction": "Review the focused pull request and its Beauty checks. After publication, verify the served controller and settings module. Photographic likeness for a real output has not been measured.",
+      "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
+      "reviewedSha": null,
+      "branch": "fix/alter-use-upload-as-base-20261205",
       "files": [
         "lab/beauty-settings.js",
         "lab/beauty.js",
@@ -4605,7 +4605,8 @@
         "lab/beauty-category-labels.css",
         "lab/beauty-approved-20261029.js",
         "lab/BEAUTY-WORK-STATE.md",
-        "tests/lab-beauty-five-preview-fixes.test.mjs"
+        "tests/lab-beauty-five-preview-fixes.test.mjs",
+        "tests/lab-worker.test.mjs"
       ],
       "links": [
         {
@@ -4662,16 +4663,19 @@
           "result": "documented",
           "scope": "Compared against main b07202ae: same 41 private-lab assertions, public Studio sign-in, motion effects, image reference benchmark and Video History timeout. One prior ALTER assertion now passes. Other broad checks were not treated as visual acceptance.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1241"
+        },
+        {
+          "label": "Base-mode regression and quote integrity",
+          "result": "passed",
+          "scope": "Five settings tests, three relevant atelier settings tests and three Worker quote/submission tests passed with mocks. With the prior settings, the new lip-edit and four-reference assertions both failed."
         }
       ],
       "deployment": {
-        "state": "verified",
+        "state": "not_started",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "sourceSha": "e6339e4a0ff93a4db3f6bd0bf4bccc47af06b6fe",
-        "observedAt": "2026-11-29T02:58:56Z",
-        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/c23778ed-f120-4064-824a-7337ba52ee2a",
+        "sourceSha": null,
         "limitations": [
-          "Exact merge SHA Cloudflare Pages app check passed. Independent custom-domain asset byte comparison and live visual browser verification unavailable."
+          "Candidate verification uses simulated provider requests."
         ]
       },
       "evidence": [
@@ -4718,12 +4722,18 @@
           "limitations": [
             "Visual presentation only. No signed-in generation or provider call."
           ]
+        },
+        {
+          "kind": "fixture",
+          "summary": "The four-reference provider request identifies Reference 1 as Base and sole source of facial identity.",
+          "scope": "Actual Worker code with a mock provider. The quoted and submitted edit inputs match.",
+          "source": "tests/lab-worker.test.mjs",
+          "limitations": [
+            "No live model inference or customer images used."
+          ]
         }
       ],
-      "blockers": [
-        "Live custom-domain raw HTML/CSS and rendered visual verification unavailable from this connector session.",
-        "Hair, Skin, Light and Color do not yet have uniform face composition; approved source images preserved. No paid image generation."
-      ],
+      "blockers": [],
       "doNotRepeat": [
         "Preserve approved 15 makeup images, hero and existing five-tab layout.",
         "Never weaken exact quote validation, submit deduplication, credits or customer privacy to speed the UI.",
@@ -4731,7 +4741,7 @@
         "Do not repeat PR #1241 synchronization or merge; nine original commits retained.",
         "Do not modify unrelated CI or pricing to pass ALTER checks."
       ],
-      "updatedAt": "2026-12-01"
+      "updatedAt": "2026-12-05T15:44:12Z"
     },
     {
       "id": "upscaler-shared-design-mov",
