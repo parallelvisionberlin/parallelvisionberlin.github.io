@@ -223,7 +223,7 @@ function renderPendingImageCards(){
 function beginImageFeedback(count,selected,ratio,{current=null}={}){
   for(const [id,entry] of pendingImageCards)if(entry.error)pendingImageCards.delete(id);
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
-  const gate=current?createImagePreparationGate({current}):null;
+  const gate=current?createImagePreparationGate({current:()=>!document.hidden&&current()}):null;
   let inFlight=0,started=false,drivesComposerButton=true;
   let signalCancel;
   const cancelSignal=new Promise(resolve=>{signalCancel=resolve;});
@@ -7026,7 +7026,7 @@ async function submitImageSnapshot(){
         if(['failed','uncertain','resolved'].includes(data.job.status)){notify(data.job.error||'Request needs review in History.',true);return;}
       }
     }
-    check();notify('');
+    checkSession();notify('');
   }catch(e){if(owner&&epoch===sessionEpoch){
     if(!dispatched&&feedback?.cancelled)e=feedback.cancellationError();
     if(isPreSubmitCancelled(e)){
