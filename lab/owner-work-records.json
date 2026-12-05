@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T03:52:15Z",
+  "updatedAt": "2026-12-05T04:28:09Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1896,14 +1896,14 @@
     },
     {
       "id": "alter-tabbed-editor",
-      "title": "ALTER Studio: 20 photographic looks, four-card exhibition gallery",
+      "title": "ALTER Studio compact workspace and editorial gallery",
       "component": "ALTER Studio",
       "status": "deployed",
-      "summary": "LIVE FINAL: Beauty uses the owner's second displayed HF casting portrait (31aebb33); Window Study uses the first soft side-lit portrait (0de4f4b1). Original photo colour/texture retained, 1200x1600 WebPs with 18% focal positions keep face/neck visible. Rejected generated portraits replaced. Skin Study, supplied Windblown, other looks and all generation behavior preserved.",
-      "nextAction": "No final portrait publication work remains. Reuse these selected supplied photos; do not regenerate or revert them without a new request.",
+      "summary": "The approved compact workspace is live. The fabric comes from the approved December 5 screenshot. Areas hidden by the old controls were restored from adjacent pixels. All five preset categories use the same square grid and labels. Existing photos, crop anchors, floating editor and generation logic were preserved.",
+      "nextAction": "Complete. Use PR #1343 for the approved release and verification evidence.",
       "baselineSha": "970588da815ade0ae53bffc5026fe2885a049a00",
-      "reviewedSha": "b68ee81a33d6602015c46fc2fa0a0ef8c43d27f6",
-      "branch": "fix/alter-owner-hf-casting-20261112",
+      "reviewedSha": "de770721abae0a56618a5cad56da0d9cc7860e45",
+      "branch": "alter-compact-approved-20261205",
       "files": [
         "lab/beauty.html",
         "lab/beauty.js",
@@ -1941,7 +1941,9 @@
         "lab/visuals/beauty/atelier/archive-beauty-refined-20261112.webp",
         "lab/visuals/beauty/atelier/archive-windowstudy-refined-20261112.webp",
         "lab/visuals/beauty/atelier/archive-beauty-hf-casting-20261112.webp",
-        "lab/visuals/beauty/atelier/archive-windowstudy-hf-casting-20261112.webp"
+        "lab/visuals/beauty/atelier/archive-windowstudy-hf-casting-20261112.webp",
+        "lab/beauty-compact-workspace.css",
+        "lab/visuals/beauty/alter-fabric-20261205.webp"
       ],
       "links": [
         {
@@ -2183,17 +2185,23 @@
           "result": "passed",
           "scope": "11 existing local Image/archive/gallery checks and full work-state validation pass. Required source validation, approved Image contract and full Beauty desktop/mobile role/billing/navigation/browser checks passed on the final candidate.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/43222460092/job/131197135169"
+        },
+        {
+          "label": "Compact editor and floating editor, desktop and phone",
+          "result": "passed",
+          "scope": "Identical square cards across five categories, non-overlapping rows, selection, upload, settings, quote binding, submission and results with synthetic accounts.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47478049154/job/145542108136",
+          "observedAt": "2026-12-05T04:28:09Z"
         }
       ],
       "deployment": {
         "state": "verified",
-        "sourceSha": "ac4aa351c299c6ec4475a01bb552902ce69a10b0",
-        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
-        "observedAt": "2026-11-12",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1016",
+        "sourceSha": "de770721abae0a56618a5cad56da0d9cc7860e45",
+        "environment": "Cloudflare Pages pvlab-studio / pvlab.studio/beauty",
+        "observedAt": "2026-12-05T04:28:09Z",
+        "evidenceUrl": "https://dash.cloudflare.com/?to=/a40ce1725295563a7b7db9fc3160480a/pages/view/pvlab-studio/5648ffb6-1373-45fa-8604-2710d671aa2c",
         "limitations": [
-          "Public production rendering/selection inspected; mobile checked through synthetic CI. No real signed-in customer journey or live PV LAB generation run.",
-          "No production byte-hash equality performed; exact Cloudflare commit/project and actual production loaded photo content/dimensions/focal positions verified."
+          "Paid provider generation was not submitted. Signed-in generation was exercised with isolated account and provider fixtures."
         ]
       },
       "evidence": [
@@ -2317,6 +2325,16 @@
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1016",
           "observedAt": "2026-11-12",
           "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Production HTML, compact CSS, existing Hair framing CSS and the clean fabric WebP match the merged bytes.",
+          "scope": "Public desktop and mobile browser checks covered preset grids, explicit expand/collapse, settings, upload and Generate availability.",
+          "observedAt": "2026-12-05T04:28:09Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1343",
+          "limitations": [
+            "Paid provider generation was not submitted. Signed-in generation was exercised with isolated account and provider fixtures."
+          ]
         }
       ],
       "blockers": [],
@@ -2326,7 +2344,7 @@
         "Do not represent illustrative thumbnails or mocked tests as verified provider result quality.",
         "Use the selected owner-supplied HF Beauty and Window Study images; do not revert to rejected generated portraits."
       ],
-      "updatedAt": "2026-11-12"
+      "updatedAt": "2026-12-05T04:28:09Z"
     },
     {
       "id": "shared-image-soul-deck",
