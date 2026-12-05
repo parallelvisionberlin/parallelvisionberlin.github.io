@@ -3,6 +3,7 @@ import {saveModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-pho
 const $=id=>document.getElementById(id);
 const query=new URLSearchParams(location.search);
 const cards=[...document.querySelectorAll('#cs-public-gallery .cs-card')];
+const editorialFrame=query.get('from')==='identity' && window.parent!==window;
 const originalAngles=[['Front','front'],['Side','side'],['Full Body','full-body'],['Back','back']];
 let selectedCard;
 const who=card=>{
@@ -91,15 +92,17 @@ function immersive(card){
  const grid=document.createElement('div');grid.id='cs-immersive-views';grid.className='cs-view-grid';
  paintViews(grid,person);section.append(bar,grid);
 }
-for(const card of cards)card.addEventListener('click',event=>{event.preventDefault();choose(card);});
+if(!editorialFrame){
+ for(const card of cards)card.addEventListener('click',event=>{event.preventDefault();choose(card);});
 $('cs-mine-tab')?.addEventListener('click',()=>{panel.hidden=true;});
 $('cs-discover-tab')?.addEventListener('click',()=>{choose(selectedCard||cards[0],false);});
 const active=getCard(query.get('character'));
 if(query.get('view')==='immersive'&&active)immersive(active);
-else if(query.get('view')==='create'){
+else if(query.get('view')==='create'||query.get('createCharacter')==='1'){
  $('cs-discover').hidden=false;$('cs-create-view').hidden=false;panel.hidden=true;
  $('panel-model').classList.remove('cs-create-mode');$('model-heading').textContent='Character Studio';
  $('cs-mobile-title').textContent='Character Studio';$('cs-tagline').textContent="Create someone who doesn't exist.";
  $('cs-cover').src='./visuals/character-casting/copper-inertia.webp';
  $('cs-create-back').hidden=true;document.querySelector('.cs-create')?.classList.add('is-selected');
 }else if(query.get('view')!=='mine')choose(active||cards[0],false);
+}
