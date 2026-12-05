@@ -198,7 +198,8 @@
 .mc-explore-page .mc-look-card[data-mood-id="synthetic-romance"] img{object-position:60% 50%}
 /* Keep each opened photograph framed correctly through the full-resolution swap. */
 #mc-look-preview[data-mood-id="synthetic-romance"]{object-position:56% 50%}
-#mc-look-preview[data-mood-id="90s-cinema"]{object-position:64% 50%;transform:scale(1.06)}
+#mc-look-preview[data-mood-id="90s-cinema"]{object-position:35% 50%;transform:none}
+.mc-explore-page .mc-look-card[data-mood-id="90s-cinema"] img{object-position:35% 50%;transform:none!important}
 /* A selected file fits inside the original drop area without growing the dialog. */
 .mc-explore-page .mc-look-dropzone{height:130px;min-height:130px;flex:0 0 130px;box-sizing:border-box}
 .mc-explore-page .mc-look-dialog:not(.is-result-view)[open]{

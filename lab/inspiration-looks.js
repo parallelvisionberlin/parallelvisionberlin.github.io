@@ -57,12 +57,12 @@ const PAIRED_MOOD_FRAMES=Object.freeze({
   ],
   "90s-cinema": [
     [
-      "./mood-previews/hd/90s-cinema-clean-final-20261011.jpg",
-      "Two adult friends browse vinyl in a dim independent record shop, warm late-afternoon sunlight catching their hair, shelves of records and posters, candid close composition, nostalgic 1990s film color."
+      "./mood-references/90s-cinema/02-apartment.webp",
+      "A quiet lived-in apartment in daylight, an adult in a loose white shirt pausing near a window, candid framing, natural color separation and fine analog grain."
     ],
     [
-      "./mood-previews/90s-cinema-kitchen.webp",
-      "An adult woman in a black sleeveless dress pauses in a warmly lit kitchen at night. Her loose hair catches amber light against dark cabinets, with a quiet expression and the grain of a 1990s film still."
+      "./mood-references/90s-cinema/01-car-interior.webp",
+      "An observational view from inside a car, passing street reflected in its windows, deep chromatic shadows, ambient city light and tactile film grain."
     ]
   ],
   "fashion-editorial": [
@@ -138,14 +138,14 @@ export const INSPIRATION_VARIATIONS=Object.freeze({
     "Two people dance in a cramped kitchen at night, the handheld camera blurring their movements while cool window light and deep amber lamp light register together on imperfect film."
   ],
   "90s-cinema": [
-    "Two friends browse vinyl records in a small independent record shop on an overcast afternoon, warm window light, lived-in wooden shelves, unposed gestures and grainy 1990s color-negative photography.",
-    "A woman in her fifties listens to a record behind a shop counter, faded posters and handwritten price tags around her, soft tungsten lamps, slight 35mm focus falloff and unretouched skin.",
-    "An androgynous young adult sits cross-legged on the floor sorting twelve-inch records in a cramped apartment, dusty sunlight through curtains, loose framing and warm analog colors.",
-    "Close-up of two hands lowering a needle onto a worn record, chipped nail polish and scratched black vinyl, a dim desk lamp, a tactile 1990s documentary film still.",
-    "A Black female DJ pauses beside a mixer in a narrow backstage room, sweat on her forehead, cables and stacked record bags behind, harsh practical lighting and honest film grain.",
-    "An older couple in everyday clothes stand outside a neighborhood music store holding one used vinyl sleeve, late-afternoon sun and slightly faded 35mm color.",
-    "Two adult friends in their twenties sit on the steps of a record shop, casual layered clothing, passing strangers half out of focus, imperfect snapshot framing.",
-    "Wide interior of an independent record store just before closing, mismatched shelves, torn gig posters, a lone customer silhouetted by the door, warm muted 1990s film atmosphere."
+    "A quiet conversation between two adult friends at a bus stop on an overcast afternoon, everyday clothing, candid framing and soft daylight.",
+    "A cook finishing work in a modest restaurant at closing time, fluorescent and tungsten practicals, believable skin and surroundings.",
+    "An adult cyclist crossing a wet city street in neutral morning light, off-center framing and natural motion.",
+    "A close study of hands repairing an old radio by a window, tactile materials and restrained optical softness.",
+    "A traveler waiting alone in a train compartment at dusk, reflections in the glass and existing interior lighting.",
+    "Two adults reading at home on a rainy afternoon, an unposed moment with soft cool window light.",
+    "A musician preparing backstage beneath an ordinary lamp, natural shadow depth, realistic clothes and film grain.",
+    "A wide quiet street scene after rain, scattered practical lights and believable exposure without forced nostalgia."
   ],
   "fashion-editorial": [
     "A Black male fashion model in his thirties sits in a worn leather coat against an ordinary plaster wall; direct on-camera flash, sculptural dark shadows, textured skin and understated European editorial styling.",
