@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {PRE_SUBMIT_WINDOW_MS,preSubmitDelay,isPreSubmitCancelled} from '../lab/pre-submit-cancel.js';
+import {PRE_SUBMIT_WINDOW_MS,preSubmitDelay,isPreSubmitCancelled,createImagePreparationGate} from '../lab/pre-submit-cancel.js';
 
 function clocked(current=()=>true){
   let time=0,tick=null,clears=0;
@@ -59,4 +59,30 @@ test('parallel generation holds stay isolated',async()=>{
   await b;
   assert.equal(first.clears,1);
   assert.equal(second.clears,1);
+});
+
+test('Image preparation gate dispatches immediately without a timer',()=>{
+  const gate=createImagePreparationGate();
+  let requests=0;
+  gate.check();gate.dispatch();requests++;
+  assert.equal(requests,1);
+});
+test('Image preparation cancellation prevents a paid handoff',()=>{
+  const gate=createImagePreparationGate();
+  assert.equal(gate.cancel(),true);
+  assert.throws(()=>gate.dispatch(),error=>isPreSubmitCancelled(error)&&/No credits charged/.test(error.message));
+  assert.equal(gate.cancel(),false);
+});
+test('Cancellation after a first dispatch does not claim that the first job was refunded',()=>{
+  const gate=createImagePreparationGate();
+  gate.dispatch();gate.cancel();
+  assert.throws(()=>gate.dispatch(),error=>isPreSubmitCancelled(error)&&/Previously submitted images are unchanged/.test(error.message)&&!/No credits charged/.test(error.message));
+});
+test('Independent Image preparations and changed sessions cannot leak paid requests',()=>{
+  let current=true;
+  const first=createImagePreparationGate({current:()=>current}),second=createImagePreparationGate();
+  current=false;
+  assert.throws(()=>first.dispatch(),isPreSubmitCancelled);
+  second.dispatch();second.close();
+  assert.equal(second.cancel(),false);
 });

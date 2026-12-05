@@ -8280,6 +8280,83 @@
           "limitations": []
         }
       ]
+    },
+    {
+      "id": "image-deck-inline-preparation",
+      "title": "Immediate Image Deck preparation in the result card",
+      "component": "Image / queue / cancellation",
+      "status": "needs_verification",
+      "summary": "Replace the normal Image Deck's five-second floating hold with its existing local result cards. Generate is one click; a read-only preparation can be cancelled before the paid handoff. A batch can cancel its unsent remainder without touching submitted jobs. No change to Worker pricing, authorization or accounting.",
+      "nextAction": "Run and inspect the protected checks and the focused held-quote browser tests on Chromium and WebKit. Confirm the current main integration before merging. Verify the Cloudflare deployment and production asset bytes separately.",
+      "updatedAt": "2026-12-05",
+      "baselineSha": "253613248311f2707dc15c4daf2168cf5cf718d3",
+      "reviewedSha": null,
+      "branch": "fix/image-deck-inline-preparation",
+      "files": [
+        "lab/lab.js",
+        "lab/assets.css",
+        "lab/studio.html",
+        "lab/pre-submit-cancel.js",
+        "tests/lab-first-image-instant-browser.mjs",
+        "tests/lab-night-flash-soul-ui.mjs",
+        "tests/lab-pre-submit-cancel.test.mjs"
+      ],
+      "links": [
+        {
+          "label": "Published customer one-click baseline",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1352"
+        },
+        {
+          "label": "Scoped image submission handoff",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/253613248311f2707dc15c4daf2168cf5cf718d3/lab/IMAGE-SUBMIT-WORK-STATE.md"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Timer-free gate unit tests",
+          "result": "not_run",
+          "scope": "Immediate dispatch; cancellation, session changes, remaining batch and independent attempts.",
+          "source": "tests/lab-pre-submit-cancel.test.mjs"
+        },
+        {
+          "label": "Mock browser handoff",
+          "result": "not_run",
+          "scope": "Owner and customer, Seedream and PV Still, 390/1440px, held quote cancellation, pagehide, one submission, no five-second hold, queued/running/completed and recovery.",
+          "source": "tests/lab-first-image-instant-browser.mjs"
+        },
+        {
+          "label": "Mock PV Still batch",
+          "result": "not_run",
+          "scope": "Two images, cancelled preparation, incomplete/changed quote, balance and uncertain first result.",
+          "source": "tests/lab-night-flash-soul-ui.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio",
+        "sourceSha": null,
+        "limitations": [
+          "No paid provider generation or real customer debit authorized."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Implementation and scoped mocked regression changes committed on a separate branch.",
+          "scope": "Normal Image Deck and its Mood-to-Image handoff; old explicit legacy confirmation and other tools retain their existing grace period.",
+          "source": "lab/lab.js",
+          "limitations": [
+            "Candidate is not yet verified by GitHub Actions or on production."
+          ]
+        }
+      ],
+      "blockers": [
+        "Required checks, focused browser verification and production deployment evidence are pending."
+      ],
+      "doNotRepeat": [
+        "Do not use paid generation to verify preparation or cancellation.",
+        "Do not remove the provider-bound credit quote or duplicate-job safeguards."
+      ]
     }
   ]
 }

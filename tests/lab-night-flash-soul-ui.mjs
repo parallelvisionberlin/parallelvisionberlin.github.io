@@ -39,7 +39,7 @@ try{
     const context=await browser.newContext({viewport,hasTouch:viewport.width===390,reducedMotion:'reduce'}),page=await context.newPage();
     const errors=[],quotes=new Map(),jobs=new Map(),requests=[];let generated=0,seq=1,failQuote=false;
     let batchQuoteFailure=false,batchUncertain=false,batchQuoteNumber=0;
-    let creditCost=7,quoteClockOffset=0;
+    let creditCost=7,quoteClockOffset=0,heldQuote=null;
     const id=()=> '30000000-0000-4000-8000-'+String(seq++).padStart(12,'0');
     const characterId=id(),pendingId=id(),portraitId=id();
     page.on('pageerror',e=>errors.push(e.message));
@@ -59,6 +59,7 @@ try{
       if(path==='/api/higgsfield/quote'){
         batchQuoteNumber++;
         if(failQuote||batchQuoteFailure&&batchQuoteNumber%2===0)return send({error:'Fixture provider estimate unavailable'},503);
+        if(heldQuote)await heldQuote.promise;
         await new Promise(done=>setTimeout(done,100));
         const p=soul2Parameters(data.settings,(status,message)=>{throw new Error(message);},{hasBase:!!data.sourceId});
         if(!data.sourceId){p.model=SOUL2_TEXT_MODEL;p.mode='image';}
@@ -345,7 +346,7 @@ try{
         assert.equal(generated,1,'Both popup choices and Escape never generate');
 
       }
-      const scenarios=['two images','second quote fails','first result unconfirmed'];
+      const scenarios=['two images','cancel preparation','second quote fails','first result unconfirmed'];
       if(role==='customer')scenarios.push('insufficient credits','expired price changes');
       for(const scenario of scenarios){
         batchQuoteFailure=scenario==='second quote fails';
@@ -370,10 +371,11 @@ try{
         assert.equal(await page.locator('#image-composer-count-status').innerText(),'2/2');
         assert.equal(await page.locator('#image-count').inputValue(),'2');
         assert.equal(await page.locator('#image-composer-count-increase').isDisabled(),true);
+        if(scenario==='cancel preparation')heldQuote=Promise.withResolvers();
         await page.locator('#image-composer-prompt').fill('A ceramic still life. '+scenario);
         const beforeGenerated=generated,startRequest=requests.length;
         const batchGenerate=page.locator('#image-composer-generate');
-        if(role==='customer'&&!batchQuoteFailure){
+        if(role==='customer'&&!batchQuoteFailure&&scenario!=='cancel preparation'){
           await page.waitForFunction(()=>document.getElementById('image-composer-generate').getAttribute('aria-label')==='Generate · 14 credits');
           assert.equal(generated,beforeGenerated,'The batch price is visible before either job is submitted');
           assert.doesNotMatch(await page.locator('#generation-help').textContent(),/Nina/i);
@@ -389,9 +391,18 @@ try{
           assert.equal(generated,beforeGenerated,'A click on the old total cannot submit at the refreshed price');
           assert.equal(await page.locator('.pv-pre-submit').count(),0,'The outdated price never starts a submission countdown');
           await batchGenerate.click();
-          await page.getByRole('button',{name:'Cancel image before generation'}).click();
-          await page.waitForFunction(()=>!window.__nightFlashRead().pending);
-          assert.equal(generated,beforeGenerated,'Cancelling the newly authorized batch prevents both submissions');
+          await page.waitForFunction(()=>{const state=window.__nightFlashRead();return !state.pending&&!state.pricingPending;});
+          assert.equal(generated-beforeGenerated,2,'A new click authorizes exactly the updated batch');
+        }else if(scenario==='cancel preparation'){
+          const local=page.locator('[data-local-submission]');
+          await local.first().waitFor({state:'visible'});
+          assert.equal(await local.count(),2,'One pending card per requested image');
+          assert.equal(await page.locator('.pv-pre-submit').count(),0);
+          await local.first().getByRole('button',{name:'Cancel image before generation'}).click();
+          await local.first().waitFor({state:'detached'});
+          heldQuote.resolve();heldQuote=null;
+          await page.waitForFunction(()=>{const state=window.__nightFlashRead();return !state.pending&&!state.pricingPending;});
+          assert.equal(generated,beforeGenerated,'Cancelling the unsubmitted batch prevents both jobs');
         }else if(scenario==='insufficient credits'){
           await page.locator('#lab-pricing-overlay[open]').waitFor();
           assert.equal(generated,beforeGenerated,'A customer with only 7 credits cannot submit either image in a 14-credit batch');

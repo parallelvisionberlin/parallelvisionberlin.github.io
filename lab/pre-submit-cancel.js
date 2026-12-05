@@ -111,3 +111,24 @@ export async function waitForGenerationWindow({kind='Generation',current=()=>tru
     if(!stack.childElementCount)stack.remove();
   }
 }
+
+
+// Image Deck does not wait on a timer. The caller checks this gate at every
+// async preparation boundary and locks each paid handoff synchronously.
+export function createImagePreparationGate({current=()=>true}={}){
+  let cancelled=false,started=false,closed=false;
+  const error=()=>new PreSubmitCancelledError(started
+    ?'Remaining images cancelled before submission. Previously submitted images are unchanged.'
+    :'Generation cancelled before submission. No credits charged.');
+  function check(){
+    if(cancelled||closed||!current()){cancelled=true;throw error();}
+  }
+  return {
+    check,
+    dispatch(){check();started=true;},
+    cancel(){if(closed||cancelled)return false;cancelled=true;return true;},
+    close(){closed=true;},
+    get cancelled(){return cancelled;},
+    error
+  };
+}

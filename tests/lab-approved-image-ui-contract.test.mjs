@@ -165,16 +165,20 @@ test('compact Image prompt displays the complete approved hint without changing 
     'approved prompt copy remains unchanged');
 });
 
-test('PV Still price checking does not create a visible fake generation card',()=>{
+test('PV Still background price checking remains hidden; explicit Generate shows preparation',()=>{
   const display=section(lab,'function renderPendingImageCards(){','\nfunction beginImageFeedback(');
   assert.match(display,/entry\.title==='Checking live price'&&!entry\.error/,
-    'temporary quote status must not appear in History');
+    'background quote status must not appear as a paid job in History');
   assert.match(display,/if\(!visible\|\|!entry/,
     'stale provisional cards must still be removed');
   assert.match(lab,/feedback\.phase\('Checking live price','No image has been generated or charged\.'\)/,
     'keep price checking itself, only silence its visual placeholder');
-  assert.match(lab,/if\(entry\)\{entry\.error=true;entry\.title=dispatched\?/,
+  assert.match(lab,/if\(entry\)\{entry\.error=true;entry\.cancel=null;entry\.title=dispatched\?/,
     'failed requests must still surface as actionable History errors');
+  assert.match(lab,/const publicTitle=gate&&\['Checking live price','Checking price'\]\.includes\(title\)\?'Preparing'/,
+    'explicit Generate uses the cancellable Preparing card rather than a paid job');
+  assert.match(display,/cancel\.hidden=!entry\.cancel\|\|entry\.error/,
+    'hide cancellation for dispatched or failed jobs');
   assert.match(studio,/quietStillQuote=20261123-v1/,
     'the Image script version must expose the UI-only fix on deployment');
 });
