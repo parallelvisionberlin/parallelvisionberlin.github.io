@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T22:40:00Z",
+  "updatedAt": "2026-12-05T22:57:29Z",
   "handoffs": [
     {
       "id": "owner",
@@ -8296,16 +8296,21 @@
         "lab-worker/worker.mjs",
         "tests/lab-private-conditioning.test.mjs"
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Draft PR #1369",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1369"
+        }
+      ],
       "tests": [
         {
           "label": "Focused policy and projection tests",
-          "result": "documented",
+          "result": "not_run",
           "scope": "Test fixtures added; execution not yet verified."
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "not_started",
         "environment": "Cloudflare Worker and Pages",
         "limitations": [
           "Draft only. No production change."
@@ -8320,7 +8325,7 @@
       "updatedAt": "2026-12-05",
       "evidence": [
         {
-          "kind": "source_review",
+          "kind": "source",
           "summary": "Existing generation and archive paths reviewed; draft policy prepared.",
           "scope": "Source inspection only.",
           "limitations": [
