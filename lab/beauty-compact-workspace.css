@@ -51,7 +51,7 @@
 #beauty-form #beauty-remove-photo:focus-visible{outline:2px solid white;outline-offset:3px}
 /* Keep source actions outside the result's drag, zoom and download targets. */
 #beauty-form .beauty-photo:has(#beauty-photo-preview:not([hidden])) #beauty-result:not([hidden]){
-  bottom:48px!important;
+  height:auto;bottom:48px!important;
 }
 #beauty-form .beauty-photo:has(#beauty-result:not([hidden])):has(#beauty-photo-preview:not([hidden])) .beauty-photo-caption{
   top:auto;bottom:0;left:0;right:0;width:100%;height:48px;box-sizing:border-box;

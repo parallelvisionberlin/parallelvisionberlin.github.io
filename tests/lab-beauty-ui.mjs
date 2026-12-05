@@ -729,8 +729,11 @@ try{
   assert.deepEqual(s.jobs[0].settings,s.quotes.at(-1).settings);
 
   await page.locator('#beauty-history button').first().waitFor();
-  const resultBounds=await page.locator('#beauty-result').boundingBox();
-  assert.ok((await remove.boundingBox()).y>=resultBounds.y+resultBounds.height-1,'The source actions sit outside the result comparison');
+  const resultLayout=await page.evaluate(()=>({
+   resultBottom:document.querySelector('#beauty-result').getBoundingClientRect().bottom,
+   actionsTop:document.querySelector('#beauty-remove-photo').getBoundingClientRect().top
+  }));
+  assert.ok(resultLayout.actionsTop>=resultLayout.resultBottom-1,'Source actions outside comparison at '+width+': '+JSON.stringify(resultLayout));
   let releaseStale;
   const staleGate=new Promise(resolve=>{releaseStale=resolve;});
   await page.route('**/api/quotes',async route=>{await staleGate;await route.fallback();});
