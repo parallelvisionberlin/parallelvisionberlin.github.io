@@ -69,7 +69,21 @@ try{
   const imageCard=await page.locator('#upscale-model-menu [data-upscale-engine]').first().boundingBox();
   const heading=await page.locator('.pv-upscale-workspace-intro h2').boundingBox();
   const sourceBox=await page.locator('#pv-upscale-source-upload').boundingBox();
+  const uploadGeometry=()=>page.evaluate(()=>{
+    const selectors=['.pv-upscale-empty-center','.pv-upscale-empty-icon','#pv-upscale-hero-upload'];
+    return selectors.map(selector=>{
+      const r=document.querySelector(selector).getBoundingClientRect();
+      const stage=document.querySelector('#upscale-canvas').getBoundingClientRect();
+      return [r.x-stage.x,r.y-stage.y,r.width,r.height];
+    });
+  });
+  const imageUploadGeometry=await uploadGeometry();
   await page.locator('[data-video-upscale-tab="video"]').click();
+  const videoUploadGeometry=await uploadGeometry();
+  for(let i=0;i<imageUploadGeometry.length;i++){
+    assert.ok(imageUploadGeometry[i].every((v,j)=>Math.abs(v-videoUploadGeometry[i][j])<=1),
+      label+': empty upload frame, plus and CTA must stay fixed: '+JSON.stringify({imageUploadGeometry,videoUploadGeometry}));
+  }
   const videoCard=await page.locator('#upscale-model-menu [data-video-upscale-model]').first().boundingBox();
   assert.ok(imageCard&&videoCard,label+': both modes have a real model card');
   assert.deepEqual(await page.locator('.pv-upscale-workspace-intro h2').boundingBox(),heading,label+': heading stays fixed');
