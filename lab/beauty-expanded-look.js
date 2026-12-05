@@ -44,6 +44,9 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   compare.setAttribute('aria-pressed',String(comparing));
   const url=original||comparing?(!source.hidden && source.getAttribute('src')):card?.dataset.preview;
   title.textContent=label;
+  const description=find('.expanded-description');
+  description.textContent=comparing||original?'':card?.dataset.caption||'';
+  description.hidden=!description.textContent;
   stagePhoto.hidden=!url;
   find('#beauty-reference-empty').hidden=!!url;
   find('#beauty-reference-empty').textContent=original?'Upload a photo to see your original reference.':'This preset has no reference photograph.';
@@ -136,6 +139,7 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
     const card=document.createElement('button'),thumb=document.createElement('span'),label=document.createElement('span');
     card.type='button';card.className='expanded-card';card.dataset.setting=id;card.value=value;
     card.setAttribute('aria-label',original.getAttribute('aria-label'));
+    card.dataset.caption=original.dataset.caption||'';
     label.className='expanded-card-name';thumb.className='expanded-card-photo';
     label.textContent=original.querySelector('.beauty-choice-name')?.textContent || original.textContent.trim();
     if(value!=='keep' && photo){

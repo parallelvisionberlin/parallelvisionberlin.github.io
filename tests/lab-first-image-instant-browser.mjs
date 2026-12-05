@@ -340,6 +340,12 @@ try{
         assert.ok(states.idle.controls[tool]?.w>0,role+' keeps '+tool+' visible while compact');
       assert.equal(states.idle.generate.w,128,role+' keeps Generate visible while compact');
       assert.equal(states.idle.generate.h,52,role+' retains the compact Generate proportions');
+      for(const state of ['idle','cleared']){
+        const {generate,w,h,controls}=states[state];
+        assert.ok(Math.abs(w-generate.x-generate.w-14)<2,role+' '+state+' Generate stays inside the right inset: '+JSON.stringify(states[state]));
+        assert.ok(Math.abs(generate.y-11)<2&&Math.abs(h-generate.y-generate.h-11)<2,role+' '+state+' Generate stays vertically contained');
+        for(const [name,control] of Object.entries(controls))assert.ok(control.x+control.w<=generate.x+1,role+' '+state+' '+name+' does not overlap Generate');
+      }
       assert.ok(states.focus.h===142&&states.focus.generate.w===144&&states.focus.generate.h===84,
         role+' opens the approved Owner 142px deck and Generate proportions');
       if(role!=='guest')assert.equal(await p.locator('#image-composer-edit-area').isDisabled(),role!=='owner',

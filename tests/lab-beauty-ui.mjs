@@ -249,6 +249,9 @@ try{
    }),'Three stable columns in catalog order');
    const frame=await dialog.locator('.beauty-reference-frame').boundingBox();
    assert.ok(Math.abs(frame.width-frame.height)<=1,'Square reference preview');
+   const modal=await dialog.boundingBox(), viewport=page.viewportSize();
+   assert.ok(modal.x>=10 && modal.y>=10 && modal.x+modal.width<=viewport.width-10 && modal.y+modal.height<=viewport.height-10,'Original workspace remains visible around the modal');
+   if(width>=390)assert.ok(metrics[0][0]>compactTile.width+2,'Expanded presets exceed compact card width at '+width);
    const listBox=await grid.boundingBox();
    if(width>650)assert.ok(listBox.x+listBox.width<=frame.x);
    else assert.ok(frame.y+frame.height<=listBox.y+1);
@@ -264,6 +267,15 @@ try{
    await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollTop>0);
    assert.equal(await page.evaluate(()=>scrollY),top);
    await list.evaluate(el=>el.scrollTop=0);
+  }
+  await card('makeup','twiggy-lashes').click();
+  const caption=dialog.locator('.expanded-description'),title=dialog.locator('#beauty-reference-title');
+  assert.match(await caption.innerText(),/individually painted lower lashes/);
+  assert.ok(await title.evaluate(el=>parseFloat(getComputedStyle(el).fontSize)<=18));
+  const photoBox=await dialog.locator('.beauty-reference-frame').boundingBox();
+  for(const el of [title,caption]){
+   const box=await el.boundingBox();
+   assert.ok(box && box.x>=photoBox.x && box.y>=photoBox.y && box.x+box.width<=photoBox.x+photoBox.width+1 && box.y+box.height<=photoBox.y+photoBox.height+1,'Title and description sit inside the photograph');
   }
   const first=card('makeup','clean-girl');await first.click();
   assert.match(await dialog.locator('.beauty-reference-frame').evaluate(el=>el.style.getPropertyValue('--preview-thumb')),/clean-girl-card/);
@@ -681,6 +693,65 @@ try{
   await page.waitForFunction(()=>document.querySelector('#beauty-result').hidden&&document.querySelector('#beauty-photo-preview').hidden);
   assert.equal(await page.locator('#beauty-history').textContent(),'');assert.equal(await page.locator('#beauty-direction').inputValue(),'');assert.equal(await page.locator('#beauty-photo-preview').getAttribute('src'),null);
   assert.deepEqual(s.errors,[]);await s.context.close();
+ }
+ for(const width of [1440,390]){
+  const s=await scenario({width,height:850}),{page}=s;
+  const generate=page.locator('#beauty-generate'), remove=page.getByRole('button',{name:'Remove photo'});
+  const fileInput=page.locator('#beauty-photo'), preview=page.locator('#beauty-photo-preview');
+  const preset=page.locator('[data-beauty-choice="beauty-makeup"][data-value="bold"]');
+  assert.equal(await remove.isVisible(),false);
+  await fileInput.setInputFiles(input);
+  await page.getByRole('button',{name:'Generate · 23 credits'}).waitFor();
+  const changeBox=await page.getByRole('button',{name:'Change photo'}).boundingBox(),removeBox=await remove.boundingBox();
+  assert.ok(removeBox.x>=changeBox.x+changeBox.width-1 && Math.abs(removeBox.y-changeBox.y)<6,'Source actions are side by side');
+
+  let releaseQuote;
+  const gate=new Promise(resolve=>{releaseQuote=resolve;});
+  const holdPrice=async route=>{await gate;await route.fallback();};
+  await page.route('**/api/quotes',holdPrice);
+  const pricing=page.waitForRequest('**/api/quotes');
+  await preset.click();
+  await pricing;
+  assert.equal(await generate.isEnabled(),true);
+  assert.equal((await generate.innerText()).trim(),'Generate');
+  assert.equal(await generate.getAttribute('aria-busy'),'false');
+  await generate.click();
+  await generate.click();
+  assert.equal(s.submits,0);
+  releaseQuote();
+  await page.getByRole('button',{name:'Generate · 31 credits'}).waitFor();
+  assert.equal(s.submits,0,'No pending click can spend a newly quoted amount');
+  await page.unroute('**/api/quotes',holdPrice);
+  await generate.dblclick();
+  await page.locator('#beauty-result').waitFor({state:'visible'});
+  assert.equal(s.submits,1);
+  assert.deepEqual(s.jobs[0].settings,s.quotes.at(-1).settings);
+
+  await page.locator('#beauty-history button').first().waitFor();
+  let releaseStale;
+  const staleGate=new Promise(resolve=>{releaseStale=resolve;});
+  await page.route('**/api/quotes',async route=>{await staleGate;await route.fallback();});
+  const stale=page.waitForRequest('**/api/quotes');
+  await page.locator('#beauty-direction').fill('Retain the selected makeup');
+  await stale;
+  await remove.click();
+  const staleResponse=page.waitForResponse('**/api/quotes');
+  releaseStale();await (await staleResponse).finished();
+  assert.equal(await preview.getAttribute('src'),null);
+  assert.ok(await page.locator('#beauty-photo-empty').isVisible());
+  assert.equal(await remove.isVisible(),false);
+  assert.equal(await page.locator('#beauty-change-photo').innerText(),'Upload image');
+  assert.equal(await page.locator('#beauty-makeup').inputValue(),'bold');
+  assert.equal(await page.locator('#beauty-direction').inputValue(),'Retain the selected makeup');
+  assert.equal((await generate.innerText()).trim(),'Generate');
+  assert.equal(s.submits,1);assert.equal(s.calls.some(call=>call.method==='DELETE'),false);
+  assert.ok(await page.locator('#beauty-history button').first().isVisible());
+  await fileInput.setInputFiles(input);
+  await page.getByRole('button',{name:'Generate · 31 credits'}).waitFor();
+  assert.ok(await remove.isVisible());
+  assert.equal(s.submits,1);
+  assert.deepEqual(s.errors,[]);
+  await s.context.close();
  }
  {
   const s=await scenario({malformed:true}),{page}=s;await page.locator('#beauty-photo').setInputFiles(input);

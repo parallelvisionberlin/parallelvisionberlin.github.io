@@ -1,4 +1,4 @@
-import {createExpandedLook} from './beauty-expanded-look.js?v=20261205-expanded-grid2';
+import {createExpandedLook} from './beauty-expanded-look.js?v=20261205-expanded-review3';
 import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
 /* Beauty Studio visual controls and actual source/result comparison.
    Native select and textarea values remain the only generation settings. */
