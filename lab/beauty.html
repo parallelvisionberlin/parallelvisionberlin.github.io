@@ -6,7 +6,7 @@
 <link rel="icon" href="./branding/pv-mark.png" type="image/png">
 <meta name="description" content="Makeup, hair and skin. Create a new beauty direction from your photograph with PV LAB.">
 <meta name="theme-color" content="#080909"><link rel="canonical" href="https://pvlab.studio/beauty.html">
-<link rel="preload" href="./visuals/beauty/atelier/hero.webp" as="image">
+
 <link rel="stylesheet" href="./beauty.css?v=20261027-beauty-fit1">
 <link rel="stylesheet" href="./account-menu.css?v=20261024-vitolas1">
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
@@ -24,6 +24,7 @@
 <link rel="stylesheet" href="./beauty-processing-20261118.css?v=2">
 <script defer src="./beauty-processing-fabric.js?v=20261118-video-fabric1"></script>
 <link rel="stylesheet" href="./beauty-hair.css?v=20261201-portraits2">
+<link rel="stylesheet" href="./beauty-compact-workspace.css?v=20261205-compact2">
 </head>
 <body>
 <a class="skip" href="#beauty-form">Skip to workspace</a>
@@ -52,9 +53,7 @@
   <form id="beauty-form" class="beauty-editor-grid">
    <aside class="beauty-editorial-heading">
     <button class="beauty-back" type="button" data-open-studios><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m6-6-6 6 6 6"/></svg>Back to studios</button>
-    <h1>ALTER <br>Studio.</h1>
-    <p class="beauty-intro">Retouch, transform<br>or create a new look.</p>
-    <p class="beauty-description">Professional portrait editing<br>for real photos. Natural to bold.<br>Designed for fashion, editorial<br>and creative work.</p>
+    <h1>ALTER Studio</h1>
     <div class="beauty-left-settings">
      <label class="beauty-left-model" for="beauty-model"><span>Model</span><span class="beauty-model-control"><span class="beauty-model-thumb" aria-hidden="true"></span><select id="beauty-model"><option value="seedream">Seedream 5 Pro</option><option value="seedream55" selected>Seedream 5.5</option><option value="flash">Seedream Flash</option></select></span><small>Photorealistic beauty &amp; detail</small></label>
      <label class="beauty-left-setting" for="beauty-resolution"><span>Resolution</span><select id="beauty-resolution"><option value="1k">1K</option><option value="1.5k" selected>1.5K</option><option value="2k">2K</option></select></label>
@@ -64,7 +63,7 @@
    <section id="beauty-photo-drop" class="beauty-photo" aria-label="Upload and image comparison canvas">
     <label class="beauty-photo-tile" for="beauty-photo"><img id="beauty-photo-preview" alt="Your selected photograph" hidden><span id="beauty-photo-empty" aria-hidden="true">+</span><span class="sr-only">Choose your photograph</span></label>
     <input id="beauty-photo" type="file" accept="image/jpeg,image/png,image/webp" hidden>
-    <div class="beauty-photo-caption"><strong>Use a source image.</strong><p>Upload a photo to retouch, transform or create a new look.</p><button id="beauty-change-photo" type="button">Upload image <span class="beauty-arrow" aria-hidden="true"></span></button><small>JPG, PNG or WebP · up to 10 MiB</small></div>
+    <div class="beauty-photo-caption"><strong>Upload image</strong><p>or drag and drop</p><button id="beauty-change-photo" type="button">Upload image <span class="beauty-arrow" aria-hidden="true"></span></button><small>JPG, PNG or WebP · up to 10 MiB</small></div>
     <div id="beauty-result" class="beauty-result" hidden><img id="beauty-result-image" alt="Your ALTER result"><button id="beauty-zoom-open" class="beauty-zoom-open" type="button" aria-haspopup="dialog" aria-controls="beauty-zoom-dialog" aria-label="Expand generated image"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/></svg><span>View full size</span></button><a id="beauty-download" download="pvlab-beauty.png">Download image <span class="beauty-arrow" aria-hidden="true"></span></a></div>
     <div id="beauty-processing" class="beauty-processing" hidden role="status" aria-live="polite" aria-atomic="true"><div class="beauty-processing-visual" aria-hidden="true"><span class="beauty-processing-sweep"></span><span class="beauty-processing-track"></span></div><div class="beauty-processing-copy"><small>PV LAB / ALTER</small><strong id="beauty-processing-title">Preparing your edit</strong><span id="beauty-processing-note">Checking the request</span></div></div>
    </section>
