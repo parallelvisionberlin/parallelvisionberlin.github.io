@@ -162,7 +162,8 @@ test('authenticated Inspiration skips other invisible Mood photos but includes D
 
 test('Dream Blur Inspiration injects the exact four optical references with or without a Base',()=>{
   assert.equal(shouldOmitAutomaticMoodReferencesForInspiration('dream-blur','dream-blur'),false);
-  for(const moodId of ['fashion-editorial','dreamcore','hong-kong-nights','90s-cinema','80s-film'])
+  assert.equal(shouldOmitAutomaticMoodReferencesForInspiration('90s-cinema','90s-cinema'),false);
+  for(const moodId of ['fashion-editorial','dreamcore','hong-kong-nights','80s-film'])
     assert.equal(shouldOmitAutomaticMoodReferencesForInspiration(moodId,moodId),true,moodId+' remains text-only');
   assert.equal(shouldOmitAutomaticMoodReferencesForInspiration(null,'dream-blur'),false,'Manual Mood retains references');
   assert.equal(shouldOmitAutomaticMoodReferencesForInspiration('dream-blur','fashion-editorial'),false,'Other Mood selection is independent');

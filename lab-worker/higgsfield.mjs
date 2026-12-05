@@ -1,3 +1,4 @@
+import {prepareCinema90s} from '../lab/cinema-90s.js';
 import {creditsForUsd} from './customer-billing.mjs';
 import {creditsForJobMicros} from './job-pricing.mjs';
 import {prepareWonKarNight} from '../lab/won-kar-night.js';
@@ -22,11 +23,11 @@ export function soul2Parameters(value,fail,{hasBase=true}={}){
   const strength=Number(value.identityStrength??1),resolution=value.resolution||'1080p';
   let mood={};
   if(value.moodId){
-    if(!['night-flash','won-kar-night'].includes(value.moodId))fail(400,'Soul supports Night Flash here. Choose another image model for this Mood.');
+    if(!['night-flash','won-kar-night','90s-cinema'].includes(value.moodId))fail(400,'Soul supports Night Flash here. Choose another image model for this Mood.');
     if(typeof value.moodOriginalPrompt!=='string'||!Number.isInteger(value.moodIntensity)||value.moodIntensity<1||value.moodIntensity>100)fail(400,'Choose a valid Night Flash direction and intensity.');
     // Rebuild from authored direction; never trust a client-supplied recipe.
     const prepare=value.moodId==='won-kar-night'?prepareWonKarNight:prepareSoulNightFlash;
-    const prepared=prepare(value.moodOriginalPrompt,value.moodIntensity,{hasBase});
+    const prepared=value.moodId==='90s-cinema'?prepareCinema90s(value.moodOriginalPrompt,value.moodIntensity,{engine:'soul2',hasBase}):prepare(value.moodOriginalPrompt,value.moodIntensity,{hasBase});
     if(prepared.error)fail(400,prepared.error);
     prompt=prepared.prompt;mood=prepared.metadata;
   }
@@ -42,8 +43,8 @@ export function soul2Input(p,imageUrl,referenceId){
   if(referenceId&&!ID.test(referenceId))throw new Error('Choose a valid Soul ID.');
   if(!imageUrl&&!p.prompt)throw new Error('Write a prompt or add a photograph.');
   return {...(imageUrl?{image_url:imageUrl}:{}),...(referenceId?{custom_reference_id:referenceId,custom_reference_strength:p.identityStrength}:{}),
-    prompt:['night-flash','won-kar-night'].includes(p.moodId)?p.prompt:imageUrl?((referenceId?'Reinterpret the supplied photograph with the selected character identity. Preserve the source outfit, accessories, body pose, framing, camera angle, background and lighting. Change the person’s identity to the trained character. Natural photographic skin and fabric texture.':'Reinterpret the supplied photograph with natural photographic detail. Preserve its subject, outfit, pose, composition, background and lighting unless directed otherwise. Natural skin and fabric texture.')+(p.prompt?' Additional direction: '+p.prompt:'')):p.prompt,
-    resolution:p.resolution,aspect_ratio:p.aspectRatio==='source'?'16:9':p.aspectRatio,batch_size:1,enhance_prompt:true,...(p.seed===null?{}:{seed:p.seed})};
+    prompt:['night-flash','won-kar-night','90s-cinema'].includes(p.moodId)?p.prompt:imageUrl?((referenceId?'Reinterpret the supplied photograph with the selected character identity. Preserve the source outfit, accessories, body pose, framing, camera angle, background and lighting. Change the person’s identity to the trained character. Natural photographic skin and fabric texture.':'Reinterpret the supplied photograph with natural photographic detail. Preserve its subject, outfit, pose, composition, background and lighting unless directed otherwise. Natural skin and fabric texture.')+(p.prompt?' Additional direction: '+p.prompt:'')):p.prompt,
+    resolution:p.resolution,aspect_ratio:p.aspectRatio==='source'?'16:9':p.aspectRatio,batch_size:1,enhance_prompt:p.moodId!=='90s-cinema',...(p.seed===null?{}:{seed:p.seed})};
 }
 export function higgsfieldApiUrl(path){
   const u=new URL(path,ORIGIN);

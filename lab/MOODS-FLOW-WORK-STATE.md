@@ -504,3 +504,10 @@ Updated: 2026-10-23
 - Added desktop/mobile browser cases for Dream Blur/Fallen Angel: lost submission, polling failure, asset interruption, slow job/reload and upload failure. Local Chromium absent and network download denied; GitHub runs the browser suite independently of older layout tests.
 - Production and real paid generations remain pending. No credits/provider costs incurred in these checks. Browser session at pvlab.studio/moods is signed out.
 - One guarded Worker workflow reuses existing Cloudflare deploy credentials, resource checks, --keep-vars and post-deploy settings equality; no migrations.
+
+
+### 2026-12-05 | 90s Cinema V2 draft (not deployed)
+- Baseline: `0fbfe32e5ae44c212dfb4e4e1c6f65ae1681d452`. Previous recipe: [moods.js](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/0fbfe32e5ae44c212dfb4e4e1c6f65ae1681d452/lab/moods.js#L148-L161). Previous automatic style count zero. Display assets remain archived.
+- Canonical V2 recipe/manifest: lab/cinema-90s.js. Exact owner-approved WebPs required (car first, apartment second); hash checks intentionally block missing/substituted assets. Both original binary files still need to be committed; confirm publication rights for the car photograph.
+- Compatible reference engines append two optical Style sources after customer inputs; PV Still/Soul 2 uses canonical text only to retain its single source slot and trained character ID. No paid runs. No intended change to other Moods, pricing, credits or cancellation.
+- Release blockers: exact images, existing and new unit/browser/mock tests, provider-bound payload verification, Worker-first deployment, Cloudflare production checks. Real photographic quality not verified.

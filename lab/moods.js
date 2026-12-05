@@ -1,3 +1,4 @@
+import {CINEMA_90S,prepareCinema90s,bindCinema90sHover} from './cinema-90s.js?v=20261205v2';
 import {WON_KAR_NIGHT,prepareWonKarNight} from './won-kar-night.js?v=20261106v1';
 import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
 import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1';
@@ -144,22 +145,7 @@ const ALL_MOODS=Object.freeze([
     "portrait": "PORTRAIT ROUTE: Transform existing garment colors and materials alongside luminous skin. Preserve identity and garment coverage; use a coherent dreamy film grade and broad optical bloom. Rebuild local support only where it conflicts with the transformed space. No ordinary cutout person against a dream background.",
     "architecture": "ARCHITECTURE ROUTE: Keep recognizable buildings and perspective. Cities and industrial scenes gain luminous depth through real openings, light scattering between structures and material-specific pearl reflections. Rough concrete and brick keep pores; glass/metal carry light. Coherently transform near and far space. No imported trains, pools or flooding."
   },
-  {
-    "id": "90s-cinema",
-    "name": "90s Cinema",
-    "category": "Cinema",
-    "preview": "/lab/mood-previews/hd/90s-cinema-clean-final-20261011.jpg",
-    "previewFull": "/lab/mood-bank/2026-10-11/90s-cinema/originals/90s-film.png",
-    "description": "Moody 1990s 35mm cinema, natural light and tactile film color",
-    "direction": "90s CINEMA / BELIEVABLE 35MM MOVIE STILL. Give the requested photograph the intimate, lived-in character of late-1990s independent cinema rather than a decorative retro filter. With a Base photograph, keep the exact recognizable person, face, expression, hair, anatomy, body proportions, pose, clothing, person count, original location, camera angle, crop and scene geometry; explicit user changes take priority. With text or reference-only input, follow the requested subject, reference roles and location. Source light is authoritative: preserve the original direction, position and logic of sunlight, windows, lamps, ambient shadows and contact shadows. If already backlit, gently roll off those existing highlights into the surroundings; otherwise DO NOT create backlight, golden sunset, new spotlights or glowing hair/body contours. The person and environment must share one coherent exposure, never a bright cut-out against a darkened backdrop. Use refined 35mm color-negative and print response: subtle olive/cool separation in natural shadows, honest warm skin and practical highlights, dense but readable blacks, rich imperfect midtones, creamy highlight roll-off, slight real-lens softness and fine organically integrated emulsion grain. Restrained halation only around real bright light sources, not around the silhouette. Keep the original photograph edge-to-edge, without added film frames, perforations, light leaks or scratches.",
-    "subtle": "1–34% / QUIET FILM: gentle 1990s print-color response, preserved original exposure direction, soft highlight shoulder, fine embedded 35mm grain, honest skin and lightly muted cool shadows. Do not add dramatic lighting.",
-    "moderate": "35–75% / MOODY FILM: visibly richer late-90s cinema color and density, softly lowered midtone exposure where plausible, nuanced olive/cool shadow separation, deeper readable blacks, practical warmth and tactile grain. Preserve real skin and the original scene light. No new rim lights.",
-    "intense": "76–89% / STRONG CINEMA: expressive independent-film mood with deeper naturally shaped shadows, richer photochemical color separation, imperfect midtones, gently luminous EXISTING practical highlights and clearly photographic grain. Preserve real face detail and environmental contact; no halo, theatrical relighting or staged sunset.",
-    "climax": "90–100% / MAXIMUM BELIEVABLE CINEMA: strongest physically credible 1990s film-print character. Deep, textured and still readable movie shadows; moody olive-amber color separation without green skin; pronounced but organic 35mm emulsion detail; soft real highlight roll-off and natural lens response. Intensify photographic density and atmosphere, not the number or direction of light sources. Even at 100%, preserve the original daylight/night logic and keep the subject naturally integrated with the background. Never create glowing rim outlines, a white-gold body halo, fabricated backlight or film-border graphics.",
-    "avoid": "white or gold outlines around hair and shoulders, disconnected cut-out subject, glowing silhouette, invented strong backlight, fake golden sunset, isolated spotlight or bright background patch, forced teal-orange LUT, green skin, harsh HDR sharpening, glossy digital beauty lighting, plastic retouching, excessive bloom, generic cyberpunk, pasted grain, film-gate borders, sprocket holes, perforations, artificial light leaks, scratches, frame overlays, substituted faces or people, changed pose, outfit, camera or setting unless explicitly requested",
-    "compact": "90s CINEMA / TRUE 35MM. Source light is authoritative: keep original sun, window, lamp directions and natural shadows. If already backlit, soften existing highlights; otherwise no invented golden backlight, silhouette halo or artificial spotlight. With Base, preserve face, expression, anatomy, clothing, pose, person count, camera, crop and location. For text-only or References, follow the user's subject and reference roles. Person and background share one coherent exposure, never cut-out lighting. Re-create moody late-90s photochemical color: natural skin and warm practical highlights, muted olive/cool shadows, deep readable blacks, fine integrated 35mm grain, softly rolled highlights and subtle source-only halation. Keep original image edge-to-edge without added film frames, perforations, light leaks or scratches.",
-    "compactAvoid": "fake golden body halo or rim light, invented sunset or lamps, cut-out foreground, teal-orange LUT, green skin, overbloom, digital HDR, plastic skin, pasted grain, film frame/perforations/scratches/leaks, altered face, clothes, pose or place"
-  },
+  CINEMA_90S,
   {
     "id": "polaroid-600",
     "name": "Polaroid 600",
@@ -374,6 +360,7 @@ export function prepareMoodPrompt(input='',id='',amount=60,{engine='seedream',re
     if(referenceCount>1||referenceMode==='references')return {prompt:original,metadata:{},error:'Won Kar Night accepts one Base photograph and an optional trained Soul ID.'};
     return prepareWonKarNight(original,amount,{hasBase:referenceCount===1});
   }
+  if(mood.id==='90s-cinema'&&(engine==='soul2'||MOOD_MODELS.includes(engine)))return prepareCinema90s(original,intensity,{engine,referenceCount,referenceMode});
   if(engine==='soul2'){
     if(mood.id!=='night-flash')return {prompt:original,metadata:{},error:'Soul supports Night Flash here. Choose another image model for this Mood.'};
     if(referenceCount>1||referenceMode==='references')return {prompt:original,metadata:{},error:'Soul Night Flash accepts one base photograph and an optional trained Soul ID.'};
@@ -600,11 +587,6 @@ export function prepareMoodPrompt(input='',id='',amount=60,{engine='seedream',re
             ?'IDENTITY FIRST: Base/Identity images control facial geometry, eyes, age, expression and hairline. Preserve body, pose, wardrobe, camera and original scene. Style references are optics only. GRAIN: fine integrated texture, no coarse generated noise. BLOOM: motivated scene-wide optical softness. HALATION: spread only at existing lamps, windows and specular reflections, no body halo or bright backdrop patch. WET / GLOSS: moisture sheen only on believable existing surfaces.'
             :'IDENTITY FIRST at every strength: Base/Identity references govern facial geometry, age, expression and hairline. Keep the Base location, architecture, subject, wardrobe, body, pose, camera and composition while allowing pores, hair and fabric edges to soften optically without reshaping the face. Style references contribute optical lighting, never other people. WET / GLOSS: integrate reflective moisture only into appropriate glass, floors and surfaces; no water on sofas or skin. GRAIN: fine natural photochemical texture, no coarse generated noise. BLOOM: luminous light spread across the real environment and subject, not a flat filter. HALATION: luminous spill tied to existing lamps, windows and specular reflections, no body outline, glowing silhouette or bright backdrop patch.'
         ].join(' ')
-        :mood.id==='90s-cinema'
-          ?[lite?mood.compact:mood.direction,
-            'CINEMA STRENGTH '+intensity+'/100: increase original-light film density and atmosphere, never add theatrical light sources or decorative film borders.',
-            intensity<=34?mood.subtle:intensity<=75?mood.moderate:intensity<=89?mood.intense:mood.climax
-          ].join(' ')
         :mood.id==='soft-pastel-film'
           ?[mood.direction,
             'FILM STRENGTH '+intensity+'/100: photographic color and emulsion character only, not a change of identity, location, time of day or exposure logic.',
@@ -634,7 +616,7 @@ export function prepareMoodPrompt(input='',id='',amount=60,{engine='seedream',re
           ?'The first reference is the base photograph. Preserve identity, expression, hair, body, pose, camera, framing and actual place. '+(intensity>=70?'Only small period clothing details and already-visible modern objects may change; retain garment category, colors, material and coverage.':'Keep clothes and environmental details unchanged.')+' Explicit user instructions and assigned roles take priority.'
           :'The first reference is the base photograph. Preserve face, identity, real body proportions, pose, camera, wardrobe and composition unless the user specifically asks to change them. Preservation is guidance, not a guarantee.'
     :'Honor the requested subject and composition.';
-  const prompt=[original,'PV LAB MOOD / '+mood.name+': '+style+' '+preservation+' Avoid: '+(compactDreamBlur||compactMidnight||ultraMidnight?mood.compactAvoid:compactHongKong?'flat green tint, direct flash unchanged, plastic skin, body halos, invented lamps, facial reshaping, flat fog, copied Style scenes':((mood.id==='90s-cinema'&&lite)||compactDreamcore||compact80s||compactBerlinRave||compactSyntheticRomance||(hyperPop&&lite))?mood.compactAvoid:mood.avoid)+'.'].filter(Boolean).join('\n\n');
+  const prompt=[original,'PV LAB MOOD / '+mood.name+': '+style+' '+preservation+' Avoid: '+(compactDreamBlur||compactMidnight||ultraMidnight?mood.compactAvoid:compactHongKong?'flat green tint, direct flash unchanged, plastic skin, body halos, invented lamps, facial reshaping, flat fog, copied Style scenes':(compactDreamcore||compact80s||compactBerlinRave||compactSyntheticRomance||(hyperPop&&lite))?mood.compactAvoid:mood.avoid)+'.'].filter(Boolean).join('\n\n');
   const budget=lite?3000:5000,over=prompt.length-budget;
   return {prompt,metadata:{moodId:mood.id,moodIntensity:intensity,moodOriginalPrompt:original,...(hkVariant?{moodVariant:hkVariant}:{}),...(finish?{filmFinish:finish}:{})},
     error:over>0?'Direction and Mood exceed '+budget.toLocaleString()+' characters by '+over.toLocaleString()+'. The Mood stays unchanged; shorten your direction.':(!original&&!referenceCount?'Describe a subject or add an image before generating with a mood.':'')};
@@ -731,7 +713,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     'night-flash':'After-dark flash',
     'fisheye-2000':'Raw fisheye, hard flash, Y2K',
     'dreamcore':'Pearl light, liminal spaces',
-    '90s-cinema':'35mm warmth and texture',
+    '90s-cinema':'35mm color and organic grain',
     'polaroid-600':'Instant film, imperfect flash',
     'fashion-editorial':'Refined fashion direction',
     'berlin-rave':'Underground couture',
@@ -762,7 +744,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     card.setAttribute('aria-label','Select '+mood.name);if(!onChoose)card.setAttribute('aria-pressed','false');
     card.title=mood.description;card.setAttribute('aria-description',moodDiscoveryGroup(mood.id)?mood.description+' '+moodDiscoveryDisclosure(mood.id):mood.description);
     const media=document.createElement('span');media.className='moods-card-media moods-look-'+mood.id;
-    const image=document.createElement('img');image.src=moodPreviewURL(mood);image.onerror=()=>{image.onerror=null;image.src=mood.preview;};image.alt='';image.loading='lazy';image.decoding='async';media.append(image);
+    const image=document.createElement('img');image.src=moodPreviewURL(mood);image.onerror=()=>{image.onerror=null;image.src=mood.preview;};image.alt='';image.loading='lazy';image.decoding='async';media.append(image);if(mood.id==='90s-cinema')bindCinema90sHover(card,image);
     const info=document.createElement('span');info.className='moods-card-copy';
     const title=document.createElement('strong');title.textContent=mood.name;
     const subtitle=document.createElement('small');subtitle.textContent=onChoose?mood.description:mood.ownerOnly?'PV Soul · Owner test':captions[mood.id]||mood.description;info.append(title,subtitle);
@@ -817,7 +799,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     selectedLabel.hidden=!chosen;
     const soulNightFlash=getEngine()==='soul2';
     const privateMood=chosen?.ownerOnly===true;
-    const compatible=privateMood?soulNightFlash:MOOD_MODELS.includes(getEngine())||(soulNightFlash&&(!selected||selected==='night-flash'));
+    const compatible=privateMood?soulNightFlash:MOOD_MODELS.includes(getEngine())||(soulNightFlash&&(!selected||['night-flash','90s-cinema'].includes(selected)));
     hint.textContent=compatible?'':privateMood?'Choose PV Soul to test Won Kar Night.':soulNightFlash?'Soul supports Night Flash here. Choose another image model for this Mood.':'This image model does not support Moods. Try Seedream Pro or Lite, Krea 3, Nano Banana, Qwen Image 3.0 or Z-Image Spicy.';
     switcher.textContent=privateMood?'Use PV Soul':publicSwitcherText;
     hint.hidden=compatible;

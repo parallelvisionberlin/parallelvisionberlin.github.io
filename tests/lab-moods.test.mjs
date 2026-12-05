@@ -306,7 +306,7 @@ test('Gallery hover metadata identifies the exact image model',()=>{
 
 test('90s Cinema thumbnail and applied mood share photographic 35mm color',()=>{
   const preset=moodById('90s-cinema');
-  assert.equal(preset.preview,'/lab/mood-previews/hd/90s-cinema-clean-final-20261011.jpg');
+  assert.equal(preset.preview,'/lab/mood-references/90s-cinema/02-apartment.webp');
   for(const intensity of [15,60,100]){
     const result=prepareMoodPrompt('A person in a room','90s-cinema',intensity,{engine:'seedream',referenceCount:1});
     assert.equal(result.error,'');
@@ -792,4 +792,51 @@ test('Saved Mood never recompiles its curated base to fit additional user direct
   assert.ok(saved.prompt.includes(input)&&saved.prompt.includes(board.direction));
   assert.match(saved.error,/exceed 5,000 characters by [\d,]+/);
   assert.equal(saved.prompt,preparePersonalMoodPrompt(input,board,85,{engine:'seedream',referenceCount:10}).prompt);
+});
+
+import {createHash} from 'node:crypto';
+import {CINEMA_90S,CINEMA_90S_REFERENCES,CINEMA_90S_STYLE_ENGINES} from '../lab/cinema-90s.js';
+import {moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from '../lab/mood-references.js';
+import {compileImagePrompt} from '../lab/reference-guidance.js';
+import {soul2Parameters,soul2Input} from '../lab-worker/higgsfield.mjs';
+import {soulNightFlashQuoteMatches} from '../lab/night-flash-soul.js';
+test('90s Cinema V2 requires the exact two approved original assets',()=>{
+  assert.deepEqual(moodById('90s-cinema'),CINEMA_90S);
+  assert.equal(CINEMA_90S_REFERENCES.length,2);
+  for(const ref of CINEMA_90S_REFERENCES)assert.equal(createHash('sha256').update(readFileSync(new URL('..'+ref.url,import.meta.url))).digest('hex'),ref.sha256);
+  assert.equal(CINEMA_90S.preview,CINEMA_90S_REFERENCES[1].url);
+  assert.equal(CINEMA_90S.hover,CINEMA_90S_REFERENCES[0].url);
+});
+test('90s Cinema V2 plans two hidden style inputs after customer sources',()=>{
+  for(const engine of CINEMA_90S_STYLE_ENGINES)for(const hasBase of [true,false]){
+    const direction='A person in a quiet room in ordinary daylight';
+    const recipe=prepareMoodPrompt(direction,'90s-cinema',80,{engine,referenceCount:hasBase?1:0});
+    assert.equal(recipe.error,'');
+    const settings={type:'image',mode:'image',engine,aspectRatio:hasBase?'3:4':'auto',referenceMode:'base',referenceRoles:hasBase?[{name:'customer.webp',role:'base',note:''}]:[],prompt:recipe.prompt,...recipe.metadata};
+    const plan=moodReferencePlan(settings);
+    assert.deepEqual(plan.references.map(ref=>ref.file),['01-car-interior.webp','02-apartment.webp']);
+    assert.ok(plan.references.every(ref=>isMoodStyleReference(ref.label)));
+    assert.equal(plan.settings.aspectRatio,hasBase?'3:4':'16:9');
+    assert.deepEqual(plan.settings.referenceRoles.map(ref=>ref.role),hasBase?['base','style','style']:['style','style']);
+    assert.equal(moodReferencePlan(plan.settings).references.length,0);
+    const compiled=compileImagePrompt(plan.settings.prompt,plan.settings.referenceRoles,plan.settings);
+    assert.ok(compiled.length<=(engine==='seedreamlite'?3000:5000));
+    assert.equal((compiled.match(/PV LAB MOOD \/ 90s Cinema:/g)||[]).length,1);
+    assert.ok(compiled.includes(direction));
+  }
+  assert.equal(shouldOmitAutomaticMoodReferencesForInspiration('90s-cinema','90s-cinema'),false);
+  assert.equal(moodReferencePlan({type:'image',mode:'image',engine:'zspicy',moodId:'90s-cinema'}).references.length,0);
+});
+test('90s Cinema V2 PV Still retains its sole source slot and canonical text',()=>{
+  const recipe=prepareMoodPrompt('Keep the subject','90s-cinema',80,{engine:'soul2',referenceCount:1});
+  assert.equal(recipe.error,'');
+  const fail=(status,message)=>{throw Error(status+': '+message);};
+  const p=soul2Parameters({type:'image',resolution:'1080p',prompt:recipe.prompt,...recipe.metadata},fail,{hasBase:true});
+  assert.equal(p.prompt,recipe.prompt);
+  assert.ok(soulNightFlashQuoteMatches(recipe.metadata,p));
+  const input=soul2Input(p,'https://example.invalid/customer.webp',null);
+  assert.equal(input.image_url,'https://example.invalid/customer.webp');
+  assert.equal(input.prompt,p.prompt);
+  assert.equal(input.enhance_prompt,false);
+  assert.equal(input.image_urls,undefined);
 });
