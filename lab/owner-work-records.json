@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T02:36:41.122Z",
+  "updatedAt": "2026-12-05T03:52:15Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7682,32 +7682,54 @@
       "id": "pv-still-public-confirmation",
       "title": "PV Still public customer confirmation",
       "component": "Image / PV Still / Worker",
-      "status": "needs_verification",
+      "status": "deployed",
       "summary": "A second read of the consumed confirmation stream returned HTTP 400 before the job reservation. The Worker now passes the validated confirmation to the Higgsfield route after enforcing the stored-prompt safety check.",
-      "nextAction": "Confirm production deployment, verify the live customer route, and record the release receipt.",
-      "updatedAt": "2026-12-05",
+      "nextAction": "Confirm the next real customer PV Still completion and reconcile its job and ledger. Private incident and credit details stay outside this public record.",
+      "updatedAt": "2026-12-05T03:52:15Z",
       "baselineSha": "1579dc940f61784d62e7d4fa92dc9c2e3a13ce78",
-      "reviewedSha": null,
+      "reviewedSha": "d94629d5dbd1f7b80632327ab8236ace44058c53",
       "branch": "fix/pv-still-public-confirm-20261205",
       "files": [
         "lab-worker/worker.mjs",
         "tests/lab-worker.test.mjs"
       ],
-      "links": [],
+      "links": [
+        {
+          "label": "Merged fix",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1341"
+        },
+        {
+          "label": "Verified Worker release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47475357913"
+        }
+      ],
       "tests": [
         {
           "label": "Public customer confirmation",
           "result": "passed",
           "scope": "Signed customer fixture. Base-photo and text-only quotes, bounded JSON, safety, single debit, definite rejection and refund, and replay.",
           "source": "tests/lab-worker.test.mjs"
+        },
+        {
+          "label": "Desktop and mobile customer Image Deck",
+          "result": "passed",
+          "scope": "Chromium, 1440 × 900 and touch 390 × 844. The actual frontend submitted valid confirmation JSON to the Worker. Base and text-only queued one provider fixture job. A definite provider rejection returned one refund."
+        },
+        {
+          "label": "Release checks",
+          "result": "passed",
+          "scope": "Trusted Worker verification and production release succeeded.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47475357913"
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "verified",
         "environment": "Cloudflare Worker parallel-vision-lab",
-        "sourceSha": null,
+        "sourceSha": "d94629d5dbd1f7b80632327ab8236ace44058c53",
+        "observedAt": "2026-12-05T03:51:44Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47475357913",
         "limitations": [
-          "No live provider completion verified by the local fixture."
+          "Real signed-in fulfillment is tracked separately from the verified release."
         ]
       },
       "evidence": [
@@ -7716,6 +7738,13 @@
           "summary": "Both customer paths reproduced HTTP 400 on the incident release and pass on the corrected Worker.",
           "scope": "Worker fetch with local provider and database fixtures.",
           "source": "tests/lab-worker.test.mjs",
+          "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "summary": "Version 0f1a935a-2172-4a3c-a8d5-2b73a253c4ce at 100% traffic. Direct inspection confirmed validated-object reuse and stored-prompt safety. Public health returned pv-lab-2026-12-05-pv-still-confirm.",
+          "scope": "Deployed Worker bundle, bindings, traffic allocation and public health endpoint.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47475357913",
           "limitations": []
         }
       ],
