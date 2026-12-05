@@ -1,0 +1,39 @@
+name: Inspect Full Editorial reference incident
+on:
+  push:
+    branches: [audit/editorial-reference-20261205]
+    paths: [.github/workflows/inspect-editorial-reference.yml]
+permissions:
+  contents: read
+jobs:
+  inspect:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Read incident window aggregates
+        env:
+          CF_ACCESS: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          node --input-type=module <<'JS'
+          const root='https://api.cloudflare.com/client/v4/accounts/a40ce1725295563a7b7db9fc3160480a';
+          const from=Date.parse('2026-12-05T04:05:00Z'),to=Date.parse('2026-12-05T04:20:00Z');
+          async function read(path,body) {
+            const response=await fetch(root+path,{method:body?'POST':'GET',headers:{Authorization:'Bearer '+process.env.CF_ACCESS.trim(),'Content-Type':'application/json'},body:body?JSON.stringify(body):undefined});
+            const data=await response.json();if(!response.ok||!data.success)throw Error('Cloudflare '+response.status+' '+JSON.stringify(data.errors?.map(e=>e.code)));return data.result;
+          }
+          const settings=await read('/workers/scripts/parallel-vision-lab/settings');
+          console.log('Observability',JSON.stringify(settings.observability));
+          const db=settings.bindings.find(b=>b.name==='LAB_DB'&&b.type==='d1').id;
+          const query=async sql=>(await read('/d1/database/'+db+'/query',{sql,params:[from,to]}))[0].results;
+          console.log('Job states',await query('SELECT state, COUNT(*) AS n FROM jobs WHERE created_at>=? AND created_at<? GROUP BY state'));
+          console.log('Generation ledger',await query("SELECT kind, COUNT(*) AS entries, SUM(delta_credits) AS credits FROM lab_credit_entries WHERE created_at>=? AND created_at<? AND kind IN ('generation','refund') GROUP BY kind"));
+          console.log('Campaign jobs',await query("SELECT COUNT(*) AS jobs, COUNT(DISTINCT owner_id) AS accounts FROM jobs WHERE created_at>=? AND created_at<? AND instr(upper(json_extract(params,'$.prompt')),'CAMPAIGN SHOT')>0"));
+          const filters=[{key:'$workers.scriptName',type:'string',operation:'eq',value:'parallel-vision-lab'}];
+          try{
+            const data=await read('/workers/observability/telemetry/query',{queryId:'full-editorial-dec05',timeframe:{from,to},view:'events',limit:100,parameters:{datasets:['cloudflare-workers'],filters}});
+            const events=data.events?.events||[];console.log('Telemetry counts',events.length,data.events?.count);
+            for(const event of events){const str=JSON.stringify(event);if(!/reference preparation|Upload commit|verification is busy/i.test(str))continue;
+              const selected={};const visit=o=>{if(!o||typeof o!=='object')return;for(const [k,v] of Object.entries(o)){if(['httpStatus','attempt','code','status'].includes(k)&&typeof v==='number')selected[k]=v;if(['stage','kind','outcome'].includes(k)&&['Upload commit','Reference transfer','Upload ticket','retry','failed','http','rejected','transport','timeout'].includes(v))selected[k]=v;visit(v);}};visit(event);
+              console.log('Reference event',event.timestamp,JSON.stringify(selected),'busy phrase',/verification is busy/i.test(str));}
+          }catch(e){console.log('Telemetry unavailable',e.message)}
+          JS
