@@ -81,10 +81,13 @@ elements.redeemForm.addEventListener("submit",async event=>{
   }catch(error){
     if(!sameSession())return;
     if(error.code==="already_redeemed"){
-      try{const credits=await api("/api/nina/credits");if(!updateBalance(credits.balance,credits.remainingSeconds))return}catch{}
+      let refreshed=false;
+      try{const credits=await api("/api/nina/credits");refreshed=updateBalance(credits.balance,credits.remainingSeconds)}catch{}
       if(!sameSession())return;
       elements.redeemCode.value="";
-      elements.redeemStatus.textContent=language==="de"?"Dieser Code wurde deinem Konto bereits gutgeschrieben. Keine weiteren Credits hinzugefügt.":"This code has already been applied to your account. No additional credits were added.";
+      elements.redeemStatus.textContent=language==="de"
+        ? "Dieser Code wurde deinem Konto bereits gutgeschrieben. Keine weiteren Credits hinzugefügt."+(refreshed?"":" Bitte lade die Seite neu, um dein Guthaben zu sehen.")
+        : "This code has already been applied to your account. No additional credits were added."+(refreshed?"":" Refresh the page to see your balance.");
       void loadAccount().catch(()=>{});
     }else if(error.code&&[400,401,404,409].includes(error.status)&&error.code!=="redemption_failed"){
       elements.redeemStatus.textContent=error.message;
