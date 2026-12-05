@@ -123,6 +123,8 @@ def run_checks(browser, width):
     fresh(view="overview")
     expect(page.locator("#adminViewTitle")).to_have_text("Overview")
     expect(page.locator("#todayMetrics .admin-metric")).to_have_count(6)
+    expect(page.locator("#overviewSalesMetrics .admin-metric")).to_have_count(3)
+    expect(page.locator("#overviewSalesMetrics")).to_contain_text("Paid purchases")
     expect(page.locator("#adminRecentPreview tr")).to_have_count(2)
     expect(page.locator("#transcriptExport")).to_be_hidden()
     assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "dashboard must fit viewport"
