@@ -571,3 +571,7 @@ footer {border-top-color:#353638;color:#9b9c9e;font-size:10px}
 
 /* Keep navigation visually steady while reference preparation temporarily locks tabs. */
 #studio-header .tool-switch .tool-tab:disabled{opacity:1;cursor:default}
+
+/* Public generation quote: price is secondary to the action. */
+#quote-dialog #quote-price[hidden]{display:none!important}
+#confirm-generation .quote-button-credits{font-size:.85em;font-weight:400;opacity:.8}

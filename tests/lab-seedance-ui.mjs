@@ -209,9 +209,9 @@ try{
   await choose(customer,'text');
   await customer.page.click('#generate');
   await customer.page.locator('#quote-dialog').waitFor({state:'visible'});
-  assert.equal(await customer.page.locator('#quote-price').innerText(),'222 PV credits');
+  assert.equal(await customer.page.locator('#quote-price').isVisible(),false);
   assert.equal(await customer.page.locator('#quote-limit').innerText(),'Reserved from your balance when you confirm.');
-  assert.equal(await customer.page.locator('#confirm-generation').innerText(),'Generate · 222 PV credits');
+  assert.equal(await customer.page.locator('#confirm-generation').innerText(),'Generate · 222 credits');
   assert.doesNotMatch(await customer.page.locator('#quote-dialog').innerText(),/[€$]|EUR|USD|equivalent/);
   assert.equal(count(customer,'/api/jobs'),0,'Credit review never submits automatically');
   assert.equal(await customer.page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false);

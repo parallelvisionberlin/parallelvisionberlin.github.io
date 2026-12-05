@@ -61,7 +61,12 @@ try{
   assert.equal(quotes.length,2);
   assert.equal(jobs.length,0);
   assert.equal(await page.locator('#confirm-generation').isEnabled(),true);
-  if(role==='customer')assert.match(await page.locator('#quote-price').innerText(),/PV credits/);
+  if(role==='customer'){
+    assert.equal(await page.locator('#quote-price').isVisible(),false);
+    assert.match(await page.locator('#confirm-generation .quote-button-credits').innerText(),/credits/);
+    const style=await page.locator('#confirm-generation .quote-button-credits').evaluate(e=>({child:parseFloat(getComputedStyle(e).fontSize),parent:parseFloat(getComputedStyle(e.parentElement).fontSize)}));
+    assert.ok(style.child<style.parent);
+  }else assert.equal(await page.locator('#quote-price').isVisible(),true);
   await page.keyboard.press('Escape');
   await page.locator('#prompt').fill('');
   await page.waitForFunction(()=>!document.getElementById('generate').dataset.credits);

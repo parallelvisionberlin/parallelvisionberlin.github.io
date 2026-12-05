@@ -104,8 +104,9 @@ try{
     assert.match(limit,/Estimated final supplier cost: \$4\.4902/);
     assert.match(limit,/Supplier hold: \$15\.1034/);
   }else{
-    assert.equal(price,'2,417 PV credits','Customers see the conservative maximum credit charge');
-    assert.match(limit,/Upper-bound PV LAB charge: 2,417 credits/);
+    assert.equal(await page.locator('#quote-price').isVisible(),false);
+    assert.equal(await page.locator('#confirm-generation').innerText(),'Generate · 2,417 credits');
+    assert.match(limit,/Upper-bound PV LAB charge shown on the button/);
   }
   assert.equal(x.accepted(),0,'Quote review cannot submit automatically');
   assert.equal(await page.locator('#video-detail-cost-row').count(),1,'Saved Extend inspector can show supplier settled cost');

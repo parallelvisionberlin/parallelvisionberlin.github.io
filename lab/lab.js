@@ -4638,6 +4638,15 @@ $('generate').onclick=async()=>{if(tool==='image')return submitImageSnapshot();
   $('quote-reference-cost-ack').checked=false;
   $('quote-reference-cost-ack').onchange=()=>{$('confirm-generation').disabled=referenceCostWarning&&!$('quote-reference-cost-ack').checked;};
   $('confirm-generation').textContent=conservativeExtend&&customerMode?`Generate · ${q.creditCost.toLocaleString()} credits`:fixedTransformRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:editEstimate?(customerMode?`Generate · up to ${quotedCredits}`:'Confirm & generate'):(videoLabels?.confirm||'Confirm & generate');
+  $('quote-price').hidden=customerMode;
+  if(customerMode){
+    const creditLabel=document.createElement('span');
+    creditLabel.className='quote-button-credits';
+    creditLabel.textContent=' · '+((editEstimate&&!fixedTransformRetail&&!conservativeExtend)?'up to ':'')+quotedCredits;
+    $('confirm-generation').replaceChildren(document.createTextNode('Generate'),creditLabel);
+    if(conservativeExtend)$('quote-limit').textContent=$('quote-limit').textContent.replace('Upper-bound PV LAB charge: '+q.creditCost.toLocaleString()+' credits for ','Upper-bound PV LAB charge shown on the button covers ');
+    if(isImage&&!editEstimate)$('quote-limit').textContent='Maximum charge shown on the button is reserved before generation.';
+  }
   $('quote-expiry').textContent='Valid until '+new Date(q.expiresAt).toLocaleTimeString()+'. No automatic repricing. '+(q.settings.transferNotes||[]).join(' ');
   $('quote-provider-caution').textContent=conservativeExtend
     ?'This is an estimate based on the verified original clip and SpicyAPI\'s source-plus-output billing description, not a settled invoice. The English documentation differs. The supplier maximum remains reserved until the provider confirms the actual charge. No generation starts without confirmation.'
@@ -6880,6 +6889,7 @@ async function submitImageSnapshot(){
         currentQuote=quotes.length===1?q:{...q,imageQuotes:quotes,expiresAt:Math.min(...quotes.map(quote=>quote.expiresAt))};
         $('quote-settings').textContent='PV Still / '+(q.settings.characterName||'No character selected')+' / '+q.settings.resolution.toUpperCase()+' / '+q.settings.aspectRatio+' / '+(q.sourceId?'Base photo':'Text to image');
         $('confirm-generation').textContent='Confirm & generate';
+        $('quote-price').hidden=false;
         $('quote-price').textContent=money(totalUsd);
         $('quote-limit').textContent='Live estimate for '+quotes.length+' image'+(quotes.length===1?'':'s')+': '+money(totalUsd)+' USD.';
         $('quote-expiry').textContent='Valid until '+new Date(currentQuote.expiresAt).toLocaleTimeString()+'. '+quotes.length+' image'+(quotes.length===1?'':'s')+'. No generation or charge yet.';
