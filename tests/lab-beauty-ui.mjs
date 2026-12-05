@@ -562,6 +562,21 @@ try{
     const after=await page.evaluate(()=>Object.fromEntries(['makeup','hair','skin','light','color'].map(k=>[k,document.getElementById('beauty-'+k).value])));
     assert.equal(after[category],option.id);
     for(const other of Object.keys(before))if(other!==category)assert.equal(after[other],before[other],'A category never changes another category');
+    if(category==='skin' && option.id!=='keep'){
+     const preview=control.locator('.beauty-choice-photo');
+     assert.match(await preview.getAttribute('style'),new RegExp('skin-20261203/'+option.id+'-card\\.webp'));
+     await page.locator('#beauty-reference-open').click();
+     const dialog=page.locator('#beauty-reference-dialog');
+     assert.equal(await dialog.locator('[aria-selected=true]').getAttribute('id'),'expanded-tab-skin');
+     await page.waitForFunction(()=>{
+      const image=document.getElementById('beauty-reference-image');
+      return image.complete&&image.naturalWidth===896&&image.naturalHeight===896;
+     });
+     assert.match(await dialog.locator('#beauty-reference-image').getAttribute('src'),new RegExp('/'+option.id+'-preview\\.webp$'));
+     if(['natural','fresh'].includes(option.id))await dialog.screenshot({path:'test-results/beauty-skin-'+option.id+'-'+width+'.png'});
+     await dialog.getByRole('button',{name:'Cancel',exact:true}).click();
+     assert.equal(await page.locator('#beauty-skin').inputValue(),option.id);
+    }
    }
   }
   await page.locator('#beauty-tab-hair').click();

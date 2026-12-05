@@ -197,3 +197,6 @@ html:has(#beauty-reference-dialog[open]) {overflow:hidden}
   content: "";
   background: var(--preview-thumb) center / contain no-repeat;
 }
+
+/* The approved Skin photographs already contain their named finish. */
+#beauty-panel-skin .beauty-choice-list .beauty-choice-photo {filter:none}

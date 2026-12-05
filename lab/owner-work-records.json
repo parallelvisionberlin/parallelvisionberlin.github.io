@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-04T23:42:04.508Z",
+  "updatedAt": "2026-12-05T01:21:30Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7384,24 +7384,24 @@
       "title": "ALTER Skin and Light masters and Full Editorial completion",
       "component": "Studios",
       "status": "needs_verification",
-      "summary": "Latest main d634b9b already publishes equal Full Editorial decks, Platform and explicit-only ALTER expansion. Live desktop and responsive production pages confirm these behaviors. Skin and Light completion is blocked by missing approved, consistent individual masters. The recovered December 3 Skin package contains different subjects/poses; its integration would violate the current common-identity/framing requirement.",
-      "nextAction": "Locate the approved individual Skin/Light originals identified by the owner. Reconcile the existing Skin PR #907 against current main and review those exact photos in compact/expanded layouts before integration. Retain the current published interface and reuse the verified source/browser results.",
-      "baselineSha": "d634b9b478901a60dd1db7e99508d0dd3c743281",
-      "reviewedSha": "d634b9b478901a60dd1db7e99508d0dd3c743281",
+      "summary": "Recovered the later December 3 approval and exact final Skin package. All eight approved Skin portraits are integrated locally with separate compact and expanded files and byte-level provenance. Previously published Full Editorial parity, Platform and explicit ALTER expansion remain verified. Four native high-resolution Light originals remain unlocated.",
+      "nextAction": "Finish the existing PR #907 scoped CI, merge, await its exact Cloudflare Pages publication and independently verify the live Skin cards and expanded previews. Recover the exact Daylight, Soft studio, Low key and Window native masters before claiming Light quality completion.",
+      "baselineSha": "5ed03afc26928b9e1e0a23239fbd74da901f60b6",
+      "reviewedSha": null,
       "branch": "fix/alter-catalog-cache-20261107",
       "files": [
         "lab/beauty.html",
-        "lab/beauty-approved-20261029.js",
-        "lab/beauty-expanded-look.js",
-        "lab/beauty-look-catalog.js",
-        "lab/BEAUTY-WORK-STATE.md",
-        "lab/full-editorial-atelier.css",
-        "lab/full-editorial.js",
-        "lab/visuals/editorial-directions/platform/catalog.js"
+        "lab/beauty-category-labels.css",
+        "lab/visuals/beauty/atelier/skin-20261203",
+        "tests/fixtures/alter-skin-collection.json",
+        "tests/lab-beauty-skin.test.mjs",
+        "tests/lab-beauty-ui.mjs",
+        ".github/workflows/pv-lab-beauty.yml",
+        "lab/BEAUTY-WORK-STATE.md"
       ],
       "links": [
         {
-          "label": "Existing Skin candidate",
+          "label": "Existing approved Skin integration PR",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/907"
         },
         {
@@ -7442,20 +7442,25 @@
           "observedAt": "2026-12-04T23:42:04.508Z"
         },
         {
-          "label": "Asset recovery and consistency review",
-          "result": "documented",
-          "scope": "ALTER-Skin-release.zip SHA-256 5af3f11d493ecc2f7a5b79bab3659933613632267b01a2dbf1ef7ed5107ff281 has eight 1122 × 1402 masters with different identities/poses. Eight Skin Finishes Lookbook.png is a 1774 × 887 labelled composite, approximately 443 px per panel. Current Skin uses 450 × 300 files. Daylight, Soft studio, Low key and Window remain 444 × 278."
+          "label": "Approved Skin provenance and affected source contracts",
+          "result": "passed",
+          "scope": "32 Node tests passed. All 24 recovered files match the original approved manifest. The locked hero and composition stylesheet retain their published hashes.",
+          "source": "tests/lab-beauty-skin.test.mjs",
+          "observedAt": "2026-12-05T01:21:30Z"
+        },
+        {
+          "label": "Candidate desktop and responsive Skin visual review",
+          "result": "passed",
+          "scope": "Actual browser screenshots at 1363 × 936 and 390/320 CSS-pixel frames were compared to the approved QA sheet. Compact choices stay compact. Dedicated Expand opens active Skin with 896 × 896 files. Zero horizontal page overflow. Desktop frames are separate from a physical handset.",
+          "observedAt": "2026-12-05T01:21:30Z"
         }
       ],
       "deployment": {
-        "state": "blocked",
-        "sourceSha": "d634b9b478901a60dd1db7e99508d0dd3c743281",
-        "environment": "Existing production Cloudflare Pages / pvlab-studio",
-        "observedAt": "2026-12-04T23:42:04.508Z",
-        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145259306249",
+        "state": "pending",
+        "sourceSha": null,
+        "environment": "Cloudflare Pages / pvlab-studio",
         "limitations": [
-          "Current layouts are deployed as Pages 8f3956a0-52dd-4bd6-ad45-321d98fa6e8d. The requested Skin/Light asset completion is not deployed.",
-          "No application, provider, price, authentication or Worker changes were needed for the verified published items."
+          "Skin integration awaits #907 CI, merge and independent production verification. Four native Light masters remain unrecovered."
         ]
       },
       "evidence": [
@@ -7471,27 +7476,33 @@
         },
         {
           "kind": "documented",
-          "summary": "Recovered the saved source package and visually compared its QA sheet and the same-subject reference sheet. The candidate repeats the heterogeneous Hair/Skin portrait compositions. Native high-resolution approved common-subject Skin/Light masters have not been identified. An earlier conversation claim about three 1254 px Skin originals supplied no filenames or retrievable asset IDs.",
-          "scope": "Asset provenance and unresolved master recovery",
+          "summary": "Recovered the later December 3, 19:28 UTC owner direction to refine, integrate and publish the final eight Skin portraits. This specifically approved release supersedes the earlier common-subject draft. The previous blocking conclusion was incorrect.",
+          "scope": "Owner approval and asset provenance",
           "source": "lab/BEAUTY-WORK-STATE.md",
-          "observedAt": "2026-12-04T23:42:04.508Z",
+          "observedAt": "2026-12-05T01:21:30Z",
           "limitations": [
-            "A saved release package is a candidate, and visual inspection shows it conflicts with the current identity/crop constraints.",
-            "No paid generation, synthetic replacement, upscaling or customer mutation."
+            "Light still requires the exact native originals for four options."
           ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "All 24 Skin assets match the approved ZIP manifest. Compact card and expanded preview paths are verified independently. The locked hero composition remains byte-identical.",
+          "scope": "Skin-only asset integration",
+          "source": "tests/lab-beauty-skin.test.mjs",
+          "observedAt": "2026-12-05T01:21:30Z",
+          "limitations": []
         }
       ],
       "blockers": [
-        "Approved individual Skin masters with the same canonical subject/camera/framing have not been recovered.",
-        "Four named Light examples still have only low-resolution 444 × 278 sources in the current catalog. A coherent high-resolution collection has not been recovered.",
-        "The owner was asked for the file, folder or chat holding the consistent individual originals; no answer was available at this checkpoint."
+        "Native high-resolution originals for Light Daylight, Soft studio, Low key and Window remain unlocated after saved-file, conversation and repository recovery. Current recovered delivery files are 444 × 278."
       ],
       "doNotRepeat": [
-        "Reuse #1329 Platform, #1332 three-way geometry and #1303/#1306/#1309 ALTER layout implementations.",
-        "Do not apply the heterogeneous December 3 Skin package as if it were the same-subject series.",
+        "Reuse published #1329 Platform, #1332 three-deck parity and #1303/#1306/#1309 ALTER layout implementations.",
+        "The final December 3 Skin release has specific later approval. Do not block it using the earlier common-model draft.",
+        "Retain the eight approved Light photographs while recovering their exact native masters.",
         "The separate production stability work and its administrative/provider blockers are outside this task."
       ],
-      "updatedAt": "2026-12-04T23:42:04.508Z"
+      "updatedAt": "2026-12-05T01:21:30Z"
     }
   ]
 }
