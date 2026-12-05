@@ -93,13 +93,20 @@ def run_checks(browser, width):
     js = (ROOT / "js/nina-admin.js").read_text().split("\n", 1)[1]
     js = "const Clerk = window.Clerk;\n" + js
 
-    def fresh(mode="normal"):
+    def navigate(view):
+        page.locator(f'.admin-side-nav [data-admin-nav="{view}"]').click()
+        expect(page.locator(f'[data-admin-view="{view}"]')).to_be_visible()
+        expect(page.locator(f'.admin-side-nav [data-admin-nav="{view}"]')).to_have_attribute("aria-current", "page")
+
+    def fresh(mode="normal", view="sessions"):
         page.goto("about:blank")
         page.set_content(html)
         page.add_style_tag(content=(ROOT / "css/nina-admin.css").read_text())
         page.evaluate(BOOT, dict(mode=mode, dashboard=DASHBOARD, details={id_: detail(id_) for id_ in [CALL_A, CALL_B]}, callA=CALL_A))
         page.add_script_tag(type="module", content=js)
         expect(page.locator("#adminDashboard")).to_be_visible()
+        if view != "overview":
+            navigate(view)
 
     def set_mode(mode):
         page.evaluate("mode => window.testMode = mode", mode)
@@ -113,7 +120,20 @@ def run_checks(browser, width):
     def panel(id_):
         return page.locator("#call-panel-" + id_)
 
-    fresh()
+    fresh(view="overview")
+    expect(page.locator("#adminViewTitle")).to_have_text("Overview")
+    expect(page.locator("#todayMetrics .admin-metric")).to_have_count(6)
+    expect(page.locator("#adminRecentPreview tr")).to_have_count(2)
+    expect(page.locator("#transcriptExport")).to_be_hidden()
+    assert page.evaluate("document.documentElement.scrollWidth <= window.innerWidth"), "dashboard must fit viewport"
+    for view, selector in [("activity", "#weekMetrics"), ("sales", "#adminFunnel"), ("costs", "#adminCost"), ("promotions", "#voucherForm")]:
+        navigate(view)
+        expect(page.locator(selector)).to_be_visible()
+        expect(page.locator("#todayMetrics")).to_be_hidden()
+    navigate("overview")
+    page.locator("#adminRecentPreview .admin-preview-toggle").first.click()
+    expect(panel(CALL_A)).to_contain_text("Hello from Example Visitor")
+    navigate("transcripts")
     expect(page.locator('#transcriptDates')).to_be_hidden()
     with page.expect_download() as exported:
         page.locator('#transcriptExportForm').get_by_role('button', name='Download TXT').click()
@@ -141,6 +161,9 @@ def run_checks(browser, width):
     expect(page.locator('#transcriptExportStatus')).to_contain_text('No saved conversations')
     expect(page.locator('#transcriptExportForm button')).to_be_enabled()
     set_mode('normal')
+    navigate("sessions")
+    expect(panel(CALL_A)).to_be_visible()
+    toggle(CALL_A).click()
     toggle(CALL_A).click()
     expect(panel(CALL_A)).to_contain_text("Hello from Example Visitor")
     assert count(CALL_A) == 1, "one detail request per open"
