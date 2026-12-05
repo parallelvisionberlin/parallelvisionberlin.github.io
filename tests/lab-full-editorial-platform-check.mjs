@@ -22,7 +22,7 @@ export async function verifyPlatformCampaign(browser,platformUploads){
     await page.locator('#review-location-text + [data-edit-step="3"]').click();
    }else{
     await page.locator('#outfit-gallery .atelier-look').first().click();
-    await page.locator('#outfit-thumbs .thumb').waitFor();
+    await page.waitForFunction(()=>document.querySelector('#outfit-gallery .atelier-look').getAttribute('aria-pressed')==='true');
     await page.locator('#step-next').click();
    }
    const card=page.getByRole('button',{name:'Platform',exact:true});
@@ -70,7 +70,9 @@ export async function verifyPlatformCampaign(browser,platformUploads){
     const roles=shot.settings.referenceRoles,room=roles.findIndex(r=>r.role==='room'&&r.name===original.name);
     assert.ok(room>=0&&roles[room].note.includes('Primary location'));
     assert.equal(roles.filter(r=>r.role==='room').length,1);
-    assert.ok(roles.some(r=>r.role==='identity'));
+    if(featured)assert.ok(roles.some(r=>r.role==='custom'&&/identity/i.test(r.note)&&/original.*cloth/i.test(r.note)),
+     'The featured world keeps the subject’s identity and original clothing');
+    else assert.ok(roles.some(r=>r.role==='identity'));
     if(!featured)assert.ok(roles.some(r=>r.role==='outfit'));
     assert.doesNotMatch(shot.settings.prompt,/Chrome Desert|Mid-shot editorial|Close portrait|deliberate close framing/);
     assert.match(shot.settings.prompt,/Center the selected model or cast/);

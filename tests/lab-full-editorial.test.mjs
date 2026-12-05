@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
 import {platformLocation} from '../lab/visuals/editorial-directions/platform/catalog.js';
+import {wardrobeCollections,wardrobeLooks} from '../lab/editorial-wardrobe-catalog.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const html=read('lab/full-editorial.html');
 const js=read('lab/full-editorial.js');
@@ -14,6 +15,18 @@ test('Platform has six distinct original WebPs, a single cover and twelve full-l
  assert.ok(originals.every(bytes=>bytes.toString('ascii',8,12)==='WEBP'));
  assert.equal(new Set(originals.map(bytes=>bytes.toString('base64'))).size,6);
  assert.equal(new Set(shots).size,12);
+});
+test('The thirty wardrobe originals are individually loadable across all five collections',()=>{
+ assert.equal(wardrobeLooks.length,30);
+ assert.equal(new Set(wardrobeLooks.map(look=>look.id)).size,30);
+ assert.equal(new Set(wardrobeLooks.map(look=>look.image)).size,30);
+ const collectionIds=wardrobeCollections.map(collection=>collection.id);
+ assert.equal(collectionIds.length,5);
+ assert.deepEqual(new Set(wardrobeLooks.map(look=>look.family)),new Set(collectionIds));
+ for(const look of wardrobeLooks){
+  const original=readFileSync(new URL('../lab/'+look.image.slice(2),import.meta.url));
+  assert.equal(original.readUInt16BE(0),0xffd8,'Expected original JPEG for '+look.title);
+ }
 });
 test('Full Editorial has the approved hero and real four-step navigation',()=>{
  assert.match(html,/aria-label="Full Editorial Studio"/);
@@ -73,7 +86,7 @@ test('Upload inputs, confirmed pricing and private exports remain bounded',()=>{
 });
 
 test('Atelier references remain real and the creative steps feed real generation settings',()=>{
- for(const token of ['data-sample-kind="model"','data-sample-kind="outfit"','id="model-thumbs"','id="outfit-thumbs"','id="review-model-thumb"','id="review-outfit-thumb"','id="review-location-thumb"'])assert.ok(html.includes(token),token);
+ for(const token of ['data-sample-kind="model"','id="wardrobe-browse"','id="model-thumbs"','id="outfit-thumbs"','id="review-model-thumb"','id="review-outfit-thumb"','id="review-location-thumb"'])assert.ok(html.includes(token),token);
  for(const token of ['id="editorial-time"','id="editorial-atmosphere"','id="editorial-palette"','id="direction-summary"'])assert.ok(html.includes(token),token);
  assert.match(js,/async function toggleSample/);
  assert.match(js,/new File\(/);
@@ -173,12 +186,12 @@ test('Styling matches Identity rhythm while keeping real wardrobe references and
  const stage=html.slice(html.indexOf('id="panel-style"'),html.indexOf('id="panel-mood"'));
  const styleCss=read('lab/full-editorial-atelier.css');
  assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
- assert.match(stage,/class="atelier-section-top editorial-styling-top"/);
+ assert.match(stage,/id="wardrobe-heading"/);
  assert.match(stage,/id="outfit-gallery"/);
  assert.match(stage,/id="outfit-files"/);
  assert.match(stage,/id="styling-direction"/);
  assert.match(stage,/id="garment-guide"/);
- assert.equal((stage.match(/data-sample-kind="outfit"/g)||[]).length,6,'Original six real wardrobe cards are preserved');
+ assert.match(stage,/id="wardrobe-browse"[^>]*aria-controls="wardrobe-browser"/);
  assert.match(styleCss,/PVLAB_STYLING_IDENTITY_PARITY_20261101/);
  assert.match(styleCss,/#panel-style \.stage-visual\{height:clamp\(220px,26svh,266px\)\}/);
  assert.match(styleCss,/#panel-style \.atelier-look\{[\s\S]*?height:clamp\(300px,36svh,350px\)/);
@@ -233,7 +246,7 @@ test('Selecting or removing a model never changes Identity hero or portrait dime
  assert.match(compact, /height:clamp\(272px,33svh,295px\)/);
  assert.match(compact, /min-height:71px;margin-top:8px;padding:7px 14px/,'Strip reserves identical space before and after selection');
  assert.doesNotMatch(js, /status\('Added to '\+\(kind==='model'/,'Casting no longer inserts a below-footer success message');
- assert.match(js, /status\(kind==='model'\?'':'Reference removed\.'\)/);
+ assert.match(js, /if\(group\)removeModelGroup\(group.id\);\s*status\(''\);return;/,'Removing a cast member clears the inline status');
 });
 
 test('Identity typography clears Back and progress rail; Continue uses a subdued dark action',()=>{
@@ -330,7 +343,8 @@ test('Identity features the approved five new faces first without removing the r
  const labels=Array.from(section.matchAll(/data-sample-label="([^"]+) portrait"/g),m=>m[1]);
  assert.deepEqual(labels,['Slate','Cobalt','Pearl','Acid','Blossom','Silver','Bronze','Copper','Ivory','Nocturnal']);
  assert.match(js,/function showCastLimitNotice\(/);
- assert.match(js,/if\(kind==='model'&&modelGroups.length>=MAX_EDITORIAL_CHARACTERS\)\{showCastLimitNotice\(\);return;\}/);
+ const selectSample=js.slice(js.indexOf('async function toggleSample'),js.indexOf('function renderDirections'));
+ assert.match(selectSample,/if\(modelGroups.length>=MAX_EDITORIAL_CHARACTERS\)\{showCastLimitNotice\(\);return;\}/);
  assert.doesNotMatch(js,/Best results: up to 4 characters/);
  const styles=read('lab/full-editorial-identity-refresh.css');
  assert.match(styles,/\.editorial-cast-limit-toast\.is-visible/);
@@ -398,7 +412,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/full-editorial\.js\?v=20261130-location-deck1/);
 });
 
-test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
+test('Styling exactly reuses Identity carousel ergonomics while preserving access to the full wardrobe catalog',()=>{
  const source=read('lab/full-editorial.html');
  const styling=source.split('id="panel-style"')[1].split('id="panel-mood"')[0];
  const rules=read('lab/full-editorial-atelier.css');
@@ -408,7 +422,7 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(styling,/id="editorial-outfit-prev"/);
  assert.match(styling,/id="outfit-gallery" class="atelier-outfit-gallery editorial-outfit-track"/);
  assert.match(styling,/id="editorial-outfit-next"/);
- assert.equal((styling.match(/class="atelier-look"/g)||[]).length,6,'Preserve all six wardrobe photos');
+ assert.ok(styling.indexOf('id="wardrobe-assignments"')>styling.indexOf('id="outfit-gallery"'),'Character assignments follow the garment rail');
  assert.match(styling,/id="outfit-thumbs"/);
  assert.match(styling,/id="add-outfits"/,'Upload route remains present outside Reference looks');
  assert.match(rules,/PVLAB_STYLING_IDENTITY_CAROUSEL_PARITY_20261123/);
@@ -424,7 +438,7 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(script,/Math\.exp\(-dt\/105\)/);
  assert.match(script,/function handleStylingWheel\(event\)/);
  assert.match(script,/\$\('outfit-gallery'\)\.addEventListener\('wheel',handleStylingWheel,\{passive:false\}\)/);
- assert.match(script,/\$\('editorial-outfit-pinned-upload'\)\.addEventListener\('click'/);
+ assert.match(script,/'editorial-outfit-pinned-upload'[^\n]*addEventListener\('click',requestOutfitUpload\)/);
  assert.match(script,/if\(next!==2\)stopStylingWheelCoast\(\)/);
 });
 
@@ -479,12 +493,12 @@ test('Styling matches approved Identity typography and Composition-like directio
  assert.match(markup,/id="styling-direction" maxlength="800"/);
  assert.equal((markup.match(/id="styling-direction"/g)||[]).length,1);
  assert.equal((html.match(/id="step-next"/g)||[]).length,1);
- assert.equal((markup.match(/class="atelier-look"/g)||[]).length,6);
+ assert.match(markup,/id="wardrobe-characters" role="group"/);
  assert.match(parity,/@media\(max-width:800px\)/);
 });
 
 
-test('Identity selected model remove circles are not clipped, while Styling starts at Chrome and matches details',()=>{
+test('Identity selected model remove circles are not clipped, while Styling opens at its first look and matches details',()=>{
  const html=read('lab/full-editorial.html');
  const identity=read('lab/full-editorial-identity-refresh.css');
  const styling=read('lab/full-editorial-atelier.css');
@@ -521,9 +535,9 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  assert.match(body,/class="editorial-outfit-pinned editorial-cast-pinned"/);
  assert.match(body,/id="editorial-outfit-pinned-upload" class="editorial-create-character"/);
  assert.match(body,/id="editorial-outfit-upload-action" class="editorial-cast-upload"/);
- assert.equal((body.match(/class="atelier-look"/g)||[]).length,6);
+ assert.match(body,/id="outfit-gallery"[^>]*role="region"/);
  assert.equal((source.match(/id="step-next"/g)||[]).length,1);
- assert.match(script,/\$\('editorial-outfit-upload-action'\)\.addEventListener\('click',\(\)=>\$\('outfit-files'\)\.click\(\)\)/);
+ assert.match(script,/'editorial-outfit-upload-action'[^\n]*addEventListener\('click',requestOutfitUpload\)/);
  // Do not copy Identity's early 34px plus/boxed upload styles: final
  // approved rules are 57px plus, flat borderless pinned tile, 29px rule.
  assert.match(identity,/\.editorial-create-symbol\{font-size:57px;font-weight:200\}/);

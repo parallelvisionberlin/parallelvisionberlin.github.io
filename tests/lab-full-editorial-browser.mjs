@@ -4,6 +4,8 @@ import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {verifyPlatformCampaign} from './lab-full-editorial-platform-check.mjs';
+import {wardrobeLooks} from '../lab/editorial-wardrobe-catalog.js';
+import {verifyWardrobeAssignments} from './lab-full-editorial-wardrobe-check.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
 let uploadCount=0,jobCount=0,quoteCount=0,quoteDelay=0,quoteTTL=300000,failSubmission=false;
@@ -23,14 +25,22 @@ const server=http.createServer(async(req,res)=>{
  if(u.pathname==='/api/assets/saved-actor-1/thumbnail'){res.setHeader('Content-Type','image/jpeg');res.end(image);return}
  if(u.pathname==='/api/uploads'){
   const id='upload-'+(++uploadCount),name=req.headers['x-filename']||'';
-  const chunks=[];for await(const chunk of req){if(name.startsWith('platform-'))chunks.push(chunk)}
-  if(chunks.length)platformUploads.set(id,Buffer.concat(chunks));
+  const garment=wardrobeLooks.find(look=>look.id+'.jpg'===name);
+  const chunks=[];for await(const chunk of req){if(garment||name.startsWith('platform-'))chunks.push(chunk)}
+  if(name.startsWith('platform-'))platformUploads.set(id,Buffer.concat(chunks));
+  if(garment)assert.ok(Buffer.concat(chunks).equals(readFileSync('lab/'+garment.image.slice(2))),
+   'The mock receives the full approved garment photograph, including after a detail preview');
   json({id});return;
  }
  if(u.pathname==='/api/quotes'){
   const chunks=[];for await(const chunk of req)chunks.push(chunk);
   const input=JSON.parse(Buffer.concat(chunks).toString());quoteCount++;
-  assert.equal(input.count,1);assert.ok([2,3].includes(input.referenceSourceIds.length),'Normal editorial uses 2 refs; curated world uses 3');
+  assert.equal(input.count,1);assert.equal(input.referenceSourceIds.length,input.settings.referenceRoles.length);
+  assert.ok(input.referenceSourceIds.length>=1&&input.referenceSourceIds.length<=10,'Each mock quote must use a bounded set of real references');
+  assert.equal(new Set(input.referenceSourceIds).size,input.referenceSourceIds.length,'A shared garment appears once per shot');
+  if(!input.settings.referenceRoles.some(ref=>ref.name==='campaign-location.jpg')){
+   assert.ok([2,3].includes(input.referenceSourceIds.length),'Existing single-model and curated-world fixtures retain their two or three references');
+  }
   quotedPrompts.push(input.settings.prompt);
   const list=Array.from({length:input.count},(_,i)=>({id:'quote-'+quoteCount+'-'+i,settings:input.settings,expiresAt:Date.now()+quoteTTL,creditCost:input.settings.resolution==='2k'?70:35}));
   for(const q of list)quoted.set(q.id,q);
@@ -70,6 +80,7 @@ async function assertStylingFooterClearsCards(page){
 }
 
 try{
+ await verifyWardrobeAssignments(browser);
  await verifyPlatformCampaign(browser,platformUploads);
  // Focused Location deck smoke runs first so an unrelated legacy casting
  // assertion cannot prevent the owner-requested visual evidence.
@@ -89,7 +100,7 @@ try{
    await page.locator('#panel-style').waitFor({state:'visible'});
    await assertStylingFooterClearsCards(page);
    await page.locator('#outfit-gallery .atelier-look').first().click();
-   await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
+   await page.waitForFunction(()=>document.querySelector('#outfit-gallery .atelier-look').getAttribute('aria-pressed')==='true');
    await assertStylingFooterClearsCards(page);
    const styling=await page.locator('#panel-style').evaluate(panel=>({
     hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
@@ -695,12 +706,12 @@ try{
    return {heroHeight:hero.height,firstCardTop:first.top,firstCardHeight:first.height,firstCardWidth:first.width,
     cardCount:cards.length,viewportHeight:innerHeight,footerPosition:getComputedStyle(document.querySelector('#step-footer')).position,
     footerBelowCards:footer.top>=first.bottom,footerTop:footer.top,footerBottom:footer.bottom,
-    footerBeforeDirection:footer.bottom<=document.querySelector('#panel-style .atelier-reference-note').getBoundingClientRect().top+1,
-    stylingDockVisible:document.getElementById('editorial-footer-styling').getBoundingClientRect().width>0,
+    footerBeforeDirection:footer.bottom<=document.querySelector('#panel-style .editorial-styling-direction').getBoundingClientRect().top+1,
+    stylingDockVisible:document.getElementById('wardrobe-controls').getBoundingClientRect().width>0,
     trackOverflow:track.scrollWidth>track.clientWidth+4,
     pinnedFixed:pinned.right<=track.getBoundingClientRect().left,trackDisplay:style.display,railVisible:rail.getBoundingClientRect().height>0};
   });
-  assert.equal(stylingLayout.cardCount,6,'Styling keeps six original photographic wardrobe cards');
+  assert.equal(stylingLayout.cardCount,5,'Styling features five wardrobe photos before opening Browse all');
   if(width>800){
    await page.waitForFunction(()=>document.getElementById('outfit-gallery').scrollLeft<2);
    const firstCardAligned=await page.evaluate(()=>{
@@ -709,7 +720,7 @@ try{
     const bounds=track.getBoundingClientRect();
     return {scrollLeft:track.scrollLeft,firstLeft:first.left,trackLeft:bounds.left};
    });
-   assert.ok(Math.abs(firstCardAligned.scrollLeft)<2,'First entry to Styling begins at Chrome, not partially scrolled');
+   assert.ok(Math.abs(firstCardAligned.scrollLeft)<2,'First entry to Styling begins at Cobalt Collapse, not partially scrolled');
    assert.ok(Math.abs(firstCardAligned.firstLeft-firstCardAligned.trackLeft)<4,'First garment is fully visible');
    const parity=await page.evaluate(()=>{
     const rect=sel=>document.querySelector(sel).getBoundingClientRect();
@@ -775,37 +786,23 @@ try{
    assert.ok(stylingLayout.firstCardTop<stylingLayout.viewportHeight-100,'Wardrobe cards begin inside the first desktop viewport');
    const expectedHeight=stylingLayout.viewportHeight>760?Math.max(290,Math.min(324,stylingLayout.viewportHeight*.33+10)):Math.max(192,Math.min(238,stylingLayout.viewportHeight*.32));
    assert.ok(Math.abs(stylingLayout.firstCardHeight-expectedHeight)<4,'Styling card uses the exact Identity height clamp');
-   assert.equal(stylingLayout.trackOverflow,true,'Styling carousel must overflow instead of shrinking six cards to fit');
    assert.ok(Math.abs(stylingLayout.firstCardWidth-identityCanon.cardW)<3,'Wardrobe cards match Identity card width');
-   const wardrobeTrack=page.locator('#outfit-gallery');
-   const start=await wardrobeTrack.evaluate(el=>el.scrollLeft);
-   await wardrobeTrack.hover();
-   await page.mouse.wheel(0,220);
-   await page.waitForFunction(()=>document.getElementById('outfit-gallery').scrollLeft>50);
-   assert.ok((await wardrobeTrack.evaluate(el=>el.scrollLeft))>start+40,'Wheel scrolls wardrobes horizontally with casting easing');
-   await wardrobeTrack.evaluate(el=>{el.scrollLeft=0});
-  
+   if(stylingLayout.trackOverflow){
+    const wardrobeTrack=page.locator('#outfit-gallery');
+    const start=await wardrobeTrack.evaluate(el=>el.scrollLeft);
+    await wardrobeTrack.hover();
+    await page.mouse.wheel(0,220);
+    await page.waitForFunction(()=>document.getElementById('outfit-gallery').scrollLeft>50);
+    assert.ok((await wardrobeTrack.evaluate(el=>el.scrollLeft))>start+40,'Wheel scrolls wardrobes horizontally with casting easing');
+    await wardrobeTrack.evaluate(el=>{el.scrollLeft=0});
+   }
   }
-  // Toggle a garment and verify the selected photo matches Identity's compact 46x50 miniature.
-  await page.locator('#outfit-gallery .atelier-look').first().click();
-  await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===1);
-  const selectedMini=await page.locator('#outfit-thumbs .thumb').first().evaluate(el=>({width:el.getBoundingClientRect().width,height:el.getBoundingClientRect().height}));
-  assert.ok(Math.abs(selectedMini.width-46)<2&&Math.abs(selectedMini.height-50)<2,'Selected wardrobe preview matches Identity miniatures');
-  if(width>800){
-   const overflow=await page.locator('#outfit-thumbs').evaluate(el=>getComputedStyle(el).overflowY);
-   assert.equal(overflow,'visible','Styling selected garment X controls are not clipped');
-  }
-  if(width>800)assert.equal(await page.locator('#styling-selection-count').textContent(),'1 / 3 garments selected');
-  if(width>800){
-   const separate=await page.evaluate(()=>{
-    const pinned=document.querySelector('.editorial-outfit-pinned').getBoundingClientRect();
-    const thumbnail=document.querySelector('#outfit-thumbs .thumb').getBoundingClientRect();
-    return thumbnail.top>=pinned.bottom-1;
-   });
-   assert.equal(separate,true,'Selected minis stay below pinned tile without overlap');
-  }
-  await page.locator('#outfit-gallery .atelier-look').first().click();
-  await page.waitForFunction(()=>document.querySelectorAll('#outfit-thumbs .thumb').length===0);
+  const firstLook=page.locator('#outfit-gallery .atelier-look').first();
+  await firstLook.click();
+  await page.waitForFunction(()=>document.querySelector('#outfit-gallery .atelier-look').getAttribute('aria-pressed')==='true');
+  assert.match(await page.locator('#wardrobe-characters').textContent(),/Cobalt Collapse/i);
+  await page.locator('#wardrobe-clear').click();
+  assert.equal(await firstLook.getAttribute('aria-pressed'),'false','Clearing a character removes its selected look');
   await page.locator('#styling-direction').fill('Architectural black leather and natural tailoring.');
   await page.locator('#outfit-files').setInputFiles('lab/visuals/hero/pvlab-industrial-fashion-20261027.jpg');
   await page.locator('.stage-visual--style img').evaluate(img=>img.decode().catch(()=>{}));
@@ -830,7 +827,7 @@ try{
    assert.ok(locationDeck.footerBottom<=locationDeck.viewport,'Desktop Continue visible without scrolling');
   }
   assert.equal(await page.locator('#step-footer').evaluate(el=>el.parentElement.classList.contains('flow-main')),width<=800,'Phone retains the shared workflow footer; desktop places the same footer directly under Location cards');
-  assert.equal(await page.locator('#outfit-thumbs').evaluate(el=>el.parentElement.id),'styling-selection-home','Garment thumbnails return to their home outside Styling');
+  assert.equal(await page.locator('#wardrobe-controls').isVisible(),false,'Wardrobe actions stay scoped to Styling');
 
   const sceneCards=await page.locator('#direction-cards .direction-card').evaluateAll(cards=>cards.map(card=>({name:card.querySelector('span')?.textContent,atlas:card.classList.contains('direction-card-atlas'),background:getComputedStyle(card).backgroundImage,position:getComputedStyle(card).backgroundPosition})));
   assert.deepEqual(sceneCards.map(card=>card.name),['Studio','Brutalist','Platform','Desert','Interior','Abstract','Urban']);
@@ -859,7 +856,7 @@ try{
   await page.screenshot({path:'test-results/editorial/'+width+'-world.png',fullPage:width===390});
   await page.locator('#step-next').click();assert.equal(await page.locator('#panel-generate').isVisible(),true);
   assert.match(await page.locator('#review-model-text').textContent(),/1 model \/ 1 reference photo/);
-  assert.match(await page.locator('#review-outfit-text').textContent(),/1 wardrobe reference/);
+  assert.ok((await page.locator('#review-wardrobe-pairs').textContent()).trim(),'Review names the model and its assigned garment');
   if(width<=800){
    const layout=await page.evaluate(()=>{
     const rect=id=>document.getElementById(id).getBoundingClientRect();

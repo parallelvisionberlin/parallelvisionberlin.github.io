@@ -8006,6 +8006,74 @@
       "doNotRepeat": [
         "Use mocked quote requests for model-default verification."
       ]
+    },
+    {
+      "id": "full-editorial-cast-wardrobe",
+      "title": "Full Editorial character wardrobe and detail photographs",
+      "component": "Full Editorial / Styling",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-05",
+      "baselineSha": "f977b51757e0c691b3788303c370d47340792720",
+      "reviewedSha": null,
+      "branch": "feat/full-editorial-assigned-wardrobe",
+      "summary": "Styling restores the five curated collections and thirty outfit references. Each cast member has one wardrobe assignment below the shared-size gallery. Hover and keyboard focus preview that outfit’s alternate close-up. The quote uses the original reference photograph and binds the outfit to the corresponding character in each shot.",
+      "nextAction": "Verify Cloudflare publication and the custom-domain asset bytes after merge. An authenticated provider render is separately scoped.",
+      "files": [
+        "lab/full-editorial.html",
+        "lab/full-editorial.js",
+        "lab/editorial-wardrobe-ui.js",
+        "lab/editorial-wardrobe.css",
+        "lab/editorial-wardrobe-catalog.js",
+        "lab/visuals/editorial-wardrobe",
+        "tests/lab-full-editorial-wardrobe-check.mjs",
+        ".github/workflows/pvlab-full-editorial.yml"
+      ],
+      "links": [
+        {
+          "label": "Approved wardrobe catalog history",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/4756575377454cf36ecdb2147062645e0187da1f/lab/visuals/editorial-wardrobe"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Desktop and touch Chromium wardrobe flow",
+          "scope": "Public UI and isolated mock API. Covers look assignments, photo limits and reuse, quote ordering, collection browser, hover and preserved card geometry.",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "source": "tests/lab-full-editorial-wardrobe-check.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "pvlab.studio",
+        "sourceSha": null,
+        "limitations": [
+          "Awaiting reviewed production release."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "source",
+          "scope": "Curated catalog",
+          "summary": "Restored 30 full looks from the previously approved collection and created one paired alternate close-up per look.",
+          "source": "lab/visuals/editorial-wardrobe",
+          "limitations": []
+        },
+        {
+          "kind": "fixture",
+          "scope": "Card dimensions",
+          "summary": "In the same browser, Identity and Styling cards measured 244 by 307 pixels at a 1440-pixel viewport and 154 by 214 pixels at 390 pixels.",
+          "source": "tests/lab-full-editorial-wardrobe-check.mjs",
+          "limitations": [
+            "Browser fixture, independent of a paid generation."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Reuse the shared casting and styling card sizes. Keep the character assignment boxes below the wardrobe gallery.",
+        "The original full-length reference supplies the garment to the generation model. The alternate close-up is a browsing asset."
+      ]
     }
   ]
 }
