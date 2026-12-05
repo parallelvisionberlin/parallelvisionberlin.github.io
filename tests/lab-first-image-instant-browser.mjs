@@ -67,7 +67,7 @@ const context=await browser.newContext({viewport:{width:1536,height:864}});
 const page=await context.newPage(),api='https://parallel-vision-lab.parallelvision.workers.dev';
 const errors=[],requests=[],quotes=new Map();let seq=1,submissions=0;
 const inlineOnly=process.argv.includes('--cancel-window-only'),inlineJobs=new Map();
-let heldQuote=null,heldPaid=null,inlineQuoteFailure=false;
+let heldQuote=null,heldPaid=null,inlineQuoteFailure=false,inlinePaidUncertain=false;
 
 const id=()=> '30000000-0000-4000-8000-'+String(seq++).padStart(12,'0');
 page.on('pageerror',error=>errors.push(error.message));
@@ -107,7 +107,7 @@ await context.route('https://**/*',async route=>{
   }
   if(inlineOnly&&(path==='/api/jobs'||path==='/api/higgsfield/generate')&&request.method()==='POST'){
     assert.equal(data.confirm,true);assert.ok(quotes.has(data.quoteId));
-    const q=quotes.get(data.quoteId),job={id:id(),status:'queued',createdAt:Date.now(),settings:q.settings,sourceId:q.sourceId,estimatedUsd:q.estimatedUsd,providerTaskId:'synthetic-inline'};
+    const q=quotes.get(data.quoteId),job={id:id(),status:inlinePaidUncertain?'uncertain':'queued',error:inlinePaidUncertain?'Fixture provider acknowledgement uncertain':undefined,createdAt:Date.now(),settings:q.settings,sourceId:q.sourceId,estimatedUsd:q.estimatedUsd,providerTaskId:'synthetic-inline'};
     submissions++;inlineJobs.set(job.id,job);
     if(heldPaid)await heldPaid.promise;
     return send({job},202);
@@ -197,6 +197,67 @@ try{
       assert.equal(submissions,before+1,'Recovery never resubmits');
       console.log('INLINE_IMAGE_OK='+role+' '+model+' '+viewport.width+' '+(process.env.PV_BROWSER_ENGINE||'chromium'));
     }
+    // Exercise the credit-sensitive batch handoff independently of unrelated
+    // Mood catalogue/layout assertions in the broader Studio suite.
+    for(const [role,model,width] of [['customer','soulpro',390],['customer','soulpro',1440],['owner','seedream',1440]])for(const scenario of ['cancel-preparation','cancel-remainder','complete-batch','uncertain-first','quote-failure']){
+      inlineJobs.clear();quotes.clear();
+      inlineQuoteFailure=scenario==='quote-failure';
+      inlinePaidUncertain=scenario==='uncertain-first';
+      heldQuote=null;heldPaid=null;
+      await page.setViewportSize({width,height:width===390?844:900});
+      await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockInline=1&mockRole='+role);
+      await page.waitForFunction(()=>window.__welcomeMockReady===true);
+      await page.locator('#image-composer-model').click();
+      await page.locator('.composer-model-option[data-value="'+model+'"]').click();
+      const counter=page.locator('#image-composer-count-wrap');
+      if(width<=899&&!await counter.isVisible())await page.locator('#image-composer-mobile-more').click();
+      await page.locator('#image-composer-count-increase').click();
+      assert.equal(await page.locator('#image-count').inputValue(),'2');
+      const generate=page.locator('#image-composer-generate'),prompt=page.locator('#image-composer-prompt');
+      const local=page.locator('[data-local-submission]');
+      const before=submissions,requestStart=requests.length;
+      heldQuote=Promise.withResolvers();
+      if(scenario==='cancel-remainder')heldPaid=Promise.withResolvers();
+      const quote=page.waitForRequest(isQuote);
+      await prompt.fill('Two editorial portraits. '+scenario);
+      await generate.click();
+      await local.first().waitFor({state:'visible'});
+      assert.equal(await local.count(),2,'One provisional result card per requested image');
+      await quote;
+      assert.equal(submissions,before,'Preparation is not a paid job');
+      assert.equal(await page.locator('.pv-pre-submit').count(),0);
+      if(scenario==='cancel-preparation'){
+        await local.first().getByRole('button',{name:'Cancel image before generation',exact:true}).click();
+        await local.first().waitFor({state:'detached'});
+        heldQuote.resolve();heldQuote=null;
+      }else if(scenario==='quote-failure'){
+        heldQuote.resolve();heldQuote=null;
+      }else{
+        const outgoing=page.waitForRequest(isPaid,{timeout:4000});
+        heldQuote.resolve();heldQuote=null;
+        await outgoing;
+        if(scenario==='cancel-remainder'){
+          assert.equal(await local.count(),2,'First job is awaiting acknowledgement; second is unsent');
+          const remaining=local.getByRole('button',{name:'Cancel remaining images before submission',exact:true});
+          assert.equal(await remaining.count(),1,'Only the unsent image can be cancelled');
+          await remaining.click();
+          assert.equal(await local.count(),1,'Do not remove the submitted job while it awaits acknowledgement');
+          heldPaid.resolve();heldPaid=null;
+        }
+      }
+      await page.waitForFunction(()=>window.__inlineMockIdle());
+      const expected=['cancel-preparation','quote-failure'].includes(scenario)?0:scenario==='complete-batch'?2:1;
+      assert.equal(submissions-before,expected,'Unexpected paid-request count for '+scenario);
+      const submitted=requests.slice(requestStart).filter(x=>x.method==='POST'&&['/api/jobs','/api/higgsfield/generate'].includes(x.path));
+      assert.equal(submitted.length,expected);
+      assert.equal(new Set(submitted.map(x=>x.data.quoteId)).size,expected,'Every dispatched image has its own bound quote');
+      assert.equal(await page.locator('#quote-dialog').isVisible(),false);
+      if(expected){
+        for(const job of inlineJobs.values())await page.locator('#history .card[data-job="'+job.id+'"]').waitFor({state:'visible'});
+      }
+      console.log('INLINE_BATCH_OK='+role+' '+model+' '+width+' '+scenario+' '+(process.env.PV_BROWSER_ENGINE||'chromium'));
+    }
+    inlineQuoteFailure=false;inlinePaidUncertain=false;
   }else if(process.argv.includes('--inspiration-toggle-only')){
     // Same signed-in Studio, auth/API mocks and real touch surface as the
     // full regression; isolate navigation from pre-existing layout failures.
