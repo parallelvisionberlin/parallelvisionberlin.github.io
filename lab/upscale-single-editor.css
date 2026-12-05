@@ -177,10 +177,7 @@
 #app.upscale-studio-active.video-upscale-active .pv-upscale-empty-drop{
  width:100%!important;height:100%!important;
 }
-#app.upscale-studio-active.video-upscale-active #upscale-canvas #empty .pv-upscale-empty-center{
- /* Exactly the same Image inner frame, without independent Video geometry. */
- width:min(91%,1100px)!important;min-height:81%!important;
-}
+
 @media(max-width:780px){
  #app.upscale-studio-active.video-upscale-active:not(.assets-active):not(.fashion-studio-active)>.workspace>.controls>.controls-body{
   display:grid!important;
@@ -190,9 +187,7 @@
  #app.upscale-studio-active.video-upscale-active:not(.video-upscale-has-source):not(.assets-active):not(.fashion-studio-active)>.workspace>.controls>.controls-body{
   padding-bottom:4px!important;
  }
- #app.upscale-studio-active.video-upscale-active #upscale-canvas #empty .pv-upscale-empty-center{
-  width:calc(100% - 26px)!important;min-height:350px!important;
- }
+
  #app.upscale-studio-active.video-upscale-active .pv-video-upscale-inline-resolution .pv-video-upscale-label{
   flex:0 0 100px!important;
  }
@@ -223,4 +218,21 @@
 @media(max-width:780px){
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active):is(.video-upscale-active,:not(.video-upscale-active)) .pv-upscale-workspace-intro h2{font-size:36px!important;}
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active):is(.video-upscale-active,:not(.video-upscale-active))>.workspace>.controls>.controls-body{padding:20px 15px 12px!important;gap:8px!important;}
+}
+
+/* Shared empty upload geometry: reserve equal copy rows so mode changes
+   cannot move the frame, plus or upload action. Error messages remain natural. */
+#app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #upscale-canvas #empty .pv-upscale-empty-center > p:not(.pv-video-upscale-message){
+  min-height:2lh;display:grid;align-content:center;
+}
+@media(max-width:780px){
+ #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #upscale-canvas #empty .pv-upscale-empty-center{
+  width:min(91%,1100px)!important;min-height:350px!important;
+ }
+ #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #upscale-canvas #empty .pv-upscale-empty-center > h2{
+  min-height:1lh;display:grid;align-content:center;
+ }
+}
+@media(max-width:360px){
+ #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #upscale-canvas #empty .pv-upscale-empty-center > h2{min-height:2lh;}
 }
