@@ -889,6 +889,8 @@ try{
   await page.screenshot({path:'test-results/editorial/'+width+'-review.png',fullPage:width===390});
   const before=jobCount;
   await page.waitForFunction(()=>document.getElementById('editorial-cost').textContent==='140 credits');
+  assert.equal(await page.locator('#editorial-model').inputValue(),'seedream55');
+  assert.deepEqual(Array.from(quoted.values()).slice(-4).map(q=>q.settings.engine),Array(4).fill('seedream55'),'All four initial shot quotes use Seedream 5.5');
   assert.equal(jobCount,before,'Automatic quote preparation never submits a paid job');
   assert.equal(await page.locator('#editorial-confirm').count(),0,'No duplicate confirmation dialog');
   assert.equal(await page.locator('#step-next').isVisible(),false,'No duplicate footer Generate/review action');
