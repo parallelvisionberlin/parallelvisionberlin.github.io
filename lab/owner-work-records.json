@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T01:21:30Z",
+  "updatedAt": "2026-12-05T01:35:25Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7384,10 +7384,10 @@
       "title": "ALTER Skin and Light masters and Full Editorial completion",
       "component": "Studios",
       "status": "needs_verification",
-      "summary": "Recovered the later December 3 approval and exact final Skin package. All eight approved Skin portraits are integrated locally with separate compact and expanded files and byte-level provenance. Previously published Full Editorial parity, Platform and explicit ALTER expansion remain verified. Four native high-resolution Light originals remain unlocated.",
-      "nextAction": "Finish the existing PR #907 scoped CI, merge, await its exact Cloudflare Pages publication and independently verify the live Skin cards and expanded previews. Recover the exact Daylight, Soft studio, Low key and Window native masters before claiming Light quality completion.",
+      "summary": "Skin is published and independently verified from the recovered final approved December 3 package. All 24 public files match their approved source hashes. Full Editorial parity, Platform and explicit ALTER expansion were already published and remain verified. Four native high-resolution Light originals remain unlocated.",
+      "nextAction": "Recover the exact native high-resolution Daylight, Soft studio, Low key and Window photographs. Skin release #907 is merged, published and independently verified. Retain the eight approved Light options and reuse the completed source/browser evidence.",
       "baselineSha": "5ed03afc26928b9e1e0a23239fbd74da901f60b6",
-      "reviewedSha": null,
+      "reviewedSha": "fd5c05cd0f0195dd75ceee085d71036b2e5b669a",
       "branch": "fix/alter-catalog-cache-20261107",
       "files": [
         "lab/beauty.html",
@@ -7453,14 +7453,38 @@
           "result": "passed",
           "scope": "Actual browser screenshots at 1363 × 936 and 390/320 CSS-pixel frames were compared to the approved QA sheet. Compact choices stay compact. Dedicated Expand opens active Skin with 896 × 896 files. Zero horizontal page overflow. Desktop frames are separate from a physical handset.",
           "observedAt": "2026-12-05T01:21:30Z"
+        },
+        {
+          "label": "Exact-head Beauty workflow",
+          "result": "passed",
+          "scope": "32 source/asset tests, three Worker binding/idempotency tests, four Studios viewports, full intercepted guest/customer/owner and all-eight Skin expanded preview checks at desktop and phone sizes.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47460927292",
+          "observedAt": "2026-12-05T01:35:25Z"
+        },
+        {
+          "label": "Global CI baseline comparison",
+          "result": "documented",
+          "scope": "19 PR jobs passed and seven failed outside the Skin display change. Private-lab has the identical 31 baseline failing test names, zero additions. Public Studio and Video fail at the same baseline assertions. Motion, landing/asset and legacy-domain failures concern unchanged source.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/907",
+          "observedAt": "2026-12-05T01:35:25Z"
+        },
+        {
+          "label": "Independent production Skin bytes and behavior",
+          "result": "passed",
+          "scope": "Actual /beauty HTML, exact versioned CSS and all 24 approved public assets match the release. Desktop and 390/320 frames confirm compact selection, explicit expansion, 896 px previews, Apply, retained native selection and no horizontal page overflow.",
+          "source": "https://pvlab.studio/beauty",
+          "observedAt": "2026-12-05T01:35:25Z"
         }
       ],
       "deployment": {
-        "state": "pending",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "0f70b7aeca8874d43cb2044d8b0d33b829a5514b",
         "environment": "Cloudflare Pages / pvlab-studio",
+        "observedAt": "2026-12-05T01:31:22.320Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145488348142",
         "limitations": [
-          "Skin integration awaits #907 CI, merge and independent production verification. Four native Light masters remain unrecovered."
+          "Skin deployment 6ddcbfbc-af9d-4b4c-babd-ed7ef17bcc8a is verified. Four native Light masters remain unlocated.",
+          "Responsive production review used desktop Chromium at 1363 px and 390/320 CSS-pixel frames. Real signed-in provider output and payments were not exercised."
         ]
       },
       "evidence": [
@@ -7491,6 +7515,35 @@
           "source": "tests/lab-beauty-skin.test.mjs",
           "observedAt": "2026-12-05T01:21:30Z",
           "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "summary": "Cloudflare Pages successfully published exact application merge 0f70b7aeca8874d43cb2044d8b0d33b829a5514b as deployment 6ddcbfbc-af9d-4b4c-babd-ed7ef17bcc8a. Check 145488348142 is from cloudflare-workers-and-pages for pvlab-studio.",
+          "scope": "Skin application release #907",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145488348142",
+          "observedAt": "2026-12-05T01:31:22.320Z",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Independent public-domain requests confirm all 24 asset hashes and lengths against the approved manifest, all sixteen card/preview bindings and the exact versioned stylesheet SHA-256 6e3659d2b07bc08d9e1fefb96af24bfcd26878ba6ca95a85a1429c237652c018.",
+          "scope": "Actual public ALTER HTML, Skin CSS, approved masters and delivery images",
+          "source": "https://pvlab.studio/beauty",
+          "observedAt": "2026-12-05T01:31:22.320Z",
+          "limitations": [
+            "Raw HTTP requests verify bytes. Browser review separately verifies affected controls and rendering."
+          ]
+        },
+        {
+          "kind": "production_health",
+          "summary": "Live browser screenshots and DOM at 1363 px and 390/320 CSS-pixel frames confirm compact selections, explicit-only expansion, correct 896 px previews, Apply and category switching without page overflow.",
+          "scope": "Public Skin display and Edit Look controls",
+          "source": "https://pvlab.studio/beauty",
+          "observedAt": "2026-12-05T01:35:25Z",
+          "limitations": [
+            "Desktop Chromium responsive frames are separate from a physical handset.",
+            "Signed-in account/payment/generation behavior was tested with intercepted fixtures in the complete Beauty suite."
+          ]
         }
       ],
       "blockers": [
@@ -7502,7 +7555,7 @@
         "Retain the eight approved Light photographs while recovering their exact native masters.",
         "The separate production stability work and its administrative/provider blockers are outside this task."
       ],
-      "updatedAt": "2026-12-05T01:21:30Z"
+      "updatedAt": "2026-12-05T01:35:25Z"
     }
   ]
 }
