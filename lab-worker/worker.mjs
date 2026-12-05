@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-04-stability';
+export const VERSION='pv-lab-2026-12-05-pv-still-confirm';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -1701,20 +1701,6 @@ async function route(request,env,ctx,mcpIdentity=null) {
   );
   if(customer&&safetyDirectSubmit&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true')
     await checkCustomerPromptSafety(env,request);
-  // Higgsfield submits only a quote ID, so screen its stored bound prompt once.
-  if(customer&&method==='POST'&&path==='/api/higgsfield/generate'&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
-    const submission=await body(request);
-    if(submission.confirm===true&&UUID.test(submission.quoteId||'')){
-      const already=await first(env,'SELECT id FROM jobs WHERE quote_id=? AND owner_id=?',submission.quoteId,owner);
-      if(!already){
-        const bound=await first(env,'SELECT params FROM quotes WHERE id=? AND owner_id=?',submission.quoteId,owner);
-        if(bound){
-          const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:JSON.parse(bound.params||'{}')})});
-          await checkCustomerPromptSafety(env,checkRequest);
-        }
-      }
-    }
-  }
   // Dataset training and the metered pose-preview route have no job-wallet charge yet.
   if(customer&&method==='POST'&&(
     path==='/api/soul/datasets'||path==='/api/soul/characters'||
@@ -1752,7 +1738,24 @@ async function route(request,env,ctx,mcpIdentity=null) {
     // For customer accounts require separate commercial API resale permission.
     // Keep the existing owner-only creative service unchanged.
     if(customer&&env.LAB_CUSTOMER_HIGGSFIELD_ENABLED!=='true')fail(403,'Higgsfield models are not yet offered to PV Lab customers. No request submitted.');
-    return json(await higgsfieldRoute(request,env,owner,url,hfDeps()),request.method==='POST'?202:200);
+    const deps=hfDeps();
+    // Higgsfield submits only a quote ID, so screen its stored bound prompt once.
+    if(customer&&method==='POST'&&path==='/api/higgsfield/generate'&&env.LAB_MINOR_PROMPT_SAFETY_ENABLED==='true'){
+      const submission=await body(request);
+      // The request stream is single-use. The route must receive this same validated object.
+      deps.body=()=>submission;
+      if(submission.confirm===true&&UUID.test(submission.quoteId||'')){
+        const already=await first(env,'SELECT id FROM jobs WHERE quote_id=? AND owner_id=?',submission.quoteId,owner);
+        if(!already){
+          const bound=await first(env,'SELECT params FROM quotes WHERE id=? AND owner_id=?',submission.quoteId,owner);
+          if(bound){
+            const checkRequest=new Request(request.url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({settings:JSON.parse(bound.params||'{}')})});
+            await checkCustomerPromptSafety(env,checkRequest);
+          }
+        }
+      }
+    }
+    return json(await higgsfieldRoute(request,env,owner,url,deps),method==='POST'?202:200);
   }
   if(path==='/api/session'&&method==='GET'){
     if(customer){
