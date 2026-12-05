@@ -48,6 +48,22 @@ function fixture(){
 const page=(id,next=null)=>({jobs:id?[{id,settings:{type:'image'}}]:[],next});
 const cursor={before:100,afterId:'job-1'};
 
+test('refresh failure retains the same private History and replaces it only on a valid response',async()=>{
+  const r=fixture();
+  const initial=r.loadHistory();r.requests.shift().resolve(page('saved-original'));await initial;
+  const refresh=r.loadHistory();
+  assert.equal(r.elements.history.children[0].id,'saved-original');
+  r.requests.shift().reject(Error('Synthetic offline response'));
+  await assert.rejects(refresh,/Synthetic offline/);
+  assert.equal(r.elements.history.children[0].id,'saved-original');
+  const retry=r.loadHistory();
+  r.requests.shift().resolve(page('new-original'));await retry;
+  assert.deepEqual(r.elements.history.children.map(job=>job.id),['new-original']);
+  const otherAccount=r.selectAccount('account-b');
+  assert.equal(r.elements.history.children.length,0,'A different account never inherits the previous private page');
+  r.requests.shift().resolve(page('account-b-original'));await otherAccount;
+});
+
 test('approaching the bottom loads one cursor page, keeps existing work and stops at the end',async()=>{
   const r=fixture(),initial=r.loadHistory();
   r.requests[0].resolve(page('job-1',cursor));await initial;r.paint();

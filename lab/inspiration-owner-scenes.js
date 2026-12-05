@@ -17,6 +17,8 @@ const eros=Object.freeze([
   frame('eros','05-lingerie-editorial',
     '1970s–1990s European lingerie editorial on real 35mm color-negative film. An adult woman in delicately constructed black lace and tactile satin, with honest skin texture, warm sepia flash and lived-in interiors. Close asymmetric composition, unscripted sensuality, shallow falloff, a fashion campaign rather than a glossy boudoir advertisement. No graphics, lettering or brand marks in the generated image.')
 ]);
+// Owner approved the archived ivory-slip hotel frame as the Explore cover.
+export const HOTEL_EXPLORE_COVER='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/20eaf1d5-832c-4706-aa27-46a47205c1ed.png';
 const hotel=Object.freeze([
   frame('hotel-intimacy','07-velvet-sofa',
     'Intimate European hotel-room editorial. An adult woman in carefully fitted black lace lingerie, sheer stockings and long black evening gloves sits sideways on a worn olive-gold vintage sofa. Slightly off-center frontal 35mm camera flash, pale weathered plaster, quiet disheveled mood, textured skin and believable garment seams. Understated, unresolved morning-after narrative.'),

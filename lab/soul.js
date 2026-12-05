@@ -246,6 +246,12 @@ export function createSoulController({api,action,notify,changed,owner,modeChange
 
   return {
     load,configure,reset,setMode,mode:()=>soulMode,
+    prepareTraining({name,files}){
+      if(!owner()||!config.soulTrainingEnabled)throw Error('LoRA training is unavailable for this account.');
+      clearTrainingPhotos();$('soul-name').value=name;addTrainingPhotos(files);
+      $('soul-consent').checked=false;$('soul-dialog').showModal();
+      void load().catch(error=>status(error.message));
+    },
     reinterpretReady:()=>!!config.soulReinterpretEnabled&&current()?.reinterpret?.state==='ready',
     reinterpretSettings:()=>({mode:'reinterpret',preset:$('soul-preset').value,imageFidelity:Number($('soul-fidelity').value),keepComposition:$('soul-keep-composition').checked,keepStyling:$('soul-keep-styling').checked}),
     restore(p){setMode(p.mode);if(p.preset)$('soul-preset').value=p.preset;$('soul-fidelity').value=p.imageFidelity??.82;$('soul-keep-composition').checked=p.keepComposition!==false;$('soul-keep-styling').checked=p.keepStyling!==false;$('soul-strength').value=p.identityStrength??1;strengths[soulMode]=Number($('soul-strength').value);renderPreset(false);renderMode();},

@@ -1,5 +1,5 @@
 import {readMoodResource} from './mood-network.js';
-import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from './reference-guidance.js?dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&refMode=20261014-contextual-reference1&refOnlyBudget=20261018v1&fisheye=20261020v1&hkBalanced=20261023v1&hkCinema=20261025v1&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1';
+import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from './reference-guidance.js?dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&refMode=20261014-contextual-reference1&refOnlyBudget=20261018v1&fisheye=20261020v1&hkBalanced=20261023v1&hkCinema=20261025v1&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1&referenceBudget=20261203v1&charViews=1';
 import {HONG_KONG_VARIANTS,hongKongVariant} from './hong-kong-variants.js?v=20261018-user-originals2&hkRestore=20261018v1&hkCinema=20261025v1';
 
 // These are photographic treatment references, never a replacement Base.
@@ -73,9 +73,9 @@ const HYPER_POP_REFERENCES=Object.freeze([
 // invisible, automatic curated references, not customer-uploaded photos.
 const FALLEN_ANGEL_REFERENCES=Object.freeze([
   {file:'01-apocalyptic-rooftop.png',url:'https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/b259ac39-d73c-4853-b591-f82809e699ea.png',type:'image/png',
-    note:'SCENE AND LIGHT ONLY: build the monumental rooftop, enormous orange sunset, dark industrial city and smoky sky. Use the uploaded person, NOT the red-haired reference woman; never copy her face, hair or body.'},
+    note:'SCENE AND LIGHT ONLY: match the industrial rooftop, smoky amber sky, muted olive shadows, fine grain and small off-centre sun. Match its size and position. The reference woman is not the customer; never copy her face, hair, skin or pose.'},
   {file:'02-physical-feather-wings.png',url:'https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/c6409acb-695d-40d2-ab1b-05a17e077340.png',type:'image/png',
-    note:'WINGS ONLY: transfer the scale and believable layered white feather structure, attach a single natural pair behind the uploaded subject shoulders. Do NOT copy the red-haired woman, her face, pose, dress or black background.'}
+    note:'WINGS ONLY: match the curved ivory wings, irregular overlapping feathers and light on their edges. Attach one pair behind the subject’s shoulders. Do NOT copy the red-haired woman, her face, pose, dress or black background.'}
 ].map(ref=>Object.freeze({...ref,label:Object.freeze({name:'Fallen Angel style - '+ref.file,role:'style',note:ref.note})})));
 
 export function isMoodStyleReference(label){

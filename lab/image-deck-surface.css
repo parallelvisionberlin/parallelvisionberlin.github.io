@@ -220,7 +220,7 @@ html:not(.pv-native-lab) #image-composer .composer-reference-intent{
     &:is(.pv-welcome-deck,#pv-guest-composer):not(.pv-deck-expanded):not(.has-pv-still-character){
       /* Compact reference: prompt, tools and Generate share one visible row.
          The outer frame stays anchored while the Owner editor opens below. */
-      grid-template-columns:minmax(100px,1fr) minmax(0,max-content) 128px!important;
+      grid-template-columns:minmax(100px,1fr) max-content 128px!important;
       grid-template-rows:52px!important;gap:0 11px!important;padding:10px 13px!important;
       height:74px!important;min-height:74px!important;max-height:74px!important;
       & [data-deck-slot="prompt"]{grid-area:1 / 1!important;align-self:center!important;height:46px!important;min-height:46px!important;max-height:46px!important}
@@ -235,11 +235,9 @@ html:not(.pv-native-lab) #image-composer .composer-reference-intent{
         line-height:16px!important;
         padding:5px 4px!important;
       }
-      /* Keep the fixed Generate slot within the approved 1064px frame.
-         Compact spacing absorbs the extra reference shortcut; only the model
-         label may shrink if the toolbar still needs room. */
-      & [data-deck-slot="controls"]{grid-area:1 / 2!important;align-self:center!important;height:45px!important;min-height:45px!important;gap:2px!important}
-      & .composer-model-wrap{flex:0 1 165px!important;min-width:130px!important}
+      & [data-deck-slot="controls"]{grid-area:1 / 2!important;align-self:center!important;height:45px!important;min-height:45px!important;gap:1px!important}
+      /* The signed-in ratio picker reserves 85px for its 68px control and arrow. */
+      & #pv-guest-ratio{margin-inline-end:17px!important}
       & [data-deck-control="retouch"]{display:none!important}
       & [data-deck-slot="generate"]{grid-area:1 / 3!important;align-self:center!important;width:128px!important;min-width:128px!important;height:52px!important;min-height:52px!important;max-height:52px!important;border-radius:11px!important;font-size:16px!important}
     }

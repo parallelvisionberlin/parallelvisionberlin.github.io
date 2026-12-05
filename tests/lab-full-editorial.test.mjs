@@ -1,10 +1,20 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync} from 'node:fs';
+import {platformLocation} from '../lab/visuals/editorial-directions/platform/catalog.js';
 const read=path=>readFileSync(new URL('../'+path,import.meta.url),'utf8');
 const html=read('lab/full-editorial.html');
 const js=read('lab/full-editorial.js');
 const css=read('lab/full-editorial.css');
+test('Platform has six distinct original WebPs, a single cover and twelve full-length variations',()=>{
+ const {photographs,image,shots}=platformLocation;
+ assert.equal(photographs.length,6);
+ assert.ok(photographs.some(photo=>photo.src===image));
+ const originals=photographs.map(photo=>readFileSync(new URL('../lab/'+photo.src,import.meta.url)));
+ assert.ok(originals.every(bytes=>bytes.toString('ascii',8,12)==='WEBP'));
+ assert.equal(new Set(originals.map(bytes=>bytes.toString('base64'))).size,6);
+ assert.equal(new Set(shots).size,12);
+});
 test('Full Editorial has the approved hero and real four-step navigation',()=>{
  assert.match(html,/aria-label="Full Editorial Studio"/);
  assert.match(html,/editorial-hero-art[^>]*><img src="\.\/visuals\/character-casting\/bronze-cast03\.webp"/,'Use original bronze casting photograph for the public hero');
@@ -82,7 +92,9 @@ test('Atelier references remain real and the creative steps feed real generation
  assert.match(js,/function createModelGroup/,'Additional photos are grouped per model');
  assert.match(js,/function addSavedCharacter/,'Saved Character packs can join the cast');
  assert.match(js,/groupId===group.id/,'Shot references stay assigned to their person');
- assert.match(html,/Generate starts the set at the credit cost shown below/);
+ assert.match(html,/aria-describedby="editorial-cost editorial-batch-note"/);
+ assert.match(js,/Next 4 of/,'Sets beyond the concurrency limit retain explicit batch guidance');
+ assert.match(html,/The credit cost is shown before generation/,'Review still discloses the credit cost before generation');
  assert.match(html,/full-editorial-atelier\.css/);
  assert.match(html,/id="editorial-mobile-menu"/);
 });
@@ -123,7 +135,7 @@ test('Identity casting uses the approved photographic layout rather than standal
  const identityCss=read('lab/full-editorial-identity-refresh.css');
  assert.match(identityCss,/scroll-snap-type:x mandatory/,'Casting supports a horizontal snap carousel');
  assert.match(identityCss,/position:sticky!important/,'Selection dock follows the active viewport');
- assert.match(html,/full-editorial-identity-refresh\.css\?v=20261118-comp-face1/);
+ assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
 
  const atelierCss=read('lab/full-editorial-atelier.css');
  assert.match(atelierCss,/PVLAB_IDENTITY_REFERENCE_MATCH_20261101/);
@@ -132,7 +144,7 @@ test('Identity casting uses the approved photographic layout rather than standal
 });
 
 test('Identity starts empty and casting is always a deliberate selection',()=>{
- assert.ok(html.includes('full-editorial.js?v=20261118-comp-face1'),'Full Editorial loads the current casting gallery');
+ assert.ok(html.includes('full-editorial.js?v=20261130-location-deck1'),'Full Editorial loads the current casting gallery');
  assert.doesNotMatch(js,/seedApprovedExampleCast|initialExampleSeeded|initialExampleVersion/);
  assert.match(js,/renderDirections\(\);renderFiles\(\);updateOptions\(\);refreshSliderLabels\(\);updateSeriesSummary\(\);setIdentitySource\('casting'\);go\(directStart\?1:0\)/);
  assert.match(js,/region\.hidden=step!==1/,'Composition remains visible throughout Identity');
@@ -160,7 +172,7 @@ test('Composition remains visible for zero, one and several selected models',()=
 test('Styling matches Identity rhythm while keeping real wardrobe references and direction',()=>{
  const stage=html.slice(html.indexOf('id="panel-style"'),html.indexOf('id="panel-mood"'));
  const styleCss=read('lab/full-editorial-atelier.css');
- assert.match(html,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
  assert.match(stage,/class="atelier-section-top editorial-styling-top"/);
  assert.match(stage,/id="outfit-gallery"/);
  assert.match(stage,/id="outfit-files"/);
@@ -255,7 +267,7 @@ test('Identity carousel retains saved character, uploading and multi-cast contro
   assert.ok(html.includes('data-sample-src="./visuals/character-casting/'+id+'-cast-20261111.jpg"'),'New card '+id+' must have a selectable reference');
   assert.ok(existsSync(new URL('../lab/visuals/character-casting/'+id+'-cast-20261111.jpg',import.meta.url)),'Image asset must be present for '+id);
  }
- assert.match(html,/createCharacter=1/,'Create Character deep link remains genuine');
+ assert.match(html,/character-studio\.html\?view=create(?:&amp;|&)from=identity/,'Create Character deep link remains genuine');
  assert.match(js,/function moveCastCarousel/);
  assert.match(js,/document\.addEventListener\('keydown'/);
  assert.match(html,/id="editorial-saved-prev"/);
@@ -375,7 +387,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -383,7 +395,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/id="ratio-options"/);
  const navigator=read('lab/full-editorial.js');
  assert.match(navigator,/seriesLabel\.textContent=\(curatedWorld\?'02 \/ 02':'04 \/ 04'\)\+'  THE SERIES'/);
- assert.match(documentHtml,/full-editorial\.js\?v=20261123-identity-canon-parity1/);
+ assert.match(documentHtml,/full-editorial\.js\?v=20261130-location-deck1/);
 });
 
 test('Styling exactly reuses Identity carousel ergonomics while preserving six reference choices',()=>{
@@ -403,7 +415,7 @@ test('Styling exactly reuses Identity carousel ergonomics while preserving six r
  assert.match(rules,/object-position:center 24%!important/);
  assert.match(rules,/#panel-style #outfit-gallery\.editorial-outfit-track/);
  const finalCanon=rules.slice(rules.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
- assert.match(finalCanon,/flex:0 0 clamp\(211px,17vw,254px\)!important/);
+ assert.match(finalCanon,/flex:0 0 var\(--editorial-card-width\)!important/);
  assert.match(rules,/#panel-style #outfit-thumbs \.thumb/);
  assert.match(rules,/width:46px!important;height:50px!important/);
  assert.match(rules,/@media\(max-width:800px\)/);
@@ -449,8 +461,8 @@ test('Styling matches approved Identity typography and Composition-like directio
  const markup=html.split('id="panel-style"')[1].split('id="panel-mood"')[0];
  const parity=css.slice(css.indexOf('/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123'));
  assert.ok(css.includes('/* PVLAB_STYLING_IDENTITY_FINAL_VISUAL_PARITY_20261123'),'Scoped parity rules');
- assert.match(js,/if\(next===1\|\|next===2\)\{/,'Both steps use identical CTA DOM structure');
- assert.match(js,/target\.textContent=next===1\?' to styling':' to location'/);
+ assert.match(js,/if\(next===1\|\|next===2\|\|next===3\)\{/,'All three steps use identical CTA DOM structure');
+ assert.match(js,/target\.textContent=next===1\?' to styling':next===2\?' to location':' to review'/);
  assert.match(parity,/#step-next \.editorial-next-verb/);
  assert.match(parity,/font-size:16px;font-weight:650/);
  assert.match(parity,/#step-next \.editorial-next-target/);
@@ -483,11 +495,11 @@ test('Identity selected model remove circles are not clipped, while Styling star
  assert.match(idFix,/@media\(min-width:801px\)/);
  assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
  assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
- assert.match(html,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
- assert.match(html,/full-editorial\.js\?v=20261123-styling-scroll-entry1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
+ assert.match(html,/full-editorial\.js\?v=20261130-location-deck1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
- assert.match(approvedCanon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);
+ assert.match(approvedCanon,/grid-template-columns:var\(--editorial-upload-width\) minmax\(0,1fr\)!important/);
  assert.match(outfitFix,/#editorial-outfit-pinned-upload/);
  assert.match(outfitFix,/#styling-selected-thumbs #outfit-thumbs\.outfit-row\{\s*overflow:visible!important/);
  assert.match(outfitFix,/#panel-style \.atelier-reference-note/);
@@ -516,7 +528,7 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  // approved rules are 57px plus, flat borderless pinned tile, 29px rule.
  assert.match(identity,/\.editorial-create-symbol\{font-size:57px;font-weight:200\}/);
  assert.match(identity,/\.editorial-cast-track \.atelier-reference\{[\s\S]*?flex-basis:clamp\(211px,17vw,254px\)!important/);
- assert.match(canon,/grid-template-columns:clamp\(180px,14\.5vw,240px\) minmax\(0,1fr\)!important/);
+ assert.match(canon,/grid-template-columns:var\(--editorial-upload-width\) minmax\(0,1fr\)!important/);
  assert.match(canon,/gap:14px!important/);
  assert.match(canon,/border:0!important;border-radius:0!important/);
  assert.match(canon,/font-size:57px!important;font-weight:200!important/);
@@ -524,28 +536,31 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  assert.match(canon,/height:29px!important;min-height:29px!important;max-height:29px!important/);
  assert.match(canon,/border-top:1px solid #373839!important/);
  assert.match(canon,/background:transparent!important/);
- assert.match(canon,/clamp\(211px,17vw,254px\)!important/);
- assert.match(canon,/height:clamp\(290px,calc\(33svh \+ 10px\),324px\)!important/);
- assert.match(canon,/height:clamp\(192px,32svh,238px\)!important/);
+ assert.match(canon,/--editorial-card-width:211px/);
+ assert.match(canon,/--editorial-rail-height:clamp\(290px,calc\(33svh \+ 10px\),324px\)/);
+ assert.match(canon,/--editorial-rail-height:clamp\(192px,32svh,238px\)/);
  assert.match(canon,/min-width:235px!important;max-width:none!important/);
  assert.match(canon,/height:auto!important;min-height:50px!important;max-height:none!important/);
- assert.match(canon,/@media\(min-width:801px\) and \(max-width:1550px\)/);
- assert.match(canon,/clamp\(215px,18vw,244px\)!important/);
+ assert.match(canon,/--editorial-card-width:clamp\(215px,18vw,244px\)/);
+ assert.match(canon,/width:var\(--editorial-card-width\)!important/);
  assert.match(canon,/@media\(min-width:1551px\)/);
- assert.match(canon,/min\(280px,calc\(\(100% - 64px\)\*\.2\)\)!important/);
- assert.match(source,/full-editorial-atelier\.css\?v=20261124-styling-responsive-canon1/);
+ assert.match(canon,/--editorial-card-width:min\(280px,calc\(\(100cqw - 64px - var\(--editorial-reserved-width,0px\)\)\/5\)\)/);
+ assert.match(source,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
 });
 
-test('Styling follows late approved Identity breakpoints rather than only its base 211-254px size',()=>{
+test('Identity, Styling and Location share responsive card dimensions and preserve the upload column',()=>{
  const id=read('lab/full-editorial-identity-refresh.css');
  const css=read('lab/full-editorial-atelier.css');
  const canon=css.slice(css.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
  assert.match(id,/@media\(min-width:801px\) and \(max-width:1550px\)/);
  assert.match(id,/@media\(min-width:1551px\)/);
- assert.match(canon,/@media\(min-width:801px\) and \(max-width:1550px\)/);
+ assert.match(canon,/--editorial-card-width:clamp\(215px,18vw,244px\)/);
  assert.match(canon,/@media\(min-width:1551px\)/);
- assert.match(canon,/width:clamp\(215px,18vw,244px\)!important/);
- assert.match(canon,/width:min\(280px,calc\(\(100% - 64px\)\*\.2\)\)!important/);
+ assert.match(canon,/--editorial-upload-width:clamp\(200px,14\.5vw,240px\)/);
+ assert.match(canon,/--editorial-reserved-width:calc\(var\(--editorial-upload-width\) \+ 16px\)/);
+ assert.match(canon,/#editorial-cast-track,#outfit-gallery,#direction-cards\)>:is\(\.atelier-reference,\.atelier-look,\.direction-card\)/);
+ assert.match(canon,/--editorial-rail-height:216px;--editorial-card-width:154px/);
+ assert.match(canon,/grid-template-rows:minmax\(0,1fr\)/);
  assert.match(id,/min-width:235px!important;min-height:50px!important/);
  assert.match(canon,/min-width:235px!important;max-width:none!important/);
  assert.doesNotMatch(canon,/min-width:260px!important/,'Do not force old 260px Styling width');

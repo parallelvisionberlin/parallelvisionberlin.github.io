@@ -10,12 +10,12 @@ test('ALTER defaults remain Original / Original / Natural / 50 and preserve the 
  for(const [id,value] of [['makeup','keep'],['hair','keep'],['skin','natural'],['light','keep'],['color','keep']])assert.match(source,new RegExp(`id="beauty-${id}"[\\s\\S]*?<option value="${value}" selected>`));
  assert.match(source,/id="beauty-strength"[^>]*value="50"/);
 });
-test('All 67 visible choices compile through the existing image route',()=>{
- const selects=[...source.matchAll(/<select id="beauty-(makeup|hair|skin|light|color)"[^>]*>([\s\S]*?)<\/select>/g)];
- assert.equal(selects.length,5);
+test('All visible and archive choices compile through the existing image route',()=>{
+ const selects=[...source.matchAll(/<select id="beauty-(makeup|hair|hair-color|skin|light|color)"[^>]*>([\s\S]*?)<\/select>/g)];
+ assert.equal(selects.length,6);
  for(const [,category,options] of selects){
-  const values=[...options.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);assert.equal(values.length,category==='makeup'?31:9);
-  for(const value of values){const s=beautySettings({[category]:value});assert.equal(s.type,'image');assert.equal(s.engine,'seedream');assert.equal(s.mode,'image');assert.equal(s.referenceRoles[0].role,s.referenceRoles.length===2?'base':'identity');}
+  const values=[...options.matchAll(/<option value="([^"]+)"/g)].map(m=>m[1]);assert.equal(values.length,category==='makeup'?31:category==='hair'?33:category==='hair-color'?7:9);
+  for(const value of values){const s=beautySettings({[category==='hair-color'?'hairColor':category]:value});assert.equal(s.type,'image');assert.equal(s.engine,'seedream');assert.equal(s.mode,'image');assert.equal(s.referenceRoles[0].role,s.referenceRoles.length>1?'base':'identity');}
  }
 });
 test('Light and color are prompt-only instructions, scaled to strength and quote-bound',()=>{
@@ -26,7 +26,7 @@ test('Light and color are prompt-only instructions, scaled to strength and quote
  const q={id:'q',creditCost:23,expiresAt:2000,settings:{...settings,referenceSourceIds:['source']}};
  assert.equal(validateBeautyQuote(q,settings,'source',1000),q);
  assert.throws(()=>validateBeautyQuote(q,beautySettings({makeup:'keep',light:'softbox',color:'mono'}),'source',1000));
- for(const category of ['makeup','hair','skin','light','color'])for(const value of ['invalid','constructor','__proto__'])assert.throws(()=>beautySettings({[category]:value}));
+ for(const category of ['makeup','hair','skin','light','color'])for(const value of ['invalid','constructor','__proto__'])assert.throws(()=>beautySettings({[category==='hair-color'?'hairColor':category]:value}));
 });
 test('Presentation never adds a provider or automatic generation path',()=>{
  const ui=readFileSync(new URL('../lab/beauty-approved-20261029.js',import.meta.url),'utf8');
@@ -38,7 +38,7 @@ test('Approved hero image and its full composition stylesheet remain byte-identi
  const digest=path=>createHash('sha256').update(readFileSync(new URL(path,import.meta.url))).digest('hex');
  assert.equal(digest('../lab/visuals/beauty/atelier/hero.webp'),'ecaa0cb86a6af9cf1cf1975a2d3fe59a265ffe66085a1e1e0e6e52b2ecd38bb1');
  assert.equal(digest('../lab/beauty-editorial-final.css'),'8fb8d32b81006996a9667f5449d55f069b605eaaecfbd482c35a8508c83ef665');
- assert.match(source,/<h1>ALTER <br>Studio\.<\/h1>/);
+ assert.match(source,/<h1>ALTER Studio<\/h1>/);
  assert.match(source,/rel="icon" href="\.\/branding\/pv-mark\.png"/);
  const refinement=readFileSync(new URL('../lab/beauty-flow-refinement.css',import.meta.url),'utf8');
  assert.doesNotMatch(refinement,/background-image|beauty-editor-grid|\bh1\b/);
@@ -73,7 +73,7 @@ test('Wide-panel refinement preserves locked hero crop, editor controls and orig
  assert.match(css,/\.beauty-edit-panel\s*\{/);
  assert.match(css,/\.beauty-looks\s*\{\s*margin-top:/);
  assert.doesNotMatch(css,/(?:::before|::after|background(?:-image|-size|-position)?\s*:|mask(?:-image)?\s*:|\.beauty-looks-list\s*>\s*button|\.beauty-editorial-heading\s*\{|\.beauty-photo\s*\{)/);
- const choices=[...source.matchAll(/data-beauty-choice="beauty-(makeup|hair|skin|light|color)"/g)];
- assert.equal(choices.length,67);
+ const choices=[...source.matchAll(/data-beauty-choice="beauty-(makeup|hair|hair-color|skin|light|color)"/g)];
+ assert.equal(choices.length,90);
  assert.equal([...source.matchAll(/data-look="/g)].length,20);
 });

@@ -1,4 +1,4 @@
-import {createFashionStudio} from './fashion.js?v=20261105-approved-empty2&prior=20261010-gallery1&optionalFastReady=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1';
+import {createFashionStudio} from './fashion.js?v=20261105-approved-empty2&prior=20261010-gallery1&optionalFastReady=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&stability=20261204-1';
 
 // Shadow DOM preserves the Fashion layout without leaking its styles or field IDs into the studio.
 export async function mountFashionStudio(host,options){

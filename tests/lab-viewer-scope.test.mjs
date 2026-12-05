@@ -38,3 +38,10 @@ test('Face mode reads only compatible identity references and preserves original
   assert.equal(whole.refs.at(-1).label.role,'body');
   assert.equal(whole.refs.at(-1).label.note,'note7');
 });
+
+test('Face omits tagged body photographs even when a legacy pack calls every view Identity',async()=>{
+  const views=['body-back','face-side','body-front','face-front'];
+  const item={id:'private',category:'characters',title:'Saved',refs:views.map((view,i)=>({id:String(i),role:'identity',characterView:view}))};
+  const bundle=await loadViewerReference(item,'face',{read:async id=>new File(['fixture'],id),limit:10,isCurrent:()=>true});
+  assert.deepEqual(bundle.refs.map(ref=>ref.label.characterView),['face-side','face-front']);
+});

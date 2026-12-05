@@ -107,6 +107,7 @@ const state=window.__publicAccount||=(()=>{
   }};return state;
 })();
 export const isNativeLab=()=>false;
+export const accountBootstrapMessage=()=> 'Mock sign-in unavailable.';
 export const loadLabAccount=async()=>{const role=window.__publicInitialRole||sessionStorage.getItem('pv-test-role');if(role&&!state.account.isSignedIn)await state.authorize(role);return state.account;};
 `;
 const server=http.createServer((req,res)=>{
@@ -314,30 +315,33 @@ try{
     assert.equal(new URL(await page.evaluate(()=>window.__publicAccount.signins[0].forceRedirectUrl)).searchParams.get('tool'),'assets');
     // Character deep links must not silently land on public Image Inspiration.
     await page.goto(base+'/lab/studio.html?tool=image&createCharacter=1');
-    await page.locator('#pv-guest-selected-tool').waitFor({state:'visible'});
-    assert.equal(await page.locator('#pv-guest-title').textContent(),'Create your character.');
-    assert.equal(await page.locator('#pv-guest-composer').isVisible(),false);
-    assert.equal(await page.locator('#app').isVisible(),false);
+    await page.waitForURL(/character-studio\.html\?view=create/);
+    await page.locator('#cs-create-signin').waitFor({state:'visible'});
+    assert.equal(await page.getByRole('tab',{name:'Upload Photos'}).getAttribute('aria-selected'),'true');
+    assert.equal(await page.locator('#scene-library-dialog').count(),0);
     assert.deepEqual(requests,[],'Character entry is private until sign-in');
-    await page.locator('#pv-guest-selected-tool button').click();
+    await page.locator('#cs-create-signin').click();
     await page.waitForFunction(()=>window.__publicAccount.signins.length===1);
-    assert.equal(new URL(await page.evaluate(()=>window.__publicAccount.signins[0].forceRedirectUrl)).searchParams.get('createCharacter'),'1');
-    await page.locator('#tool-image').click();await settled(page,'image');
-    assert.equal(new URL(page.url()).searchParams.has('createCharacter'),false);
-    await page.goBack();await page.locator('#pv-guest-selected-tool').waitFor({state:'visible'});
-    assert.equal(await page.locator('#pv-guest-title').textContent(),'Create your character.');
+    assert.equal(await page.evaluate(()=>window.__publicAccount.signins[0].forceRedirectUrl),page.url());
     // Visible tabs, Back/Forward, canceled authentication and draft preservation.
     await page.goto(base+'/lab/studio.html?tool=image');await settled(page,'image');
     await page.locator('#pv-guest-prompt').fill('Keep my public Image draft.');
-    for(const route of ['video','upscale','retouch','fashion','image']){
-      if(route==='fashion'||route==='retouch')await page.locator('.pv-studios-trigger').click();
-      await page.locator(route==='retouch'?'.pv-studios-retouch-link':'#tool-'+route).click();await settled(page,route);
+    for(const route of ['video','upscale','fashion','image']){
+      if(route==='fashion'){
+        await page.locator('.pv-studios-trigger').click();
+        const panel=page.getByRole('region',{name:'Studios'});
+        const character=panel.getByRole('link',{name:'Character Studio',exact:true});
+        assert.equal(await character.isVisible(),true,'Character Studio is accessible from the Studios menu');
+        assert.equal(new URL(await character.getAttribute('href'),page.url()).pathname,'/lab/character-studio.html');
+        assert.equal(await panel.getByRole('link',{name:/retouch/i}).count(),0,'Retouch is internal');
+      }
+      await page.locator('#tool-'+route).click();await settled(page,route);
       assert.equal(new URL(page.url()).searchParams.get('tool'),route);
     }
     assert.equal(await page.locator('#pv-guest-prompt').inputValue(),'Keep my public Image draft.');
     await page.goBack();await settled(page,'fashion');
     await page.goForward();await settled(page,'image');
-    await page.locator('.pv-studios-trigger').click();await page.locator('.pv-studios-retouch-link').click();await settled(page,'retouch');
+    await page.goto(base+'/lab/studio.html?tool=retouch');await settled(page,'retouch');
     await page.locator('#precision-return').click();await settled(page,'image');
     await page.locator('.pv-studios-trigger').click();
     await page.locator('#tool-fashion').click();await settled(page,'fashion');
@@ -376,8 +380,12 @@ try{
           })
         }));
         const imageHeader=route==='retouch'?await headerPositions():null;
-        if(route==='fashion'||route==='retouch')await page.locator('.pv-studios-trigger').click();
-        await page.locator(route==='retouch'?'.pv-studios-retouch-link':'#tool-'+route).click();await settled(page,route,true);
+        if(route==='retouch')await page.goto(base+'/lab/studio.html?tool=retouch');
+        else{
+          if(route==='fashion')await page.locator('.pv-studios-trigger').click();
+          await page.locator('#tool-'+route).click();
+        }
+        await settled(page,route,true);
         if(route==='retouch'&&width>=761){
           const retouchHeader=await headerPositions();
           assert.equal(retouchHeader.clientWidth,imageHeader.clientWidth,role+' Retouch keeps the Image scrollbar reservation at '+width);
@@ -389,7 +397,7 @@ try{
           }
           await page.locator('#tool-image').click();await page.locator('#image-composer').waitFor({state:'visible'});
           assert.deepEqual(await headerPositions(),imageHeader,'Returning to Image restores the same header positions');
-          await page.locator('.pv-studios-trigger').click();await page.locator('.pv-studios-retouch-link').click();await settled(page,'retouch',true);
+          await page.goto(base+'/lab/studio.html?tool=retouch');await settled(page,'retouch',true);
         }
         await fullPage(page,`test-results/studio-${role}-${route}-${width}.png`);
         if(route==='upscale'){

@@ -24,7 +24,7 @@ export function createAppMoodGeneration(){
   async function api(path,{body,blob=false,timeoutMs,...options}={},assertCurrent){
     const headers={...options.headers};
     if(body!==undefined&&!(body instanceof Blob)){headers['Content-Type']='application/json';body=JSON.stringify(body);}
-    const response=await request(path,{...options,headers,body,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(timeoutMs??(path==='/api/jobs'?150000:65000))},assertCurrent);
+    const response=await request(path,{...options,headers,body,cache:'no-store',credentials:'omit',signal:AbortSignal.timeout(timeoutMs??(path==='/api/quotes'||path==='/api/jobs'?150000:65000))},assertCurrent);
     if(!response.ok){const data=await response.json().catch(()=>({}));const error=Error(data.error||'Request failed. Please try again.');error.status=response.status;throw error;}
     return blob?response.blob():response.json();
   }
