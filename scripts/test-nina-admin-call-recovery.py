@@ -160,10 +160,7 @@ def run_checks(browser, width):
     page.locator('#transcriptExportForm').get_by_role('button', name='Download TXT').click()
     expect(page.locator('#transcriptExportStatus')).to_contain_text('No saved conversations')
     expect(page.locator('#transcriptExportForm button')).to_be_enabled()
-    set_mode('normal')
-    navigate("sessions")
-    expect(panel(CALL_A)).to_be_visible()
-    toggle(CALL_A).click()
+    fresh()
     toggle(CALL_A).click()
     expect(panel(CALL_A)).to_contain_text("Hello from Example Visitor")
     assert count(CALL_A) == 1, "one detail request per open"
