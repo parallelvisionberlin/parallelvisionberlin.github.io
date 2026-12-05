@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T04:30:45Z",
+  "updatedAt": "2026-12-05T04:43:14Z",
   "handoffs": [
     {
       "id": "owner",
@@ -6760,12 +6760,12 @@
       "id": "spicy-reference-network-recovery-20261130",
       "title": "SpicyAPI reference preparation recovery",
       "component": "PV LAB shared reference preparation / Full Editorial",
-      "status": "needs_verification",
-      "updatedAt": "2026-12-05T04:30:45Z",
+      "status": "deployed",
+      "updatedAt": "2026-12-05T04:43:14Z",
       "summary": "Full Editorial now sequences its per-shot quotes. Busy same-file verification has bounded backoff and resumes an already transferred file after a short-lived interruption. Only fully verified owner-scoped references reach pricing.",
-      "nextAction": "Confirm production Worker and Pages deployment and distinguish fixture coverage from signed-in production behavior.",
+      "nextAction": "Confirm a regular signed-in production quote when a customer session is available. The Worker and public client release are verified.",
       "baselineSha": "9df7331db3d356043648fcb9f77cbf4a6009848c",
-      "reviewedSha": null,
+      "reviewedSha": "16a722f13e7c209f71a7e37e93cf5c98ac8461b9",
       "branch": "fix/full-editorial-reference-verification",
       "files": [
         "lab-worker/worker.mjs",
@@ -6778,7 +6778,9 @@
         ".github/workflows/release-spicy-reference-recovery-worker.yml",
         "tests/lab-seedream-input-pixels.test.mjs",
         "lab/full-editorial.js",
-        "lab/full-editorial.html"
+        "lab/full-editorial.html",
+        "tests/lab-chrome-desert-world.test.mjs",
+        "tests/lab-full-editorial-browser.mjs"
       ],
       "links": [
         {
@@ -6796,6 +6798,14 @@
         {
           "label": "Guarded production release and verification",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46474283647"
+        },
+        {
+          "label": "Full Editorial incident release",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1344"
+        },
+        {
+          "label": "Verified Worker deployment",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47479502594"
         }
       ],
       "tests": [
@@ -6828,13 +6838,22 @@
           "result": "passed",
           "scope": "Local desktop 1440 and touch 390 Chromium, signed ordinary customer with synthetic provider. Two identities, two garments, Studio / Hong Kong Nights, four 3:4 shot quotes. Selection retention, four original transfers, no job or debit. Worker regression includes late verification, permanent rejection and retry exhaustion. All 195 focused tests passed.",
           "source": "tests/lab-worker.test.mjs"
+        },
+        {
+          "label": "Full Editorial desktop and phone browser regression",
+          "scope": "Final PR head passed, including sequential pricing, stale revision, expiry, generation confirmation, and the curated world. Broad Lab suite had the same 34 failing test titles as main.",
+          "result": "passed",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47479703483"
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "verified",
         "environment": "Cloudflare Worker parallel-vision-lab and Pages pvlab-studio",
+        "sourceSha": "2cdea36eb72472fd40238fc5a806b07bb945c78a",
+        "observedAt": "2026-12-05T04:43:14Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47479502594",
         "limitations": [
-          "December 5 publication and a live customer session require independent verification."
+          "The two device tests used production frontend bytes, a signed locally verified customer, and a synthetic provider. A signed-in live production price and paid output were not observed."
         ]
       },
       "evidence": [
@@ -6884,6 +6903,20 @@
           "limitations": [
             "No customer identifiers, reference photos, or prompts are included."
           ]
+        },
+        {
+          "kind": "production_asset",
+          "summary": "Cloudflare Pages succeeded for merge 2cdea36. The HTML and its versioned Full Editorial JavaScript on pvlab.studio matched the reviewed bytes. SHA-256 of JS: 9901ecbd7ec5888701e86df7e26b2ef1cfedf49af483c166d2a522a37a1ed6f3.",
+          "scope": "Custom-domain public HTML and script bytes",
+          "source": "https://pvlab.studio/full-editorial",
+          "limitations": []
+        },
+        {
+          "kind": "deployment",
+          "summary": "Worker version ca4ff107-3ffd-45b2-95bf-20ee0751459c at 100% traffic. Verified health marker pv-lab-2026-12-05-editorial-reference-verification and unchanged bindings. No new migrations.",
+          "scope": "Reviewed deployment and independent public health",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47479502594",
+          "limitations": []
         }
       ],
       "blockers": [],
