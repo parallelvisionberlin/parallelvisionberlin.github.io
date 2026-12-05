@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T12:35:10Z",
+  "updatedAt": "2026-12-05T12:53:00Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1564,7 +1564,7 @@
       "component": "Image prompt deck",
       "status": "deployed",
       "summary": "Live Nov 15: existing desktop Inspiration cards grow upward into spare heading space, keep their original bottom edge and stay fixed while typing. Public and owner share the approved Chrome backdrop, heading/card spacing and1064px composer. Phone positioning unchanged.",
-      "nextAction": "Complete and live. Preserve taller single-row desktop cards, their fixed bottom edge, the shared role frame and unchanged phone adjustment.",
+      "nextAction": "Verify the #1265 stylesheet and compact Generate inset on production after publication. The broader role-parity fixture also compares a signed-in 85px ratio picker with the 68px guest selector in the expanded editor.",
       "baselineSha": "29dbf29f4b429ac04debf373037d2a324311cc96",
       "reviewedSha": "4c4efa8d4afc9f6c552175e902e7149f5863da97",
       "branch": "fix/desktop-inspiration-stability-20261115",
@@ -1583,6 +1583,10 @@
         {
           "label": "Scoped checkpoint",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/main/lab/IMAGE-PROMPT-WORK-STATE.md"
+        },
+        {
+          "label": "Compact Generate containment",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1265"
         }
       ],
       "tests": [
@@ -1601,6 +1605,11 @@
           "label": "Broader browser coverage",
           "result": "failed",
           "scope": "Dedicated first-image stops in unchanged phone compact-height assertion. Shared first-image passes role geometry but hits old two-arrow completion. Video layout retains 54/64px assertion; other jobs cannot install old Chromium onUbuntu 26. These unrelated gates were not weakened."
+        },
+        {
+          "label": "Compact Generate placement in PR #1265",
+          "result": "passed",
+          "scope": "Desktop Chromium measured a 14px right inset for guest, new customer, returning customer and owner in the 1064×74 frame. The 128×52 action clears all toolbar controls. The approved Image source contract passed eight checks."
         }
       ],
       "deployment": {
@@ -1648,7 +1657,7 @@
         "The November 6 measured desktop lift is superseded by owner instruction: no desktop card/heading motion.",
         "No paid generation needed."
       ],
-      "updatedAt": "2026-11-15T18:29:13.917Z"
+      "updatedAt": "2026-12-05T12:53:00Z"
     },
     {
       "id": "video-loading-minimal",
