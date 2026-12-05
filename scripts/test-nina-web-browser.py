@@ -302,6 +302,11 @@ with sync_playwright() as p:
   }""")
   assert page.evaluate("document.querySelector('[data-pack-id=\"signal_300\"]') === window.__creditOfferNode")
   assert page.locator('.nina-credits-purchase').is_visible()
+  page.locator('.nina-credits-purchase-close').click()
+  page.evaluate("window.testRender();window.testRender()")
+  expect(page.locator('.nina-credits-purchase')).to_be_hidden()
+  page.evaluate("window.testCreditOpen()")
+  expect(page.locator('.nina-credits-purchase')).to_be_visible()
   if width == 1280:
    assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.getBoundingClientRect().width") >= 700
    assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.scrollHeight <= el.clientHeight + 2")
