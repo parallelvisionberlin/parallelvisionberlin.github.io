@@ -48,7 +48,7 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
  else if(String(url).includes('/credits/checkout'))return new Response(JSON.stringify({error:'Synthetic provider failure'}),{status:502});
  else if(String(url).includes('/credits'))data={balance:window.unrelatedCredits||window.paymentVerified?90:30,remainingSeconds:180,ownerBypass:false};
  else if(String(url).includes('/live/ready'))data={trialActivationPending:true};
- else if(String(url).includes('/live/activate'))data={remainingSeconds:180,settlementSeconds:30,status:'active'};
+ else if(String(url).includes('/live/activate'))data={remainingSeconds:30,settlementSeconds:30,status:'active'};
  else if(String(url).includes('/live/end'))data={remainingSeconds:180,balance:30,status:'ended'};
  else if(String(url).includes('/analytics/start'))data={sessionId:'test-analytics'};
  return new Response(JSON.stringify(data),{status:200,headers:{'Content-Type':'application/json'}});
@@ -174,7 +174,13 @@ with sync_playwright() as p:
  for width,height in [(390,844),(1280,900)]:
   page=browser.new_page(viewport={'width':width,'height':height});errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
   page.set_content(html,wait_until='domcontentloaded');page.evaluate(setup+'\n'+trialmodule+'\n'+helper+'\n'+audiohelper+'\n'+mediahelper+'\n'+source+'\n'+end)
+  page.locator('.home-utility-controls [data-nina-buy]').click()
+  expect(page.locator('.nina-credits-purchase')).to_be_visible()
+  page.locator('.nina-credits-purchase-close').click()
   page.evaluate('testOpen()');page.wait_for_timeout(200)
+  page.locator('.nina-balance-buy').click()
+  expect(page.locator('.nina-credits-purchase')).to_be_visible()
+  page.locator('.nina-credits-purchase-close').click()
   page.evaluate('void testConnect()');page.wait_for_function('Boolean(window.testClient)')
   assert page.evaluate("requests.filter(x=>x.url.includes('/live/activate')).length")==0
   assert page.locator('#ninaStatus').text_content()!='NINA ONLINE', 'Signalling is not video playback'
@@ -191,6 +197,13 @@ with sync_playwright() as p:
   assert page.evaluate("requests.filter(x=>x.url.includes('/live/activate')).length")==1
   assert page.locator('[data-nina-heard]').count()==0
   page.wait_for_timeout(1200);page.screenshot(path=str(out/f'nina-speech-first-{width}.png'))
+  expect(page.locator('#ninaTimeWarning')).to_have_attribute('aria-hidden','false')
+  expect(page.locator('.nina-get-more-time')).to_have_text('Buy credits')
+  page.locator('.nina-get-more-time').click()
+  page.once('dialog', lambda dialog: dialog.dismiss())
+  page.locator('[data-pack-id="signal_300"]').click()
+  assert not page.evaluate("requests.some(r=>r.url.includes('/credits/checkout') || r.url.includes('/live/end'))")
+  page.locator('.nina-credits-purchase-close').click()
   # Switching input preserves the live media/billing session. A later genuine
   # connection close must still release the session and allow another call.
   page.evaluate("const s=document.getElementById('ninaMicrophoneSelect');s.value='usb';s.dispatchEvent(new Event('change',{bubbles:true}))")
@@ -223,7 +236,9 @@ with sync_playwright() as p:
   page.locator('#ninaScrimButton').click();page.wait_for_timeout(200)
   expect(page.locator('.nina-credits-purchase')).to_be_visible()
   assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==0
-  page.locator('[data-pack-id="signal_300"]').click();page.wait_for_timeout(200)
+  page.locator('[data-pack-id="signal_300"]').evaluate('(el)=>{el.click();el.click()}')
+  page.wait_for_timeout(200)
+  assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==1
   checkout=page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).at(-1)")
   assert checkout and json.loads(checkout['body'])['packId']=='signal_300'
   assert page.locator('.nina-credits-purchase-status').text_content()=='Checkout unavailable. Please try again.'
@@ -238,6 +253,7 @@ with sync_playwright() as p:
   page.evaluate("window.unrelatedCredits=false;window.paymentVerified=true;testPurchase();testPurchaseReturn()")
   page.wait_for_timeout(300)
   assert page.locator('#ninaCreditsPurchaseTitle').text_content()=='Signal Credits Added'
+  expect(page.locator('#ninaSignalCredits')).to_have_text('90 credits')
   assert page.locator('[data-return-nina]').is_visible()
   page.locator('[data-return-nina]').click();page.wait_for_timeout(200)
   assert page.locator('#ninaOverlay').evaluate("el=>el.classList.contains('is-open')")

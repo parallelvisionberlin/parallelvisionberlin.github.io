@@ -89,6 +89,8 @@ Run SQL through `wrangler d1 execute nina-fok-memory --remote --command "..."` f
 
 ## Stripe Checkout for Signal Credits (Phase 2A)
 
+Website purchase entry points and regression coverage are documented in [WORK-STATE.md](WORK-STATE.md).
+
 Phase 2A introduced one-time Stripe Checkout purchases. The website now exposes those existing packs through the authenticated Signal Credits interface.
 
 The server-side catalog contains four enabled packs. The browser submits only the stable pack ID; credit quantities, prices, currency, Stripe Price IDs and user IDs are never accepted from it.
