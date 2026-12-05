@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T15:53:33Z",
+  "updatedAt": "2026-12-05T15:56:17Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5217,7 +5217,7 @@
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
       "status": "needs_verification",
-      "summary": "The filtered Explore All masonry could resize every frame when its content just fit the dialog. Reserving the dialog scrollbar gutter stabilizes both Future and Film & Analog. The Studio import chain versions the corrected stylesheet.",
+      "summary": "The filtered Explore All gallery could resize every frame when its content just fit the dialog. A permanent native vertical scroll track stabilizes the masonry width. Studio versions the corrected stylesheet for returning sessions.",
       "nextAction": "Verify the reviewed gallery fix on the production domain after merge. The two outstanding native photographs are tracked separately in the Inspiration handoff.",
       "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
       "reviewedSha": null,
@@ -5338,7 +5338,7 @@
           "label": "Filtered masonry at the scrollbar threshold",
           "result": "passed",
           "observedAt": "2026-12-05",
-          "scope": "Local Chromium using the gallery modules showed 39 width changes over 39 frame intervals on each filter at 1920 by 917. Both filters held steady after the CSS change at desktop and 390px widths. The approved Image UI contract passed 8/8."
+          "scope": "Both filters alternated widths over all 39 observed intervals on production desktop and phone-sized Chromium. In local Chromium, both held one width over all 39 intervals with the permanent native scroll track. The full catalog browser suite passed across 2 to 5 columns, along with all 22 catalog and approved Image UI assertions."
         }
       ],
       "deployment": {
@@ -5362,7 +5362,7 @@
         "Dreamcore pool native source already exists under mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png. Reuse it without another asset copy.",
         "The pool image response allows four hours of browser caching. Preserve the existing versioned Explore preview and its import chain when updating this photograph."
       ],
-      "updatedAt": "2026-12-05T15:53:33Z",
+      "updatedAt": "2026-12-05T15:56:17Z",
       "evidence": [
         {
           "kind": "deployment",
