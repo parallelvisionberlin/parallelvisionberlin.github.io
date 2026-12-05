@@ -17,23 +17,23 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   const id=category==='hair'?activeHair:'beauty-'+category;
   return cards.get(key(id,draft[id]));
  }
- function reveal(card,opening=false){
+ function reveal(card){
   if(!card?.parentElement)return;
   const grid=card.parentElement, bounds=grid.getBoundingClientRect(), box=card.getBoundingClientRect();
-  if(opening || box.left<bounds.left || box.right>bounds.right){
-   const position=opening && matchMedia('(min-width:701px)').matches ? .75 : .5;
-   grid.scrollLeft+=box.left-bounds.left-(bounds.width-box.width)*position;
-  }
+  if(box.left<bounds.left)grid.scrollLeft+=box.left-bounds.left;
+  else if(box.right>bounds.right)grid.scrollLeft+=box.right-bounds.right;
+  if(box.top<bounds.top)grid.scrollTop+=box.top-bounds.top;
+  else if(box.bottom>bounds.bottom)grid.scrollTop+=box.bottom-bounds.bottom;
  }
  stagePhoto.addEventListener('load',()=>stagePhoto.classList.remove('loading-reference'));
  // Wheel movement over the desktop photograph browses the same visible list.
  find('.beauty-reference-frame').addEventListener('wheel',event=>{
   if(event.ctrlKey || !matchMedia('(min-width:651px)').matches || !event.deltaY)return;
   const grid=galleries.get(category);
-  if(!grid || grid.scrollWidth<=grid.clientWidth)return;
+  if(!grid || grid.scrollHeight<=grid.clientHeight)return;
   event.preventDefault();
-  const unit=event.deltaMode===1?16:event.deltaMode===2?grid.clientWidth:1;
-  grid.scrollLeft+=event.deltaY*unit;
+  const unit=event.deltaMode===1?16:event.deltaMode===2?grid.clientHeight:1;
+  grid.scrollTop+=event.deltaY*unit;
  },{passive:false});
  function renderPhoto(){
   const card=currentCard(), original=card?.value==='keep';
@@ -44,9 +44,6 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   compare.setAttribute('aria-pressed',String(comparing));
   const url=original||comparing?(!source.hidden && source.getAttribute('src')):card?.dataset.preview;
   title.textContent=label;
-  const description=find('#expanded-description');
-  description.textContent=card?.value==='windblown'?'Natural movement with airy texture and volume.':'';
-  description.hidden=!description.textContent;
   stagePhoto.hidden=!url;
   find('#beauty-reference-empty').hidden=!!url;
   find('#beauty-reference-empty').textContent=original?'Upload a photo to see your original reference.':'This preset has no reference photograph.';
@@ -151,15 +148,9 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
     cards.set(key(id,value),card);
     card.addEventListener('click',()=>pick(id,value));
    }
-   // The approved expanded Hair strip pairs Windblown with French Bob to its right.
-   if(name==='hair'){
-    const windblown=cards.get(key('beauty-hair','windblown'));
-    const bob=cards.get(key('beauty-hair','french-bob'));
-    if(windblown && bob)windblown.after(bob);
-   }
    grid.addEventListener('keydown',event=>{
     const items=[...grid.children],index=items.indexOf(event.target);
-    const next={ArrowRight:index+1,ArrowLeft:index-1,ArrowDown:index+1,ArrowUp:index-1,Home:0,End:items.length-1}[event.key];
+    const next={ArrowRight:index+1,ArrowLeft:index-1,ArrowDown:index+3,ArrowUp:index-3,Home:0,End:items.length-1}[event.key];
     if(index<0||next===undefined)return;
     event.preventDefault();
     const card=items[Math.max(0,Math.min(next,items.length-1))];
@@ -200,7 +191,13 @@ export function createExpandedLook({dialog,trigger,source,buttonRows,groups,lipC
   refreshOriginal();
   dialog.showModal();
   tabs.get(category).focus({preventScroll:true});
-  reveal(currentCard(),true);
+  const selected=currentCard();
+  if(selected?.isConnected){
+   const grid=galleries.get(category), row=selected.getBoundingClientRect();
+   const step=row.height+parseFloat(getComputedStyle(grid).rowGap);
+   const rowsBefore=Math.max(0,Math.floor((grid.clientHeight/step-1)/2));
+   grid.scrollTop+=row.top-grid.getBoundingClientRect().top-rowsBefore*step;
+  }else galleries.get(category).scrollTop=0;
  }
  for(const button of find('.expanded-browse').querySelectorAll('button')){
   button.addEventListener('click',()=>{

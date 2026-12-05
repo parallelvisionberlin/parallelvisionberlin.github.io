@@ -14,7 +14,7 @@
 <script defer src="./studios-menu.js?v=20261124-character-studio1"></script>
 <script type="module" src="./beauty.js?v=20261201-edit-look1&seedream55Default=20261119-15k1&stability=20261204-1"></script>
 <link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261105-looks-clean-zoom1">
-<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261205-expanded1&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
+<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261205-expanded-grid2&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
 <link rel="stylesheet" href="./beauty-flow-refinement.css?v=20261106-flow1">
 <link rel="stylesheet" href="./beauty-category-labels.css?v=20261205-hair-framing1">
 <link rel="stylesheet" href="./beauty-archive-curation.css?v=20261107-archive1">
@@ -25,7 +25,7 @@
 <script defer src="./beauty-processing-fabric.js?v=20261118-video-fabric1"></script>
 <link rel="stylesheet" href="./beauty-hair.css?v=20261201-portraits2">
 <link rel="stylesheet" href="./beauty-compact-workspace.css?v=20261205-compact2">
-<link rel="stylesheet" href="./beauty-expanded-look.css?v=20261205-expanded1">
+<link rel="stylesheet" href="./beauty-expanded-look.css?v=20261205-expanded-grid2">
 </head>
 <body>
 <a class="skip" href="#beauty-form">Skip to workspace</a>
@@ -216,6 +216,13 @@
   <header><h2 id="beauty-editor-title">ALTER Studio <small>/ &nbsp;Edit Look</small></h2><button type="submit" value="cancel" class="beauty-stage-close" aria-label="Cancel">×</button></header>
   <div class="expanded-tabs" role="tablist" aria-label="Edit Look categories"></div>
   <div class="expanded-body">
+   <div class="expanded-lists">
+    <div class="expanded-browse" role="group" aria-label="Browse references">
+     <button type="button" aria-label="Previous reference" data-step="-1">‹</button>
+     <button type="button" aria-label="Next reference" data-step="1">›</button>
+    </div>
+   </div>
+   <div class="expanded-stage">
    <figure class="beauty-reference-frame">
     <img id="beauty-reference-image" alt="" hidden>
     <div class="expanded-copy">
@@ -223,7 +230,6 @@
       <h3 id="beauty-reference-title"></h3>
       <label class="expanded-control" id="expanded-option-control" hidden><span></span><select></select></label>
      </div>
-     <p id="expanded-description"></p>
      <span class="expanded-reference-kind" hidden></span>
      <p id="beauty-reference-empty" hidden></p>
      <label class="expanded-intensity">Intensity <input id="expanded-strength" type="range" min="0" max="100"><output for="expanded-strength"></output></label>
@@ -231,11 +237,6 @@
     <button id="expanded-original" type="button" aria-pressed="false" hidden>Original</button>
     <figcaption id="beauty-ref-caption" class="sr-only">Original reference</figcaption>
    </figure>
-   <div class="expanded-lists">
-    <div class="expanded-browse" role="group" aria-label="Browse references">
-     <button type="button" aria-label="Previous reference" data-step="-1">‹</button>
-     <button type="button" aria-label="Next reference" data-step="1">›</button>
-    </div>
    </div>
   </div>
   <div class="beauty-stage-bar">

@@ -242,9 +242,16 @@ try{
    for(const item of metrics){
     assert.ok(item[4] && item.slice(0,4).every((n,i)=>Math.abs(n-geometry[i])<=1.1),'Expanded geometry: '+width+'/'+name);
    }
-   if(width<651){
-    assert.ok(await tiles.first().evaluate(el=>{const grid=el.parentElement;return grid.scrollWidth>grid.clientWidth && [...grid.children].some(c=>{const r=c.getBoundingClientRect(),b=grid.getBoundingClientRect();return r.left<b.right-1&&r.right>b.right+1;});}));
-   }
+   const grid=dialog.locator('#expanded-gallery-'+name);
+   assert.ok(await grid.evaluate(el=>{
+    const cards=[...el.children].map(c=>c.getBoundingClientRect());
+    return el.scrollWidth<=el.clientWidth+1 && cards[0].top===cards[2].top && cards[3].top>cards[0].bottom;
+   }),'Three stable columns in catalog order');
+   const frame=await dialog.locator('.beauty-reference-frame').boundingBox();
+   assert.ok(Math.abs(frame.width-frame.height)<=1,'Square reference preview');
+   const listBox=await grid.boundingBox();
+   if(width>650)assert.ok(listBox.x+listBox.width<=frame.x);
+   else assert.ok(frame.y+frame.height<=listBox.y+1);
    await page.keyboard.press('Escape');
    assert.ok(await expand.evaluate(el=>el===document.activeElement));
   }
@@ -254,9 +261,9 @@ try{
    const top=await page.evaluate(()=>scrollY);
    await dialog.locator('.beauty-reference-frame').hover();
    await page.mouse.wheel(0,310);
-   await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollLeft>0);
+   await page.waitForFunction(()=>document.querySelector('#expanded-gallery-makeup').scrollTop>0);
    assert.equal(await page.evaluate(()=>scrollY),top);
-   await list.evaluate(el=>el.scrollLeft=0);
+   await list.evaluate(el=>el.scrollTop=0);
   }
   const first=card('makeup','clean-girl');await first.click();
   assert.match(await dialog.locator('.beauty-reference-frame').evaluate(el=>el.style.getPropertyValue('--preview-thumb')),/clean-girl-card/);

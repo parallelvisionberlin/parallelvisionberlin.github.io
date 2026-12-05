@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T12:44:31Z",
+  "updatedAt": "2026-12-05T12:50:46Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1899,8 +1899,8 @@
       "title": "ALTER Studio compact workspace and editorial gallery",
       "component": "ALTER Studio",
       "status": "needs_verification",
-      "summary": "The compact workspace release is documented below. The new expanded editor uses the approved floating composition, selected preset photography, a square horizontal strip, and draft-only controls for strength, source comparison and reset.",
-      "nextAction": "Verify the expanded editor release on the custom domain after all required and ALTER browser checks pass.",
+      "summary": "The compact #1343 release is published. Draft #1345 restores the scrollable three-column expanded gallery in original catalog order, beside a larger square photograph. On phones the photograph sits above the grid. The draft retains intensity, comparison with an uploaded original, Apply, Reset and Close.",
+      "nextAction": "Show the revised browser previews for review before merging or publishing the expanded editor.",
       "baselineSha": "92e7c5f1e2537df4d2167b7c1b958568119696d1",
       "reviewedSha": null,
       "branch": "alter-expanded-filmstrip",
@@ -2196,10 +2196,10 @@
           "observedAt": "2026-12-05T04:28:09Z"
         },
         {
-          "label": "Expanded editor screenshot comparison and geometry",
+          "label": "Revised expanded editor geometry and reference review",
           "result": "passed",
-          "scope": "Windblown at 1440, 390 and 320 CSS pixels, consistent square cards across five categories; reset followed by close retains compact settings.",
-          "observedAt": "2026-12-05T12:44:31Z"
+          "scope": "Windblown in Chromium at 1440 × 900, 390 × 844 and 320 × 568. Square cards across five categories; desktop square preview 658 px, gallery 3 columns; phone square preview above the three-column gallery.",
+          "observedAt": "2026-12-05T12:50:46Z"
         }
       ],
       "deployment": {
@@ -2350,7 +2350,7 @@
         "Do not represent illustrative thumbnails or mocked tests as verified provider result quality.",
         "Use the selected owner-supplied HF Beauty and Window Study images; do not revert to rejected generated portraits."
       ],
-      "updatedAt": "2026-12-05T12:44:31Z"
+      "updatedAt": "2026-12-05T12:50:46Z"
     },
     {
       "id": "shared-image-soul-deck",
