@@ -5433,6 +5433,12 @@
           "label": "PR Image/Video/finance regressions",
           "scope": "Existing approved Image and video suites, plus new source/model/supplier quote/D1 debit parity coverage",
           "result": "not_run"
+        },
+        {
+          "label": "Image Upscaler control alignment",
+          "scope": "Chromium compares SpicyAPI Resolution and Image format against ByteDance at widths 320, 390, 780, 781 and 1440. Shared labels, field bounds and typography match.",
+          "result": "passed",
+          "observedAt": "2026-12-05"
         }
       ],
       "deployment": {
@@ -5452,7 +5458,7 @@
         "Never charge customer on supplier's 60-second preauthorization if source clip is shorter",
         "No paid tests without explicit authorization"
       ],
-      "updatedAt": "2026-11-22",
+      "updatedAt": "2026-12-05",
       "evidence": []
     },
     {
