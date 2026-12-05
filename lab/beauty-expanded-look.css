@@ -1,0 +1,125 @@
+/* Expanded workspace only. Photographic framing stays in beauty-category-labels.css. */
+#beauty-reference-dialog {
+  --space: clamp(14px, 1.65vw, 28px);
+  width: min(90vw, 1500px);
+  max-height: 92dvh;
+  border: 0;
+  border-radius: 16px;
+  color: #f2f0eb;
+  background: #191919;
+  box-shadow: 0 18px 90px #0009;
+}
+#beauty-reference-dialog::backdrop {background: #08080888; backdrop-filter: blur(2px)}
+#beauty-reference-dialog .beauty-customize {
+  height: min(86dvh, 940px);
+  box-sizing: border-box;
+  padding: var(--space);
+  display: grid;
+  grid-template: auto minmax(0,1fr) auto / minmax(0,1fr);
+  gap: var(--space);
+}
+#beauty-reference-dialog header {min-height: 44px; padding: 0; border: 0}
+#beauty-editor-title {display: flex; align-items: baseline; gap: .55em; font-size: clamp(22px,1.9vw,31px)}
+#beauty-editor-title small {font-size: .64em; font-weight: 400; color: #c4c0bb; letter-spacing: 0}
+#beauty-reference-dialog .beauty-stage-close {color: #ece9e2; background: #222220; border-radius: 50%; width: 40px; height: 40px}
+#beauty-reference-dialog .expanded-tabs {
+  position: absolute; z-index: 1; left: 50%; top: var(--space); transform: translateX(-50%);
+  display: flex; gap: 2px; padding: 3px; border: 0; border-radius: 24px; background: #21211f;
+}
+#beauty-reference-dialog .expanded-tabs button {padding: 0 clamp(12px,1.4vw,25px); height: 38px; border: 0; border-radius: 20px; color: #c1bfb9}
+#beauty-reference-dialog .expanded-tabs [aria-selected=true] {background: #353531; color: #fff}
+#beauty-reference-dialog .expanded-body {
+  display: grid; grid-template: minmax(0,1fr) / minmax(0,1.06fr) minmax(0,1fr);
+  gap: var(--space); height: auto; min-height: 0;
+}
+#beauty-reference-dialog .expanded-lists {min-height: 0; min-width: 0; padding: 0; border: 0; order: initial}
+#beauty-reference-dialog .expanded-gallery {
+  display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(6px,.65vw,12px);
+  grid-auto-rows: max-content; align-content: start;
+  height: 100%; padding: 1px 5px 1px 1px; box-sizing: border-box;
+  overflow: hidden auto; overscroll-behavior: contain; scroll-snap-type: none;
+  scrollbar-width: thin; scrollbar-color: #565550 transparent; touch-action: pan-y pinch-zoom;
+}
+#beauty-reference-dialog .expanded-card {display: block; position: relative; width: 100%; height: auto; aspect-ratio: 1; overflow: hidden; border-radius: 8px; text-align: left}
+#beauty-reference-dialog .expanded-card-photo {position: absolute; inset: 0; height: 100%; border-radius: inherit}
+#beauty-reference-dialog .expanded-card-name {
+  position: absolute; inset: auto 0 0; padding: 23% 8% 7%; color: #fff;
+  background: linear-gradient(transparent,#10100eca); font-size: clamp(12px,1vw,16px); line-height: 1.15;
+}
+#beauty-reference-dialog .expanded-card-photo::after {display: none}
+#beauty-reference-dialog .expanded-card[aria-pressed=true]::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; border: 1px solid #ececec; border-radius: inherit;
+}
+#beauty-reference-dialog .expanded-stage {
+  display: grid; grid-template: 1fr / 1fr; place-items: center; order: initial; container-type: size; background: transparent;
+}
+#beauty-reference-dialog .beauty-reference-frame {
+  width: min(100cqw,100cqh); height: auto; aspect-ratio: 1; border-radius: 11px; isolation: isolate;
+}
+#beauty-reference-dialog .expanded-copy {
+  position: absolute; z-index: 2; inset: auto 0 0; padding: clamp(12px,1.55vw,24px);
+  background: linear-gradient(transparent,#101010d6); color: white; pointer-events: none;
+}
+.expanded-preset-title {display: inline-flex; position: relative; align-items: center; max-width: 100%; pointer-events: auto}
+#beauty-reference-dialog .expanded-copy h3 {position: static; background: none; padding: 0; font-size: clamp(15px,1.15vw,18px); line-height: 1.1; font-weight: 500; letter-spacing: -.025em}
+.expanded-preset-title:has(#expanded-option-control:not([hidden]))::after {
+  content: ''; width: 7px; height: 7px; margin-left: 12px; border: solid #dedbd4; border-width: 0 1px 1px 0; transform: rotate(45deg);
+}
+#beauty-reference-dialog #expanded-option-control {position: absolute; inset: 0; opacity: 0}
+#beauty-reference-dialog #expanded-option-control select {position: absolute; inset: 0; width: 100%; height: 100%; font-size: 16px}
+.expanded-preset-title:focus-within {outline: 1px solid currentColor; outline-offset: 3px}
+#beauty-reference-dialog .expanded-reference-kind {position: static; display: block; margin-top: 3px; color: #ece8de}
+#beauty-reference-dialog .expanded-description {
+  max-width: 44ch; margin: 3px 0 0; color: #e4e4e4; font-size: 12px; line-height: 1.35;
+}
+.expanded-intensity {display: inline-flex; align-items: center; gap: 12px; min-height: 32px; margin-top: 8px; font-size: 13px; pointer-events: auto}
+.expanded-intensity input {width: clamp(74px,10vw,155px); margin: 0; accent-color: #eeeae2}
+.expanded-intensity output {min-width: 3.2em; font-variant-numeric: tabular-nums}
+#expanded-original, #beauty-reference-dialog .expanded-browse button {
+  background: #171717c9; border: 0; border-radius: 20px; color: #f4f1ea; backdrop-filter: blur(8px);
+}
+#expanded-original {position: absolute; z-index: 2; right: 12px; top: 12px; min-height: 36px; padding: 0 16px}
+#expanded-original[aria-pressed=true] {box-shadow: inset 0 0 0 1px #ede9de}
+#beauty-reference-dialog .expanded-browse {display: none}
+#beauty-reference-dialog .beauty-stage-bar {
+  margin: 0; padding: 0; border: 0; border-radius: 0; background: transparent; gap: 12px; min-height: 44px;
+}
+#beauty-reference-dialog .beauty-stage-bar > :is(details,label) {flex: 0 1 auto; border: 0}
+#beauty-reference-dialog .beauty-stage-picker summary, #beauty-reference-dialog #expanded-shade-control {border-radius: 8px; background: #222220}
+#beauty-reference-dialog .beauty-stage-picker summary {padding: 4px 30px 4px 12px; min-height: 38px}
+#beauty-reference-dialog #expanded-shade-control {display: flex; align-items: center; gap: 10px; padding: 4px 10px}
+#expanded-shade-control span {white-space: nowrap}
+#expanded-shade-control select {width: auto; min-height: 34px; background: transparent; color-scheme: dark}
+#expanded-reset {margin-left: auto; padding: 0 12px; min-height: 44px; background: transparent; border: 0}
+#beauty-reference-dialog button[value=apply] {min-width: 112px; border-radius: 9px; background: #ede9e0}
+@media (max-width: 820px) {
+  #beauty-reference-dialog .beauty-customize {grid-template-rows: auto auto minmax(0,1fr) auto; gap: 10px}
+  #beauty-reference-dialog .expanded-tabs {position: static; transform: none; justify-self: center}
+}
+@media (max-width: 650px) {
+  #beauty-reference-dialog {--space: 10px; width: calc(100% - 24px); max-height: 94dvh; border-radius: 12px}
+  #beauty-reference-dialog .beauty-customize {height: 90dvh; gap: 7px}
+  #beauty-reference-dialog header {min-height: 38px}
+  #beauty-reference-dialog .beauty-stage-close {width: 36px; height: 36px}
+  #beauty-reference-dialog .expanded-tabs {width: 100%; box-sizing: border-box}
+  #beauty-reference-dialog .expanded-tabs button {flex: 1; padding-inline: 0; height: 34px}
+  #beauty-reference-dialog .expanded-body {grid-template: minmax(0,1.4fr) minmax(0,1fr) / minmax(0,1fr); gap: 8px}
+  #beauty-reference-dialog .expanded-stage {grid-row: 1}
+  #beauty-reference-dialog .expanded-lists {grid-row: 2}
+  #beauty-reference-dialog .expanded-browse {
+    display: flex; gap: 5px; align-items: center;
+  }
+  #beauty-reference-dialog .expanded-browse button {height: 36px; width: 36px; font-size: 20px}
+  #beauty-reference-dialog .expanded-gallery {gap: 5px; padding-right: 1px}
+  #beauty-reference-dialog .expanded-card-name {font-size: 12px}
+  #beauty-reference-dialog .expanded-copy {padding: 12px}
+  #beauty-reference-dialog .expanded-copy h3 {font-size: 15px}
+  .expanded-intensity {gap: 7px; margin-top: 3px; font-size: 12px}
+  .expanded-intensity input {width: 68px}
+  #beauty-reference-dialog .beauty-stage-bar {flex-wrap: wrap; gap: 4px 6px}
+  #beauty-reference-dialog .beauty-stage-picker summary {font-size: 12px; padding: 3px 20px 3px 7px}
+  #beauty-reference-dialog #expanded-shade-control {display: grid; gap: 0; padding: 3px 8px}
+  #beauty-reference-dialog #expanded-shade-control select {min-height: 28px; font-size: 16px}
+  #expanded-reset {padding: 0 7px}
+  #beauty-reference-dialog button[value=apply] {min-width: 80px}
+}

@@ -1,4 +1,4 @@
-import {createExpandedLook} from './beauty-expanded-look.js?v=20261201-mobilehair1';
+import {createExpandedLook} from './beauty-expanded-look.js?v=20261205-expanded-review3';
 import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
 /* Beauty Studio visual controls and actual source/result comparison.
    Native select and textarea values remain the only generation settings. */
@@ -80,6 +80,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
   dialog:previewDialog,trigger:previewOpen,source,buttonRows,groups,lipControls,updateDraft,
   commit(draft,choicesChanged){
    for(const id of groups)$(id).value=draft[id];
+   $('beauty-strength').value=draft['beauty-strength'];
    for(const control of lipControls)control.applied.value=control.draft.value;
    currentMakeup=makeup.value;
    if(choicesChanged)clearPresetDirection(false);

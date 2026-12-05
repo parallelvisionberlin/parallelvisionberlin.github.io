@@ -11,6 +11,7 @@ let clerk=null,profile=null,sessionId='',epoch=0,revision=0,syncing=false,file=n
 let photoSelectionRevision=0,preparing=false,submitting=false,activeId='',uncertain=false,quoteTimer=null,expiryTimer=null,pollTimer=null,resultRevision=0,historyRevision=0;
 const blobs=new Map(),lookSources=new Map(),pendingJobs=new Map(),pollTimers=new Map();
 let jobPhase='',detachedFromJob=false,resultLoading=false;
+let requestedPriceRevision=-1;
 const request=createSessionRequest({baseUrl:API,getSession:()=>clerk?.session});
 // The main Studio exposes Effects only to the server-verified owner account.
 function syncHeaderAccess(){const effects=$('beauty-effects-link');if(effects)effects.hidden=!(profile?.owner===true&&profile?.customer!==true);}
@@ -29,13 +30,15 @@ function update(){
   $('beauty-processing-title').textContent=phase==='uncertain'?'Check image history':phase==='submitting'?'Sending your edit':phase==='saving'?'Saving your image':phase==='queued'?'Your edit is queued':'Creating your image';
   $('beauty-processing-note').textContent=phase==='uncertain'?'Review History before another request.':phase==='submitting'?'Confirming your request securely':phase==='queued'?'Accepted. You can return to this in History.':phase==='saving'?'Saving the result to your account':'Processing with the selected image model';
  }
- const button=$('beauty-generate');button.disabled=busy()||preparing||resultLoading;button.setAttribute('aria-busy',String(submitting||preparing||resultLoading));
- button.textContent=uncertain?'Check Image history':submitting?'Sending…':currentJobInDeck()?'New edit':preparing?'Checking price…':quote?`Generate · ${quote.creditCost.toLocaleString()} credits`:'Generate';
- if(!busy()&&!preparing&&!quote&&!currentJobInDeck()){const arrow=document.createElement('span');arrow.className='beauty-arrow';arrow.setAttribute('aria-hidden','true');button.append(arrow);}
+ const button=$('beauty-generate');button.disabled=busy()||resultLoading;button.setAttribute('aria-busy',String(submitting||resultLoading));
+ button.textContent=uncertain?'Check Image history':submitting?'Sending…':currentJobInDeck()?'New edit':quote?`Generate · ${quote.creditCost.toLocaleString()} credits`:'Generate';
+ if(!busy()&&!quote&&!currentJobInDeck()){const arrow=document.createElement('span');arrow.className='beauty-arrow';arrow.setAttribute('aria-hidden','true');button.append(arrow);}
  $('beauty-refresh').hidden=!profile;$('beauty-check-history').hidden=!uncertain;
  const editBusy=submitting||currentJobInDeck()||resultLoading;
  for(const element of $('beauty-form').querySelectorAll('select,textarea,input[type=range]'))element.disabled=editBusy;
  $('beauty-photo').disabled=editBusy;$('beauty-change-photo').disabled=editBusy;
+ $('beauty-remove-photo').hidden=!photoUrl;
+ $('beauty-remove-photo').disabled=editBusy||uncertain;
 }
 async function api(path,{method='GET',body,headers={}}={}){
  const version=epoch,init={method,headers:{...headers}};
@@ -54,7 +57,7 @@ async function imageBlob(id,version=epoch){
 function invalidate(){revision++;clearQuote();update();scheduleQuote();}
 function scheduleQuote(){clearTimeout(quoteTimer);if(profile&&file&&!busy())quoteTimer=setTimeout(()=>void prepareQuote(),180);}
 async function setPhoto(selected){
- if(!selected||busy())return;
+ if(!selected||busy()||currentJobInDeck()||resultLoading)return;
  if(!['image/jpeg','image/png','image/webp'].includes(selected.type)||!selected.size||selected.size>10*1024*1024){status('Choose a JPG, PNG or WebP photograph up to 10 MiB.',true);$('beauty-photo').value='';return;}
  const at=++photoSelectionRevision,version=epoch,url=URL.createObjectURL(selected),image=new Image();file=null;source=null;clearQuote();update();revision++;image.src=url;
  try{await image.decode();if(!image.naturalWidth||!image.naturalHeight)throw Error();}catch{URL.revokeObjectURL(url);if(at===photoSelectionRevision)status('That photograph could not be read. Please choose another image.',true);return;}
@@ -99,7 +102,9 @@ async function prepareQuote(){
   if(version!==epoch||edit!==revision||selected!==file)return null;
   quote=validateBeautyQuote(priced,chosen,source.id,Date.now(),additionalSources);
   expiryTimer=setTimeout(()=>{quote=null;update();scheduleQuote();},Math.min(2147483647,Math.max(1,quote.expiresAt-Date.now())));
-  status('');return quote;
+  status(requestedPriceRevision===edit?'The credit price is ready. Press Generate to continue.':'');
+  requestedPriceRevision=-1;
+  return quote;
  }catch(error){if(version===epoch&&edit===revision){clearQuote();status(error.message,true);}return null;}
  finally{if(version===epoch){preparing=false;update();if(edit!==revision)scheduleQuote();}}
 }
@@ -110,10 +115,18 @@ async function signIn(){
 async function generate(event){
  event.preventDefault();
  if(currentJobInDeck()&&!submitting&&!resultLoading&&!uncertain){beginNewEdit();return;}
- if(busy()||preparing||resultLoading)return;
+ if(busy()||resultLoading)return;
  if(!file){status('Add your photograph first.');$('beauty-photo').click();return;}
  if(!profile){await signIn();return;}
- if(!quote||quote.expiresAt<=Date.now()){await prepareQuote();if(quote)status('The credit price is ready. Press Generate to continue.');return;}
+ if(!quote||quote.expiresAt<=Date.now()){
+  // A click without a displayed, current price may request pricing only.
+  requestedPriceRevision=revision;
+  clearQuote();
+  update();
+  status('The credit price will appear on Generate for confirmation.');
+  if(!preparing)await prepareQuote();
+  return;
+ }
  const frozen=quote,version=epoch;let confirmedJob=null,dispatched=false;jobPhase='submitting';submitting=true;clearTimeout(expiryTimer);update();status('');
  try{
   await waitForGenerationWindow({kind:'Image edit',current:()=>!!profile&&epoch===version});
@@ -201,13 +214,7 @@ async function poll(id){
   }
  }
 }
-function beginNewEdit(){
- // A confirmed job remains in authenticated Results and keeps polling.
- // This resets only the editing surface; no new paid request is submitted.
- if(!currentJobInDeck()||submitting||resultLoading||uncertain)return;
- const previousId=activeId;detachedFromJob=true;activeId='';jobPhase='';
- const pending=readPending();
- if(pending?.jobId===previousId)savePending({...pending,detached:true});
+function clearEditorPhoto(){
  revision++;photoSelectionRevision++;clearQuote();
  if(photoUrl)URL.revokeObjectURL(photoUrl);
  if(resultUrl)URL.revokeObjectURL(resultUrl);
@@ -216,14 +223,25 @@ function beginNewEdit(){
  file=null;source=null;photoWidth=0;photoHeight=0;
  $('beauty-result').dataset.beforeUrl='';$('beauty-result').dataset.beforeSourceId='';
  $('beauty-result-image').removeAttribute('src');$('beauty-download').removeAttribute('href');
- $('beauty-lip-color').value='keep';$('beauty-lip-finish').value='keep';
- $('beauty-form').reset();
- $('beauty-ratio').querySelector('option[value="4:5"]').disabled=false;
+ $('beauty-photo').value='';
  $('beauty-ratio').querySelector('option[value="auto"]').textContent='Auto';
  $('beauty-photo-preview').removeAttribute('src');$('beauty-photo-preview').hidden=true;
  $('beauty-photo-empty').hidden=false;$('beauty-change-photo').textContent='Upload image';
  $('beauty-result').hidden=true;$('beauty-example-label').hidden=false;
  $('beauty-workspace').classList.remove('has-result');
+}
+function beginNewEdit(){
+ // A confirmed job remains in authenticated Results and keeps polling.
+ // This resets only the editing surface; no new paid request is submitted.
+ if(!currentJobInDeck()||submitting||resultLoading||uncertain)return;
+ const previousId=activeId;detachedFromJob=true;activeId='';jobPhase='';
+ const pending=readPending();
+ if(pending?.jobId===previousId)savePending({...pending,detached:true});
+ clearEditorPhoto();
+ $('beauty-lip-color').value='keep';$('beauty-lip-finish').value='keep';
+ $('beauty-form').reset();
+ $('beauty-ratio').querySelector('option[value="4:5"]').disabled=false;
+
  $('beauty-direction').dataset.presetDirection='';
  for(const id of ['beauty-makeup','beauty-hair','beauty-hair-color','beauty-skin','beauty-light','beauty-color']){
   $(id).dispatchEvent(new Event('change',{bubbles:true}));
@@ -280,6 +298,13 @@ async function sync(){
  finally{syncing=false;update();if(version!==epoch)void sync();}
 }
 $('beauty-change-photo').addEventListener('click',()=>$('beauty-photo').click());
+$('beauty-remove-photo').addEventListener('click',()=>{
+ if(busy()||currentJobInDeck()||resultLoading)return;
+ clearEditorPhoto();
+ status('');
+ update();
+ $('beauty-change-photo').focus({preventScroll:true});
+});
 $('beauty-photo').addEventListener('change',event=>{const chosen=event.target.files?.[0];event.target.value='';void setPhoto(chosen);});
 for(const name of ['dragenter','dragover'])$('beauty-photo-drop').addEventListener(name,event=>{event.preventDefault();if(!busy())$('beauty-photo-drop').classList.add('is-dragging');});
 $('beauty-photo-drop').addEventListener('dragleave',event=>{if(!event.currentTarget.contains(event.relatedTarget))event.currentTarget.classList.remove('is-dragging');});
