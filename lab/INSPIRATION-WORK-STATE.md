@@ -20,12 +20,18 @@
 - The expanded editorial browser step passed all 18 Moods at desktop and mobile widths, exact photo prompts and native pool dimensions. The following signed-in Inspiration/resume step also passed. Account, WebKit account, Image contract, customer safety and gallery checks passed.
 - Private-lab retained exactly the preceding reviewed release's 31 failing test names, with zero additions. Public Studio visual, Motion stylesheet and Video History assertions retained their documented baseline failures. The legacy mobile compact-deck height assertion also failed on prior PR #1333. Evidence is recorded in PR #1338.
 - A production response showed `Cache-Control: public, max-age=14400, must-revalidate` for the existing pool URL. The follow-up therefore versions the Explore delivery URL through the existing preview map and refreshes the four-file import chain. The canonical photograph and prompt association keep their original URL.
-- The cache correction passed the same 45 scoped assertions and module syntax checks. Its normal browser acceptance and production publication remain pending.
+- The cache correction passed all 64 scoped assertions and module syntax checks. Its expanded all-18-Mood editorial step and signed-in Inspiration/resume step also passed.
+- PR #1339 merged the delivery version as `3531181984712a150b4562274647d6e73446f505`, reviewed head `e93178e920b1a007a8245b2b60b6d0b9dec4eee3`.
 - Midnight Reverie's recovered owner original `libfile_5e5a638cf1ac8191b633cb7a0b253192` is the same 399 × 668 file already archived in the repository. The clean 381 × 597 delivery remains appropriate. The recovered 1080 × 1350 copies derive from that small original and provide no additional native detail.
 - A higher-resolution clean source for the exact approved Dreamcore train card remains unlocated. Recovered Dreamcore packages contain branded posters or different pool/architecture frames.
 - Production interaction used desktop Chromium and responsive mobile frames. Account and generation checks remain the existing mocked acceptance. No paid image generation or provider request was used.
 - Remaining source dependencies are the exact native Midnight Reverie and Dreamcore train photographs. Preserve the approved current frames until those originals are recovered.
-- Publication evidence and the final follow-up PR will be recorded here after deployment verification.
+- Cloudflare Pages check `145510823025` successfully published application source `3531181984712a150b4562274647d6e73446f505`, deployment `395a16a9-7443-4377-ae76-bddc1a85b05d`.
+- Independent custom-domain verification at `2026-12-05T02:36:41.122Z` matched the carousel module, catalog module, catalog data and versioned pool delivery byte for byte. The read-only release verifier returned `LIVE_VERIFIED`.
+- The live pool delivery independently decoded at 648 × 1080 with the approved `cdcff1fded11184c18e4382510488a6d312bad5a5d23ba4f82d835bf9e143ff7` digest.
+- A returning production browser loaded the new import version and pool URL after reload. The fully visible pool overlay retained transform none and its existing frame. Selecting it filled the exact approved pool prompt, closed the gallery and retained zero Scene attachments.
+- Production screenshots of the restored pool matched the reviewed local crop. The live tab retains the approved 31-card gallery for owner review.
+- Application publication is verified. The exact native Midnight Reverie and Dreamcore train masters remain the two source dependencies.
 
 ## Mobile native swipe inertia, 2026-11-18
 - User-approved phone Image Studio Inspiration swipes: retain the existing two-up card imagery/sizes and fixed Generate deck, but stop forced card snapping so finger swipes carry native iOS momentum.

@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T01:35:25Z",
+  "updatedAt": "2026-12-05T02:36:41.122Z",
   "handoffs": [
     {
       "id": "owner",
@@ -5163,11 +5163,11 @@
       "id": "mobile-inspiration-catalog-regression-20261122",
       "title": "Explore All editorial Inspiration gallery and mobile stability",
       "component": "PV LAB Image Studio / mobile Inspiration",
-      "status": "needs_verification",
-      "summary": "The 31-card Explore All gallery covers all 18 Moods and passed individual desktop/mobile-frame photograph and prompt verification. PR 1338 merged the native-source Dreamcore pool preview and complete responsive browser acceptance. A versioned Explore preview URL addresses the observed four-hour browser cache.",
-      "nextAction": "Publish and verify the scoped Dreamcore pool cache correction, then record the exact Cloudflare deployment and live bytes. Exact higher-resolution Midnight Reverie and Dreamcore train sources remain unlocated.",
+      "status": "deployed",
+      "summary": "Explore All is published and independently verified with 31 approved cards covering all 18 public Moods. Existing masonry, curated order, Soft Pastel and Hotel Intimacy are preserved. The approved native Dreamcore pool photograph now delivers at 648 by 1080 through a versioned Explore preview URL. The expanded existing browser acceptance passed every Mood at desktop and mobile widths.",
+      "nextAction": "Published and verified. Exact higher-resolution Midnight Reverie and Dreamcore train masters remain the two source dependencies. The approved current frames remain available while those originals are recovered.",
       "baselineSha": "7192d9d8c7fc4cd9b1e53278adf4845f11773d2b",
-      "reviewedSha": "63cf17c5349fda07d9d859a40ac1b6b57507683b",
+      "reviewedSha": "e93178e920b1a007a8245b2b60b6d0b9dec4eee3",
       "branch": "fix/explore-native-photo-acceptance",
       "files": [
         "lab/inspiration-catalog.js",
@@ -5213,6 +5213,10 @@
         {
           "label": "Native Dreamcore photograph and complete Mood verification",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1338"
+        },
+        {
+          "label": "Returning-browser delivery version",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1339"
         }
       ],
       "tests": [
@@ -5256,19 +5260,42 @@
           "observedAt": "2026-12-05",
           "scope": "Private-lab retained exactly the prior reviewed release's 31 failing test names, zero additions. Public Studio visual, Motion stylesheet and Video History assertions retained existing failures. The same compact-deck height assertion was already failing on PR 1333. Relevant catalog and signed-in Inspiration steps passed.",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1338#issuecomment-7430220794"
+        },
+        {
+          "label": "Final cache-versioned browser acceptance",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "scope": "The expanded editorial step passed every public Mood at 1536px and 390px, the exact photographic prompts and 648 by 1080 pool hover delivery. Signed-in Inspiration/resume passed next. The existing compact-deck height baseline failure remained in the later legacy step.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47467937939/job/145509263523"
+        },
+        {
+          "label": "Final scoped assertions",
+          "result": "passed",
+          "observedAt": "2026-12-05",
+          "scope": "All 64 selected Image UI, catalog, carousel, owner-reference, rotation and work-state tests passed. Module syntax and whitespace checks passed. The source contract checks the native photograph digest and each import version."
+        },
+        {
+          "label": "Independent final production delivery and interaction",
+          "result": "passed",
+          "observedAt": "2026-12-05T02:36:41.122Z",
+          "scope": "Cloudflare succeeded for the exact merged source. The release verifier returned LIVE_VERIFIED. All four changed module/photo deliveries matched reviewed source hashes. The photo independently decoded at 648 by 1080. A returning production browser loaded the new URL, rendered the approved pool with transform none, and selected its exact prompt with zero retained Scene attachments.",
+          "source": "https://pvlab.studio/studio?tool=image"
         }
       ],
       "deployment": {
-        "state": "pending",
-        "sourceSha": null,
+        "state": "verified",
+        "sourceSha": "3531181984712a150b4562274647d6e73446f505",
         "environment": "Cloudflare Pages pvlab-studio / pvlab.studio",
+        "observedAt": "2026-12-05T02:36:41.122Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/3531181984712a150b4562274647d6e73446f505",
         "limitations": [
-          "Production interaction used desktop Chromium and responsive phone frames. Real paid generation was not submitted.",
-          "Native Midnight Reverie and exact Dreamcore train masters remain unlocated."
+          "Production interaction used desktop Chromium and responsive phone frames. Account and generation acceptance used isolated mocks.",
+          "Native Midnight Reverie and exact Dreamcore train masters remain unlocated. Wider CI retains documented legacy failures."
         ]
       },
       "blockers": [
-        "Exact higher-resolution Midnight Reverie and Dreamcore train originals remain unlocated. Existing approved photographs are retained."
+        "Exact higher-resolution Midnight Reverie master remains unlocated. The recovered 1080 by 1350 copies enlarge the archived 399 by 668 owner source.",
+        "Exact higher-resolution Dreamcore train master remains unlocated. Recovered packages contain branded posters or other architectural frames."
       ],
       "doNotRepeat": [
         "Preserve independent carousel order and curated publication gate.",
@@ -5276,9 +5303,10 @@
         "Zero paid image generation.",
         "PRs 1229 and 1333 already publish the approved 31-card masonry, all 18 Moods, Soft Pastel and Hotel Intimacy. Reuse those controllers.",
         "Recovered Midnight Reverie 1080 by 1350 files are enlarged derivatives of the archived 399 by 668 original.",
-        "Dreamcore pool native source already exists under mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png. Reuse it without another asset copy."
+        "Dreamcore pool native source already exists under mood-bank/2026-10-11/dreamcore/originals/dreamcore-hallo.png. Reuse it without another asset copy.",
+        "The pool image response allows four hours of browser caching. Preserve the existing versioned Explore preview and its import chain when updating this photograph."
       ],
-      "updatedAt": "2026-12-05",
+      "updatedAt": "2026-12-05T02:36:41.122Z",
       "evidence": [
         {
           "kind": "deployment",
@@ -5324,6 +5352,24 @@
           "source": "lab/INSPIRATION-WORK-STATE.md",
           "limitations": [
             "Cache-correction browser acceptance and exact production deployment still pending."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "observedAt": "2026-12-05T02:36:41.122Z",
+          "summary": "Cloudflare Pages check 145510823025 succeeded for source 3531181984712a150b4562274647d6e73446f505, deployment 395a16a9-7443-4377-ae76-bddc1a85b05d. The read-only release verifier returned LIVE_VERIFIED.",
+          "scope": "PR 1339 native pool delivery version, including merged PR 1338 photograph and full-Mood acceptance.",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/commit/3531181984712a150b4562274647d6e73446f505",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "observedAt": "2026-12-05T02:36:41.122Z",
+          "summary": "All four checked final module/photo deliveries matched the reviewed source bytes. The versioned pool image has SHA-256 cdcff1fded11184c18e4382510488a6d312bad5a5d23ba4f82d835bf9e143ff7 and independently decodes at 648 by 1080. A returning production browser displayed the matching approved crop and supplied its exact existing prompt.",
+          "scope": "Final custom-domain delivery, browser cache refresh, photographic rendering and prompt handoff.",
+          "source": "https://pvlab.studio/studio?tool=image",
+          "limitations": [
+            "Mobile coverage used responsive Chromium frames. Generation and authenticated acceptance used existing isolated mocks."
           ]
         }
       ]
