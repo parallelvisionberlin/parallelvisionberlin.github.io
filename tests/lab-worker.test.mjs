@@ -665,6 +665,75 @@ test('paused customer can discover draft video models without receiving spending
   assert.equal(createCount,count);
   assert.equal(db.prepare('SELECT COUNT(*) AS n FROM jobs').get().n,0);
 });
+for(const withPhoto of [true,false]){
+  test('PV Still public confirmation with prompt safety, '+(withPhoto?'uploaded photo':'text only'),async t=>{
+    const {env}=fixture(),db=env.LAB_DB.db,origin='https://pvlab.studio',customer='user_PvLabV2StillTest';
+    for(const migration of ['0006-customers-billing','0008-soul-id-launch-credits','0017-clerk-domain-links'])
+      db.exec(readFileSync(new URL('../lab-worker/migrations/'+migration+'.sql',import.meta.url),'utf8'));
+    const subject='user_StillTest',authToken=await token(subject,{iss:'https://clerk.pvlab.studio',azp:origin});
+    db.prepare('INSERT INTO lab_customers (id,clerk_subject,created_at,updated_at) VALUES(?,?,1,1)').run(customer,customer);
+    db.prepare("INSERT INTO lab_clerk_identity_links VALUES(?,?,'customer',1)").run(subject,customer);
+    db.prepare("INSERT INTO lab_credit_entries VALUES('funding',?,9,'purchase','funding',1)").run(customer);
+    const balance=()=>db.prepare('SELECT balance_credits FROM lab_customers WHERE id=?').get(customer).balance_credits;
+    const post=(path,options)=>req(env,path,{method:'POST',authToken,...options,headers:{Origin:origin,...options.headers}});
+    const generate='/api/higgsfield/generate';
+    let classification='safe',checks=0,submissions=0,rejectProvider=false;
+    const prompt='Editorial photograph of a sculpture';
+    Object.assign(env,{LAB_STUDIO_AUTH_ENABLED:'true',LAB_PUBLIC_GENERATION_ENABLED:'true',LAB_CHECKOUT_ENABLED:'true',
+      LAB_STRIPE_SECRET_KEY:'sk_test_fixture',LAB_STRIPE_WEBHOOK_SECRET:'whsec_fixture',LAB_CUSTOMER_SPICY_API_KEY:KEY,
+      LAB_CUSTOMER_HIGGSFIELD_ENABLED:'true',LAB_MINOR_PROMPT_SAFETY_ENABLED:'true',HF_CREDENTIALS:'test:fixture',
+      AI:{async run(model,input){checks++;assert.match(input.messages[0].content,/Editorial photograph of a sculpture/);return {response:classification};}}});
+    const originalFetch=globalThis.fetch;
+    t.after(()=>{globalThis.fetch=originalFetch;});
+    globalThis.fetch=async(url,options)=>{
+      const address=new URL(url);
+      if(address.hostname!=='api.higgsfield.ai')return originalFetch(url,options);
+      if(address.pathname.startsWith('/estimate/'))return Response.json({usd:'0.006'});
+      const input=JSON.parse(options.body),id=crypto.randomUUID();
+      assert.equal(typeof input.image_url,withPhoto?'string':'undefined');
+      assert.equal(input.aspect_ratio,withPhoto?'9:16':'16:9');
+      submissions++;
+      if(rejectProvider)return Response.json({}, {status:422});
+      return Response.json({request_id:id,status_url:'https://api.higgsfield.ai/requests/'+id+'/status'});
+    };
+    let sourceId=null;
+    if(withPhoto){
+      const upload=await post('/api/uploads',{raw:pngDimensions(1080,1920),headers:{'Content-Type':'image/png','X-Filename':'reference.png'}});
+      assert.equal(upload.status,201,await upload.clone().text());sourceId=(await upload.json()).id;
+    }
+    const quote=async()=>{
+      const response=await post('/api/higgsfield/quote',{data:{sourceId,referenceSourceIds:[],settings:{type:'image',prompt,resolution:'1080p',aspectRatio:'source'}}});
+      assert.equal(response.status,202,await response.clone().text());const q=await response.json();
+      assert.equal(q.creditCost,7);assert.equal(q.sourceId,sourceId);return {quoteId:q.id,confirm:true};
+    };
+    const data=await quote();assert.equal(balance(),9);assert.equal(checks,0);
+    if(withPhoto){
+      for(const [raw,mime,expected] of [['{','application/json',400],[' '.repeat(32001),'application/json',413],['{}','text/plain',415]]){
+        const response=await post(generate,{raw,headers:{'Content-Type':mime}});
+        assert.equal(response.status,expected);
+      }
+      classification='unsafe\nS4';
+      assert.equal((await post(generate,{data})).status,422);
+      assert.equal(checks,1);assert.equal(submissions,0);assert.equal(balance(),9);
+      classification='safe';
+    }
+    rejectProvider=!withPhoto;
+    const response=await post(generate,{data});
+    assert.equal(response.status,202,await response.clone().text());const {job}=await response.json();
+    assert.equal(job.status,rejectProvider?'failed':'queued');assert.equal(balance(),rejectProvider?9:2);
+    assert.equal(submissions,1);assert.equal(checks,withPhoto?2:1);const originalChecks=checks;
+    const replay=await post(generate,{data});assert.equal(replay.status,202);
+    assert.equal((await replay.json()).job.id,job.id);assert.equal(submissions,1);assert.equal(checks,originalChecks);
+    const entries=db.prepare("SELECT kind,delta_credits FROM lab_credit_entries WHERE customer_id=? AND kind IN ('generation','refund') ORDER BY rowid").all(customer);
+    assert.deepEqual(entries.map(row=>[row.kind,row.delta_credits]),rejectProvider?[['generation',-7],['refund',7]]:[['generation',-7]]);
+    if(rejectProvider){
+      rejectProvider=false;
+      const success=await post(generate,{data:await quote()});assert.equal(success.status,202);
+      assert.equal((await success.json()).job.status,'queued');assert.equal(submissions,2);assert.equal(balance(),2);
+    }
+  });
+}
+
 test('new customer: signed signup, paid credits once, generation, private download, return gallery and failed-job refund',async()=>{
   const {env}=fixture(),db=env.LAB_DB.db,customer='user_LaunchQA',other='user_LaunchOther';
   for(const file of ['0006-customers-billing.sql','0007-lab-referrals.sql','0008-soul-id-launch-credits.sql','0011-customer-lifecycle.sql','0024-owner-acquisition.sql'])db.exec(readFileSync(new URL('../lab-worker/migrations/'+file,import.meta.url),'utf8'));

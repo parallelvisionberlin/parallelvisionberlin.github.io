@@ -7677,6 +7677,52 @@
         "The separate production stability work and its administrative/provider blockers are outside this task."
       ],
       "updatedAt": "2026-12-05T01:35:25Z"
+    },
+    {
+      "id": "pv-still-public-confirmation",
+      "title": "PV Still public customer confirmation",
+      "component": "Image / PV Still / Worker",
+      "status": "needs_verification",
+      "summary": "A second read of the consumed confirmation stream returned HTTP 400 before the job reservation. The Worker now passes the validated confirmation to the Higgsfield route after enforcing the stored-prompt safety check.",
+      "nextAction": "Confirm production deployment, verify the live customer route, and record the release receipt.",
+      "updatedAt": "2026-12-05",
+      "baselineSha": "1579dc940f61784d62e7d4fa92dc9c2e3a13ce78",
+      "reviewedSha": null,
+      "branch": "fix/pv-still-public-confirm-20261205",
+      "files": [
+        "lab-worker/worker.mjs",
+        "tests/lab-worker.test.mjs"
+      ],
+      "links": [],
+      "tests": [
+        {
+          "label": "Public customer confirmation",
+          "result": "passed",
+          "scope": "Signed customer fixture. Base-photo and text-only quotes, bounded JSON, safety, single debit, definite rejection and refund, and replay.",
+          "source": "tests/lab-worker.test.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "Cloudflare Worker parallel-vision-lab",
+        "sourceSha": null,
+        "limitations": [
+          "No live provider completion verified by the local fixture."
+        ]
+      },
+      "evidence": [
+        {
+          "kind": "automated_test",
+          "summary": "Both customer paths reproduced HTTP 400 on the incident release and pass on the corrected Worker.",
+          "scope": "Worker fetch with local provider and database fixtures.",
+          "source": "tests/lab-worker.test.mjs",
+          "limitations": []
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "No reason to regenerate the original private photograph, change account balances, or raise the JSON limit."
+      ]
     }
   ]
 }
