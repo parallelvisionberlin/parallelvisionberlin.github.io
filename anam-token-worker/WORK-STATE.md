@@ -15,9 +15,14 @@ The homepage advertises the Markdown endpoint in its document head. Status is at
 https://parallel-vision-anam-token.parallelvision.workers.dev/catalog/status and
 the document is at https://parallel-vision-anam-token.parallelvision.workers.dev/catalog/public.
 
-The existing five-minute Worker cron checks a D1 lease. A settled run samples the
-published site every 30 minutes. A changed projection must repeat on a later
-tick before upload. A daily read-only Anam audit checks for drift. The HTML inputs are homepage roster, release cards and
+The existing five-minute Worker cron checks a D1 lease. Routine catalog checks
+are due once daily at 06:00 Europe/Berlin (DST-aware); the actual start is on the
+next existing cron tick. A changed projection must repeat on a later tick before
+upload; indexing, validation and recovery retain their short retry intervals.
+A daily read-only Anam audit checks for drift. The status endpoint exposes the
+next due time. For an important release, existing D1 operators may set next=0
+on row id=1 while control='run' and no active lease; this requests an early check
+without changing the subsequent daily schedule. The HTML inputs are homepage roster, release cards and
 listening room, plus allowlisted public profile and release sections. Add new
 page layouts to src/public-catalog.js when richer extraction is needed.
 External platform observations live in catalog/public-evidence.json with source
