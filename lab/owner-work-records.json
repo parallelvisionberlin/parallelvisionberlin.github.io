@@ -8219,11 +8219,11 @@
       "title": "PV Still saved character selection and removal",
       "component": "Image / PV Still selected Soul ID",
       "status": "needs_verification",
-      "summary": "Choosing a ready saved character or No character closes the Image composer picker and returns focus to the tile. A separate × in the upper-right clears the selection using the same path. The saved character can be selected again.",
-      "nextAction": "Check the PR and Cloudflare deployment for the reviewed source, then verify the custom domain serves the versioned assets.",
-      "baselineSha": "49ad2b0b4f8601fd28596b8c6b653a77e6ec8cc4",
+      "summary": "Choosing a ready saved character or No character closes the Image composer picker and returns focus to the tile. A separate × in the upper-right clears the selection using the same path. The saved character can be selected again. Owner confirmed the picker works in production and requested a quieter ×. New revision removes its filled box and border while retaining the same 24px control, position, focus and selection behavior.",
+      "nextAction": "Run the approved Image UI checks, merge the small CSS revision through protected main, and verify the versioned production stylesheet and desktop/phone appearance.",
+      "baselineSha": "253613248311f2707dc15c4daf2168cf5cf718d3",
       "reviewedSha": null,
-      "branch": "fix/pv-still-character-remove-20261122",
+      "branch": "fix/pv-still-quiet-character-clear-20261205",
       "files": [
         "lab/higgsfield-ui.js",
         "lab/lab.js",
@@ -8256,13 +8256,18 @@
           "label": "Existing shared Studio suite failures",
           "result": "documented",
           "scope": "Pristine main and the candidate fail identically on 54px vs 64px Generate dock, guest/signed-in resolution positioning and 12.5px vs 13px guest prompt."
+        },
+        {
+          "label": "Borderless character clear control",
+          "result": "not_run",
+          "scope": "Check transparent background, borderless default appearance, unchanged hit target and keyboard focus."
         }
       ],
       "deployment": {
         "state": "pending",
         "environment": "pvlab.studio / Cloudflare Pages pvlab-studio",
         "limitations": [
-          "A real signed-in customer session is separate from the local mocked role checks."
+          "Earlier functional release #1144 deployed and owner confirmed selection works. Borderless visual revision has not yet been published."
         ]
       },
       "blockers": [],
@@ -8278,6 +8283,14 @@
           "summary": "The original picker remained open when the completed test character was selected on main.",
           "scope": "Local browser reproduction with fixture data.",
           "limitations": []
+        },
+        {
+          "kind": "documented",
+          "summary": "Owner confirms the selection and removal flow works; asks to remove the heavy black outlined × background.",
+          "scope": "Owner screenshot and feedback, December 5, 2026.",
+          "limitations": [
+            "New appearance still needs verification."
+          ]
         }
       ]
     }
