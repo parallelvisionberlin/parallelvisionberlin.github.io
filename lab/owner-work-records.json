@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T16:57:32Z",
+  "updatedAt": "2026-12-05T18:16:44Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7017,12 +7017,12 @@
       "id": "alter-hair-collection",
       "title": "ALTER Hair collection",
       "component": "ALTER Studio",
-      "status": "deployed",
-      "updatedAt": "2026-12-01",
-      "baselineSha": "63d981019568557b9a426fb9bfae9572fe4ffba5",
-      "branch": "fix/alter-mobile-hair-controls",
-      "summary": "Mobile Hair displays style and color as independent selections. The preview identifies the type of reference, includes shade swatches and manual navigation alongside swipe, and uses per-image framing. Honey Blonde now uses a new presentation thumbnail and portrait from one master.",
-      "nextAction": "Confirm the reported unintended zoom on physical iOS during the next device check.",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-05",
+      "baselineSha": "61a04b4cbd153a61cd5286727891cb3475ec7c17",
+      "branch": "fix/alter-pixie-crown-framing",
+      "summary": "The Pixie Cut card and expanded preview now show the complete crown through two square display files. The owner approved extending this specific portrait. The generation reference remains the original native photograph.",
+      "nextAction": "Verify the Pixie Cut display files and Hair selection on the production domain after publication. The previous physical iOS zoom check remains open.",
       "files": [
         "lab/BEAUTY-WORK-STATE.md",
         "lab/beauty-hair-references.js",
@@ -7034,7 +7034,9 @@
         "tests/lab-beauty-ui.mjs",
         "lab/beauty-category-labels.css",
         "lab/beauty-expanded-look.js",
-        "lab/visuals/beauty/atelier/hair-square/28-honey-blonde.webp"
+        "lab/visuals/beauty/atelier/hair-square/28-honey-blonde.webp",
+        "lab/visuals/beauty/atelier/hair-square/15-pixie-cut-card.webp",
+        "lab/visuals/beauty/atelier/hair-square/15-pixie-cut.webp"
       ],
       "links": [
         {
@@ -7062,16 +7064,18 @@
           "scope": "Responsive selection, style and color independence, quote validity and single submission. Public guest taps and swipes checked at 320 and 390 CSS pixels, desktop at 1440.",
           "result": "passed",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46732649293"
+        },
+        {
+          "label": "Pixie Cut framing",
+          "scope": "Compact, expanded gallery and selected photograph at widths 1912, 1440 and 390. Hair source hashes and style/shade binding tests passed.",
+          "result": "passed"
         }
       ],
       "deployment": {
-        "state": "verified",
+        "state": "pending",
         "environment": "Cloudflare Pages / pvlab.studio",
-        "sourceSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900",
-        "observedAt": "2026-12-01",
-        "evidenceUrl": "https://pvlab.studio/beauty",
         "limitations": [
-          "Chromium with touch emulation. Physical iOS and signed-in generation were not tested."
+          "Pixie Cut display update verified in local Chromium before publication."
         ]
       },
       "evidence": [
@@ -7103,13 +7107,20 @@
           "limitations": [
             "No paid generations."
           ]
+        },
+        {
+          "kind": "fixture",
+          "summary": "Pixel comparison before WebP encoding matched the original central portrait area exactly. Local responsive browser views show headroom above the complete haircut.",
+          "scope": "Pixie Cut only. Source PNG SHA-256 starts bb8d8f82.",
+          "limitations": [
+            "Guest browser fixture with touch emulation."
+          ]
         }
       ],
       "blockers": [],
       "doNotRepeat": [
         "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
-      ],
-      "reviewedSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900"
+      ]
     },
     {
       "id": "character-studio-catalog-20261124",
@@ -8011,13 +8022,13 @@
       "id": "full-editorial-cast-wardrobe",
       "title": "Full Editorial character wardrobe and detail photographs",
       "component": "Full Editorial / Styling",
-      "status": "needs_verification",
-      "updatedAt": "2026-12-05",
+      "status": "deployed",
+      "updatedAt": "2026-12-05T18:16:44Z",
       "baselineSha": "f977b51757e0c691b3788303c370d47340792720",
-      "reviewedSha": null,
-      "branch": "feat/full-editorial-assigned-wardrobe",
+      "reviewedSha": "a715500e780576405b75bb77272a8d74d36f0608",
+      "branch": "main",
       "summary": "Styling restores the five curated collections and thirty outfit references. Each cast member has one wardrobe assignment below the shared-size gallery. Hover and keyboard focus preview that outfit’s alternate close-up. The quote uses the original reference photograph and binds the outfit to the corresponding character in each shot.",
-      "nextAction": "Verify Cloudflare publication and the custom-domain asset bytes after merge. An authenticated provider render is separately scoped.",
+      "nextAction": "If image fidelity needs evaluation, obtain separate approval for a billed generation with the chosen cast and looks.",
       "files": [
         "lab/full-editorial.html",
         "lab/full-editorial.js",
@@ -8032,6 +8043,14 @@
         {
           "label": "Approved wardrobe catalog history",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/tree/4756575377454cf36ecdb2147062645e0187da1f/lab/visuals/editorial-wardrobe"
+        },
+        {
+          "label": "Wardrobe feature PR #1356",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1356"
+        },
+        {
+          "label": "Cloudflare Pages publication check",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145775286587"
         }
       ],
       "tests": [
@@ -8041,14 +8060,30 @@
           "result": "passed",
           "observedAt": "2026-12-05",
           "source": "tests/lab-full-editorial-wardrobe-check.mjs"
+        },
+        {
+          "label": "Four distinct character and wardrobe assignments",
+          "scope": "Desktop and phone Chromium with isolated APIs. All four group quotes used the four ordered identity and garment pairs plus their location. Four solo quotes each used exactly the assigned pair and the same location. Compiled Seedream 5.5 prompts retained the mapping.",
+          "result": "passed",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1356"
+        },
+        {
+          "label": "Published signed-out desktop wardrobe flow",
+          "scope": "Silver and Copper, all five collections and 30 looks, featured and collection detail photos, original clothing, reassignment and the final review. Review showed Cobalt Collapse for Silver and Orbital Gold for Copper, Seedream 5.5 at 1K and the sign-in prompt for pricing.",
+          "result": "passed",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://pvlab.studio/full-editorial.html?start=1"
         }
       ],
       "deployment": {
-        "state": "pending",
+        "state": "verified",
         "environment": "pvlab.studio",
-        "sourceSha": null,
+        "sourceSha": "a715500e780576405b75bb77272a8d74d36f0608",
+        "observedAt": "2026-12-05T18:16:44Z",
+        "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145775286587",
         "limitations": [
-          "Awaiting reviewed production release."
+          "The public desktop check used a signed-out session. Phone interaction and quote routing were verified against local Chromium fixtures. No paid output was generated."
         ]
       },
       "evidence": [
@@ -8066,6 +8101,32 @@
           "source": "tests/lab-full-editorial-wardrobe-check.mjs",
           "limitations": [
             "Browser fixture, independent of a paid generation."
+          ]
+        },
+        {
+          "kind": "deployment",
+          "scope": "Cloudflare Pages pvlab-studio",
+          "summary": "Cloudflare published the merged feature commit in deployment 557d6de2-cbd1-4cb3-a983-05ea5eca0195.",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145775286587",
+          "limitations": []
+        },
+        {
+          "kind": "production_asset",
+          "scope": "Full Editorial HTML, wardrobe controller, UI, catalog, CSS and 60 photographs",
+          "summary": "Compared public asset bytes with the reviewed release. All 30 full looks and 30 detail images matched. The HTML matched reviewed source SHA-256 cd0ea776fb25634b033935a4c34c9cfe48543306ed7c7668daac812100c679ae. Some responses append Cloudflare's analytics script.",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://pvlab.studio/full-editorial.html?start=1",
+          "limitations": []
+        },
+        {
+          "kind": "documented",
+          "scope": "Signed-out production interaction in desktop Chrome",
+          "summary": "Verified the assigned wardrobe per character through Review, including reassignment and original clothing. The public flow requested sign-in for pricing.",
+          "observedAt": "2026-12-05T18:16:44Z",
+          "source": "https://pvlab.studio/full-editorial.html?start=1",
+          "limitations": [
+            "Authenticated production quotation and final image fidelity were not tested."
           ]
         }
       ],
@@ -8151,6 +8212,73 @@
       ],
       "doNotRepeat": [
         "Do not issue a paid PV Still generation to verify the confirmation UI."
+      ]
+    },
+    {
+      "id": "pv-still-character-deselect-20261122",
+      "title": "PV Still saved character selection and removal",
+      "component": "Image / PV Still selected Soul ID",
+      "status": "needs_verification",
+      "summary": "Choosing a ready saved character or No character closes the Image composer picker and returns focus to the tile. A separate × in the upper-right clears the selection using the same path. The saved character can be selected again.",
+      "nextAction": "Check the PR and Cloudflare deployment for the reviewed source, then verify the custom domain serves the versioned assets.",
+      "baselineSha": "49ad2b0b4f8601fd28596b8c6b653a77e6ec8cc4",
+      "reviewedSha": null,
+      "branch": "fix/pv-still-character-remove-20261122",
+      "files": [
+        "lab/higgsfield-ui.js",
+        "lab/lab.js",
+        "lab/studio.html",
+        "lab/image-deck-surface.css",
+        "tests/lab-night-flash-soul-ui.mjs"
+      ],
+      "links": [
+        {
+          "label": "Removal PR",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1144"
+        },
+        {
+          "label": "Image Studio",
+          "url": "https://pvlab.studio/studio?tool=image"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Approved Image UI contract and Soul deck geometry",
+          "result": "passed",
+          "scope": "8 contract tests and 20 combinations across 5 viewport sizes."
+        },
+        {
+          "label": "Owner and customer selection and removal",
+          "result": "passed",
+          "scope": "Selection and removal, focus return, Base photo, saved character reuse, prompt and Mood were checked with desktop clicks and phone taps for owner and customer fixtures."
+        },
+        {
+          "label": "Existing shared Studio suite failures",
+          "result": "documented",
+          "scope": "Pristine main and the candidate fail identically on 54px vs 64px Generate dock, guest/signed-in resolution positioning and 12.5px vs 13px guest prompt."
+        }
+      ],
+      "deployment": {
+        "state": "pending",
+        "environment": "pvlab.studio / Cloudflare Pages pvlab-studio",
+        "limitations": [
+          "A real signed-in customer session is separate from the local mocked role checks."
+        ]
+      },
+      "blockers": [],
+      "doNotRepeat": [
+        "Keep the locked Image deck footprint and generate position.",
+        "Do not delete saved Soul ID to deselect it.",
+        "No paid image generation is needed for this UI-only action."
+      ],
+      "updatedAt": "2026-12-05",
+      "evidence": [
+        {
+          "kind": "automated_test",
+          "summary": "The original picker remained open when the completed test character was selected on main.",
+          "scope": "Local browser reproduction with fixture data.",
+          "limitations": []
+        }
       ]
     }
   ]

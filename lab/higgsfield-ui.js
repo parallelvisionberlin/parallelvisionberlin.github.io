@@ -209,6 +209,28 @@ export function createSoul2UI({api,uploadAsset,assetPhoto,notify,onChange,onJob,
     parameters:()=>({characterId:selected,identityStrength:1,resolution:$('hf-resolution').value}),
     select(id){selected=id;render();},
     reset(){clearTimeout(timer);characters=[];selected='';enabled=false;customerTrainingCredits=null;customerImageCredits=null;pendingFiles=[];$('hf-training-files').value='';$('hf-training-name').value='';$('hf-training-confirm').checked=false;$('hf-training-pack').value='';renderPhotos();render();},
-    renderLibrary(grid){grid.replaceChildren();const none=document.createElement('button');none.type='button';none.className='composer-library-card';none.textContent='No character';none.setAttribute('aria-pressed',String(!selected));none.onclick=()=>{selected='';render();onChange();};grid.append(none);for(const c of characters){const b=document.createElement('button');b.type='button';b.className='composer-library-card';b.disabled=c.state!=='completed';const photo=document.createElement('span');photo.className='composer-library-photo';const name=document.createElement('strong');name.textContent=c.name;const state=document.createElement('small');state.textContent='Soul ID · '+(c.state==='completed'?'ready':c.state);b.append(photo,name,state);grid.append(b);assetPhoto(photo,c.portraitAssetId,c.name);b.onclick=()=>{selected=c.id;onChange();};}if(!characters.length){const p=document.createElement('p');p.className='character-library-empty';p.textContent='Your characters will appear here once training is complete.';grid.append(p);}}
+    renderLibrary(grid,onSelect){
+      grid.replaceChildren();
+      const none=document.createElement('button');
+      none.type='button';none.className='composer-library-card';none.textContent='No character';
+      none.setAttribute('aria-pressed',String(!selected));
+      none.onclick=()=>onSelect('');
+      grid.append(none);
+      for(const character of characters){
+        const card=document.createElement('button');
+        card.type='button';card.className='composer-library-card';card.disabled=character.state!=='completed';
+        card.setAttribute('aria-pressed',String(character.id===selected));
+        const photo=document.createElement('span');photo.className='composer-library-photo';
+        const name=document.createElement('strong');name.textContent=character.name;
+        const state=document.createElement('small');state.textContent='Soul ID · '+(character.state==='completed'?'ready':character.state);
+        card.append(photo,name,state);grid.append(card);
+        assetPhoto(photo,character.portraitAssetId,character.name);
+        card.onclick=()=>onSelect(character.id);
+      }
+      if(!characters.length){
+        const empty=document.createElement('p');empty.className='character-library-empty';
+        empty.textContent='Your characters will appear here once training is complete.';grid.append(empty);
+      }
+    }
   };
 }

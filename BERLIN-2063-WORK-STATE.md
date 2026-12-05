@@ -38,3 +38,11 @@ Verified code commit: ab4c7e2496ce73129d3a9a54e6f2e96a8f8a5c9a
 ## Next
 - If editing visuals, prioritize realistic inhabited architecture and historical Berlin continuity; avoid giant holograms and generic glossy sci-fi.
 - Verify updated public galleries directly after deployment before claiming a live release.
+
+## Amazonia release gallery, 2026-12-05
+
+- Scope: `amazonia.html`, the Amazonia card in `index.html`, and the corresponding images in `assets/artworks/`. Baseline `9ff9080a83ab26ef15a32c302a9d0d96abd30b25`.
+- The approved PV017 sleeve replaces the 128 px thumbnail on the homepage. The artist’s six-paragraph El Dorado statement precedes the 22-image gallery. The opening photograph is the gold figures in the forest beneath Berlin’s TV Tower.
+- In `assets/artworks/amazonia/`, 01–22 are the supplied 2048 px originals. Each has a 768 px gallery preview. Two exact repeat uploads were excluded. The desktop and phone layouts retain square and widescreen compositions.
+- Local Chromium checks at 320, 390, 820 and 1440 px verified page order, gallery count, image navigation, focus restoration and horizontal overflow. The 390 px check also exercised touch swiping. All 22 originals and their previews decoded at matching aspect ratios.
+- Publication evidence belongs to the GitHub pull request and deployment run for this change.
