@@ -961,31 +961,6 @@ async function referencePreparationStep(stage,deadline,operation) {
     }
   }
 }
-async function transferReference(bytes,a,key,deadline,reference){
-  const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
-  if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
-    !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
-    !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
-    throw new Error('Provider did not return a usable upload ticket.');
-  const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
-  if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
-    headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
-  // Retry only identical bytes, signed URL and headers; never retry task creation.
-  await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
-    let put;
-    try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
-    catch(error){
-      const e=new Error('The provider upload connection failed.');
-      e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
-    }
-    try{await put.body?.cancel();}catch{}
-    if(!put.ok){
-      const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
-      e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
-    }
-  });
-  return {fileId:ticket.fileId,expiresAt:Date.parse(ticket.expiresAt)};
-}
 async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn=[],forceFresh=false,deadline=now()+100000) {
   const assets=[...(ids.length?await sources(env,owner,ids,max):[]),...builtIn];
   if(assets.length>max)fail(400,'Too many image references for this model.');
@@ -1071,6 +1046,31 @@ async function stageImageReferences(env,owner,ids,key,max=10,maxPixels=0,builtIn
     fail(502,'Reference preparation failed: '+detail+' No generation was submitted.');
   }
   return result;
+}
+async function transferReference(bytes,a,key,deadline,reference){
+  const ticket=await referencePreparationStep('Upload ticket',deadline,timeoutMs=>vendorRequest('/common/upload-url',key,{contentType:a.mime,bytes:bytes.length},undefined,'POST',timeoutMs));
+  if(!ticket||!/^fil_[A-Za-z0-9_-]{8,128}$/.test(ticket.fileId||'')||ticket.method!=='PUT'||
+    !Number.isSafeInteger(ticket.maxBytes)||ticket.maxBytes<bytes.length||
+    !Number.isFinite(Date.parse(ticket.expiresAt))||Date.parse(ticket.expiresAt)<=now()+30000)
+    throw new Error('Provider did not return a usable upload ticket.');
+  const target=validUploadUrl(ticket.uploadUrl),headers=new Headers(ticket.headers);
+  if(headers.has('authorization')||headers.has('cookie')||headers.get('content-type')!==a.mime||
+    headers.get('content-length')!==String(bytes.length))throw new Error('Provider upload headers do not match the reference file.');
+  // Retry only identical bytes, signed URL and headers; never retry task creation.
+  await referencePreparationStep('Reference transfer',deadline,async timeoutMs=>{
+    let put;
+    try{put=await fetch(target,{method:'PUT',headers,body:bytes,redirect:'manual',signal:AbortSignal.timeout(timeoutMs)});}
+    catch(error){
+      const e=new Error('The provider upload connection failed.');
+      e.referenceRetryable=true;e.referenceFailure=error?.name==='TimeoutError'||error?.name==='AbortError'?'timeout':'transport';throw e;
+    }
+    try{await put.body?.cancel();}catch{}
+    if(!put.ok){
+      const e=new Error(reference+' could not be transferred (HTTP '+put.status+').');
+      e.referenceHttpStatus=put.status;e.referenceFailure='http';e.referenceRetryable=[408,500,502,503,504].includes(put.status);throw e;
+    }
+  });
+  return {fileId:ticket.fileId,expiresAt:Date.parse(ticket.expiresAt)};
 }
 function cleanProviderDetail(value) {
   return (typeof value==='string'||typeof value==='number')?String(value)
