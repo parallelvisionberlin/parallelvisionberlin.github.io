@@ -6685,7 +6685,7 @@ async function submitImageSnapshot(){
   // and submits once. No additional click or speculative customer price.
   const priceEpoch=epoch;
   const snapshot=customerMode?imageCreditQuoteSnapshot():null;
-  const displayedStillPrice=customerMode&&isSoul2()?customerImagePricing?.current():null;
+  const displayedStillPrice=snapshot?.provider==='higgsfield'?customerImagePricing.current():null;
   let customerPriced=customerMode?customerImagePricing?.consume(snapshot?.key):null;
   if(customerMode&&!customerPriced){
     if(!customerGenerationReady||!snapshot?.key||!customerImageProviderReady())return;

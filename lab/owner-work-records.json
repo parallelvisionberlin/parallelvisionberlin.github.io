@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T15:54:00Z",
+  "updatedAt": "2026-12-05T15:59:43Z",
   "handoffs": [
     {
       "id": "owner",
@@ -7960,7 +7960,7 @@
       "status": "needs_verification",
       "summary": "Generate reuses the signed-in customer’s single-use server quotes for the displayed batch total. A single click starts the existing cancellation window and submits each selected image once. A missing character is an optional setting. Generic PV Still settings no longer refer to Nina.",
       "nextAction": "Check the protected PR and production publication. A real billed customer generation was not part of this QA.",
-      "updatedAt": "2026-12-05T15:54:00Z",
+      "updatedAt": "2026-12-05T15:59:43Z",
       "baselineSha": "849e7d97ef5b4ca89c6730b72376fe1b3ba147e4",
       "reviewedSha": null,
       "branch": "fix/public-pv-still-one-click",
@@ -7974,6 +7974,10 @@
       ],
       "links": [
         {
+          "label": "Public Image Deck one-click change",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1352"
+        },
+        {
           "label": "Public Worker confirmation and credit protections",
           "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1341"
         }
@@ -7982,7 +7986,7 @@
         {
           "label": "Public customer and owner Image Deck",
           "result": "passed",
-          "scope": "Chromium at 390 and 1440 px with simulated APIs. Includes the public two-image, 14-credit base-photo case without a character, rapid double click, cancellation, insufficient balance, partial quote, and uncertain first result.",
+          "scope": "Chromium at 390 and 1440 px with simulated APIs. Includes the public two-image, 14-credit base-photo case without a character, rapid double click, cancellation, insufficient balance, partial quote, and uncertain first result. An expired displayed 14-credit quote changing to 16 requires a fresh Generate click and can still be cancelled.",
           "source": "tests/lab-night-flash-soul-ui.mjs"
         },
         {
@@ -7995,6 +7999,12 @@
           "result": "passed",
           "scope": "Two customer integration cases, base-photo and text-only. Verified single debit, definite rejection with refund, and idempotent replay with a simulated provider.",
           "source": "tests/lab-worker.test.mjs"
+        },
+        {
+          "label": "Protected customer safety suite",
+          "result": "passed",
+          "scope": "All 376 auth, billing, upload and generation checks passed with isolated fixtures. All four safety-runner self-checks also passed.",
+          "source": "scripts/pvlab-release-safety.mjs"
         }
       ],
       "deployment": {
