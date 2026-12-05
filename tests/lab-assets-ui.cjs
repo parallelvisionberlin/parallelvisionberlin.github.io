@@ -224,25 +224,21 @@ assert.equal(await page.locator('#image-composer-generate').isEnabled(),true,'Pr
 let soulPaidSubmissions=0;
 await page.route('**/api/higgsfield/quote',route=>{
   const payload=route.request().postDataJSON();
-  return route.fulfill({contentType:'application/json',body:JSON.stringify({id:'ab000000-0000-4000-8000-000000000001',provider:'Higgsfield',sourceId:payload.sourceId,settings:{...payload.settings,aspectRatio:'16:9',provider:'higgsfield'},estimatedUsd:0.006,maxUsd:0.006,priceIsEstimate:true,expiresAt:Date.now()+300000,notice:'NO SOUL ID SELECTED. Generic image, Nina identity is not preserved.'})});
+  return route.fulfill({contentType:'application/json',body:JSON.stringify({id:'ab000000-0000-4000-8000-000000000001',provider:'Higgsfield',sourceId:payload.sourceId,settings:{...payload.settings,aspectRatio:'16:9',provider:'higgsfield'},estimatedUsd:0.006,maxUsd:0.006,priceIsEstimate:true,expiresAt:Date.now()+300000})});
 });
 await page.route('**/api/higgsfield/generate',route=>{
   soulPaidSubmissions++;
   return route.fulfill({contentType:'application/json',body:JSON.stringify({job:{id:'ab000000-0000-4000-8000-000000000002',status:'queued',createdAt:Date.now(),settings:{type:'image',provider:'higgsfield',engine:'soulpro',mode:'image',prompt:'A quiet concrete room in daylight'}}})});
 });
 const outgoingQuote=page.waitForRequest(r=>r.url().endsWith('/api/higgsfield/quote')&&r.method()==='POST');
+const submittedImage=page.waitForResponse(r=>r.url().endsWith('/api/higgsfield/generate')&&r.request().method()==='POST');
 await page.click('#image-composer-generate');
 const quotedPayload=(await outgoingQuote).postDataJSON();
 assert.equal(quotedPayload.sourceId,null);assert.equal(quotedPayload.settings.prompt,'A quiet concrete room in daylight');
-await page.locator('#quote-dialog').waitFor({state:'visible'});
-assert.equal(soulPaidSubmissions,0,'Checking the PV Soul price does not start a paid generation');
-assert.match(await page.locator('#quote-notice').innerText(),/NO SOUL ID/);
-const outgoingGeneration=page.waitForRequest(r=>r.url().endsWith('/api/higgsfield/generate')&&r.method()==='POST');
-await page.click('#confirm-generation');
-const paidPayload=(await outgoingGeneration).postDataJSON();
+const paidPayload=(await submittedImage).request().postDataJSON();
 assert.equal(paidPayload.quoteId,'ab000000-0000-4000-8000-000000000001');
 assert.equal(paidPayload.confirm,true);assert.equal(soulPaidSubmissions,1);
-await page.locator('#quote-dialog').waitFor({state:'hidden'});
+assert.equal(await page.locator('#quote-dialog').isVisible(),false,'Generate submits the verified text-only image directly');
 assert.ok(await page.locator('.composer-model-symbol img').getAttribute('src').then(x=>x.endsWith('pv-mark.png')));console.log('PASS Soul text-only Generate and request without image upload');
 const flashQuotes=new Map();
 await page.route('**/api/quotes',route=>{
