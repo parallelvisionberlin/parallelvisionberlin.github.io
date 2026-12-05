@@ -292,7 +292,7 @@ assert.equal(await page.locator('#empty-title').textContent(),'Upscaler');
 assert.equal(await page.locator('#upscale-model-display').isVisible(),true);
 assert.match(await page.locator('#upscale-model-display').innerText(),/ByteDance Premium.*SeedVR2/s);
 assert.equal(await page.locator('#upscale-model-menu').isVisible(),true,'Approved model cards are inline');
-assert.deepEqual(await page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(items=>items.map(item=>item.dataset.upscaleEngine)),['seedvr2','topaz-precision','topaz-wonder']);
+assert.deepEqual(await page.locator('#upscale-model-menu [data-upscale-engine]').evaluateAll(items=>items.map(item=>item.dataset.upscaleEngine)),['seedvr2','spicy','topaz-precision','topaz-wonder']);
 assert.equal(await page.locator('#upscale-precision-options').isVisible(),false,'Initial ByteDance selection has no expanded versions');
 await page.locator('#upscale-precision-trigger').click();
 assert.equal(await page.locator('#upscale-precision-options').isVisible(),true,'Precision versions expand inside their parent card');

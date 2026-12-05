@@ -94,6 +94,14 @@ test('pagination, missing history, closure and aggregate boundaries are explicit
   assert.equal(summary.newAccounts,2);assert.equal(summary.jobs.length,2);assert.match(summary.note,/not revenue/);
 });
 test('valid scoped owner token is accepted',async()=>{assert.equal(await authorize(request(await token()),c,resolver),'owner-fixture');});
+test('image operations require the separate image scope and reject future-issued tokens',async()=>{
+  const imageConfig={...c,requiredScope:'pvlab:generate'};
+  await assert.rejects(authorize(request(await token()),imageConfig,resolver));
+  assert.equal(await authorize(request(await token({scope:'pvlab:read pvlab:generate'})),imageConfig,resolver),'owner-fixture');
+  const future=Math.floor(Date.now()/1000)+3600;
+  const signed=await new SignJWT({scope:'pvlab:read',iss:c.issuer,aud:c.resource,sub:'owner-fixture',iat:future,exp:future+300}).setProtectedHeader({alg:'RS256',kid:'fixture'}).sign(pair.privateKey);
+  await assert.rejects(authorize(request(signed),c,resolver));
+});
 test('signature, issuer, audience, owner, expiry and scope failures are rejected',async()=>{
   for(const change of [{scope:'other'},{scope:['pvlab:read']}])await assert.rejects(authorize(request(await token(change)),c,resolver));
   for(const [key,value] of [['iss','https://evil.test/'],['aud','https://other.test/mcp'],['sub','ordinary-customer'],['exp',1]]){

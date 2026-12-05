@@ -118,7 +118,7 @@ try{
   assert.equal(await page.locator('.pv-video-upscale-sidebar').isVisible(),false,label+': duplicate Video sidebar stays hidden');
   assert.equal(await page.locator('#upscale-model-menu [data-upscale-engine]').first().isVisible(),false,label+': Image model cards hidden');
   assert.equal(await page.locator('#upscale-model-menu [data-video-upscale-model]').first().isVisible(),true,label+': Video models in SAME picker');
-  assert.equal(await page.locator('#upscale-model-menu [data-video-upscale-model]').count(),3,label+': three Video models');
+  assert.equal(await page.locator('#upscale-model-menu [data-video-upscale-model]').count(),4,label+': four Video models');
   const resolutionDiag=await page.evaluate(()=>{
     const el=document.querySelector('.pv-video-upscale-inline-resolution');
     const st=getComputedStyle(el),rect=el.getBoundingClientRect();

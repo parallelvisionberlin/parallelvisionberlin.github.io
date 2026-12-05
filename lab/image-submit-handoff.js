@@ -1,6 +1,6 @@
 // Local request handoff, not a provider queue or a payment authorization.
 // Reserve a client-side slot while a frozen Seedream request prepares and quotes.
-export const IMAGE_SUBMIT_COOLDOWN_MS=2000;
+export const IMAGE_SUBMIT_COOLDOWN_MS=1000;
 export function createImageSubmitHandoff({clock=Date.now}={}){
   const pending=new Map(),cooldowns=new Map();
   let sequence=0;

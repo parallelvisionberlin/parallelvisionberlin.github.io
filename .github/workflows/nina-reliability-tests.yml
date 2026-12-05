@@ -2,9 +2,9 @@ name: Nina conversation and memory regression
 on:
   push:
     branches: [main]
-    paths: ['anam-token-worker/**', 'js/nina-access.js', 'js/nina-app-bootstrap.js', 'js/nina-live-media.js', 'js/nina-audio-input.js', 'js/nina-web-flow.js', 'js/vendor/anam-sdk-4.27.0-pv1.js', 'vendor/anam-sdk/**', 'js/nina-diagnostics.js', 'js/nina-memory-workspace.js', 'js/account.js', 'account.html', 'css/account.css', '.github/workflows/nina-reliability-tests.yml']
+    paths: ['catalog/**', 'anam-token-worker/**', 'js/nina-access.js', 'js/nina-app-bootstrap.js', 'js/nina-live-media.js', 'js/nina-audio-input.js', 'js/nina-web-flow.js', 'js/vendor/anam-sdk-4.27.0-pv1.js', 'vendor/anam-sdk/**', 'js/nina-diagnostics.js', 'js/nina-memory-workspace.js', 'js/account.js', 'account.html', 'css/account.css', '.github/workflows/nina-reliability-tests.yml']
   pull_request:
-    paths: ['anam-token-worker/**', 'js/nina-access.js', 'js/nina-app-bootstrap.js', 'js/nina-live-media.js', 'js/nina-audio-input.js', 'js/nina-web-flow.js', 'js/vendor/anam-sdk-4.27.0-pv1.js', 'vendor/anam-sdk/**', 'js/nina-diagnostics.js', 'js/nina-memory-workspace.js', 'js/account.js', 'account.html', 'css/account.css', '.github/workflows/nina-reliability-tests.yml']
+    paths: ['catalog/**', 'anam-token-worker/**', 'js/nina-access.js', 'js/nina-app-bootstrap.js', 'js/nina-live-media.js', 'js/nina-audio-input.js', 'js/nina-web-flow.js', 'js/vendor/anam-sdk-4.27.0-pv1.js', 'vendor/anam-sdk/**', 'js/nina-diagnostics.js', 'js/nina-memory-workspace.js', 'js/account.js', 'account.html', 'css/account.css', '.github/workflows/nina-reliability-tests.yml']
 permissions:
   contents: read
 jobs:
@@ -17,6 +17,7 @@ jobs:
           persist-credentials: false
           sparse-checkout: |
             anam-token-worker
+            catalog
             js
             css
             nina-admin

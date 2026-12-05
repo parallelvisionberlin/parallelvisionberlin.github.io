@@ -2,11 +2,11 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {beautySettings,validateBeautyQuote} from '../lab/beauty-settings.js';
-import {beautyLookCatalog as catalog,beautyLookPresets as recipes} from '../lab/beauty-look-catalog.js';
+import {archiveHairInstructions,beautyLookCatalog as catalog,beautyLookPresets as recipes} from '../lab/beauty-look-catalog.js';
 const html=readFileSync(new URL('../lab/beauty.html',import.meta.url),'utf8');
 const defaults={makeup:'keep',hair:'keep',skin:'natural',light:'keep',color:'keep',strength:50};
-for(const [category,options] of Object.entries(catalog))test('ALTER '+category+': labels and all nine exact instructions match quoted settings',()=>{
- assert.equal(options.length,category==='makeup'?16:9);assert.equal(new Set(options.map(o=>o.id)).size,options.length);
+for(const [category,options] of Object.entries(catalog))test('ALTER '+category+': labels and exact instructions match quoted settings',()=>{
+ assert.equal(options.length,category==='makeup'?31:category==='hair'?25:9);assert.equal(new Set(options.map(o=>o.id)).size,options.length);
  for(const o of options){
   assert.ok(html.includes(`data-beauty-choice="beauty-${category}" data-value="${o.id}"`));
   assert.ok(html.includes(`aria-label="${category[0].toUpperCase()+category.slice(1)}: ${o.label.replaceAll('&','&amp;').replaceAll('"','&quot;')}"`));
@@ -21,7 +21,7 @@ for(const [category,options] of Object.entries(catalog))test('ALTER '+category+'
  }
 });
 test('Presets correspond to visible category state and do not invent clothing replacement',()=>{
- for(const recipe of Object.values(recipes))for(const category of Object.keys(catalog))assert.ok(catalog[category].some(o=>o.id===recipe[category]));
+ for(const recipe of Object.values(recipes))for(const category of Object.keys(catalog))assert.ok(catalog[category].some(o=>o.id===recipe[category])||(category==='hair'&&Object.hasOwn(archiveHairInstructions,recipe[category])));
  assert.equal(recipes.night.light,'low-key');assert.equal(recipes.film.color,'film');assert.equal(recipes.natural.light,'daylight');
 });
 test('Zero intensity cannot carry hidden optional changes; monochrome retains identity without contradictory chromatic locks',()=>{
@@ -32,7 +32,7 @@ test('Zero intensity cannot carry hidden optional changes; monochrome retains id
 });
 test('Arrow-free archive, PV LAB favicon and original typography remain in the delivered page',()=>{
  assert.doesNotMatch(html,/class="beauty-looks-arrow/);
- assert.match(html,/<h1>ALTER <br>Studio\.<\/h1>/);
+ assert.match(html,/<h1>ALTER Studio<\/h1>/);
  assert.match(html,/rel="icon" href="\.\/branding\/pv-mark\.png"/);
  assert.equal((html.match(/data-beauty-original/g)||[]).length,5);
 });

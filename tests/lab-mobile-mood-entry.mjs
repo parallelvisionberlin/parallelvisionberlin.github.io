@@ -5,12 +5,15 @@ import http from 'node:http';
 import {readFileSync,existsSync,mkdirSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {MOODS} from '../lab/moods.js';
+import {MOOD_INSPIRATION_SHOTS} from '../lab/inspiration-looks.js';
+import {EXPLORE_MOOD_CARDS,INSPIRATION_SCENES,explorePhotoPreview} from '../lab/inspiration-catalog-data.js';
 
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
 const studio=readFileSync('lab/studio.html','utf8');
 const signed=readFileSync('lab/lab.js','utf8');
-const handler=signed.slice(signed.indexOf('function useWelcomeMood(id)'),signed.indexOf("\n}\ndocument.querySelectorAll('[data-welcome-mood]')",signed.indexOf('function useWelcomeMood(id)')));
+const handler=signed.slice(signed.indexOf('function useWelcomeMood(id,cover)'),signed.indexOf("\n}\ndocument.querySelectorAll('[data-welcome-mood]')",signed.indexOf('function useWelcomeMood(id,cover)')));
 assert.match(handler,/window\.matchMedia\('\(max-width:680px\)'\)\.matches/,
   'Authenticated welcome taps must have a mobile-only no-keyboard path');
 assert.match(handler,/composerField\.blur\(\)/,
@@ -40,9 +43,15 @@ async function openViewport(width,height){
   page.on('pageerror',e=>errors.push(e.message));
   await page.route(/\/lab\/[^/]+\.js(?:\?.*)?$/,route=>{
     const pathname=new URL(route.request().url()).pathname;
+    // The production guest module imports this named sign-in function.
+    // Supply only the auth export in this isolated, unsigned browser.
+    if(pathname.endsWith('/auth-google.js'))
+      return route.fulfill({status:200,contentType:'text/javascript',
+        body:'export function openLabSignIn() {}'});
+    // Keep the complete Inspiration import graph real. Mocking even one
+    // named scene export prevents the carousel and its click handlers loading.
     if(pathname.endsWith('/studio-guest-image.js')||
-       pathname.endsWith('/inspiration-looks.js')||
-       pathname.endsWith('/inspiration-carousel.js')||
+       (pathname.startsWith('/lab/inspiration-')&&pathname.endsWith('.js'))||
        pathname.endsWith('/studio-mobile-entry.js')||
        pathname.endsWith('/image-editorial-deck.js')||
        pathname.endsWith('/mobile-composer-polish.js'))return route.continue();
@@ -59,9 +68,136 @@ async function openViewport(width,height){
     document.getElementById('app').hidden=true;
   });
   await page.locator('[data-guest-mood="90s-cinema"]').waitFor({state:'visible'});
+  // A visible photo alone is insufficient. The public module must have
+  // actually attached its click handler and filled the editable prompt.
+  await page.waitForFunction(()=>!!window.__pvLabGuestFiles, null,{timeout:5000});
+  assert.deepEqual(errors,[],'No script/bootstrap errors before mobile interaction');
   return {page,context,errors};
 }
+async function verifyEditorialCatalog(){
+  const {page,context,errors}=await openViewport(1536,1024);
+  const dialog=page.locator('dialog.pv-inspiration-catalog');
+  const explore=page.locator('#gate .pv-inspiration-view-all');
+  const cards=dialog.locator('[data-explore-id]');
+  const requests=[];
+  page.on('request',req=>requests.push(req.url()));
+  const rail=()=>page.locator('#pv-guest-cards > button').evaluateAll(nodes=>nodes.map(b=>b.textContent));
+  const before=await rail();
+  await explore.focus();
+  await page.keyboard.press('Enter');
+  try{
+    for(const [width,height,columns] of [[1536,1024,5],[1280,800,4],[820,900,3],[390,844,2],[320,568,2]]){
+      await page.setViewportSize({width,height});
+      await page.waitForFunction(count=>{
+        const cards=[...document.querySelectorAll('[data-explore-id]')];
+        return new Set(cards.map(n=>Math.round(n.getBoundingClientRect().left))).size===count;
+      },columns);
+      const positions=await cards.evaluateAll(nodes=>nodes.map(n=>{
+        const {left,top,width,height}=n.getBoundingClientRect();
+        return {id:n.dataset.exploreId,left,top,width,height};
+      }));
+      assert.deepEqual(positions.slice(0,3).map(p=>p.id),['dream-blur','hong-kong-nights','fashion-editorial']);
+      for(const [i,card] of positions.entries()){
+        assert.ok(!i||card.top>=positions[i-1].top-.1,'Visual order matches Tab order');
+        assert.ok(card.width>100&&card.height>75&&card.left>=0&&card.left+card.width<=width,'Card stays visible');
+        const above=positions.slice(0,i).filter(p=>Math.abs(p.left-card.left)<1).at(-1);
+        if(above){
+          const gap=card.top-above.top-above.height;
+          assert.ok(gap>=9.8&&gap<=12.2,'Masonry column keeps its gutter');
+        }
+      }
+      const visibleReady=()=>[...document.querySelectorAll('[data-explore-id]')].every(b=>{
+        const box=b.getBoundingClientRect();const photo=b.querySelector('img');
+        return box.top>=innerHeight||box.bottom<=0||photo.complete&&photo.naturalWidth>0;
+      });
+      await page.waitForFunction(visibleReady);
+      assert.ok(await cards.last().locator('img').evaluate(i=>!i.hasAttribute('src')),'Below-fold tail is deferred');
+      assert.equal(await dialog.evaluate(el=>el.scrollWidth<=el.clientWidth+1),true);
+      if(process.env.PV_EXPLORE_SCREENSHOTS&&(width===1536||width===390)){
+        await page.evaluate(async ()=>{
+          const visible=[...document.querySelectorAll('[data-explore-id] > img:first-child')].filter(i=>i.getBoundingClientRect().top<innerHeight);
+          await Promise.all(visible.map(i=>i.decode()));
+          await new Promise(done=>requestAnimationFrame(()=>requestAnimationFrame(done)));
+        });
+        await page.screenshot({animations:'disabled',path:resolve(process.env.PV_EXPLORE_SCREENSHOTS,width===1536?'Explore-Desktop.png':'Explore-Mobile.png')});
+      }
+    }
+    await page.setViewportSize({width:1536,height:1024});
+    await dialog.getByRole('button',{name:'Atmospheres',exact:true}).click();
+    assert.deepEqual(await cards.evaluateAll(ns=>ns.map(n=>n.dataset.exploreId)),['dream-blur','frutiger-aero','dreamcore','sumi-ink','fallen-angel']);
+    await dialog.getByRole('button',{name:'All',exact:true}).click();
+    assert.equal(await dialog.evaluate(d=>d.scrollTop),0);
+    const green=dialog.locator('[data-explore-id="hong-kong-nights"]');
+    await green.focus();
+    await page.keyboard.press('Enter');
+    assert.match(await page.locator('#pv-guest-prompt').inputValue(),/rain-covered window/);
+    assert.equal(MOODS.length,18);
+    for(const width of [1536,390]){
+      await page.setViewportSize({width,height:900});
+      for(const {id} of MOODS){
+        await explore.click();
+        await page.mouse.move(0,0);
+        const card=dialog.locator('[data-explore-id="'+id+'"]');
+        await card.scrollIntoViewIfNeeded();
+        await card.focus();
+        await page.waitForFunction(id=>{
+          const image=document.querySelector('[data-explore-id="'+id+'"] > img:first-child');
+          return image?.complete&&image.naturalWidth>0;
+        },id);
+        const cover=await card.locator('img:first-child').getAttribute('src');
+        const concept=EXPLORE_MOOD_CARDS.find(item=>item.id===id)||INSPIRATION_SCENES.find(item=>item.id===id);
+        const shots=MOOD_INSPIRATION_SHOTS[id]||(concept.examples||[concept]);
+        const expected=shots.find(shot=>explorePhotoPreview(shot.cover)===cover);
+        assert.ok(expected,'The visible photograph belongs to '+id);
+        await page.keyboard.press('Enter');
+        const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+        assert.equal(draft.mood,id);
+        assert.equal(draft.catalogMood,true);
+        assert.equal(draft.sceneCover,null);
+        assert.equal(draft.prompt,expected.prompt,'The selected photograph supplies its own prompt');
+        assert.equal(draft.prompt,await page.locator('#pv-guest-prompt').inputValue());
+        assert.equal(await dialog.isVisible(),false);
+        assert.equal(await page.locator('#pv-guest-prompt').evaluate(el=>document.activeElement===el),false);
+      }
+    }
+    await page.setViewportSize({width:1536,height:1024});
+    await explore.click();
+    const dreamcore=dialog.locator('[data-explore-id="dreamcore"]');
+    await dreamcore.hover();
+    const pool=dreamcore.locator('img.pv-inspiration-hover-shot.is-ready');
+    await pool.waitFor();
+    await page.waitForFunction(()=>Number(getComputedStyle(document.querySelector('[data-explore-id="dreamcore"] .pv-inspiration-hover-shot')).opacity)>.5);
+    assert.deepEqual(await pool.evaluate(image=>[image.naturalWidth,image.naturalHeight]),[648,1080]);
+    await dreamcore.click();
+    const poolDraft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+    assert.equal(poolDraft.mood,'dreamcore');
+    assert.equal(poolDraft.sceneCover,null);
+    assert.equal(poolDraft.prompt,MOOD_INSPIRATION_SHOTS.dreamcore.find(shot=>shot.cover.endsWith('dreamcore-pool-card-20261122.webp')).prompt);
+    await explore.click();
+    const desert=dialog.locator('[data-explore-id="desert-sculptures"]');
+    await desert.hover();
+    await desert.locator('img.pv-inspiration-hover-shot.is-ready').waitFor();
+    await desert.click();
+    const draft=await page.evaluate(()=>JSON.parse(sessionStorage.getItem('pv-lab-guest-image-draft-v1')));
+    assert.match(draft.sceneCover,/20-sculpture-desert-editorial\.webp$/);
+    assert.equal(draft.sceneId,'desert-sculptures');
+    assert.ok(draft.prompt.includes('folded steel'));
+    await explore.click();
+    await dialog.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+    for(const name of ['Close Inspiration gallery','Film & Analog']){
+      assert.ok((await dialog.getByRole('button',{name,exact:true}).boundingBox()).y<150);
+    }
+    await page.keyboard.press('Escape');
+    await page.waitForFunction(()=>document.activeElement?.classList.contains('pv-inspiration-view-all'));
+    assert.deepEqual(await rail(),before);
+    assert.deepEqual(errors,[]);
+    assert.ok(!requests.some(url=>url.includes('/api/jobs')));
+    console.log('EDITORIAL_CATALOG_OK: 5/4/3/2 columns, layout, lazy photos, filters, keyboard, selected Mood and hover Scene');
+  }finally{await context.close();}
+}
 try{
+  if(process.argv.includes('--editorial-catalog-only'))await verifyEditorialCatalog();
+  else{
   mkdirSync('test-results',{recursive:true});
   // Run the exact reported no-keyboard catalog selection *before* older
   // unrelated public/signed-in deck parity tests, which can fail independently.
@@ -94,6 +230,64 @@ try{
       assert.deepEqual(selected.errors,[]);
       console.log('MOBILE_INSPIRATION_SELECTION_CLEAR=1 '+phoneWidth+'x'+phoneHeight+' '+JSON.stringify(actual));
     }finally{await selected.context.close();}
+  }
+  // Real touch taps, modal inner-scroll and prompt handoff, not just a
+  // synthetic custom event. Keep both original and catalog scene coverage.
+  {
+    const {page,context,errors}=await openViewport(390,844);
+    try{
+      const track=page.locator('#pv-guest-cards');
+      const mode=await track.evaluate(el=>({
+        display:getComputedStyle(el).display,
+        width:el.clientWidth,
+        first:el.querySelector('button').getBoundingClientRect().width,
+        gap:parseFloat(getComputedStyle(el).columnGap)
+      }));
+      assert.equal(mode.display,'flex','iOS Image gallery must use stable native flex');
+      assert.ok(Math.abs(mode.first*2+mode.gap-mode.width)<3,
+        'Exactly two card widths fit the touch rail: '+JSON.stringify(mode));
+      await page.locator('#pv-guest-cards > [data-guest-mood="dream-blur"]').tap();
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>70,
+        'A real touch tap on a featured Mood writes the prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      const dlg=page.locator('dialog.pv-inspiration-catalog');
+      assert.equal(await dlg.isVisible(),true);
+      assert.equal(await dlg.locator('.pv-inspiration-catalog-card').count(),31);
+      const bottom=await dlg.evaluate(el=>{
+        el.scrollTop=el.scrollHeight;
+        const last=el.querySelector('.pv-inspiration-catalog-card:last-child').getBoundingClientRect();
+        const frame=el.getBoundingClientRect();
+        return {lastBottom:last.bottom,frameBottom:frame.bottom,scrollTop:el.scrollTop};
+      });
+      assert.ok(bottom.scrollTop>0&&bottom.lastBottom<=bottom.frameBottom+3,
+        'Catalog scrolls to its last selectable card: '+JSON.stringify(bottom));
+      await dlg.locator('.pv-inspiration-catalog-card:last-child').tap();
+      assert.equal(await dlg.isVisible(),false,'Selected catalog concept closes its modal');
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
+        'Catalog touch selection writes its editable prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await page.locator('.pv-inspiration-catalog-card[aria-label="Select Chrome Couture"]').tap();
+      assert.equal(await dlg.isVisible(),false,'Original catalog Mood applies and closes');
+      assert.ok((await page.locator('#pv-guest-prompt').inputValue()).length>110,
+        'Original Mood from Explore all writes its editable prompt');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await dlg.getByRole('button',{name:'Fashion',exact:true}).tap();
+      assert.equal(await dlg.evaluate(el=>el.scrollTop),0,'Category change resets actual scroll surface');
+      await dlg.evaluate(el=>{el.scrollTop=el.scrollHeight;});
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      assert.equal(await dlg.isVisible(),false,'Close stays usable after scrolling');
+      const beforeWake=await page.locator('#pv-guest-prompt').inputValue();
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+      assert.equal(await dlg.isVisible(),false,'Page suspension releases native modal');
+      await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pageshow',{persisted:true})));
+      assert.equal(await page.locator('#pv-guest-prompt').inputValue(),beforeWake,'Resume preserves the deck draft');
+      await page.locator('#gate .pv-inspiration-view-all').tap();
+      assert.equal(await dlg.isVisible(),true,'Catalog can open again after resume');
+      await dlg.getByRole('button',{name:'Close Inspiration gallery'}).tap();
+      assert.deepEqual(errors,[],'No browser script errors in Inspiration touch path');
+      console.log('MOBILE_INSPIRATION_TOUCH_CATALOG=1');
+    }finally{await context.close();}
   }
   for(const [width,height] of [[320,740],[390,844],[430,932],[390,600]]){
     const {page,context,errors}=await openViewport(width,height);
@@ -523,6 +717,7 @@ try{
     assert.deepEqual(errors,[]);
     console.log('DESKTOP_WELCOME_UNCHANGED=1');
   }finally{await context.close();}
+}
 }finally{
   await browser.close();
   await new Promise(done=>server.close(done));

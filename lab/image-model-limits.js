@@ -8,6 +8,8 @@ export function modelImageInputIssue(engine, items = [], {count = 1, processing 
   const refs = (Array.isArray(items) ? items : [])
     .map(item => item?.file ? item : {file:item})
     .filter(item => item.file && Number.isFinite(Number(item.file.size)));
+  if(engine==='gptimage'&&(refs.length>10||refs.some(item=>Number(item.file.size)>10000000)))
+    return 'GPT Image accepts up to 10 reference images, at most 10 MB each. Nothing submitted.';
   const total = refs.reduce((sum, item) => sum + Number(item.file.size), 0);
   if (engine === 'zspicy' && refs.length)
     return 'Z-Image Spicy is text-to-image only. Remove reference photographs or choose Qwen Image 3.0. Nothing submitted.';

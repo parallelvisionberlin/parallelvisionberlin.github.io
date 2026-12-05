@@ -1,0 +1,211 @@
+{
+  "schema": 1,
+  "visibility": "public",
+  "releases": [
+    {
+      "key": "Amazonia",
+      "title": "Amazonia",
+      "artist": "Alejandro Molinari feat. Victor Schaeffer",
+      "dates": {
+        "Beatport": {
+          "date": "2026-11-13",
+          "source": "https://www.beatport.com/label/parallel-vision/130691/tracks"
+        },
+        "Amazon Music": {
+          "date": "2026-11-27",
+          "source": "https://music.amazon.com/tracks/B0HRQSCLWC"
+        }
+      },
+      "facts": [
+        "Original Mix, 120 BPM, 6:51."
+      ],
+      "source": "https://www.beatport.com/label/parallel-vision/130691/tracks"
+    },
+    {
+      "key": "PV014",
+      "title": "Come Back",
+      "artist": "REFRAKT (NY)",
+      "dates": {
+        "Beatport": {
+          "date": "2026-12-04",
+          "source": "https://www.beatport.com/label/parallel-vision/130691/tracks"
+        }
+      },
+      "facts": [],
+      "source": "https://www.beatport.com/label/parallel-vision/130691/tracks"
+    },
+    {
+      "key": "PV015",
+      "title": "Sube",
+      "artist": "BadWolf & Jenn LSS",
+      "dates": {
+        "Beatport": {
+          "date": "2026-10-16",
+          "source": "https://www.beatport.com/artist/jenn-lss/1477599"
+        }
+      },
+      "facts": [
+        "Extended Mix. Jenn LSS is a Mexican DJ, producer, vocalist and songwriter."
+      ],
+      "source": "https://www.beatport.com/artist/jenn-lss/1477599"
+    },
+    {
+      "key": "PV013",
+      "title": "Stay Low",
+      "artist": "Alejandro Molinari feat. Nina FOK",
+      "dates": {
+        "Beatport": {
+          "date": "2026-09-04",
+          "source": "https://www.beatport.com/artist/alejandro-molinari/497084/tracks"
+        }
+      },
+      "facts": [
+        "Nina FOK's first separately credited Parallel Vision artist release."
+      ],
+      "source": "https://www.beatport.com/artist/alejandro-molinari/497084/tracks"
+    },
+    {
+      "key": "PV010",
+      "title": "Culto a la Vida",
+      "artist": "Alejandro Molinari",
+      "dates": {
+        "Beatport": {
+          "date": "2026-08-21",
+          "source": "https://www.beatport.com/artist/alejandro-molinari/497084/releases"
+        }
+      },
+      "facts": [
+        "The original and BadWolf Remix were listed on 21 August 2026. Beatport lists the Elfenberg Remix on 28 August 2026."
+      ],
+      "source": "https://www.beatport.com/artist/alejandro-molinari/497084/releases"
+    },
+    {
+      "key": "PV009",
+      "title": "Tanzen Im Kreis",
+      "artist": "Alejandro Molinari",
+      "dates": {
+        "Beatport": {
+          "date": "2026-07-24",
+          "source": "https://www.beatport.com/release/tanzen-im-kreis/7055763"
+        }
+      },
+      "facts": [
+        "Original, U-Bahn Mix and remixes by Cabizbajo, Ëlorian and Octave (RO)."
+      ],
+      "source": "https://www.beatport.com/release/tanzen-im-kreis/7055763"
+    },
+    {
+      "key": "PV008",
+      "title": "Built To Last (Molinari & Cabana Remix)",
+      "artist": "REFRAKT (NY)",
+      "dates": {
+        "Beatport": {
+          "date": "2026-06-19",
+          "source": "https://www.beatport.com/label/parallel-vision/130691"
+        }
+      },
+      "facts": [
+        "This is a distinct edition from PV003."
+      ],
+      "source": "https://www.beatport.com/label/parallel-vision/130691"
+    },
+    {
+      "key": "PV007",
+      "title": "Ravesia (Alejandro Molinari Remix)",
+      "artist": "Valmaiin, Blex (AR), Ger Sava",
+      "dates": {
+        "Beatport": {
+          "date": "2026-06-05",
+          "source": "https://www.beatport.com/artist/alejandro-molinari/497084/releases"
+        }
+      },
+      "facts": [
+        "Alejandro Molinari is credited as remixer."
+      ],
+      "source": "https://www.beatport.com/artist/alejandro-molinari/497084/releases"
+    },
+    {
+      "key": "PV006",
+      "title": "Ravesia (Remixes)",
+      "artist": "Valmaiin, Blex (AR), Ger Sava",
+      "dates": {
+        "Beatport": {
+          "date": "2026-05-08",
+          "source": "https://www.beatport.com/label/parallel-vision/130691"
+        }
+      },
+      "facts": [
+        "Favio Inker is a credited remixer. The original Ravesia has a separate listing."
+      ],
+      "source": "https://www.beatport.com/label/parallel-vision/130691"
+    },
+    {
+      "key": "PV003",
+      "title": "Built To Last",
+      "artist": "REFRAKT (NY)",
+      "dates": {
+        "Beatport": {
+          "date": "2026-04-10",
+          "source": "https://www.beatport.com/label/parallel-vision/130691/tracks"
+        }
+      },
+      "facts": [
+        "Public remix credits include Alejandro Molinari, Matt FX and Alvaro Cabana."
+      ],
+      "source": "https://parallelvisionlabel.com/refrakt/"
+    },
+    {
+      "key": "PV002",
+      "title": "Funky Beat",
+      "artist": "Alejandro Molinari / BadWolf",
+      "dates": {
+        "Beatport": {
+          "date": "2026-03-06",
+          "source": "https://www.beatport.com/label/parallel-vision/130691"
+        }
+      },
+      "facts": [
+        "Includes the Molinari & Nina FOK Mix, with Nina on vocals."
+      ],
+      "source": "https://www.beatport.com/label/parallel-vision/130691"
+    },
+    {
+      "key": "PV001",
+      "title": "Dark Rock",
+      "artist": "Blex (AR)",
+      "dates": {},
+      "facts": [
+        "Includes an Alejandro Molinari Remix."
+      ],
+      "source": "https://www.beatport.com/label/parallel-vision/130691"
+    },
+    {
+      "key": "Vision (Remixes)",
+      "title": "Vision (Remixes)",
+      "artist": "Alejandro Molinari",
+      "dates": {},
+      "facts": [
+        "Public track listings include a BadWolf Remix and an Original Mix. The artist archive also mentions a Vision EP. A shared edition identifier has not been established."
+      ],
+      "source": "https://www.beatport.com/artist/alejandro-molinari/497084/releases"
+    }
+  ],
+  "history": [
+    {
+      "fact": "Amatista(444) appeared in the October 2026 artist archive. This is a historical listing. Current membership is determined by the published roster.",
+      "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/939d2a0c7b53d063f52840f510bb77a4c981a2b3/index.html"
+    },
+    {
+      "fact": "Parallel Vision was founded by Alejandro Molinari in 2025 in Berlin. Berlin 2063 brings together electronic music, moving image, fashion and possible urban futures. Fashion After Fabric explores responsive, biological and synthetic alternatives to conventional clothing.",
+      "source": "https://parallelvisionlabel.com/berlin-2063.html"
+    },
+    {
+      "fact": "REFRAKT (NY) is New York producer Ian Daly. Hidden Temple also appears in his artist archive. Its presence there is not a Parallel Vision release credit.",
+      "source": "https://parallelvisionlabel.com/refrakt/"
+    },
+    {
+      "fact": "Octave (RO) is a Romanian DJ and a credited remixer on Tanzen Im Kreis.",
+      "source": "https://parallelvisionlabel.com/tanzen-im-kreis.html"
+    }
+  ]
+}

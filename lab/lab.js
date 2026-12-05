@@ -1,59 +1,71 @@
+import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
+import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
+import {returnWithCharacterPortrait} from './character-portrait-handoff.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
+import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-soul2-unified-ratio1';
 import {prepareViewerReferenceImages} from './viewer-reference-preparation.js?v=20261108-picker1';
 import {createVideoReferenceUploader} from './video-reference-upload.js?v=20261111-preupload1';
 import {soulNightFlashQuoteMatches} from './night-flash-soul.js?v=20261106v1&wonKarNight=20261106v1&ownerNightFlash=20261107v1';
 import {replacementIntent,replacementIntentIssue} from './image-replacement-intent.js?v=20261106-replacement1';
 import {createImageReplacement} from './image-replacement.js?v=20261106-replacement1';
 import {videoInputAction} from './video-input-action.js?v=20261030-1';
+import {createToolPromptDrafts} from './tool-prompt-drafts.js?v=20261122-1';
 import {styleVideoHistoryCard} from './video-history-cards.js?v=20261104-refined1';
 import {createStudioPublicPreview} from './studio-public-preview.js?v=20261023-1&upscaleModelCards=pr486final1';
 import {createAccountMenu} from './account-menu.js?v=20261027-partners1';
-import {createSceneLibrary,isSceneLibraryPack} from './scene-library.js?v=20261027-compact-f1&characterAllViews=20261103v1&extendCharacter=20261031-1&deckReturn=20261018v1&aboutElements=20261018v1&draftNavigation=20261018v1&geminiRepair=20261020v1&characterEditor=20261108-v1';
+import {createSceneLibrary,isSceneLibraryPack,uploadReferenceAsset} from './scene-library.js?v=20261027-compact-f1&characterAllViews=20261103v1&extendCharacter=20261031-1&deckReturn=20261018v1&aboutElements=20261018v1&draftNavigation=20261018v1&geminiRepair=20261020v1&characterEditor=20261108-v1&elementsCustomerUX=20261120v1&characterWorkspace=20261203-1&charViews=1';
 import {normalizeImageReferenceOrder,assignImageBase} from './reference-order.js?v=20261103-base-replacement1';
 const studioAccount=createAccountMenu(document.getElementById('studio-account-menu'));
 import {createFilmFinishControls,HONG_KONG_FILM_FINISH,FILM_FINISH_OFF,EIGHTIES_100_FILM_FINISH,eightiesBaseFinish,FILM_FINISH_RENDER_REVISION} from './film-finish.js?v=20261013-green-preserving-v3&hkPhoto=20261018v1&hkRestore=20261018v1&hkFilmV8=20261019&hkLight=20261021v10&eightiesFinish=20261024v1&hkCinema=20261025v1&seedream55=1';
 import {preparePhotoInput,prepareUpscaleInput,prepareElementPhoto} from './photo-input.js?v=20261027-character-working1';
-import {createMoodReferenceLoader,moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from './mood-references.js?hkPhotoOriginals=20261018v2&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&nano21=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&dreamBlur=20261015v1&internalReference=20261016v2&refOnlyDreamBlurFix=20261018v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&eightiesStyle=20261024v1&dreamBlurInspirationRefs=20261102v1&dreamBlurExposure=20261102v2&fallenAngel=20261112a&seedream55=1';
+import {createMoodReferenceLoader,moodReferencePlan,isMoodStyleReference,shouldOmitAutomaticMoodReferencesForInspiration} from './mood-references.js?hkPhotoOriginals=20261018v2&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&nano21=1&refMode=20261014-contextual-reference1&moodLock=20261014-mood-consistency1&dreamBlur=20261015v1&internalReference=20261016v2&refOnlyDreamBlurFix=20261018v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&eightiesStyle=20261024v1&dreamBlurInspirationRefs=20261102v1&dreamBlurExposure=20261102v2&fallenAngel=20261112a&seedream55=1&gptImage=20261125v1&referenceBudget=20261203v1&charViews=1';
 import {visibleImageReferenceIds} from './image-detail-references.js?v=20261016-hidden-preset1&fisheye=20261020v1&hkRefs=20261023two1&fisheyeY2K=20261024v1&hyperPopMaterial=20261024v1&fallenAngel=20261112a';
 import {createPrivateMediaCache} from './private-media-cache.js?v=20261012-cache1';
 import {loadLabAccount,accountBootstrapMessage} from './native-account.js?v=20261103-browser-bootstrap1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
 import {createAssetLibrary} from './assets.js?v=20261021-svg-play1';
-import {createPrecisionEditor} from './precision-edit.js?v=20261108-picker1';
-import {createImageViewerEditor} from './image-viewer-editor.js?v=20261108-picker1';
+import {createPrecisionEditor} from './precision-edit.js?v=20261121-replace-scan1&stability=20261204-1';
+import {createImageViewerEditor} from './image-viewer-editor.js?v=20261121-masked-retouch1&charViews=1';
 import {createPricingOverlay} from './pricing-overlay.js?signupResume=20261021-1&v=20261102-local-currency';
 import {createCustomerWallet} from './customer-wallet.js?v=20261017-pricing-overlay1&creditPurchaseFlow=20261104v1&partnerMenu=20261027-bellini1&model-rates=1&metaCheckout=20261015-1&freeTrialPause=20261017-1&creditNotice=20261021-owner1&cookies=20261101-v1&conversionFlow=20261102-1';
 import {createCustomerImagePricing} from './customer-image-pricing.js?v=20261016-instant-price1&credits=1&creditPurchaseFlow=20261104v1';
 import {customerImagePriceKey,pricedBoundQuotes,imageAutoRatio} from './image-credit-preview.js?v=20261010-customer-credits1&imageRatio=20261016-inherit1';
 import {captureReferralCode,claimReferral} from './referral-capture.js?v=20261010-referrals1';
 captureReferralCode();
-import {createSoul2UI} from './higgsfield-ui.js?v=20261013-character-studio1';
-import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
-import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261111-metro1';
-import {createVideoModelPicker} from './video-model-picker.js?v=20261111-spicy-extend1';
+import {createSoul2UI} from './higgsfield-ui.js?v=20261123-identity-default1&previous=20261013-character-studio1';
+import {VIDEO_MODELS,engineFor,videoLabel} from './video-models.js?v=20261127-magi2-v1&previous=20261009-extend1&seedance15-4k=1&publicLabels=20261017-1';
+import {mountVideoEffectsGallery,resolveVideoEffect} from './video-effects.js?v=20261123-effects-posters1';
+import {createVideoModelPicker} from './video-model-picker.js?v=20261127-magi2-v1&previous=20261111-spicy-extend1';
 import {readProviderPolicyDetails} from './model-policy-preferences.js?v=20261028-1';
 import {videoCustomerQuoteLabels,videoCreditPreview} from './video-euro-pricing.js?creditPreview=20261029-1&v=20261024-credits1';
-import {imageModelLabel} from './model-labels.js?v=20261016-krea3-fashion1&nano21=1&seedream55=1';
-import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1';
-import {createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1';
-import {createMoodSelector,moodById,userFacingImagePrompt,imageHistoryCaption} from './moods.js?ownerNightFlashRelight=20261107v1&v=20261018-girard-originals2&20261011-midnight-reverie1&flashStyle=20261018-inspiration1&seedreamlite=1&deckLabelCenter=1&filmDeck=2&filmOptics=2&hd=20261011&raveBudget=1&editorialHD=2&moodImageHD=1&moodDeckSpace=1&raveNight=4&syntheticBudget=1&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&qwen3-zimage=1&nano21=1&moodLock=20261014-mood-consistency1&dreamBlur=20261024default80&filmCapture=20261016-preserve1&moodDefault2k=20261017v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&kreaMoods=20261020v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&nightFlashSoul=20261106v1&wonKarNight=20261106v1&nightFlashPreset=20261107v1&cinemaNatural=20261107v1&fallenAngel=20261112-syntaxfix1&seedream55=1';
+import {transformEditQuoteEstimate} from './video-transform-quote.js?v=20261119-quote-hold1';
+import {seedanceReferenceOwnerEstimate} from './video-reference-owner-quote.js?v=20261119-owner-v1';
+import {seedanceExtendQuoteEstimate} from './seedance-extend-cost.js?v=20261122-source-final-v1';
+import {IMAGE_HISTORY_MODEL_LABELS,usesSavedCharacter,hasImageHistoryFilter,matchesImageHistoryFilters} from './image-history-filters.js?v=20261128-history-sync1&gptImage=20261125v1';
+import {imageModelLabel} from './model-labels.js?v=20261121-retouch-actual-model1&nano21=1&seedream55=1&gptImage=20261125v1';
+import {REFERENCE_ROLES,REFERENCE_TARGETS,normalizeReferenceLabel,compileImagePrompt,AUTO_IMAGE_REINTERPRET_PROMPT,AUTO_IDENTITY_PERSON_TRANSFER_PROMPT,referenceGuidanceError,referenceRoleAdvisories,canUseReferenceGuidance,builtInMoodReferenceCount} from './reference-guidance.js?characterAllViews=20261103v1&dreamBlurBudget=20261016v1&v=20261013-compact-map2&seedreamlite=1&dreamcore=7&syntheticRefs=1&raveIdentity=1&qwen3-zimage=1&nano21=1&refMode=20261014-contextual-reference1&quality=20261016-fashion2&refOnlyDreamBlurFix=20261018v1&elements=20261018-visual-profile1&fisheye=20261020v1&hkRefs=20261023two1&photoOnlyAuto=20261022v3&hkCinema=20261025v1&replaceCompact=20261108-v1&fallenAngel=20261112a&seedream55=1&blankIdentity=20261122v1&gptImage=20261125v1&referenceBudget=20261203v1&charViews=1';
+import {inspirationCatalogMoodId,resolveInspirationSceneReference} from './inspiration-catalog-data.js?v=20261123-scene1&explore=20261204&pastel=20261204';
+import {catalogMoodShot,createInspirationRotation,INSPIRATION_VARIATIONS,CHROME_COUTURE_DEFAULTS} from './inspiration-looks.js?v=20261019-chrome1&fisheyeCover=20261021v1&fisheyeY2K=20261024v1&chromeQwen20=20261031v1&dreamBlurExposure=20261102v2&sunFadeInspiration=20261104v1&promptSwitch=20261112v1&explore=20261204';
+import {MOODS,createMoodSelector,moodById,userFacingImagePrompt,imageHistoryCaption} from './moods.js?ownerNightFlashRelight=20261107v1&v=20261018-girard-originals2&20261011-midnight-reverie1&flashStyle=20261018-inspiration1&seedreamlite=1&deckLabelCenter=1&filmDeck=2&filmOptics=2&hd=20261011&raveBudget=1&editorialHD=2&moodImageHD=1&moodDeckSpace=1&raveNight=4&syntheticBudget=1&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&qwen3-zimage=1&nano21=1&moodLock=20261014-mood-consistency1&dreamBlur=20261024default80&filmCapture=20261016-preserve1&moodDefault2k=20261017v1&hkPhoto=20261018v1&hkVariants=20261018-real1&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&kreaMoods=20261020v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&nightFlashSoul=20261106v1&wonKarNight=20261106v1&nightFlashPreset=20261107v1&cinemaNatural=20261107v1&fallenAngel=20261112-syntaxfix1&seedream55=1&moodFilters=20261121-no-badges1&gptImage=20261125v1';
 import {HONG_KONG_VARIANTS} from './hong-kong-variants.js?v=20261018-user-originals2&hkRestore=20261018v1&hkFidelity=20261018v2&hkRefs=20261023two1&hkCinema=20261025v1';
 import {createMyMoods} from './my-moods.js?v=20261011-midnight-reverie1&hd=20261011&raveBudget=1&editorialHD=2&editorialHD=2&moodImageHD=1&raveNight=4&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&moodLock=20261014-mood-consistency1&fisheye=20261020v1&fisheyeCover=20261021v1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurExposure=20261102v2';
 import {takeMoodHandoff,moodGenerationQuote} from './mood-handoff.js?v=20261012-generate1';
 import {saveStudioReturnDraft,readStudioReturnDraft,clearStudioReturnDraft,storedImageFile} from './studio-return-draft.js?v=20261016-moods-return1';
-import {createMediaReferences} from './media-references.js?v=20261031-motion-sound-compact1&priceIdentity=20261029-1&metroEffects=20261111-1';
+import {createMediaReferences} from './media-references.js?v=20261127-magi2-v1&previous=20261122-motion-cost-warning1&priceIdentity=20261029-1&metroEffects=20261111-1';
 import { createSessionRequest } from './session-request.js?v=20261015-canonical-studio1';
-import { createSoulController } from './soul.js?v=20261014-krea2-training1';
+import { createSoulController } from './soul.js?v=20261127-character-training1';
 import { PROVIDER_IMAGE_LIMIT, QWEN_IMAGE_LIMIT, SEEDREAM_INPUT_MAX_PIXELS, UPSCALE_PIXELS, imageDimensions, providerWorkingCopy, qwenWorkingCopy, seedreamWorkingCopy, canPrepareImagesInBackground, wanUltrawideWorkingCopy, imagePreview, imageReferencePreview, cancelImagePreparation } from './image-tools.js?v=20261111-qwen-working-copy1';
-import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1';
-import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261031-repeat-cooldown1';
+import {modelImageInputIssue} from './image-model-limits.js?v=20261111-qwen-auto-copy1&gptImage=20261125v1';
+import {createImageSubmitHandoff,IMAGE_SUBMIT_COOLDOWN_MS} from './image-submit-handoff.js?v=20261124-one-second1';
 import {createUpscaleResultUI} from './upscale-result-ui.js?v=20261111-restore-result-strip2';
-import {createVideoUpscaler} from './video-upscale.js?v=20261118-large-video2';
+import {createVideoUpscaler} from './video-upscale.js?v=20261122-spicy-upscale-duo1&stability=20261204-1';
 import {createSeedreamReferencePreparer,seedreamPrepKind} from './seedream-reference-prep.js?v=20261111-qwen-auto-copy1';
 import {createReferencePackStudio} from './reference-pack-studio.js?v=20261018-gallery-create2';
 import {createVideoStartFrameMaker,attachVideoReferenceBrowserDrop,attachVideoReferenceTileDrop} from './video-start-frame-maker.js?v=20261031-reference-tile-drop1';
 // General-purpose private image-to-video workspace. Credentials never enter browser storage.
 const API='https://parallel-vision-lab.parallelvision.workers.dev';
-const $=id=>document.getElementById(id), activeStates=new Set(['submitting','queued','running','saving','uncertain']), slotStates=new Set(['submitting','queued','running','uncertain']);
+const $=id=>document.getElementById(id);
+const imageRatioPicker=createImageRatioPicker({root:$('image-composer-ratio-shell'),select:$('image-composer-ratio')});
+const activeStates=new Set(['submitting','queued','running','saving','uncertain']), slotStates=new Set(['submitting','queued','running','uncertain']);
 let customerVideoProfile={},customerCreditBalance=0;
 let clerk, owner=false, ownerAccount=false, customerMode=false, customerGenerationReady=false, customerTrialGenerationPaused=false, customerBillingReady=false, customerImagePricing=null, videoPricing=null, videoPriceClickPending=false, imageRatioExplicit=false, soulRatioExplicit=false, userId='', epoch=0, syncing=false, config={}, file=null, sourceId=null, imageRevision=0, busy=false;
 let imageSubmissionPending=false,imageSubmissionStage='Sending…',customerPriceIntentPending=false;
@@ -69,6 +81,7 @@ function studioReturnPhoto(item){
   return {file:item.file,name:item.file.name,type:item.file.type,lastModified:item.file.lastModified,
     id:item.id||null,role:item.role||'none',note:item.note||'',target:item.target||'',nonBaseRole:item.nonBaseRole||'',
     elementId:item.elementId||null,elementName:item.elementName||'',elementCategory:item.elementCategory||'',
+    characterView:item.characterView,roleExplicit:item.roleExplicit,characterSignature:item.characterSignature,characterShot:item.characterShot,
     elementView:item.elementView,elementCount:item.elementCount};
 }
 async function saveImageForMoods({returnReason='moods'}={}){
@@ -107,7 +120,7 @@ async function restoreStudioFromMoods({checkoutOnly=false}={}){
   if(imageEngine==='soul'){soul.setSelected(p.characterId||state.soulCharacter||'');soul.restore(p);}
   if(imageEngine==='soulpro'){
     soulProModel=['soul2','kontextmax'].includes(p.soulProModel)?p.soulProModel:'ideogram45';
-    if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=p.aspectRatio||'source';$('hf-strength').value=p.identityStrength??1;$('hf-strength-value').textContent=Number(p.identityStrength??1).toFixed(2);$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p';}
+    if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=p.aspectRatio||'source';$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p';}
     soulProQuality=['very_low','low','medium','high'].includes(p.soulProQuality)?p.soulProQuality:'medium';
     $('soul-pro-model').value=soulProModel;$('soul-pro-quality').value=soulProQuality;
     $('soul-pro-seed').value=p.seed??'';updateSoulProModelUi();
@@ -118,9 +131,7 @@ async function restoreStudioFromMoods({checkoutOnly=false}={}){
   const chosen=Array.isArray(state.references)?state.references:[];
   if(state.source)await setImage(storedImageFile(state.source),state.source.id||null);
   if(chosen.length){
-    await addReferences(chosen.map(storedImageFile),chosen.map(r=>r.id||null),
-      chosen.map(r=>({role:r.role,note:r.note,target:r.target,elementId:r.elementId,
-        elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount})));
+    await addReferences(chosen.map(storedImageFile),chosen.map(r=>r.id||null),chosen);
     // Preserve non-base role for a later toggle back to References only.
     for(let i=0;i<chosen.length;i++)if(references[i])references[i].nonBaseRole=chosen[i].nonBaseRole||'none';
   }
@@ -174,10 +185,16 @@ function bindExploreMoodsReturn(){
 bindExploreMoodsReturn();
 function renderPendingImageCards(){
   const visible=owner&&tool==='image'&&!fashionActive&&!assetLibrary?.active();
-  for(const card of $('history').querySelectorAll('[data-local-submission]'))
-    if(!visible||!pendingImageCards.has(card.dataset.localSubmission))card.remove();
+  const matchesMood=entry=>!hasGalleryFilters()||matchesImageHistoryFilters({settings:entry?.settings},imageHistoryFilterState());
+  for(const card of $('history').querySelectorAll('[data-local-submission]')){
+    const entry=pendingImageCards.get(card.dataset.localSubmission);
+    // A price lookup is not a generation. Keep its provisional card out of
+    // History, while preserving real submissions and actionable failures.
+    if(!visible||!entry||entry.title==='Checking live price'&&!entry.error||!matchesMood(entry))card.remove();
+  }
   if(!visible)return;
   for(const entry of [...pendingImageCards.values()].reverse()){
+    if(!matchesMood(entry)||entry.title==='Checking live price'&&!entry.error)continue;
     let card=[...$('history').children].find(el=>el.dataset.localSubmission===entry.id);
     if(!card){
       card=document.createElement('article');card.className='card submission-card';
@@ -200,7 +217,7 @@ function renderPendingImageCards(){
 function beginImageFeedback(count,selected,ratio){
   for(const [id,entry] of pendingImageCards)if(entry.error)pendingImageCards.delete(id);
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
-  for(const id of ids)pendingImageCards.set(id,{id,ratio,title:'Preparing',detail:detailModelName({settings:selected}),error:false});
+  for(const id of ids)pendingImageCards.set(id,{id,ratio,settings:selected,title:'Preparing',detail:detailModelName({settings:selected}),error:false});
   syncImageGalleryEmpty();
   let drivesComposerButton=true;
   return {
@@ -289,7 +306,7 @@ async function restoreStudioEntry(requestedRoute=studioRoute()){
         moodUI.restore({moodId:mood.id,moodIntensity:mood.defaultIntensity||70,...(mood.id==='hong-kong-nights'?{moodVariant:query.get('variation')||'original'}:{})},true);
         title=mood.name;
       }
-      if(!ownerAccount&&['seedream','seedream55'].includes(imageEngine))$('resolution').value='2k';
+      if(!ownerAccount&&imageEngine==='seedream')$('resolution').value='2k';
       let hadPhoto=false,generation=null;
       if(query.has('handoff')){
         try{
@@ -338,13 +355,14 @@ async function submitMoodGeneration(generation,moodId){
   const feedback=beginImageFeedback(1,q.settings,ratio>0?ratio:16/9);
   let dispatched=false;
   try{
+    await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
     feedback.phase('Submitting','Starting '+(moodById(moodId)?.name||'your Mood')+'.');
     dispatched=true;
     await submitQuotedGeneration(q,sessionEpoch);
     feedback.finish();
   }catch(error){
-    feedback.fail(error,dispatched);
-    notify(error.message,true);
+    if(isPreSubmitCancelled(error)){feedback.finish();notify(error.message);}
+    else{feedback.fail(error,dispatched);notify(error.message,true);}
   }finally{
     if(epoch===sessionEpoch){imageSubmissionPending=false;imageSubmissionStage='Sending…';update();}
   }
@@ -354,9 +372,130 @@ let lastVideoCreateMode='reference',initialVideoEntryConfigured=false;
 let engine='seedance', imageEngine='seedream55', imageProcessing='normal', soulProModel='soul2', soulProQuality='medium', soulProIdentity={configured:false,count:0,refs:[]}, soulProPackSelection=[], soulProPackUrls=[], poseMapSourceId=null, repairTarget=null, repairImage=null, repairMaskCanvas=null, repairMaskDirty=false;
 let tool='image', packs=[],resultKind='video',resultExt='mp4';
 const videoModelPicker=createVideoModelPicker({select:$('video-engine'),getBusy:()=>busy,isActive:()=>tool==='video'&&owner&&!fashionActive&&!assetLibrary?.active(),getPolicyDetails:()=>readProviderPolicyDetails(userId)});
-let resultUrl=null, resultId=null, resultSettings=null, previewRevision=0, autoPreview=null, currentQuote=null, next=null, activeJob=null, timer=null, historyRevision=0;
+let resultUrl=null, resultBlob=null, resultId=null, resultSettings=null, previewRevision=0, autoPreview=null, currentQuote=null, next=null, activeJob=null, timer=null, historyRevision=0;
 let transformOriginalURL=null,transformCompareJobId=null,transformCompareRevision=0;
 let activeJobs=[], polling=false, historySelectMode=false, historySelected=new Set();
+let historyMoodFilter='',historyModelFilter='',historyCharacterFilter='',keepHistoryDuringFilter=false;
+const galleryFilterChoices={
+  mood:[...MOODS.map(m=>[m.id,m.name]),['custom','My Moods'],['none','Without a mood']],
+  model:IMAGE_HISTORY_MODEL_LABELS.map(name=>[name,name]),
+  character:[['saved','Saved Character used'],['none','Without saved Character']]
+};
+// Subtle editorial color cues. Color never determines filter state; the selected
+// value also has a visible check and aria-pressed.
+const galleryMoodColors=Object.freeze({
+  'night-flash':'#ebece8','hong-kong-nights':'#91ae9c',
+  'dream-blur':'#b2a9ca','midnight-reverie':'#9fa8bf',
+  '90s-cinema':'#c6b3a3','polaroid-600':'#cbb5a7',
+  'fashion-editorial':'#c3c2bf','berlin-rave':'#afaac4',
+  'soft-pastel-film':'#c7bac7','fisheye-2000':'#acc2c6',
+  'dreamcore':'#b9acc9','frutiger-aero':'#a1c2c9',
+  'hyper-pop':'#caa8ba','synthetic-romance':'#c6abb4',
+  'sumi-ink':'#bdc0b8','80s-film':'#c8b5a0',
+  'fallen-angel':'#c2bdc5','kodak-gold':'#cbb996',
+  'custom':'#b6b0c6','none':'#9b9fa5'
+});
+function imageHistoryFilterState(){return {mood:historyMoodFilter,model:historyModelFilter,character:historyCharacterFilter};}
+function hasGalleryFilters(){return hasImageHistoryFilter(imageHistoryFilterState());}
+function currentFilterValue(which){
+  return which==='mood'?historyMoodFilter:which==='model'?historyModelFilter:historyCharacterFilter;
+}
+function selectGalleryFilter(which,value){
+  // Click an active option again to return to the unfiltered state.
+  const nextValue=currentFilterValue(which)===value?'':value;
+  if(which==='mood')historyMoodFilter=nextValue;
+  else if(which==='model')historyModelFilter=nextValue;
+  else historyCharacterFilter=nextValue;
+  syncGalleryFilterChrome();
+  if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
+  setHistorySelectMode(false);
+  keepHistoryDuringFilter=true;
+  void action(()=>loadHistory());
+}
+function syncGalleryFilterChrome(){
+  const active=hasGalleryFilters();
+  $('image-gallery-filter-indicator').hidden=!active;
+  $('image-gallery-filter-clear').hidden=!active;
+  $('image-gallery-filters').classList.toggle('is-filtered',active);
+  for(const which of ['mood','model','character']){
+    const value=currentFilterValue(which),options=galleryFilterChoices[which];
+    const current=$(`history-filter-${which}-current`);
+    current.textContent=value?(options.find(o=>o[0]===value)?.[1]||''):'';
+    current.hidden=!value;
+    for(const button of $(`history-filter-${which}-options`).querySelectorAll('button[data-filter-value]')){
+      const chosen=button.dataset.filterValue===value;
+      button.setAttribute('aria-pressed',String(chosen));button.classList.toggle('is-selected',chosen);
+    }
+  }
+}
+let galleryFilterHoverTimer=null,galleryFilterCloseTimer=null,galleryFilterHoverSection='';
+function setGalleryFilterSection(which,open){
+  if(!open)galleryFilterHoverSection='';
+  for(const key of ['mood','model','character']){
+    const expanded=key===which&&open;
+    $(`history-filter-${key}-options`).hidden=!expanded;
+    $(`history-filter-${key}-trigger`).setAttribute('aria-expanded',String(expanded));
+    $(`history-filter-${key}-trigger`).parentElement.classList.toggle('is-expanded',expanded);
+  }
+}
+for(const which of ['mood','model','character']){
+  const options=$(`history-filter-${which}-options`);
+  options.replaceChildren(...galleryFilterChoices[which].map(([value,label])=>{
+    const button=document.createElement('button');button.type='button';button.dataset.filterValue=value;button.dataset.filterGroup=which;
+    button.setAttribute('aria-pressed','false');
+    button.className='gallery-filter-choice';
+    const title=document.createElement('span');title.className='gallery-filter-choice-title';title.textContent=label;
+    const marker=document.createElement('span');marker.className='gallery-filter-check';marker.setAttribute('aria-hidden','true');marker.textContent='✓';
+    // One color accent per Mood, expressed through the name alone.
+    // Remove the redundant colored dot; selection stays explicit via check/aria-pressed.
+    if(which==='mood')button.style.setProperty('--gallery-mood-tone',galleryMoodColors[value]||'#b6b8bf');
+    button.append(title,marker);
+    button.addEventListener('click',()=>{setGalleryFilterSection(which,false);selectGalleryFilter(which,value);});
+    return button;
+  }));
+  const trigger=$(`history-filter-${which}-trigger`);
+  trigger.addEventListener('click',()=>{
+    clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
+    const expanded=trigger.getAttribute('aria-expanded')==='true';
+    setGalleryFilterSection(which,!expanded);
+    galleryFilterHoverSection=''; // A deliberate click remains open until dismissed.
+  });
+  // Desktop pointer users can scan categories by hovering. Click remains the
+  // only opening mechanism for touch, stylus, keyboard and reduced-precision pointers.
+  trigger.addEventListener('pointerenter',event=>{
+    if(event.pointerType!=='mouse'||!window.matchMedia('(hover: hover) and (pointer: fine)').matches)return;
+    clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
+    galleryFilterHoverTimer=setTimeout(()=>{
+      if($('image-gallery-filters').open&&trigger.matches(':hover')){
+        setGalleryFilterSection(which,true);
+        galleryFilterHoverSection=which;
+      }
+    },125);
+  });
+  trigger.addEventListener('pointerleave',()=>clearTimeout(galleryFilterHoverTimer));
+  // The heading and its dropdown are one hover region. Leaving both dismisses
+  // only hover-opened choices, with a brief gap tolerance for precise pointers.
+  trigger.parentElement.addEventListener('pointerleave',event=>{
+    if(event.pointerType!=='mouse'||galleryFilterHoverSection!==which)return;
+    clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
+    galleryFilterCloseTimer=setTimeout(()=>{
+      if(galleryFilterHoverSection===which&&!trigger.parentElement.matches(':hover'))
+        setGalleryFilterSection('',false);
+    },110);
+  });
+}
+function historyFilterEmptyLabel(){
+  const selected=[
+    historyMoodFilter?(historyMoodFilter==='none'?'Without a mood':moodById(historyMoodFilter)?.name||'My Moods'):'',
+    historyModelFilter,
+    historyCharacterFilter==='saved'?'Saved Character':historyCharacterFilter==='none'?'Without saved Character':''
+  ].filter(Boolean);
+  return 'No generations match '+selected.join(' · ')+'.';
+}
+syncGalleryFilterChrome();
 const downloadUrls=new Set();
 const workingCopies=new Map();
 // Prefetch only local files. Uploads, quotes and credits remain at their
@@ -401,6 +540,7 @@ const toolSourceStates=new Map();
 // and #reference-list are merely the visible picker/tray for the current tool.
 // Never use these UI elements as a cross-studio reference store.
 const toolReferenceStates=new Map();
+const toolPromptDrafts=createToolPromptDrafts();
 function swapToolReferences(nextTool){
   toolReferenceStates.set(tool,references);
   references=toolReferenceStates.get(nextTool)||[];
@@ -442,6 +582,43 @@ function clearStoredToolSources(){
   for(const saved of toolSourceStates.values()){release(saved.sourceUrl);release(saved.lastUrl);}
   toolSourceStates.clear();
 }
+// PV Still submits a single source File while Seedream keeps its own reference
+// deck. Borrow Base (or first photo) without deleting or changing references.
+let pvStillSourceBeforeHandoff=null;
+function choosePvStillSourceReference(items){
+  return items.find(ref=>ref.role==='base')||items[0]||null;
+}
+function restorePvStillSource(){
+  if(!pvStillSourceBeforeHandoff)return;
+  const saved=pvStillSourceBeforeHandoff;
+  pvStillSourceBeforeHandoff=null;
+  if(sourceUrl&&sourceUrl!==saved.sourceUrl)release(sourceUrl);
+  file=saved.file;sourceId=saved.sourceId;sourceUrl=saved.sourceUrl;
+  sourceWidth=saved.sourceWidth;sourceHeight=saved.sourceHeight;
+  sourcePixels=saved.sourcePixels;
+  $('filemeta').textContent=saved.fileMeta;
+  ++imageRevision;
+}
+function borrowPvStillSource(){
+  if(pvStillSourceBeforeHandoff||!references.length)return;
+  const selected=choosePvStillSourceReference(references);
+  if(!selected?.file)return;
+  pvStillSourceBeforeHandoff={
+    file,sourceId,sourceUrl,sourceWidth,sourceHeight,sourcePixels,
+    fileMeta:$('filemeta').textContent
+  };
+  // This URL belongs to PV Still. The original reference's URLs and File
+  // stay owned by Seedream and remain usable when switching models back.
+  file=selected.file;
+  sourceId=selected.id||null;
+  sourceUrl=URL.createObjectURL(selected.file);
+  sourceWidth=selected.width||0;
+  sourceHeight=selected.height||0;
+  sourcePixels=sourceWidth*sourceHeight;
+  $('filemeta').textContent=(selected.file.name||'Base image')+
+    ' / '+sourceWidth+' × '+sourceHeight;
+  ++imageRevision;
+}
 let ratioSourceKey='';
 // New image drafts start by editing their first photo. Existing saved jobs
 // and explicit References only selections still restore per draft.
@@ -451,8 +628,13 @@ let referenceIntentOpen=false;
 let myMoods=null;
 // Inspiration presets are text-only except Dream Blur, which needs four optical Style photographs.
 let inspirationMoodId=null;
-// Inspiration keeps other presets at 60% while Dream Blur uses its canonical Mood default.
-function inspirationMoodDefaultIntensity(id){return id==='dream-blur'?moodById(id).defaultIntensity:id==='fisheye-2000'?75:60;}
+// A curated Scene Reference is an ordinary visible attachment, never a Base/Mood.
+let inspirationSceneRevision=0, inspirationScenePending=false;
+// New catalog Moods use their Studio intensity. Established Inspiration looks keep their preset values.
+function inspirationMoodDefaultIntensity(id){
+  if(id==='dream-blur'||(id!=='night-flash'&&inspirationCatalogMoodId(id)))return moodById(id).defaultIntensity??60;
+  return id==='fisheye-2000'?75:60;
+}
 const moodUI=createMoodSelector({panel:$('composer-moods'),button:$('image-composer-moods'),getEngine:()=>isSoul2()?'soul2':imageEngine,getOwner:()=>ownerAccount,
   chooseEngine:engine=>{if(busy)return;if(engine==='soul2'){if(!ownerAccount)return;soulProModel='soul2';$('soul-pro-model').value='soul2';engine='soulpro';}$('image-engine').value=engine;$('image-engine').dispatchEvent(new Event('change',{bubbles:true}));},
   onOpen:()=>{
@@ -463,9 +645,9 @@ const moodUI=createMoodSelector({panel:$('composer-moods'),button:$('image-compo
   onEditPersonal:board=>location.assign('./mood-creator.html?board='+encodeURIComponent(board.id)),
   onChange:change=>{
     if(change?.selectedMood||!moodUI.active())inspirationMoodId=null;
-    // Customer Moods retain their approved 2K default. Owner Moods keep
-    // the deck's 1K default or the owner's explicit resolution selection.
-    if(change?.selectedMood&&moodUI.selected()&&['seedream','seedream55'].includes(imageEngine)&&!ownerAccount&&!busy)
+    // Seedream 5 Pro customer Moods retain 2K. Seedream 5.5 Moods keep
+    // the deck's 1.5K default or the user's explicit resolution selection.
+    if(change?.selectedMood&&moodUI.selected()&&imageEngine==='seedream'&&!ownerAccount&&!busy)
       $('resolution').value='2k';
     autoPreview=null;update();
     // Bypass the generic typing debounce on an intentional Mood selection.
@@ -550,7 +732,7 @@ function applySamePerson(){
   if(busy||!usesReferenceGuidance()||!references.length)return;
   const targets=referencesOnly()?references:references.slice(1);
   if(!targets.length)return;
-  for(const ref of targets){ref.role='identity';ref.nonBaseRole='identity';ref.target='';}
+  for(const ref of targets){ref.role='identity';ref.roleExplicit=true;ref.nonBaseRole='identity';ref.target='';}
   autoPreview=null;closeReferenceIntent();renderReferences();update();
 }
 $('composer-reference-intent-toggle').onclick=()=>referenceIntentOpen?closeReferenceIntent():openReferenceIntent();
@@ -578,6 +760,23 @@ function clearAssetCache(){
   imageDetailPrefetchQueue.length=0;releaseImageDetailPreview();
   thumbnailBlobs.clear();thumbnailReads.clear();thumbnailBytes=0;
 }
+// Retry only an interrupted private GET, never a generation, upload or payment.
+async function readOriginalAsset(id,generation){
+  const assertCurrent=()=>{if(!owner||generation!==epoch)throw Error('Session changed.');};
+  for(let attempt=0;attempt<2;attempt++){
+    assertCurrent();
+    try{
+      const blob=await api('/api/assets/'+encodeURIComponent(id),{blob:true});
+      assertCurrent();
+      if(!blob?.size)throw Error('Original file is empty.');
+      return blob;
+    }catch(error){
+      assertCurrent();
+      if(error?.name!=='AbortError'&&error?.name!=='TypeError')throw error;
+      if(attempt===1)throw Error('Could not retrieve the original file. Please try again.');
+    }
+  }
+}
 async function assetBlob(id){
   if(!owner)throw new Error('Sign in first.');
   const cached=assetBlobs.get(id);
@@ -588,7 +787,7 @@ async function assetBlob(id){
     const local=await deviceMediaCache.get('original:'+id);
     if(!owner||generation!==epoch)throw Error('Session changed.');
     if(local)return local;
-    const blob=await api('/api/assets/'+encodeURIComponent(id),{blob:true});
+    const blob=await readOriginalAsset(id,generation);
     if(owner&&generation===epoch)void deviceMediaCache.put('original:'+id,blob);
     return blob;
   })().then(blob=>{
@@ -705,7 +904,7 @@ function showImageComposerError(message){
   const moderation=isContentRestriction(reason);
   const modelHeading=imageFailureHeading(reason),isModelInputError=modelHeading!=='Generation failed'&&!moderation;
   const isFileError=!!(fileName||reason.startsWith('This image is empty.')||reason.startsWith('No image was provided.')||isModelInputError);
-  const heading=large?'Image too large':small?'Image too small':dimensions?'Image dimensions too large':proportions?'Unsupported proportions':format?'Unsupported format':reason.startsWith('This image is empty.')?'Empty file':moderation?'Not with this model.':isModelInputError?modelHeading:isFileError?'Image unavailable':message.startsWith('Generation failed:')||imageSubmissionPending?'Generation failed':'Request failed';
+  const heading=reason.startsWith('Concurrent generation limit reached.')?'Generation limit reached':large?'Image too large':small?'Image too small':dimensions?'Image dimensions too large':proportions?'Unsupported proportions':format?'Unsupported format':reason.startsWith('This image is empty.')?'Empty file':moderation?'Not with this model.':isModelInputError?modelHeading:isFileError?'Image unavailable':message.startsWith('Generation failed:')||imageSubmissionPending?'Generation failed':'Request failed';
   const detail=large?'Maximum file size is 20 MB. Compress this image and try again.':
     small?'Minimum dimensions are 240 × 240 px. Choose a larger image.':
     dimensions?'Each side must be '+dimensionsLimit+' px or smaller. Resize this image.':
@@ -755,10 +954,13 @@ const notify=(text,error=false)=>{
 function release(url){if(url)URL.revokeObjectURL(url);}
 function isSoul2(){return tool==='image'&&imageEngine==='soulpro'&&soulProModel==='soul2';}
 const hf=createSoul2UI({api,uploadAsset,assetPhoto:composerAssetPhoto,notify,getPacks:()=>packs,onChange:()=>{composerLibraryKey='';update();},onJob:job=>{if(activeStates.has(job.status))setActive(job);surfaceHistoryJob(job);refreshHistorySoon();}});
-function referenceRoles(){return references.map(r=>normalizeReferenceLabel({name:r.file.name,role:r.role||'none',note:r.note||'',target:r.target||'',
-  elementId:r.elementId,elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount}));}
+function referenceRoles(){return references.map(r=>normalizeReferenceLabel({
+  name:r.file.name,role:r.role,note:r.note,target:r.target,elementId:r.elementId,
+  elementName:r.elementName,elementCategory:r.elementCategory,elementView:r.elementView,elementCount:r.elementCount,
+  characterView:r.characterView,roleExplicit:r.roleExplicit,characterSignature:r.characterSignature,characterShot:r.characterShot
+}));}
 // Switching to a text-only model parks photos in the editor, it never deletes them.
-function imageInputReferences(){return tool==='image'&&imageEngine==='zspicy'?[]:references;}
+function imageInputReferences(){return tool==='image'&&(imageEngine==='zspicy'||isSoul2())?[]:references;}
 function imageMoodOptions(){
   if(isSoul2())return {engine:'soul2',referenceCount:file?1:0,referenceMode:'base'};
   const inputs=imageInputReferences(),referenceMode=imageEngine==='zspicy'?'base':imageReferenceMode;
@@ -773,10 +975,10 @@ function imageMood(){
 }
 function soulNightFlashUnavailable(){return customerMode&&isSoul2()&&moodUI.selected()==='night-flash'&&config.soulNightFlashEnabled!==true;}
 function imageMoodArguments(){const p=imageMoodOptions();return [p.engine,$('prompt').value,p.referenceCount,p.referenceMode];}
-function usesReferenceGuidance(){return tool==='image'&&['seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(imageEngine);}
+function usesReferenceGuidance(){return tool==='image'&&['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21','flash','kling','qwen3','krea3'].includes(imageEngine);}
 function imageGuidance(){
   const labels=referenceRoles(),mood=imageMood();
-  const current={type:'image',mode:'image',engine:imageEngine,referenceMode:imageReferenceMode,exactPrompt:$('composer-exact-prompt').checked,...mood.metadata,...(reviewedReplacement()?{replacement:reviewedReplacement()}: {})};
+  const current={type:'image',mode:'image',engine:imageEngine,referenceMode:imageReferenceMode,exactPrompt:$('composer-exact-prompt').checked,...mood.metadata,...(reviewedReplacement()?{replacement:reviewedReplacement(),referenceSourceIds:references.map(ref=>ref.id)}: {})};
   try{
     // Dream Blur Inspiration also uses its four curated optical Style photographs.
     const planned=shouldOmitAutomaticMoodReferencesForInspiration(inspirationMoodId,current.moodId)
@@ -829,9 +1031,10 @@ function isFalUpscale(){return tool==='upscale'&&upscaleEngine!=='spicy';}
 function upscaleMode(p){return Object.hasOwn(UPSCALE_MODELS,p?.upscaleEngine)?p.upscaleEngine:'seedvr2';}
 function upscaleName(p){const model=UPSCALE_MODELS[upscaleMode(p)];return model.name+(upscaleMode(p)==='topaz-precision'?' / '+(p.topazModel||'Standard V2'):'')+' · '+model.provider;}
 function upscaleSize(p){return p.targetWidth&&p.targetHeight?p.targetWidth+' × '+p.targetHeight:p.scale?p.scale+'×':String(p.resolution||'').toUpperCase();}
-const UPSCALE_PUBLIC_ENGINES=Object.freeze(['seedvr2','topaz-precision','topaz-wonder']);
+const UPSCALE_PUBLIC_ENGINES=Object.freeze(['seedvr2','spicy','topaz-precision','topaz-wonder']);
 const UPSCALE_MODEL_UI=Object.freeze({
   seedvr2:{brand:'ByteDance Premium',version:'SeedVR2'},
+  spicy:{brand:'SpicyAPI',version:'Image Upscaler v1'},
   'topaz-precision':{brand:'Topaz Precision',version:'Standard V2'},
   'topaz-wonder':{brand:'Topaz Wonder',version:'3.5'}
 });
@@ -857,8 +1060,8 @@ function updateUpscaleModel(){
   // only unavailable account actions, never change what a provider receives.
   for(const item of picker.querySelectorAll('[data-upscale-engine]'))item.setAttribute('aria-checked',String(item.dataset.upscaleEngine===upscaleEngine));
   for(const item of picker.querySelectorAll('[data-upscale-quality]'))item.setAttribute('aria-checked',String(precisionSelected&&item.dataset.upscaleQuality===$('upscale-topaz-model').value));
-  for(const item of picker.querySelectorAll('button'))item.disabled=!active||busy||(!config.falEnabled&&!$('app').hasAttribute('data-guest-preview'));
-  for(const option of $('upscale-engine').options)option.disabled=option.value!=='spicy'&&!config.falEnabled;
+  for(const item of picker.querySelectorAll('button'))item.disabled=!active||busy||(!(item.dataset.upscaleEngine==='spicy'?config.enabled:config.falEnabled)&&!$('app').hasAttribute('data-guest-preview'));
+  for(const option of $('upscale-engine').options)option.disabled=!(option.value==='spicy'?config.enabled:config.falEnabled);
   if(!active)return;
   $('resolution-control').hidden=fal;$('engine-name').textContent=model.name.toUpperCase()+' · '+model.provider.toUpperCase();
   const liveUpscaleSettings=settings();
@@ -899,14 +1102,14 @@ function validateUpscaleQuote(q,selected){
   const which=upscaleMode(selected),fal=which!=='spicy',p=q?.settings,wrong=!q||!p||q.provider!==(fal?'fal.ai':'SpicyAPI')||p.model!==UPSCALE_MODELS[which].model||p.type!=='image'||p.mode!=='upscale'||upscaleMode(p)!==which||p.outputFormat!==selected.outputFormat||!q.id||!Number.isFinite(q.estimatedUsd)||q.estimatedUsd<0||!Number.isFinite(q.maxUsd)||q.maxUsd<q.estimatedUsd||!Number.isFinite(q.expiresAt)||q.expiresAt<=Date.now();
   if(wrong||customerMode&&(!Number.isSafeInteger(q.creditCost)||q.creditCost<1)||fal&&(q.priceIsEstimate!==true||q.requiresPriceReview!==true||p.scale!==selected.scale||(which!=='seedvr2'&&p.topazModel!==selected.topazModel)||![p.sourceWidth,p.sourceHeight,p.targetWidth,p.targetHeight].every(n=>Number.isSafeInteger(n)&&n>0)||p.targetWidth!==p.sourceWidth*selected.scale||p.targetHeight!==p.sourceHeight*selected.scale)||!fal&&p.resolution!==selected.resolution)throw new Error('No usable upscale quote was returned for these settings. Nothing was submitted.');
 }
-function effectiveImagePrompt(){const typed=$('prompt').value.trim();if(typed)return typed;const base=tool==='image'&&imageReferenceMode==='base'&&imageInputReferences().length>0&&['seedream55','seedream','seedreamlite','flash','kling','qwen3','gemini','gemini21','krea3'].includes(imageEngine);if(!base)return '';if(moodUI.active())return moodUI.selected()==='80s-film'&&moodUI.intensity()===100?'':'Create a natural photographic variation of the base image, preserving its subject and overall composition.';if(referenceRoles().filter(ref=>ref.elementCategory==='characters').length>=3)return 'Apply the assigned reference properties to the base image; preserve everything else.';return AUTO_IMAGE_REINTERPRET_PROMPT;}
+function effectiveImagePrompt(){const typed=$('prompt').value.trim();if(typed)return typed;const base=tool==='image'&&imageReferenceMode==='base'&&imageInputReferences().length>0&&['gptimage','seedream55','seedream','seedreamlite','flash','kling','qwen3','gemini','gemini21','krea3'].includes(imageEngine);if(!base)return '';if(moodUI.active())return moodUI.selected()==='80s-film'&&moodUI.intensity()===100?'':'Create a natural photographic variation of the base image, preserving its subject and overall composition.';if(referenceRoles().some(ref=>ref.role==='identity'))return AUTO_IDENTITY_PERSON_TRANSFER_PROMPT;return AUTO_IMAGE_REINTERPRET_PROMPT;}
 function replacementDraftKey(){
   if(tool!=='image')return '';
   return JSON.stringify([epoch,imageRevision,imageEngine,imageProcessing,imageReferenceMode,
     $('prompt').value,$('ratio').value,$('resolution').value,$('image-count').value,$('output-format').value,
     $('composer-exact-prompt').checked,moodUI.selected(),moodUI.intensity(),moodUI.variant(),
     references.map(ref=>[ref.file?.name,ref.file?.size,ref.file?.lastModified,ref.role,ref.note,
-      ref.target,ref.elementId,ref.elementName,ref.elementCategory])]);
+      ref.target,ref.elementId,ref.elementName,ref.elementCategory,ref.characterView,ref.roleExplicit,ref.characterSignature,ref.characterShot])]);
 }
 function currentReplacementIntent(){
   if(!imageReplacement||tool!=='image'||fashionActive||imageReferenceMode!=='base')return null;
@@ -926,8 +1129,8 @@ function preserveReplacementRatio(){
   if(!matching)throw Error('This model cannot keep the Base photo crop. Choose a model with Auto aspect ratio.');
   $('ratio').value=matching;imageRatioExplicit=true;
 }
-function settings(){if(tool==='upscale')return isFalUpscale()?{type:'image',mode:'upscale',upscaleEngine,scale:Number($('upscale-scale').value),...(upscaleEngine==='topaz-precision'?{topazModel:$('upscale-topaz-model').value}:upscaleEngine==='topaz-wonder'?{topazModel:'Wonder 3.5'}:{}),prompt:'',resolution:$('upscale-scale').value+'x',aspectRatio:'source',outputFormat:$('output-format').value,referenceRoles:[]}:{type:'image',mode:'upscale',upscaleEngine:'spicy',prompt:'',resolution:$('resolution').value,aspectRatio:'auto',outputFormat:$('output-format').value,referenceRoles:[]};if(isSoul2()){const mood=moodUI.enrich($('prompt').value.trim(),imageMoodOptions());return {type:'image',provider:'higgsfield',engine:'soulpro',soulProModel:'soul2',mode:'identity-edit',prompt:mood.prompt,...mood.metadata,...hf.parameters(),seed:$('soul-pro-seed').value,aspectRatio:$('hf-bar-ratio').value,outputFormat:'png',referenceRoles:[]};}if(tool==='image'&&imageEngine==='soulpro')return {type:'image',provider:'fal',engine:'soulpro',mode:'identity-edit',soulProModel,soulProQuality,prompt:$('prompt').value.trim(),sourceWidth,sourceHeight,seed:$('soul-pro-seed').value,resolution:'source',aspectRatio:'source',outputFormat:'png',referenceRoles:[]};if(tool==='image'&&imageEngine==='fal')return {type:'image',provider:'fal',engine:'fal',mode:'controlled-pose',prompt:$('prompt').value.trim(),resolution:'1k',aspectRatio:$('ratio').value,outputFormat:'png',poseStrength:Number($('pose-strength').value),identityStrength:Number($('identity-strength').value),seed:$('controlled-pose-seed').value,referenceRoles:referenceRoles()};if(tool==='image'){const mood=imageMood();const base={type:'image',engine:imageEngine,processing:imageProcessing,referenceMode:imageEngine==='zspicy'?'base':imageReferenceMode,mode:'image',prompt:mood.prompt,...mood.metadata,...(mood.metadata?.moodId?{moodOriginalPrompt:$('prompt').value.trim()}:{}),resolution:imageEngine==='soul'?'native':$('resolution').value,aspectRatio:$('ratio').value,outputFormat:['seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy'].includes(imageEngine)?'png':$('output-format').value,referenceRoles:['soul','zspicy'].includes(imageEngine)?[]:referenceRoles(),exactPrompt:$('composer-exact-prompt').checked===true,...(reviewedReplacement()?{replacement:reviewedReplacement(),outputFormat:'png'}: {})};return imageEngine==='soul'?{...base,provider:soul.isKrea()?'fal':'spicy',trainer:soul.isKrea()?'krea2':'qwen2512',characterId:soul.selectedId(),identityStrength:soul.strength(),...(isReinterpret()?{...soul.reinterpretSettings(),resolution:$('resolution').value,aspectRatio:'source'}:{})}:base;}return {type:'video',engine,mode,...(mode==='transform'?{transformType:'replace-character'}:{}),...(mode==='transform'?{provider:'higgsfield'}:mode==='extend'?{provider:seedanceExtendHasExtraPhotos()?'higgsfield':'spicy'}:{}),referenceVideos:['reference','extend','transform'].includes(mode)?mediaRefs.labels('video'):[],referenceAudio:mode==='reference'?mediaRefs.labels('audio'):[],prompt:mode==='transform'?($('prompt').value.trim()||'Replace the person in the source video using the attached character identity. Preserve the original motion, setting and camera.'): $('prompt').value.trim(),duration:mode==='transform'?Math.max(4,Math.min(30,Math.round(mediaRefs.firstVideo()?.seconds||5))):Number($('duration').value),resolution:$('resolution').value,aspectRatio:['extend','transform'].includes(mode)?'auto':$('ratio').value,seed:['extend','transform'].includes(mode)||engine==='kling3'?null:$('seed').value,audio:$('audio').checked,cameraFixed:engine==='seedance15'&&$('video-camera-lock').checked,referenceRoles:referenceRoles(),referencePixels:engine==='h3maxfal'?references.map(r=>r.width*r.height):[]};}
-function hasInput(){if(tool==='video'&&mode==='extend')return mediaRefs.labels('video').length===1&&!!$('prompt').value.trim();if(tool==='video'&&mode==='transform')return mediaRefs.labels('video').length===1&&references.length>=1;if(tool==='upscale')return !!file;if(tool==='image'&&imageEngine==='soulpro')return isSoul2()?hf.ready()&&(!!file||!!$('prompt').value.trim()):!!file&&soulProIdentity.configured;if(tool==='image'&&imageEngine==='fal'){const roles=referenceRoles(),poses=roles.filter(r=>r.role==='pose').length,identities=roles.filter(r=>r.role==='identity').length;return !!$('prompt').value.trim()&&references.length>=2&&references.length<=5&&poses===1&&identities>=1&&identities<=4&&poses+identities===references.length;}if(tool==='image'&&imageEngine==='soul')return isReinterpret()?soul.reinterpretReady()&&!!file:soul.ready()&&!!$('prompt').value.trim();if(tool==='image'&&imageEngine==='zspicy')return !!$('prompt').value.trim();if(usesReferenceGuidance())return !imageGuidance().error&&(!!effectiveImagePrompt()||references.length>0);return tool==='image'||mode==='text'?(tool==='image'?!!effectiveImagePrompt():!!$('prompt').value.trim()):mode==='start'?!!file:references.length>0||(engine==='seedance'&&mediaRefs.count()>0);}
+function settings(){if(tool==='upscale')return isFalUpscale()?{type:'image',mode:'upscale',upscaleEngine,scale:Number($('upscale-scale').value),...(upscaleEngine==='topaz-precision'?{topazModel:$('upscale-topaz-model').value}:upscaleEngine==='topaz-wonder'?{topazModel:'Wonder 3.5'}:{}),prompt:'',resolution:$('upscale-scale').value+'x',aspectRatio:'source',outputFormat:$('output-format').value,referenceRoles:[]}:{type:'image',mode:'upscale',upscaleEngine:'spicy',prompt:'',resolution:$('resolution').value,aspectRatio:'auto',outputFormat:$('output-format').value,referenceRoles:[]};if(isSoul2()){const mood=moodUI.enrich($('prompt').value.trim(),imageMoodOptions());return {type:'image',provider:'higgsfield',engine:'soulpro',soulProModel:'soul2',mode:'identity-edit',prompt:mood.prompt,...mood.metadata,...hf.parameters(),seed:$('soul-pro-seed').value,aspectRatio:$('hf-bar-ratio').value,outputFormat:'png',referenceRoles:[]};}if(tool==='image'&&imageEngine==='soulpro')return {type:'image',provider:'fal',engine:'soulpro',mode:'identity-edit',soulProModel,soulProQuality,prompt:$('prompt').value.trim(),sourceWidth,sourceHeight,seed:$('soul-pro-seed').value,resolution:'source',aspectRatio:'source',outputFormat:'png',referenceRoles:[]};if(tool==='image'&&imageEngine==='fal')return {type:'image',provider:'fal',engine:'fal',mode:'controlled-pose',prompt:$('prompt').value.trim(),resolution:'1k',aspectRatio:$('ratio').value,outputFormat:'png',poseStrength:Number($('pose-strength').value),identityStrength:Number($('identity-strength').value),seed:$('controlled-pose-seed').value,referenceRoles:referenceRoles()};if(tool==='image'){const mood=imageMood();const base={type:'image',engine:imageEngine,processing:imageProcessing,referenceMode:imageEngine==='zspicy'?'base':imageReferenceMode,mode:'image',prompt:mood.prompt,...mood.metadata,...(mood.metadata?.moodId?{moodOriginalPrompt:$('prompt').value.trim()}:{}),resolution:imageEngine==='soul'?'native':$('resolution').value,aspectRatio:$('ratio').value,outputFormat:['gptimage','seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy'].includes(imageEngine)?'png':$('output-format').value,referenceRoles:['soul','zspicy'].includes(imageEngine)?[]:referenceRoles(),exactPrompt:$('composer-exact-prompt').checked===true,...(reviewedReplacement()?{replacement:reviewedReplacement(),outputFormat:'png'}: {})};return imageEngine==='soul'?{...base,provider:soul.isKrea()?'fal':'spicy',trainer:soul.isKrea()?'krea2':'qwen2512',characterId:soul.selectedId(),identityStrength:soul.strength(),...(isReinterpret()?{...soul.reinterpretSettings(),resolution:$('resolution').value,aspectRatio:'source'}:{})}:base;}return {type:'video',engine,mode,...(mode==='transform'?{transformType:'replace-character'}:{}),...(mode==='transform'?{provider:'spicy'}:mode==='extend'?{provider:'spicy'}:{}),referenceVideos:['reference','extend','transform'].includes(mode)?mediaRefs.labels('video'):[],referenceAudio:mode==='reference'?mediaRefs.labels('audio'):[],prompt:mode==='transform'?($('prompt').value.trim()||'Replace the person in the source video using the attached character identity. Preserve the original motion, setting and camera.'): $('prompt').value.trim(),duration:mode==='transform'?Math.max(4,Math.min(30,Math.round(mediaRefs.firstVideo()?.seconds||5))):Number($('duration').value),resolution:$('resolution').value,aspectRatio:['extend','transform'].includes(mode)?'auto':$('ratio').value,seed:['extend','transform'].includes(mode)||engine==='kling3'?null:$('seed').value,audio:$('audio').checked,cameraFixed:engine==='seedance15'&&$('video-camera-lock').checked,referenceRoles:engine==='magi2'&&mode!=='reference'?[]:referenceRoles(),referencePixels:engine==='h3maxfal'?references.map(r=>r.width*r.height):[]};}
+function hasInput(){if(tool==='video'&&mode==='extend')return mediaRefs.labels('video').length===1&&!!$('prompt').value.trim();if(tool==='video'&&mode==='transform')return mediaRefs.labels('video').length===1&&references.length>=1;if(tool==='upscale')return !!file;if(tool==='image'&&imageEngine==='soulpro')return isSoul2()?hf.ready()&&(!!file||!!$('prompt').value.trim()):!!file&&soulProIdentity.configured;if(tool==='image'&&imageEngine==='fal'){const roles=referenceRoles(),poses=roles.filter(r=>r.role==='pose').length,identities=roles.filter(r=>r.role==='identity').length;return !!$('prompt').value.trim()&&references.length>=2&&references.length<=5&&poses===1&&identities>=1&&identities<=4&&poses+identities===references.length;}if(tool==='image'&&imageEngine==='soul')return isReinterpret()?soul.reinterpretReady()&&!!file:soul.ready()&&!!$('prompt').value.trim();if(tool==='image'&&imageEngine==='zspicy')return !!$('prompt').value.trim();if(usesReferenceGuidance())return !imageGuidance().error&&(!!effectiveImagePrompt()||references.length>0);return tool==='image'||mode==='text'?(tool==='image'?!!effectiveImagePrompt():!!$('prompt').value.trim()):mode==='start'?!!file:references.length>0||(['seedance','magi2'].includes(engine)&&mediaRefs.count()>0);}
 function syncVideoFrameCards(){
   for(const [id,buttonId,url] of [['video-start-thumb','remove-start-frame',sourceUrl],['video-end-thumb','remove-end-frame',lastUrl]]){
     const img=$(id),button=$(buttonId);
@@ -1112,18 +1315,16 @@ function seedanceExtendHasExtraPhotos(){
   return tool==='video'&&engine==='seedance'&&mode==='extend'&&references.length>0;
 }
 function seedanceExtendReferencesBlocked(){
-  return seedanceExtendHasExtraPhotos()&&config.seedanceExtendReferencesEnabled!==true;
+  return seedanceExtendHasExtraPhotos();
 }
 function seedanceExtendQuoteMatches(q,selected){
-  const provider=selected.provider==='higgsfield'?'higgsfield':'spicy';
-  return q.settings?.provider===provider&&q.provider===(provider==='higgsfield'?'Higgsfield':'SpicyAPI');
+  return selected.provider==='spicy'&&q.settings?.provider==='spicy'&&q.provider==='SpicyAPI';
 }
 function syncSeedanceExtendReferenceHelp(){
   const conflict=seedanceExtendReferencesBlocked();
   $('extend-help-description').textContent=conflict
-    ?'Extend with photos is unavailable on this backend or account. Keep your files here, or switch to Reference set to create a new shot, not an extension.'
-    :seedanceExtendHasExtraPhotos()?'Continue your original video using the attached character or image references. Extend uses Higgsfield for this combination; review its live estimate and provider rules before confirming. Reference set creates a new shot instead.'
-    :'Extend appends footage to your selected source video. Add character or image references to guide the continuation, or use Reference set for a new shot.';
+    ?'SpicyAPI Extend accepts only the source video, not extra character photos. Remove photos to continue this clip, or choose Reference set for a new shot with your references. Nothing submitted or charged.'
+    :'SpicyAPI Extend continues your source video. Describe what happens next. Character photos are supported in Reference set for a new shot, not in Extend.';
   $('extend-reference-switch').hidden=!conflict;
   $('extend-reference-switch').disabled=busy;
 }
@@ -1150,7 +1351,7 @@ function applyVideoUploadReadyGate(){
 // Preview an actual server quote, never derive retail credits in the browser.
 function videoCreditSnapshot(){
   if(seedanceExtendReferencesBlocked()||videoReferenceUploadsPending())return null;
-  if(!owner||tool!=='video'||fashionActive||$('quote-dialog').open||!hasInput()||!settings().prompt||
+  if(!owner||tool!=='video'||fashionActive||$('quote-dialog').open||!hasInput()||(!settings().prompt&&!(engine==='magi2'&&mode==='start'))||
      customerMode&&(!customerGenerationReady||customerCreditBalance<=0))return null;
   const selected=structuredClone(settings());
   const provider=currentProvider();
@@ -1237,7 +1438,7 @@ function syncUpscaleSourceChip(){
   }
   $('app').classList.toggle('pv-upscale-source-ready',ready&&videoUpscaler?.mode()!=='video');
 }
-function update(){syncReferenceRemovalState();syncVideoFrameCards();syncSeedanceExtendReferenceHelp();syncUpscaleSourceChip();$('app').classList.toggle('extension-loaded',tool==='video'&&mode==='extend'&&mediaRefs.labels('video').length>0);if(tool==='video'&&['extend','transform'].includes(mode))$('video-ref-count').textContent=mediaRefs.labels('video').length+' / 1';$('save').textContent=tool==='video'?'Save draft':tool==='upscale'?'Save upscale draft':'Save draft';$('clear').textContent=tool==='image'?'Reset editor':'Clear';if($('soul-base-preview')){$('soul-base-preview').hidden=!sourceUrl;if(sourceUrl)$('soul-base-preview').src=sourceUrl;else $('soul-base-preview').removeAttribute('src');$('soul-base-name').textContent=file?.name||'';}const current=settings(),p=resultSettings||current,ratio=p.aspectRatio==='auto'?(p.mode==='reference'?'adaptive':'source ratio'):p.aspectRatio,imageName=p.mode==='upscale'?'Upscale':imageModelLabel(p),resolution=p.resolution==='native'?'native':String(p.resolution||'').toUpperCase();$('settings-summary').textContent=p.mode==='upscale'?upscaleName(p)+' / '+upscaleSize(p)+' / source ratio':p.type==='image'?imageName+' / '+resolution+' / '+ratio:`${videoLabel(p)} / ${p.duration}s / ${p.resolution} / ${ratio}`;$('save').disabled=!owner||!hasInput()||busy||seedanceExtendReferencesBlocked();$('clear').disabled=(!file&&!lastFile&&!references.length&&!mediaRefs.count()&&!resultUrl&&!$('prompt').value.trim()&&!(tool==='video'&&selectedVideoJob))||busy;const provider=currentProvider(),ready=provider==='openrouter'?config.openrouterEnabled:provider==='higgsfield'?config.higgsfieldEnabled:provider==='gemini'?config.geminiEnabled:provider==='fal'?config.falEnabled:config.enabled,soulBlocked=tool==='image'&&imageEngine==='soul'&&(!config.soulTrainingEnabled||!soul.ready()||(isReinterpret()&&!soul.reinterpretReady()));$('generate').disabled=!owner||seedanceExtendReferencesBlocked()||(tool==='video'&&mode==='transform'&&customerMode&&!config.videoTransformCustomerEnabled)||!hasInput()||(tool!=='upscale'&&!isReinterpret()&&imageEngine!=='soulpro'&&!current.prompt&&!(usesReferenceGuidance()&&references.length>0))||busy||imageSubmissionPending||customerPriceIntentPending||(tool==='image'&&fastImageHandoff.has(currentImageSubmissionKey()))||submissionBlocked()||soulBlocked||soulNightFlashUnavailable()||(tool==='image'&&moodUI.invalid(...imageMoodArguments()))||(tool==='upscale'&&((!isFalUpscale()&&upscaleQuoteNeedsCheck)||upscaleManualReviewRequired));$('generate').textContent=ready?(tool==='image'?'Generate':tool==='upscale'?'Upscale':'Generate'):(provider==='openrouter'?'Connect OpenRouter':provider==='higgsfield'?'Higgsfield API not connected':provider==='gemini'?'Gemini API not connected':provider==='fal'?'FAL API not connected':'Connect generation provider');$('generation-help').textContent=tool==='image'&&imageEngine==='qwen3'?'Qwen Image 3.0 · text or up to 3 image references · 2K by default. SpicyAPI returns a bound quote including references.':tool==='image'&&imageEngine==='zspicy'?'Z-Image Spicy · text-to-image only · up to 1536 pixels per side. A bound SpicyAPI quote appears before generation.':tool==='image'&&imageEngine==='seedreamlite'?'Seedream 5 Lite · 2K · up to 10 photo references · live SpicyAPI quote.':tool==='image'&&imageEngine==='flash'?'Seedream Flash · $0.018 estimated per image · OpenRouter. '+(config.openrouterEnabled?'':'Add OPENROUTER_API_KEY in the Worker secrets to connect. '):tool==='image'&&imageEngine==='kling'?'Kling V3 · $0.028 estimated per image · FAL. Text or one base image; 1K / 2K.':isSoul2()?'PV Soul uses one base image and an optional trained Soul ID, NOT multiple reference photos. '+(hf.current()?'Selected identity: '+hf.current().name+'. ':'NO SOUL ID: results will not preserve Nina. ')+(customerMode?'Soul 2 uses PV Lab credits at its confirmed live quote.':'Generate starts one image after checking the live Higgsfield price, within your spending limit.'):tool==='image'&&imageEngine==='soulpro'?(soulProIdentity.configured?(soulProModel==='ideogram45'?'One base image only. Nina identity loads automatically. Ideogram Precise keeps edit_precision=high; selected quality estimate: '+({very_low:'$0.008',low:'$0.03',medium:'$0.06',high:'$0.22'}[soulProQuality]||'$0.06')+' per image.':'One base image only. Nina identity loads automatically. Kontext Max uses the base plus up to 3 identity refs because its total image limit is 4. Estimate: $0.08 per image.'):'Set Nina identity once, then every Soul Pro render needs only one base image.'):tool==='image'&&imageEngine==='fal'?'Controlled Pose uses FAL DWPose + FLUX EasyControl. One Pose role and 1–4 Identity roles are required. Preview Pose is a small separate fal.ai compute charge.':tool==='image'&&imageEngine==='soul'?(isReinterpret()?'One base photograph and a separately trained Soul identity. High fidelity may keep the original face; lower it for more change. The live provider quote controls the charge.':'PV Soul Text uses your trained Qwen Image 2512 identity. The live provider quote is authoritative.'):tool==='image'&&imageEngine==='gemini'?(imageProcessing==='batch'?'Batch uses the same Nano Banana Pro model at 50% of standard API price. It runs asynchronously and can take minutes or hours; Google targets completion within 24 hours.':'Normal sends Nano Banana Pro immediately. 1K/2K are estimated at $0.134 per image and 4K at $0.24; Google billing is authoritative.'):(tool==='image'?'Generate starts one paid image at the live provider price, within your daily spending limit. No price-review popup.':tool==='upscale'?'Upscale starts one paid upscaling job. You can check its live price above first; there is no extra price-review popup.':'A live quote appears before any paid video.')+' Some providers may charge content refusals; check the model billing terms. Final settlement is authoritative. Inputs over 10 MiB need a working copy; the Lab prepares it automatically and keeps the original. Saving a draft does not generate or charge.';for(const el of document.querySelectorAll('.controls input,.controls select,.controls textarea,.mode-tab,.tool-tab'))el.disabled=busy;updateReferenceGuidance();updateUpscaleModel();updateUpscalePrice();applyCustomerVideoAccess();applyVideoCreditPrice();applyVideoInputAction();applyVideoUploadReadyGate();applyCustomerImagePriceToGenerate();syncImageComposer();videoModelPicker.sync();frameMaker?.sync();videoUpscaler?.sync();syncUpscaleQueueBlock();}
+function update(){syncReferenceRemovalState();syncVideoFrameCards();syncSeedanceExtendReferenceHelp();mediaRefs.syncBillable();syncUpscaleSourceChip();$('app').classList.toggle('extension-loaded',tool==='video'&&mode==='extend'&&mediaRefs.labels('video').length>0);if(tool==='video'&&['extend','transform'].includes(mode))$('video-ref-count').textContent=mediaRefs.labels('video').length+' / 1';$('save').textContent=tool==='video'?'Save draft':tool==='upscale'?'Save upscale draft':'Save draft';$('clear').textContent=tool==='image'?'Reset editor':'Clear';if($('soul-base-preview')){$('soul-base-preview').hidden=!sourceUrl;if(sourceUrl)$('soul-base-preview').src=sourceUrl;else $('soul-base-preview').removeAttribute('src');$('soul-base-name').textContent=file?.name||'';}const current=settings(),p=resultSettings||current,ratio=p.aspectRatio==='auto'?(p.mode==='reference'?'adaptive':'source ratio'):p.aspectRatio,imageName=p.mode==='upscale'?'Upscale':imageModelLabel(p),resolution=p.resolution==='native'?'native':String(p.resolution||'').toUpperCase();$('settings-summary').textContent=p.mode==='upscale'?upscaleName(p)+' / '+upscaleSize(p)+' / source ratio':p.type==='image'?imageName+' / '+resolution+' / '+ratio:`${videoLabel(p)} / ${p.duration}s / ${p.resolution} / ${ratio}`;$('save').disabled=!owner||!hasInput()||busy||seedanceExtendReferencesBlocked();$('clear').disabled=(!file&&!lastFile&&!references.length&&!mediaRefs.count()&&!resultUrl&&!$('prompt').value.trim()&&!(tool==='video'&&selectedVideoJob))||busy;const provider=currentProvider(),ready=provider==='openrouter'?config.openrouterEnabled:provider==='higgsfield'?config.higgsfieldEnabled:provider==='gemini'?config.geminiEnabled:provider==='fal'?config.falEnabled:config.enabled,soulBlocked=tool==='image'&&imageEngine==='soul'&&(!config.soulTrainingEnabled||!soul.ready()||(isReinterpret()&&!soul.reinterpretReady()));$('generate').disabled=!owner||seedanceExtendReferencesBlocked()||(tool==='video'&&mode==='transform'&&customerMode&&!config.videoTransformCustomerEnabled)||!hasInput()||(tool!=='upscale'&&!isReinterpret()&&imageEngine!=='soulpro'&&!current.prompt&&!(tool==='video'&&engine==='magi2'&&mode==='start')&&!(usesReferenceGuidance()&&references.length>0))||busy||imageSubmissionPending||customerPriceIntentPending||(tool==='image'&&fastImageHandoff.has(currentImageSubmissionKey()))||submissionBlocked()||soulBlocked||soulNightFlashUnavailable()||(tool==='image'&&moodUI.invalid(...imageMoodArguments()))||(tool==='upscale'&&((!isFalUpscale()&&upscaleQuoteNeedsCheck)||upscaleManualReviewRequired));$('generate').textContent=ready?(tool==='image'?'Generate':tool==='upscale'?'Upscale':'Generate'):(provider==='openrouter'?'Connect OpenRouter':provider==='higgsfield'?'Higgsfield API not connected':provider==='gemini'?'Gemini API not connected':provider==='fal'?'FAL API not connected':'Connect generation provider');$('generation-help').textContent=tool==='image'&&imageEngine==='qwen3'?'Qwen Image 3.0 · text or up to 3 image references · 2K by default. SpicyAPI returns a bound quote including references.':tool==='image'&&imageEngine==='zspicy'?'Z-Image Spicy · text-to-image only · up to 1536 pixels per side. A bound SpicyAPI quote appears before generation.':tool==='image'&&imageEngine==='seedreamlite'?'Seedream 5 Lite · 2K · up to 10 photo references · live SpicyAPI quote.':tool==='image'&&imageEngine==='flash'?'Seedream Flash · $0.018 estimated per image · OpenRouter. '+(config.openrouterEnabled?'':'Add OPENROUTER_API_KEY in the Worker secrets to connect. '):tool==='image'&&imageEngine==='kling'?'Kling V3 · $0.028 estimated per image · FAL. Text or one base image; 1K / 2K.':isSoul2()?'PV Soul uses one base image and an optional trained Soul ID, NOT multiple reference photos. '+(hf.current()?'Selected identity: '+hf.current().name+'. ':'NO SOUL ID: results will not preserve Nina. ')+(customerMode?'Soul 2 uses PV Lab credits at its confirmed live quote.':'Generate starts one image after checking the live Higgsfield price, within your spending limit.'):tool==='image'&&imageEngine==='soulpro'?(soulProIdentity.configured?(soulProModel==='ideogram45'?'One base image only. Nina identity loads automatically. Ideogram Precise keeps edit_precision=high; selected quality estimate: '+({very_low:'$0.008',low:'$0.03',medium:'$0.06',high:'$0.22'}[soulProQuality]||'$0.06')+' per image.':'One base image only. Nina identity loads automatically. Kontext Max uses the base plus up to 3 identity refs because its total image limit is 4. Estimate: $0.08 per image.'):'Set Nina identity once, then every Soul Pro render needs only one base image.'):tool==='image'&&imageEngine==='fal'?'Controlled Pose uses FAL DWPose + FLUX EasyControl. One Pose role and 1–4 Identity roles are required. Preview Pose is a small separate fal.ai compute charge.':tool==='image'&&imageEngine==='soul'?(isReinterpret()?'One base photograph and a separately trained Soul identity. High fidelity may keep the original face; lower it for more change. The live provider quote controls the charge.':'PV Soul Text uses your trained Qwen Image 2512 identity. The live provider quote is authoritative.'):tool==='image'&&imageEngine==='gemini'?(imageProcessing==='batch'?'Batch uses the same Nano Banana Pro model at 50% of standard API price. It runs asynchronously and can take minutes or hours; Google targets completion within 24 hours.':'Normal sends Nano Banana Pro immediately. 1K/2K are estimated at $0.134 per image and 4K at $0.24; Google billing is authoritative.'):(tool==='image'?'Generate starts one paid image at the live provider price, within your daily spending limit. No price-review popup.':tool==='upscale'?'Upscale starts one paid upscaling job. You can check its live price above first; there is no extra price-review popup.':'A live quote appears before any paid video.')+' Some providers may charge content refusals; check the model billing terms. Final settlement is authoritative. Inputs over 10 MiB need a working copy; the Lab prepares it automatically and keeps the original. Saving a draft does not generate or charge.';for(const el of document.querySelectorAll('.controls input,.controls select,.controls textarea,.mode-tab,.tool-tab'))el.disabled=busy;updateReferenceGuidance();updateUpscaleModel();updateUpscalePrice();applyCustomerVideoAccess();applyVideoCreditPrice();applyVideoInputAction();applyVideoUploadReadyGate();applyCustomerImagePriceToGenerate();syncImageComposer();videoModelPicker.sync();frameMaker?.sync();videoUpscaler?.sync();syncUpscaleQueueBlock();}
 function options(id,values,value){$(id).replaceChildren(...values.map(v=>new Option(v==='auto'?'Follow reference':v==='source'?'Source':v.toUpperCase(),v)));$(id).value=value;}
 function syncDefaultRatio(force=false){
   const select=$('ratio'),values=[...select.options].map(o=>o.value);
@@ -1282,7 +1483,7 @@ async function openFashionStudio({preview=false}={}){
   try{
     if(!fashionMount){
       host.setAttribute('aria-busy','true');
-      fashionMount=import('./fashion-studio.js?v=20261105-approved-empty2&publicPreview=20261023-1&firstReady=20261015-1&singleFooter=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&fashionDeck=20261028-runway1&fashionArt=20261031-approved1&hoverLooks=20261031-1&looksFluid=20261031-2&singleLookTitle=20261031-3&fashionFocus=20261031-4')
+      fashionMount=import('./fashion-studio.js?v=20261105-approved-empty2&publicPreview=20261023-1&firstReady=20261015-1&singleFooter=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&fashionDeck=20261028-runway1&fashionArt=20261031-approved1&hoverLooks=20261031-1&looksFluid=20261031-2&singleLookTitle=20261031-3&fashionFocus=20261031-4&stability=20261204-1')
         .then(({mountFashionStudio})=>mountFashionStudio(host,{sessionClient,onNavigate:navigateStudioTool,publicPreview:()=>!owner&&$('app').hasAttribute('data-guest-preview')}))
         .then(controller=>{fashionController=controller;return controller;})
         .catch(error=>{fashionMount=null;throw error;});
@@ -1313,15 +1514,25 @@ function setTool(value){
   assetLibrary?.close();
   if($('soul-pro-identity-dialog').open)$('soul-pro-identity-dialog').close();
   const toolChanged=tool!==nextTool;
+  // Restore the Seedream source before switching away from PV Still.
+  if(pvStillSourceBeforeHandoff&&
+     (nextTool!=='image'||imageEngine!=='soulpro'||soulProModel!=='soul2'))
+    restorePvStillSource();
   if(toolChanged){
     if(nextTool==='video')videoHistoryAutoSuppressed=false;
+    toolPromptDrafts.switch(tool,nextTool,$('prompt'));
+    // The Image deck has its own visible textarea mirrored to #prompt.
+    // Refresh it even if it retained focus during programmatic navigation.
+    if(nextTool==='image')$('image-composer-prompt').value=$('prompt').value;
     swapToolReferences(nextTool);
     swapToolSource(nextTool);
     if(tool==='upscale'||nextTool==='upscale')clearUpscalePrice();
   }
   if(effectViewOpen){effectViewOpen=false;updateEffectUrl(false);}
   if(nextTool!=='video')activeVideoEffect=null;
-  tool=nextTool;syncStudioRoute(tool);const image=tool==='image',upscale=tool==='upscale',video=tool==='video';
+  tool=nextTool;
+  if(isSoul2())borrowPvStillSource();
+  syncStudioRoute(tool);const image=tool==='image',upscale=tool==='upscale',video=tool==='video';
   // Seedance Create begins in a reference-friendly editor. Explicit opening-image
   // handoffs and subsequent choices retain their original provider mode.
   if(video&&!initialVideoEntryConfigured){initialVideoEntryConfigured=true;if(engine==='seedance'&&mode==='start'&&!file)mode='reference';}
@@ -1329,19 +1540,19 @@ function setTool(value){
   if(toolChanged){$('notice').textContent='';$('notice').classList.remove('error');}
   syncNoticePlacement();
   for(const name of ['image','video','upscale']){$('tool-'+name).classList.toggle('active',tool===name);$('tool-'+name).setAttribute('aria-pressed',String(tool===name));}$('soul-launch').hidden=!image;
-  $('video-modes').hidden=!video;$('duration-control').hidden=!video;$('image-model-control').hidden=!image;$('engine-name').hidden=image;$('image-processing-control').hidden=!image||imageEngine!=='gemini';$('soul-pro-settings').hidden=!image||imageEngine!=='soulpro';$('controlled-pose-settings').hidden=!image||imageEngine!=='fal';$('image-count-control').hidden=!image||imageEngine==='fal'||imageEngine==='soulpro'&&!isSoul2()||imageEngine==='soul'&&soul.isKrea();$('video-utilities').hidden=!video;$('format-control').hidden=video||(image&&['seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy','gemini','gemini21','fal','soulpro'].includes(imageEngine));$('soul-controls').hidden=!image||imageEngine!=='soul';
+  $('video-modes').hidden=!video;$('duration-control').hidden=!video||mode==='transform';$('image-model-control').hidden=!image;$('engine-name').hidden=image;$('image-processing-control').hidden=!image||imageEngine!=='gemini';$('soul-pro-settings').hidden=!image||imageEngine!=='soulpro';$('controlled-pose-settings').hidden=!image||imageEngine!=='fal';$('image-count-control').hidden=!image||imageEngine==='fal'||imageEngine==='soulpro'&&!isSoul2()||imageEngine==='soul'&&soul.isKrea();$('video-utilities').hidden=!video;$('format-control').hidden=video||(image&&['gptimage','seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy','gemini','gemini21','fal','soulpro'].includes(imageEngine));$('soul-controls').hidden=!image||imageEngine!=='soul';
   $('start-mode').hidden=(image&&imageEngine!=='soulpro')||video&&mode!=='start';$('reference-mode').hidden=upscale||video&&mode!=='reference'||image&&['soul','soulpro','zspicy'].includes(imageEngine);
   $('last-upload').hidden=upscale||image&&imageEngine==='soulpro';$('start-label').textContent=upscale?'Image to upscale':image&&imageEngine==='soulpro'?'Base image':'Start frame';
   $('upscale-info').hidden=!upscale;$('prompt').hidden=upscale;$('prompt-label').hidden=upscale;$('resolution-control').hidden=image&&(imageEngine==='soul'&&!isReinterpret()||imageEngine==='fal'||imageEngine==='soulpro');$('ratio-control').hidden=upscale||image&&imageEngine==='soulpro';
   $('mode-heading').textContent=upscale?'03 / Image Upscale':image&&imageEngine==='soulpro'?'02 / PV Soul Pro · Nina Reinterpret':image?'02 / Text to Image + Reference Edit':'01 / Image to Video';
-  $('engine-name').textContent=upscale?'BYTEDANCE SEEDVR2':image?(imageEngine==='gemini21'?'NANO BANANA 2.1':imageEngine==='gemini'?'NANO BANANA PRO':imageEngine==='soulpro'?'PV SOUL PRO':imageEngine==='soul'?'PV SOUL':imageEngine==='fal'?'CONTROLLED POSE · FAL':imageEngine==='seedream55'?'SEEDREAM 5.5':imageEngine==='seedreamlite'?'SEEDREAM 5 LITE':imageEngine==='qwen3'?'QWEN IMAGE 3.0':imageEngine==='zspicy'?'Z-IMAGE SPICY':'SEEDREAM 5.0 PRO'):'WAN 3.0';
+  $('engine-name').textContent=upscale?'BYTEDANCE SEEDVR2':image?(imageEngine==='gptimage'?'GPT IMAGE 2.6':imageEngine==='gemini21'?'NANO BANANA 2.1':imageEngine==='gemini'?'NANO BANANA PRO':imageEngine==='soulpro'?'PV SOUL PRO':imageEngine==='soul'?'PV SOUL':imageEngine==='fal'?'CONTROLLED POSE · FAL':imageEngine==='seedream55'?'SEEDREAM 5.5':imageEngine==='seedreamlite'?'SEEDREAM 5 LITE':imageEngine==='qwen3'?'QWEN IMAGE 3.0':imageEngine==='zspicy'?'Z-IMAGE SPICY':'SEEDREAM 5.0 PRO'):'WAN 3.0';
   $('prompt-label').textContent=image?'Image direction':'Motion direction';$('prompt').maxLength=image?(imageEngine==='seedreamlite'?3000:5000):6000;
   $('prompt').placeholder=image?(imageEngine==='zspicy'?'Describe an original image from words. This model does not accept photographs.':'Describe the image. Add references for identity, wardrobe, a room or an object, or start with text only.'):'One clear action, one camera move, light, atmosphere and sound.';
-  options('resolution',upscale?['2k','4k','8k']:image?(imageEngine==='soulpro'?['source']:imageEngine==='fal'?['1k']:['gemini','gemini21'].includes(imageEngine)?['1k','2k','4k']:imageEngine==='zspicy'?['1k','1.5k']:imageEngine==='seedream55'?['1k','1.5k','2k']:imageEngine==='seedreamlite'?['2k']:imageEngine==='soul'?(isReinterpret()?['1k','1.5k']:['native']):['1k','2k']):['480p','720p','1080p'],upscale?'4k':image?(imageEngine==='soulpro'?'source':imageEngine==='soul'?(isReinterpret()?'1.5k':'native'):imageEngine==='zspicy'?'1.5k':['fal','seedream55','seedream','kling'].includes(imageEngine)?'1k':'2k'):engine==='seedance'?'720p':'1080p');
+  options('resolution',upscale?['2k','4k','8k']:image?(imageEngine==='soulpro'?['source']:imageEngine==='fal'?['1k']:['gptimage','gemini','gemini21'].includes(imageEngine)?['1k','2k','4k']:imageEngine==='zspicy'?['1k','1.5k']:imageEngine==='seedream55'?['1k','1.5k','2k']:imageEngine==='seedreamlite'?['2k']:imageEngine==='soul'?(isReinterpret()?['1k','1.5k']:['native']):['1k','2k']):['480p','720p','1080p'],upscale?'4k':image?(imageEngine==='soulpro'?'source':imageEngine==='soul'?(isReinterpret()?'1.5k':'native'):imageEngine==='zspicy'?'1.5k':imageEngine==='seedream55'?'1.5k':['gptimage','fal','seedream','kling'].includes(imageEngine)?'1k':'2k'):engine==='seedance'?'720p':'1080p');
   if(upscale)for(const option of $('resolution').options)option.textContent=option.value.toUpperCase()+' · ~'+({'2k':4,'4k':17,'8k':67}[option.value])+' MP';
   options('output-format',upscale&&!isFalUpscale()?['png','jpeg','webp']:['png','jpeg'],'png');
   if(!file)$('filemeta').textContent=sourceHelp();
-  options('ratio',image?(imageEngine==='soulpro'?['source']:['seedream55','qwen3','zspicy','seedreamlite','krea3'].includes(imageEngine)?['1:1','16:9','9:16','4:3','3:4','3:2','2:3','21:9']:['flash','kling'].includes(imageEngine)?['auto','16:9','9:16','1:1','4:3','3:4','3:2','2:3','21:9']:imageEngine==='fal'?['1:1','4:3','3:4','16:9','9:16','21:9']:['gemini','gemini21'].includes(imageEngine)?['auto','1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9','21:9']:imageEngine==='soul'?(isReinterpret()?['source']:['1:1','16:9','9:16','4:3','3:4','3:2','2:3','21:9','9:21']):['auto','1:1','4:3','3:4','16:9','9:16','3:2','2:3','4:5','5:4','21:9','9:21','2:1','1:2','3:1','1:3']):['auto','16:9','9:16','1:1','4:3','3:4'],image&&imageEngine==='soulpro'?'source':image&&imageEngine==='soul'?(isReinterpret()?'source':'1:1'):image&&imageEngine==='fal'?'3:4':image&&['seedream55','qwen3','zspicy','seedreamlite','krea3'].includes(imageEngine)?'16:9':'auto');
+  options('ratio',image?(imageEngine==='soulpro'?['source']:['seedream55','qwen3','zspicy','seedreamlite','krea3'].includes(imageEngine)?['1:1','16:9','9:16','4:3','3:4','3:2','2:3','21:9']:['flash','kling'].includes(imageEngine)?['auto','16:9','9:16','1:1','4:3','3:4','3:2','2:3','21:9']:imageEngine==='fal'?['1:1','4:3','3:4','16:9','9:16','21:9']:imageEngine==='gptimage'?['1:1','16:9','9:16','4:3','3:4','3:2','2:3','21:9','9:21','2:1','1:2','3:1','1:3','5:4','4:5']:['gemini','gemini21'].includes(imageEngine)?['auto','1:1','2:3','3:2','3:4','4:3','4:5','5:4','9:16','16:9','21:9']:imageEngine==='soul'?(isReinterpret()?['source']:['1:1','16:9','9:16','4:3','3:4','3:2','2:3','21:9','9:21']):['auto','1:1','4:3','3:4','16:9','9:16','3:2','2:3','4:5','5:4','21:9','9:21','2:1','1:2','3:1','1:3']):['auto','16:9','9:16','1:1','4:3','3:4'],image&&imageEngine==='gptimage'?'1:1':image&&imageEngine==='soulpro'?'source':image&&imageEngine==='soul'?(isReinterpret()?'source':'1:1'):image&&imageEngine==='fal'?'3:4':image&&['seedream55','qwen3','zspicy','seedreamlite','krea3'].includes(imageEngine)?'16:9':'auto');
   if(image){const values=isSoul2()?[1,2]:(imageEngine==='fal'||imageEngine==='soulpro'||imageEngine==='soul'&&soul.isKrea())?[1]:imageEngine==='gemini'&&imageProcessing==='batch'?[1,2,4,10,20]:[1,2,3,4],selected=Math.min(Number($('image-count').value)||1,values.at(-1));$('image-count').replaceChildren(...values.map(n=>new Option(n+' image'+(n===1?'':'s'),String(n))));$('image-count').value=String(values.includes(selected)?selected:1);}
   if(isReinterpret()){$('prompt-label').textContent='Optional changes';$('prompt').placeholder='Optional changes: black shirt, wet hair, warmer bedside lamp…';$('prompt').maxLength=3000;}
   if(image&&imageEngine==='soulpro'){
@@ -1701,6 +1912,7 @@ function setModelIcon(element,engine){
   else element.textContent='◈';
 }
 const imageModelDescriptions = Object.freeze({
+  gptimage:'OpenAI · 1K, 2K, 4K · up to 10 reference images',
   seedream55:'Image creation and reference-guided edits · up to 10 references',
   seedream:'Image creation and reference-guided edits',
   seedreamlite:'2K · text or up to 10 reference images',
@@ -1732,7 +1944,7 @@ function referenceRatioLabel(){
 function synchronizeComposerSelect(composerId,realId){
   const mirror=$(composerId),real=$(realId);
   if(!mirror || !real)return;
-  const current=[...real.options].filter(option=>!(realId==='ratio'&&referencesOnly()&&option.value==='auto')).map(option=>[option.value,realId==='ratio'&&option.value==='auto'?'Auto · '+referenceRatioLabel():option.textContent]);
+  const current=[...real.options].filter(option=>!(realId==='ratio'&&referencesOnly()&&option.value==='auto')&&!(realId==='hf-bar-ratio'&&option.disabled)).map(option=>[option.value,realId==='ratio'&&option.value==='auto'?'Auto · '+referenceRatioLabel():option.textContent]);
   const previous=[...mirror.options].map(option=>[option.value,option.textContent]);
   if(JSON.stringify(current)!==JSON.stringify(previous))
     mirror.replaceChildren(...current.map(([value,label])=>new Option(label,value)));
@@ -1744,11 +1956,16 @@ function syncImageGalleryEmpty(){
   const imageCards=$('history').querySelectorAll('.card[data-kind="image"]').length;
   // A cleared gallery is not proof that History is empty while a tab switch is loading.
   // Show the first-image welcome only after the current History page has resolved.
-  $('image-gallery-empty').hidden=!historyHasPage||(imageCards>0&&!moodDiscoveryOpen);
+  $('image-gallery-empty').hidden=!moodDiscoveryOpen&&(hasGalleryFilters()||!historyHasPage||imageCards>0);
+  // A filtered empty result is not a new account. Keep the gallery and filter visible.
+  if(hasGalleryFilters()&&!moodDiscoveryOpen&&owner&&tool==='image'&&!assetLibrary?.active()){
+    $('lab-welcome-start').hidden=true;
+    $('lab-image-empty-intro').hidden=false;
+  }
   // Empty History always returns to the approved Inspiration entrance.
   // Do not revive the older landscape/quick-actions screen after a refresh
   // or after closing Inspiration before the first image exists.
-  if(historyHasPage&&!imageCards&&owner&&tool==='image'&&!assetLibrary?.active()
+  if(historyHasPage&&!imageCards&&!hasGalleryFilters()&&owner&&tool==='image'&&!assetLibrary?.active()
     &&!document.documentElement.classList.contains('pv-native-lab')
     &&!document.documentElement.classList.contains('pv-image-previews-hidden')){
     $('lab-welcome-start').hidden=false;
@@ -1779,8 +1996,8 @@ function restoreGuestImageDraft(){
   const stagedFiles=Array.isArray(window.__pvLabGuestFiles)
     ?window.__pvLabGuestFiles.filter(value=>value instanceof File).slice(0,8):[];
   window.__pvLabGuestFiles=[];
-  if(stagedFiles.length)void addReferences(stagedFiles).catch(error=>
-    notify('Your photographs could not be attached. Please add them again. '+error.message,true));
+  const restoredPhotos=stagedFiles.length?addReferences(stagedFiles).catch(error=>
+    notify('Your photographs could not be attached. Please add them again. '+error.message,true)):Promise.resolve();
   const prompt=typeof draft.prompt==='string'?draft.prompt.slice(0,5000):'';
   if(!prompt.trim()||$('prompt').value.trim())return;
   // Chrome Couture is an Inspiration look based on the existing Fashion Editorial Mood.
@@ -1792,13 +2009,20 @@ function restoreGuestImageDraft(){
     moodUI.restore({moodId:draftMood,moodIntensity:inspirationMoodDefaultIntensity(draftMood)},true);
     // A draft from the public six-card preview remains a visible-prompt-only Inspiration selection.
     inspirationMoodId=draftMood;
-    if(draftMood==='fisheye-2000')inspirationMoodId=null;
-    $('resolution').value=ownerAccount&&['seedream','seedream55'].includes(imageEngine)?'1k':'2k';
+    if(draft.catalogMood||draftMood==='fisheye-2000')inspirationMoodId=null;
+    $('resolution').value=imageEngine==='seedream55'?'1.5k':ownerAccount&&imageEngine==='seedream'?'1k':'2k';
     if(draft.mood==='chrome-couture'&&!stagedFiles.length){$('ratio').value=CHROME_COUTURE_DEFAULTS.aspectRatio;$('image-count').value=String(CHROME_COUTURE_DEFAULTS.count);}
   }
   $('prompt').value=prompt;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   update();
+  const selectedScene=resolveInspirationSceneReference(draft.sceneId,draft.sceneCover);
+  if(selectedScene){
+    const revision=++inspirationSceneRevision;
+    void restoredPhotos.then(()=>{
+      if(revision===inspirationSceneRevision)void attachCuratedSceneReference(selectedScene,revision);
+    });
+  }
   try{sessionStorage.removeItem(key);}catch{}
 }
 function resetWelcomeStart(){
@@ -1813,6 +2037,7 @@ function setMoodDiscoveryOpen(next){
   $('app').classList.toggle('pv-moods-discovery-open',moodDiscoveryOpen);
   const panel=$('lab-welcome-start'),intro=$('lab-image-empty-intro'),button=$('history-moods-toggle');
   if(moodDiscoveryOpen){
+    $('image-gallery-filters').open=false;
     panel.hidden=false;intro.hidden=true;
     const balanceLine=panel.querySelector('.lab-welcome-balance');
     if(balanceLine)balanceLine.hidden=!customerMode;
@@ -1837,6 +2062,7 @@ $('history-moods-toggle')?.addEventListener('click',()=>setMoodDiscoveryOpen(!mo
 function showWelcomeStart(session){
   const panel=$('lab-welcome-start');
   if(!panel)return;
+  if(moodDiscoveryOpen){syncImageGalleryEmpty();return;}
   // Do not infer new-user eligibility from the URL or a localStorage flag.
   // Show only after authenticated /api/session and history have both arrived.
   // Normal Image entry is as eligible as the promotional welcome link.
@@ -1857,13 +2083,17 @@ function showWelcomeStart(session){
   $('lab-image-empty-intro').hidden=true;
   syncImageGalleryEmpty();
 }
-function useWelcomeMood(id){
+function useWelcomeMood(id,cover){
   if(!Object.prototype.hasOwnProperty.call(welcomePrompts,id)||!owner
-    ||busy||imageSubmissionPending||$('lab-welcome-start')?.hidden)return;
+    ||tool!=='image'||busy||imageSubmissionPending||$('lab-welcome-start')?.hidden)return false;
   // Commit the user-visible choice before running model/mood synchronization.
   // The decorative deck expansion must never be the only result of a click.
-  const choice=inspirationRotation.select(id,$('prompt').value,{replace:true});
-  if(!choice)return;
+  const choice=cover?catalogMoodShot(id,cover):inspirationRotation.select(id,$('prompt').value,{replace:true});
+  if(!choice)return false;
+  ++inspirationSceneRevision;
+  inspirationScenePending=false;
+  $('image-composer-generate')?.classList.remove('scene-reference-pending');
+  detachCuratedSceneReference();
   const selectedPrompt=choice.prompt;
   const preserveWorkspace=choice.preserved||references.length>0||!!file;
   const visiblePrompt=$('image-composer-prompt');
@@ -1878,7 +2108,7 @@ function useWelcomeMood(id){
   // Chrome Couture defaults to Qwen; other Inspiration looks keep Seedream.
   // Uploaded photos and a manually edited prompt still take precedence.
   const preferredEngine=id==='chrome-couture'?CHROME_COUTURE_DEFAULTS.engine:'seedream55';
-  const moodCompatible=['seedream55','seedream','seedreamlite','gemini','gemini21','qwen3','zspicy'].includes(imageEngine);
+  const moodCompatible=['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21','qwen3','zspicy'].includes(imageEngine);
   if(imageEngine!==preferredEngine&&(!preserveWorkspace||!moodCompatible)){
     $('image-engine').value=preferredEngine;
     $('image-engine').dispatchEvent(new Event('change',{bubbles:true}));
@@ -1886,7 +2116,7 @@ function useWelcomeMood(id){
   // Keep customer settings and user-uploaded photographs when applying the aesthetic to their own work.
   if(!preserveWorkspace){
     imageProcessing='normal';$('image-processing').value='normal';
-    $('resolution').value=ownerAccount&&['seedream','seedream55'].includes(imageEngine)?'1k':'2k';$('image-count').value='1';
+    $('resolution').value=imageEngine==='seedream55'?'1.5k':ownerAccount&&imageEngine==='seedream'?'1k':'2k';$('image-count').value='1';
     if(!references.length&&!file){$('ratio').value='16:9';imageRatioExplicit=false;}
   }
   // A seventh look can provide a distinct visible prompt without creating
@@ -1895,7 +2125,7 @@ function useWelcomeMood(id){
   if(moodById(underlyingMood))moodUI.restore({moodId:underlyingMood,moodIntensity:inspirationMoodDefaultIntensity(underlyingMood)},true);
   inspirationMoodId=underlyingMood;
   // Fisheye is the same approved Mood from Explore, including its two Style references.
-  if(underlyingMood==='fisheye-2000')inspirationMoodId=null;
+  if(cover||underlyingMood==='fisheye-2000')inspirationMoodId=null;
   $('prompt').value=selectedPrompt;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
   syncImageComposer();
@@ -1925,18 +2155,91 @@ function useWelcomeMood(id){
   }
   // Desktop Mood selection also keeps the deck compact. The prompt is
   // already loaded; opening the editor is a separate deliberate click.
+  return true;
 }
+window.addEventListener('pv-inspiration-original',event=>{
+  if(event.detail?.applied||!owner||$('app').hidden)return;
+  event.detail.applied=useWelcomeMood(event.detail.id,event.detail.cover)===true;
+});
 document.querySelectorAll('[data-welcome-mood]').forEach(button=>{
   button.addEventListener('click',()=>useWelcomeMood(button.dataset.welcomeMood));
 });
+// Remove only the auto-attached Scene tile. Personal references remain untouched.
+function detachCuratedSceneReference(){
+  const idx=references.findIndex(ref=>ref.inspirationSceneId);
+  if(idx<0)return;
+  const removed=references.splice(idx,1)[0];
+  releaseReference(removed);
+  if(!references.length){imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();}
+  autoPreview=null;renderReferences();refreshInputPreview();update();
+}
+async function attachCuratedSceneReference(scene,revision){
+  if(!scene.sceneReference||!owner||tool!=='image')return;
+  if(!usesReferenceGuidance()||imageEngine==='kling'||references.length>=referenceLimit()){
+    notify('Scene reference is not supported with these image settings. The prompt is ready; choose a compatible model or free a reference slot.',true);
+    return;
+  }
+  inspirationScenePending=true;
+  const selectedEngine=imageEngine,selectedReferences=references,selectedEpoch=epoch;
+  const stillActive=()=>revision===inspirationSceneRevision&&owner&&tool==='image'&&imageEngine===selectedEngine&&references===selectedReferences&&epoch===selectedEpoch;
+  const generateButton=$('image-composer-generate');
+  if(generateButton)generateButton.classList.add('scene-reference-pending');
+  try{
+    // Public catalog asset; downloaded only after deliberate card selection.
+    // Never upload or generate merely because a card is browsed.
+    const response=await fetch(scene.sceneReference,{mode:'cors',cache:'force-cache'});
+    if(!response.ok)throw Error('Image unavailable');
+    const blob=await response.blob();
+    if(!['image/png','image/jpeg','image/webp'].includes(blob.type)||!blob.size||blob.size>20*1024*1024)
+      throw Error('Unsupported reference image');
+    if(!stillActive())return;
+    const ext=blob.type==='image/png'?'png':blob.type==='image/webp'?'webp':'jpg';
+    const file=new File([blob],scene.id+'-scene.'+ext,{type:blob.type});
+    let issue=modelImageInputIssue(imageEngine,[...references,{file}]);
+    if(issue||references.length>=referenceLimit())throw Error(issue||'Reference limit reached');
+    const item=await inspectImage(file,{referenceOnly:true});
+    if(!stillActive()||!usesReferenceGuidance()||imageEngine==='kling'){
+      releaseReference(item);return;
+    }
+    issue=modelImageInputIssue(imageEngine,[...references,{file:item.file}]);
+    if(issue||references.length>=referenceLimit()){releaseReference(item);throw Error(issue||'Reference limit reached');}
+    item.role='none';
+    item.note='Use the selected composition, setting, palette, lighting and cinematography as scene guidance. Preserve any user-supplied identity. Do not copy the reference model identity.';
+    item.inspirationSceneId=scene.id;
+    if(!references.length)imageReferenceMode='references';
+    // The exact same reference array is used for visible tiles, price and submission.
+    references.push(item);
+    renderReferences();refreshInputPreview();update();
+    prewarmSeedreamReference(item);
+  }catch(error){
+    if(revision===inspirationSceneRevision)notify('Scene reference could not be attached. Prompt remains editable: '+error.message,true);
+  }finally{
+    if(revision===inspirationSceneRevision){
+      inspirationScenePending=false;
+      generateButton?.classList.remove('scene-reference-pending');
+      update();
+    }
+  }
+}
+// Do not allow a fast Generate tap to silently omit a still-loading scene image.
+$('image-composer-generate')?.addEventListener('click',event=>{
+  if(!inspirationScenePending)return;
+  event.preventDefault();event.stopImmediatePropagation();
+  notify('Scene Reference is still loading. Generate when its thumbnail appears.',true);
+},true);
 window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
   if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!owner
     ||tool!=='image'||busy||imageSubmissionPending||$('lab-welcome-start')?.hidden)return;
   const text=scene.prompt.slice(0,5000);
-  // These cinematic concepts are editable prompts, not server Mood IDs.
-  // Clear any previously selected Mood, leaving user media and model settings intact.
-  moodUI.clear(true);
+  ++inspirationSceneRevision;
+  inspirationScenePending=false;
+  $('image-composer-generate')?.classList.remove('scene-reference-pending');
+  detachCuratedSceneReference();
+  const moodId=inspirationCatalogMoodId(scene.moodId);
+  if(moodId){
+    moodUI.restore({moodId,moodIntensity:inspirationMoodDefaultIntensity(moodId)},true);
+  }else if(scene.catalog||!scene.sceneReference)moodUI.clear(true);
   inspirationMoodId=null;
   $('prompt').value=text;
   $('prompt').dispatchEvent(new Event('input',{bubbles:true}));
@@ -1950,6 +2253,7 @@ window.addEventListener('pv-inspiration-concept',event=>{
   update();
   customerImagePricing?.prime();
   scene.applied=true;
+  if(scene.sceneReference)void attachCuratedSceneReference(scene,inspirationSceneRevision);
   if(window.matchMedia('(max-width:680px)').matches && document.activeElement===visible)visible.blur();
 });
 
@@ -1989,7 +2293,7 @@ function syncImageReferences(){
   const items=isSoul2()?[]:references.filter((ref,i)=>!ref.elementId||references.findIndex(other=>other.elementId===ref.elementId)===i);
   if((imageEngine==='soulpro'||isReinterpret())&&sourceUrl)items.unshift({thumbUrl:sourceUrl,file:{name:'Base image'},isBase:true});
   const renderKey=JSON.stringify([imageEngine,imageReferenceMode,usesReferenceGuidance(),isSoul2(),
-    items.map(ref=>[ref.thumbUrl||ref.url,ref.url,ref.role,ref.file?.name,!!ref.isBase,ref.elementId||'',ref.elementName||'',ref.elementCount||0])]);
+    items.map(ref=>[ref.thumbUrl||ref.url,ref.url,ref.role,ref.file?.name,!!ref.isBase,ref.elementId||'',ref.elementName||'',ref.elementCount||0,ref.inspirationSceneId||''])]);
   if(renderKey===composerReferenceRenderKey&&tray.childElementCount===items.length){
     // Maintain the upload lock but do not reset already decoded thumbnail elements.
     for(const tile of tray.children){
@@ -2004,7 +2308,7 @@ function syncImageReferences(){
   tray.replaceChildren();
   for(let i=0;i<items.length;i++){
     const ref=items[i],tile=document.createElement('div');
-    tile.className='composer-reference-tile'+(ref.elementId?' composer-element-tile':'');tile.title=ref.elementId?'@'+ref.elementName+' · saved '+(ref.elementCount||1)+' views':ref.file?.name||'Reference image';
+    tile.className='composer-reference-tile'+(ref.elementId?' composer-element-tile':'');tile.title=ref.inspirationSceneId?'Scene Reference · '+ref.inspirationSceneId:ref.elementId?'@'+ref.elementName+' · saved '+(ref.elementCount||1)+' views':ref.file?.name||'Reference image';
     tile.classList.toggle('role-general',usesReferenceGuidance()&&!ref.isBase&&(!ref.role||ref.role==='none'));
     const img=document.createElement('img');
     img.src=ref.thumbUrl||ref.url;img.alt=(ref.isBase?'Base image':'Image reference '+(i+1));
@@ -2051,14 +2355,14 @@ function syncImageReferences(){
       tile.addEventListener('drop',e=>{if(!draggedComposerReference)return;e.preventDefault();e.stopPropagation();const moving=draggedComposerReference;draggedComposerReference=null;const after=e.clientX>tile.getBoundingClientRect().left+tile.offsetWidth/2;moveComposerReference(moving,ref,after);});
     }
     const marker=document.createElement('span');marker.className='composer-reference-index';
-    marker.textContent=ref.elementId?'@'+ref.elementName:ref.isBase||ref.role==='base'?'BASE':ref.role&&ref.role!=='none'?ref.role.toUpperCase():String(i+1);
+    marker.textContent=ref.inspirationSceneId?'SCENE':ref.elementId?'@'+ref.elementName:ref.isBase||ref.role==='base'?'BASE':ref.role&&ref.role!=='none'?ref.role.toUpperCase():String(i+1);
     marker.setAttribute('aria-hidden','true');if(isSoul2())marker.hidden=true;tile.append(marker);
-    if(usesReferenceGuidance()&&(i>0||referencesOnly())&&!ref.elementId){
+    if(usesReferenceGuidance()&&(i>0||referencesOnly())&&!ref.elementId&&!ref.inspirationSceneId){
       marker.hidden=true;
       const role=document.createElement('select');role.className='composer-reference-role';role.setAttribute('aria-label','Role for image '+(i+1));role.disabled=busy;
       for(const [value,label] of REFERENCE_ROLES)role.add(new Option(value==='none'?'General':label,value));
       role.value=ref.role||'none';role.title=role.value==='none'?'General reference. Choose a role for more precise guidance.':'Reference role: '+role.value;
-      role.onchange=()=>{if(role.value==='base'){setBaseReference(ref);return;}ref.role=role.value;ref.target=role.value==='outfit'?'full':'';if(referencesOnly())ref.nonBaseRole=ref.role;autoPreview=null;renderReferences();update();};tile.append(role);
+      role.onchange=()=>{if(role.value==='base'){setBaseReference(ref);return;}ref.role=role.value;ref.roleExplicit=true;ref.target=role.value==='outfit'?'full':'';if(referencesOnly())ref.nonBaseRole=ref.role;autoPreview=null;renderReferences();update();};tile.append(role);
     }
 
     if(ref.isBase){
@@ -2081,6 +2385,7 @@ function syncImageReferences(){
         if(target.elementId){
           for(let at=references.length-1;at>=0;at--)if(references[at].elementId===target.elementId){releaseReference(references[at]);references.splice(at,1);}
         }else{releaseReference(target);references.splice(idx,1);}
+        if(target.inspirationSceneId){++inspirationSceneRevision;inspirationScenePending=false;}
         if(!references.length){imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();}
         if(imageEngine==='fal')poseMapSourceId=null;
         renderReferences();refreshInputPreview();update();
@@ -2107,12 +2412,28 @@ function fitImageComposerPrompt(){
   // collapse to a single 56px line on desktop.
   const maximum=Math.max(minimum,Math.min(narrow?122:136,Math.floor(viewport*(short ? 0.21 : narrow ? 0.22 : 0.25))));
   const previousScroll=textbox.scrollTop;
+  // Start each fit from the original padding, before aligning scroll overflow.
+  textbox.style.removeProperty('padding-bottom');
   const top=imageComposer.querySelector('.image-composer-top');
   top.style.removeProperty('min-height');
   textbox.style.height=minimum+'px';
   const naturalHeight=textbox.scrollHeight;
   textbox.style.height=Math.min(maximum,Math.max(minimum,naturalHeight))+'px';
   textbox.style.overflowY=naturalHeight>maximum?'auto':'hidden';
+  // Keep the latest lines visible without exposing a partial line at the top.
+  if(window.innerWidth>=900&&naturalHeight>maximum&&!imageComposer.classList.contains('is-pv-soul')){
+    const style=getComputedStyle(textbox);
+    const lineHeight=parseFloat(style.lineHeight);
+    const topPadding=parseFloat(style.paddingTop);
+    const bottomPadding=parseFloat(style.paddingBottom);
+    if(Number.isFinite(lineHeight)&&lineHeight>0){
+      const lines=Math.floor((textbox.clientHeight-topPadding-bottomPadding)/lineHeight);
+      if(lines>0){
+        const alignedBottom=Math.max(bottomPadding,textbox.clientHeight-lines*lineHeight-2);
+        textbox.style.setProperty('padding-bottom',alignedBottom+'px','important');
+      }
+    }
+  }
   textbox.scrollTop=Math.min(previousScroll,Math.max(0,textbox.scrollHeight-textbox.clientHeight));
   // Soul's first grid row otherwise sizes to the textarea's one-line intrinsic
   // minimum and flex-shrinks even when the textarea has a bounded inline height.
@@ -2130,7 +2451,7 @@ function syncImageComposer(){
   moodUI.sync({visible:image,locked:busy});
   imageStudio.hidden=!image;
   syncComposerOptions();
-  if(!image){closeComposerAddMenu();return;}
+  if(!image){closeComposerAddMenu();imageRatioPicker.close();return;}
   // Keep the two-mode selection synchronized without adding another toolbar button.
   $('image-reference-mode-wrap').hidden=true;
   $('image-reference-mode').value=imageReferenceMode;$('image-reference-mode').disabled=busy;
@@ -2156,8 +2477,11 @@ function syncImageComposer(){
   textbox.disabled=busy || $('prompt').disabled;
   $('image-composer-model-label').textContent=imageStudioModelTitle();
   setModelIcon(document.querySelector('.composer-model-symbol'),imageEngine);
+  // The visible ratio pill always mirrors the model's actual submission field.
+  // Soul 2 uses #hf-bar-ratio, not the unrelated Seedream #ratio selector.
   for(const [copy,real] of [
-    ['image-composer-ratio','ratio'],['image-composer-resolution','resolution'],
+    ['image-composer-ratio',isSoul2()?'hf-bar-ratio':'ratio'],
+    ['image-composer-resolution','resolution'],
     ['image-composer-count','image-count']
   ])synchronizeComposerSelect(copy,real);
   // The stepper presents the exact same allowed image counts as the existing
@@ -2170,9 +2494,11 @@ function syncImageComposer(){
   $('image-composer-count-increase').disabled=busy||countIndex>=countChoices.length-1;
   $('image-composer-count-wrap').hidden=$('image-count-control').hidden;
   $('image-composer-resolution').parentElement.hidden=$('resolution-control').hidden;
-  $('image-composer-ratio').parentElement.hidden=$('ratio-control').hidden;
+  // The same single picker stays in the deck for PV Still, including text-only.
+  $('image-composer-ratio').parentElement.hidden=!isSoul2()&&$('ratio-control').hidden;
   for(const id of ['image-composer-ratio','image-composer-resolution','image-composer-count'])
     $(id).disabled=busy;
+  imageRatioPicker.sync();
   $('image-composer-model').disabled=busy;
   $('image-composer-edit-area').disabled=busy||!owner||customerMode;
   // Retouch now lives in the image viewer; retain this legacy hook for native routing.
@@ -2181,17 +2507,17 @@ function syncImageComposer(){
   $('composer-add-saved-toggle').disabled=busy;
   // Only genuinely model-specific or reference-detail controls need the menu.
   // The standard image workflow has just the small inline Exact switch.
-  const strengthOnly=isSoul2()||imageEngine==='soul'&&!isReinterpret();
+  const strengthOnly=imageEngine==='soul'&&!isReinterpret();
   const referenceDetails=usesReferenceGuidance()&&references.length>0;
   const specialSettings=['gemini','fal','soul','soulpro'].includes(imageEngine);
   const showSettings=(specialSettings||referenceDetails)&&(!isSoul2()||!!hf.current());
-  const settingsLabel=strengthOnly?'Identity '+Number($(isSoul2()?'hf-strength':'soul-strength').value).toFixed(2):imageEngine==='fal'?'Pose':imageEngine==='gemini'?'Batch':referenceDetails?'Refs':'Controls';
+  const settingsLabel=isSoul2()?'Soul ID':strengthOnly?'Identity '+Number($('soul-strength').value).toFixed(2):imageEngine==='fal'?'Pose':imageEngine==='gemini'?'Batch':referenceDetails?'Refs':'Controls';
   const more=$('image-composer-more');
   more.querySelector('.composer-more-label').textContent=settingsLabel;
   more.classList.toggle('is-identity-adjustment',strengthOnly);
-  more.setAttribute('aria-label',strengthOnly?'Adjust identity strength':imageEngine==='gemini'?'Batch processing':imageEngine==='fal'?'Pose controls':referenceDetails?'Reference details':'Model controls');
+  more.setAttribute('aria-label',isSoul2()?'Soul ID settings':strengthOnly?'Adjust identity strength':imageEngine==='gemini'?'Batch processing':imageEngine==='fal'?'Pose controls':referenceDetails?'Reference details':'Model controls');
   more.title=more.getAttribute('aria-label');
-  $('composer-options').querySelector('.composer-panel-head strong').textContent=strengthOnly?'Identity strength':referenceDetails&&!specialSettings?'Reference details':'Model controls';
+  $('composer-options').querySelector('.composer-panel-head strong').textContent=isSoul2()?'Soul 2 settings':strengthOnly?'Identity strength':referenceDetails&&!specialSettings?'Reference details':'Model controls';
   more.disabled=busy;
   more.hidden=!showSettings;
   $('composer-more-anchor').hidden=!showSettings;
@@ -2218,9 +2544,9 @@ function syncImageComposer(){
   const queueBlocked=!busy&&owner&&generationButton.disabled&&submissionBlocked();
   const showQueueState=web&&queueBlocked&&!exactPreparing&&!imageSubmissionPending&&
     !customerPriceIntentPending&&!replacementReviewPending;
-  const viewQueue=showQueueState&&!$('active').hidden;
+  generate.dataset.queueBlocked=String(showQueueState);
   const needsReplacementReview=!!currentReplacementIntent()&&!reviewedReplacement();
-  const generateActionLabel=showQueueState?(viewQueue?'View queue':'Queue full'):
+  const generateActionLabel=showQueueState?'Generate':
     replacementReviewPending?'Reviewing selection':needsReplacementReview?'Review selection':generationButton.textContent;
   const creditCost=showQueueState||needsReplacementReview?'':generationButton.dataset.credits||'';
   const priceState=customerMode?customerImagePricing?.current():null;
@@ -2233,12 +2559,11 @@ function syncImageComposer(){
   generate.classList.toggle('has-credit-cost',!!creditCost);
   generate.classList.toggle('has-price-pending',!showQueueState&&!creditCost&&(awaitingCreditPrice||priceUnavailable));
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
-  if(viewQueue)generate.setAttribute('aria-controls','active');
-  else generate.removeAttribute('aria-controls');
+  generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
-  generate.classList.toggle('is-long-label',showQueueState||generateActionLabel.length>16);
+  generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
-  generate.disabled=generateDisabled&&!viewQueue;
+  generate.disabled=generateDisabled&&!showQueueState;
   generate.setAttribute('aria-busy',String(imageSubmissionPending));
   generate.querySelector('.composer-generate-label').textContent=generateActionLabel;
   const generateSparkle=generate.querySelector('.composer-generate-sparkle');
@@ -2372,7 +2697,7 @@ function populateImageModelMenu(query=''){
     const heading=document.createElement('span');heading.className='composer-model-heading';heading.append(title);
     const caption=document.createElement('small');caption.textContent=detail;caption.title=detail;
     info.append(heading,caption);
-    if(readProviderPolicyDetails(userId)&&['seedream55','seedream','seedreamlite','flash','zspicy'].includes(option.value)){
+    if(readProviderPolicyDetails(userId)&&['gptimage','seedream55','seedream','seedreamlite','flash','zspicy'].includes(option.value)){
       const policy=document.createElement('small');policy.className='composer-model-policy';
       policy.textContent='No additional SpicyAPI content scan. Model rules still apply.';
       info.append(policy);
@@ -2405,7 +2730,7 @@ function syncImageStudioMode(){
   const isImage=tool==='image'&&!fashionActive&&!retouchActive;
   $('app').classList.toggle('image-studio-active',isImage);
   imageStudio.hidden=!isImage;
-  if(!isImage){sceneImageMenuClose();if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);closeComposerLibrary();closeComposerAddMenu();}
+  if(!isImage){$('image-gallery-filters').open=false;sceneImageMenuClose();if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);closeComposerLibrary();closeComposerAddMenu();}
   if(isImage){
     if(archive.parentElement!==$('image-gallery-host'))$('image-gallery-host').append(archive);
   }else{
@@ -2507,11 +2832,15 @@ for(const [copy,real] of [
   // Some browsers fire input before change on selects; handle both consistently.
   const syncFromComposer=()=>{
     if(busy)return;
-    const next=$(copy).value,control=$(real);
-    if(![...control.options].some(option=>option.value===next))return;
-    if(control.value===next)return;
+    const next=$(copy).value;
+    const stillRatio=copy==='image-composer-ratio'&&isSoul2();
+    const control=$(stillRatio?'hf-bar-ratio':real);
+    const option=[...control.options].find(option=>option.value===next);
+    if(!option||option.disabled||control.value===next)return;
     control.value=next;
-    control.dispatchEvent(new Event('input',{bubbles:true}));
+    // Soul 2 owns a change handler that marks explicit/manual ratio selection
+    // and refreshes its real Higgsfield quote. Other model mirrors keep input.
+    control.dispatchEvent(new Event(stillRatio?'change':'input',{bubbles:true}));
   };
   $(copy).addEventListener('input',syncFromComposer);
   $(copy).addEventListener('change',syncFromComposer);
@@ -2530,9 +2859,9 @@ for(const [id,step] of [['image-composer-count-decrease',-1],['image-composer-co
 }
 $('composer-review-queue').onclick=()=>{$('active').open=true;$('active').scrollIntoView({behavior:'smooth',block:'start'});$('active').querySelector('summary')?.focus();};
 const imageGenerateButton=$('image-composer-generate');
-const imageQueueAction=()=>imageGenerateButton.getAttribute('aria-controls')==='active';
+const imageQueueAction=()=>imageGenerateButton.dataset.queueBlocked==='true';
 let imageQueuePress=false;
-// A slot can open between press and click. A Queue press must stay read-only.
+// A slot can open between press and click. A blocked press must never submit a job.
 imageGenerateButton.addEventListener('pointerdown',()=>{imageQueuePress=imageQueueAction();});
 imageGenerateButton.addEventListener('pointercancel',()=>{imageQueuePress=false;});
 imageGenerateButton.addEventListener('keydown',event=>{
@@ -2544,15 +2873,16 @@ imageGenerateButton.addEventListener('keydown',event=>{
   imageQueuePress=imageQueueAction();
 });
 imageGenerateButton.onclick=({currentTarget:button})=>{
-  const viewQueue=imageQueuePress||imageQueueAction();
+  const blockedPress=imageQueuePress||imageQueueAction();
   imageQueuePress=false;
   if(button.disabled||busy||tool!=='image')return;
-  if(viewQueue){
-    const queue=$('active');
-    if(queue.hidden)return;
-    queue.open=true;
-    queue.querySelector('summary').focus({preventScroll:true});
-    void poll();
+  if(blockedPress||submissionBlocked()){
+    const interrupted=activeJobs.some(j=>j.status==='uncertain'&&jobProvider(j)===currentProvider())&&
+      !(customerMode&&currentProvider()==='gemini');
+    showImageComposerError(interrupted?'A previous request has an unknown status. Review Queue before generating again.':
+      'Concurrent generation limit reached. Please wait for an active generation to finish.');
+    const status=$('image-composer-status'),notice=status?.firstElementChild;
+    if(notice)setTimeout(()=>{if(status.firstElementChild===notice)clearImageComposerNotice();},4500);
     return;
   }
   // Show prices only after the customer's explicit Generate click, keeping
@@ -2562,7 +2892,7 @@ imageGenerateButton.onclick=({currentTarget:button})=>{
     void pricingOverlay.open();
     return;
   }
-  $('generate').click();
+  if(!$('generate').disabled)$('generate').click();
 };
 $('image-composer-moods-clear').onclick=event=>{
   event.preventDefault();event.stopPropagation();
@@ -2617,6 +2947,7 @@ document.addEventListener('click',e=>{
   if(!e.target.closest('#composer-moods,#image-composer-moods'))moodUI.close();
 });
 const HISTORY_IMAGE_DRAG_TYPE='application/x-pvlab-history-asset';
+let historyDragTicket=null;
 imageComposer.addEventListener('dragover',e=>{
   const types=Array.from(e.dataTransfer?.types||[]);
   if(types.includes('Files')||types.includes(HISTORY_IMAGE_DRAG_TYPE)){
@@ -2630,24 +2961,27 @@ imageComposer.addEventListener('dragleave',e=>{
 });
 imageComposer.addEventListener('drop',e=>{
   e.preventDefault();imageComposer.classList.remove('is-dragging');
-  if(!owner||busy||tool!=='image')return;
+  if(!owner||tool!=='image')return;
+  if(busy){notify('Please wait for the current action to finish before adding a reference.',true);return;}
   if(imageEngine==='zspicy'){notify('Z-Image creates from text only. Your photos are saved for when you switch back to an image model.',true);return;}
   // History uses small 480px gallery WebPs. Native image dragging may include
   // that thumbnail as a File, even when the saved original is much larger.
   // Prefer the authenticated saved output ID over the browser's preview file.
   if(Array.from(e.dataTransfer?.types||[]).includes(HISTORY_IMAGE_DRAG_TYPE)){
     const assetId=e.dataTransfer.getData(HISTORY_IMAGE_DRAG_TYPE);
+    const ticket=historyDragTicket;historyDragTicket=null;
     const available=/^[a-z0-9_-]{8,128}$/i.test(assetId)&&
+      ((ticket?.id===assetId&&ticket.epoch===epoch)||
       [...$('history').querySelectorAll('.history-media.is-result img[data-asset]')]
-        .some(img=>img.dataset.asset===assetId&&img.dataset.result==='true');
+        .some(img=>img.dataset.asset===assetId&&img.dataset.result==='true'));
     if(!available){
       notify('Could not locate that original in History. Refresh the gallery and try again.',true);
       return;
     }
-    const session=epoch;
+    const session=epoch,selectedModel=imageEngine;
     void action(async()=>{
       const original=await assetFile(assetId,'history-image');
-      if(!owner||session!==epoch||tool!=='image')return;
+      if(!owner||session!==epoch||tool!=='image'||imageEngine!==selectedModel)return;
       if(imageEngine==='soulpro')await setImage(original,assetId);
       else await addReferences([original],[assetId]);
       syncImageComposer();
@@ -2696,6 +3030,26 @@ let videoLoadJobId=null,videoLoadErrorJobId=null;
 let effectViewOpen=false,activeVideoEffect=null,effectGalleryTicket=0,applyingVideoEffect=false,effectsReturnScrollY=0;
 const studioDocumentTitle=document.title;
 const effectPicker=$('effect-gallery-picker'),effectPickerUrls=new Set();
+function setEffectsGalleryTab(next,{scroll=true}={}){
+  // Fashion and Video are separate collections, not scroll anchors within one page.
+  const fashion=next==='fashion';
+  $('video-effects-video-panel').hidden=fashion;
+  $('fashion-effects-section').hidden=!fashion;
+  $('effects-tab-video').setAttribute('aria-selected',String(!fashion));
+  $('effects-tab-fashion').setAttribute('aria-selected',String(fashion));
+  const preview=$('fashion-effects-section').querySelector('video.fashion-effect-preview');
+  if(preview){
+    if(fashion&&effectViewOpen&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+      preview.play().catch(()=>{});
+    else preview.pause();
+  }
+  // Old anchor links must never leave this Effects route scrolled into a clipped state.
+  if(location.hash==='#fashion-effects-section'||location.hash==='#video-effects-explore'){
+    const url=new URL(location.href);url.hash='';
+    history.replaceState(history.state,'',url);
+  }
+  if(scroll&&effectViewOpen)window.scrollTo({top:0,behavior:'instant'});
+}
 function refreshEffectsView(){
   // "owner" means signed-in here. The server-verified session "owner: true" is separate.
   const effectsAllowed=owner&&ownerAccount;
@@ -2712,6 +3066,7 @@ function refreshEffectsView(){
   document.title=explorer?'Effects | PV LAB':studioDocumentTitle;
   $('app').classList.toggle('effects-explore-active',explorer);
   $('video-effects-explore').hidden=!explorer;
+  if(!explorer)$('fashion-effects-section').querySelector('video.fashion-effect-preview')?.pause();
   mainWorkspace.hidden=explorer;
   const chip=!!activeVideoEffect&&owner&&tool==='video'&&!explorer&&mode===activeVideoEffect.mode&&engine===activeVideoEffect.engine;
   $('video-effect-active').hidden=!chip;
@@ -2737,7 +3092,9 @@ function openEffectsView({scroll=true}={}){
   if(!owner||!ownerAccount||busy)return;
   if(tool!=='video')setTool('video');
   if(!effectViewOpen)effectsReturnScrollY=window.scrollY;
-  effectViewOpen=true;updateEffectUrl(true);refreshEffectsView();
+  effectViewOpen=true;updateEffectUrl(true);
+  setEffectsGalleryTab('video',{scroll:false});
+  refreshEffectsView();
   // Never scroll the Video canvas into view when entering the Effects route.
   if(scroll)window.scrollTo({top:0,behavior:'instant'});
 }
@@ -2816,6 +3173,12 @@ async function chooseVideoEffect(id,identityPhoto=null){
   const resolved=resolveVideoEffect(id,config.videoEngines);
   if(!resolved.ok)throw new Error(resolved.message);
   const {effect,settings:plan}=resolved;
+  const choice=identityPhoto&&!Array.isArray(identityPhoto)&&Array.isArray(identityPhoto.photos)?identityPhoto:null;
+  const photos=choice?choice.photos:Array.isArray(identityPhoto)?identityPhoto:(identityPhoto?[identityPhoto]:[]);
+  const subject=effect.selectableRoles?choice?.replace:null;
+  if(effect.selectableRoles&&(!['woman','man','both'].includes(subject)||photos.length!==(subject==='both'?2:1)))
+    throw new Error('Choose the correct person to replace and upload the matching photo(s).');
+  if(effect.photoSlots===2&&!effect.selectableRoles&&photos.length!==2)throw new Error('Night Drive Duo requires a woman photo and a man photo.');
   if(plan.mode!=='transform')throw new Error('This template requires the Transform editor.');
   if(tool!=='video')setTool('video');
   const replaceExisting=!!file||!!lastFile||references.length>0||mediaRefs.count()>0;
@@ -2825,14 +3188,14 @@ async function chooseVideoEffect(id,identityPhoto=null){
   const session=epoch;
   let response;
   try{response=await fetch(effect.previewVideo,{mode:'cors',credentials:'omit'});}
-  catch{throw new Error('The Metro Blonde video could not be loaded. Your existing Video work was not changed.');}
-  if(!response.ok)throw new Error('The Metro Blonde video is unavailable ('+response.status+'). Your Video work was not changed.');
+  catch{throw new Error(effect.name+' video could not be loaded. Your existing Video work was not changed.');}
+  if(!response.ok)throw new Error(effect.name+' video is unavailable ('+response.status+'). Your Video work was not changed.');
   const declaredSize=Number(response.headers.get('content-length'))||0;
   if(declaredSize>20*1048576)throw new Error('The template video exceeds the supported Transform source limit.');
   const clip=await response.blob();
   if(!clip.size||clip.size>20*1048576)throw new Error('The template source is not a valid video under 20 MiB.');
   if(!owner||!ownerAccount||epoch!==session||!effectViewOpen)throw new Error('Your session or page changed while loading the template.');
-  const sourceVideo=new File([clip],'METROBLONDE.mp4',{type:'video/mp4'});
+  const sourceVideo=new File([clip],effect.sourceFilename,{type:'video/mp4'});
   if(replaceExisting)clearMedia();
   if(engine!==plan.engine){
     $('video-engine').value=plan.engine;
@@ -2840,15 +3203,30 @@ async function chooseVideoEffect(id,identityPhoto=null){
     if(engine!==plan.engine)throw new Error('Seedance 2.5 Transform is not enabled. Nothing generated.');
   }
   setMode('transform');
+  $('duration').value=String(plan.duration);
   $('resolution').value=plan.resolution;
   $('audio').checked=plan.audio;
-  $('prompt').value=plan.prompt;
+  const womanSide=effect.subjectSides?.woman||'left',manSide=effect.subjectSides?.man||'right';
+  const layoutDirective=womanSide==='right'&&manSide==='left'?'SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. ':'';
+  $('prompt').value=effect.selectableRoles
+    ?(subject==='both'?'TWO-SUBJECT TEMPLATE: ':subject==='woman'?'SINGLE-SUBJECT TEMPLATE: WOMAN: ':'SINGLE-SUBJECT TEMPLATE: MAN: ')+layoutDirective+plan.prompt
+    :plan.prompt;
   $('seed').value='';
   await mediaRefs.addVideoFiles([sourceVideo]);
-  if(identityPhoto)await addReferences([identityPhoto]);
+  if(photos.length){
+    const labels=effect.selectableRoles?(subject==='both'?[
+      {role:'identity',note:'@Image1 is only the woman on frame '+womanSide.toUpperCase()+'.'},
+      {role:'identity',note:'@Image2 is only the man on frame '+manSide.toUpperCase()+'.'}
+    ]:[{role:'identity',note:subject==='woman'?'@Image1 is only the woman on frame '+womanSide.toUpperCase()+'.':'@Image1 is only the man on frame '+manSide.toUpperCase()+'.'}])
+      :effect.photoSlots===2?[
+        {role:'identity',note:'ONLY the woman seated on the LEFT, mapping @Image1.'},
+        {role:'identity',note:'ONLY the man seated on the RIGHT, mapping @Image2.'}
+      ]:[];
+    await addReferences(photos,[],labels);
+  }
   activeVideoEffect=effect;
   closeEffectsView();update();refreshEffectsView();
-  notify(effect.name+' is ready in Transform. '+(identityPhoto?'Your identity photo is attached.':'Add your identity photograph.')+' Review the exact credit price before Generate.');
+  notify(effect.name+' is ready in Transform. '+(effect.selectableRoles?(subject==='both'?'Both characters selected.':'Replace '+subject+' selected.'):effect.photoSlots===2?'Both separately mapped identity photos are attached.':photos.length?'Your identity photo is attached.':'Add your identity photograph.')+' Review the exact credit price before Generate.');
 }
 mountVideoEffectsGallery($('video-effects-grid'),(id,photo)=>{
   if(applyingVideoEffect||busy||!owner||!ownerAccount)return;
@@ -2857,6 +3235,8 @@ mountVideoEffectsGallery($('video-effects-grid'),(id,photo)=>{
     applyingVideoEffect=false;
   });
 },message=>{if(owner&&ownerAccount)notify(message,true);});
+$('effects-tab-video').onclick=()=>setEffectsGalleryTab('video');
+$('effects-tab-fashion').onclick=()=>setEffectsGalleryTab('fashion');
 $('tool-effects').onclick=()=>openEffectsView();
 $('video-effects-custom').onclick=closeEffectsView;
 $('video-effect-change').onclick=()=>openEffectsView();
@@ -3024,6 +3404,22 @@ function updateVideoInspector(job){
   $('video-detail-resolution').textContent=String(settings.resolution||'Not set').toLowerCase();
   $('video-detail-ratio').textContent=displaySavedVideoRatio(job);
   $('video-detail-date').textContent=detailDate(job.createdAt);
+  const extendCostRow=$('video-detail-cost-row');
+  if(extendCostRow){
+    const show=job.settings?.engine==='seedance'&&job.settings?.mode==='extend';
+    extendCostRow.hidden=!show;
+    if(show){
+      const actual=job.settledUsd;
+      $('video-detail-cost-label').textContent=customerMode?'PV LAB credits':'SpicyAPI final cost';
+      $('video-detail-cost').textContent=customerMode
+        ?(jobCreditsReturned(job)?'Refunded':wallet.jobCharge(job))
+        :actual!==null&&actual!==undefined&&Number.isFinite(actual)
+          ?money(actual)+' · Settled'
+          :job.status==='completed'?'Awaiting final supplier settlement'
+            :job.status==='failed'?'Final supplier billing not reported'
+              :'Final supplier charge not yet reported';
+    }
+  }
   requestAnimationFrame(()=>{
     if(selectedVideoJob?.id===job.id&&videoDetailPromptKey===promptKey)syncVideoDetailPromptToggle();
   });
@@ -3195,7 +3591,7 @@ $('video-detail-reuse').onclick=()=>{
 };
 $('video-detail-download').onclick=()=>{
   if(selectedVideoJob&&hasResult(selectedVideoJob))
-    void action(()=>downloadJob(selectedVideoJob));
+    void viewMedia(()=>downloadJob(selectedVideoJob));
 };
 $('video-detail-delete').onclick=()=>{
   const job=selectedVideoJob;
@@ -3376,7 +3772,7 @@ $('soul-mood-dialog').addEventListener('cancel',event=>{
 $('soul-mood-dialog').addEventListener('close',()=>{
   if(owner&&tool==='image')$('image-composer-model').focus({preventScroll:true});
 });
-$('image-engine').onchange=()=>{if(busy)return;closeComposerAddMenu();closeComposerLibrary();const value=$('image-engine').value;imageRatioExplicit=false;soulRatioExplicit=false;imageEngine=['seedream55','flash','kling','qwen3','krea3','zspicy','seedreamlite','gemini21'].includes(value)?value:value==='gemini'?'gemini':value==='soulpro'?'soulpro':value==='soul'?'soul':value==='fal'?'fal':'seedream';if(imageEngine==='kling'&&imageReferenceMode==='references')imageReferenceMode='base';poseMapSourceId=null;$('pose-preview-status').textContent='';if(imageEngine==='gemini21')imageProcessing='normal';$('image-processing').value=imageProcessing;setTool('image');renderReferences();prewarmSeedreamDeck();if(ownerSoulMoodMismatch()){$('soul-mood-name').textContent=moodById(moodUI.selected()).name;moodUI.close();$('soul-mood-dialog').showModal();}if(imageEngine==='zspicy')$('image-composer-prompt').focus({preventScroll:true});};
+$('image-engine').onchange=()=>{if(busy)return;closeComposerAddMenu();closeComposerLibrary();const value=$('image-engine').value;imageRatioExplicit=false;soulRatioExplicit=false;imageEngine=['gptimage','seedream55','flash','kling','qwen3','krea3','zspicy','seedreamlite','gemini21'].includes(value)?value:value==='gemini'?'gemini':value==='soulpro'?'soulpro':value==='soul'?'soul':value==='fal'?'fal':'seedream';if(imageEngine==='kling'&&imageReferenceMode==='references')imageReferenceMode='base';poseMapSourceId=null;$('pose-preview-status').textContent='';if(imageEngine==='gemini21')imageProcessing='normal';$('image-processing').value=imageProcessing;setTool('image');renderReferences();prewarmSeedreamDeck();if(ownerSoulMoodMismatch()){$('soul-mood-name').textContent=moodById(moodUI.selected()).name;moodUI.close();$('soul-mood-dialog').showModal();}if(imageEngine==='zspicy')$('image-composer-prompt').focus({preventScroll:true});};
 $('image-processing').onchange=()=>{if(busy)return;imageProcessing=$('image-processing').value==='batch'?'batch':'normal';setTool('image');};
 function updateSoulProModelUi(){
   $('hf-settings').hidden=soulProModel!=='soul2';$('soul-pro-reference-profile').hidden=soulProModel==='soul2';
@@ -3416,7 +3812,7 @@ async function api(path,options={}) {
   const generation=epoch;
   if(!owner&&path!=='/api/session')throw new Error('Sign in first.');
   const assertCurrent=()=>{if(generation!==epoch)throw new Error('Session changed.');};
-  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(new DOMException('The request timed out.', 'AbortError')),options.timeoutMs|| (path==='/api/session'?18000:path==='/api/gemini/jobs'||path==='/api/image-models/generate'?240000:path==='/api/fal/soul-pro'||path==='/api/fal/krea'||path==='/api/quotes'||path==='/api/jobs'&&options.method==='POST'?150000:path==='/api/soul/datasets'?120000:65000));requestControllers.add(controller);
   try{
     const headers={...options.headers};let b=options.body;
     if(b!==undefined&&!(b instanceof Blob)&&!(b instanceof ArrayBuffer)){headers['Content-Type']='application/json';b=JSON.stringify(b);}
@@ -3448,7 +3844,7 @@ async function api(path,options={}) {
     if(options.method==='DELETE'||path==='/api/jobs/bulk-delete'){clearAssetCache();void deviceMediaCache.clear();}return value;
   }finally{clearTimeout(timeout);requestControllers.delete(controller);}
 }
-async function action(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){notify(e.name==='AbortError'?'Request interrupted. Refresh history before trying another generation.':e.message,true);}finally{busy=false;update();}}
+async function action(fn){if(busy)return;busy=true;update();try{await fn();}catch(e){if(isPreSubmitCancelled(e))notify(e.message);else notify(e.name==='AbortError'?'Request interrupted. Refresh history before trying another generation.':e.message,true);}finally{busy=false;update();}}
 async function viewMedia(fn){const generation=epoch;try{await fn();}catch(e){if(owner&&generation===epoch)notify(e.message,true);}}
 const soul=createSoulController({api,action,notify,changed:update,owner:()=>owner,modeChanged:()=>setTool('image')});
 const upscaleResultUI=createUpscaleResultUI({
@@ -3461,7 +3857,7 @@ const upscaleResultUI=createUpscaleResultUI({
   loadSource:id=>assetBlob(id)
 });
 videoUpscaler=createVideoUpscaler({api,
-  access:()=>({signedIn:owner,falEnabled:!!config.falEnabled,generationReady:!customerMode||customerGenerationReady}),
+  access:()=>({signedIn:owner,sessionEpoch:epoch,falEnabled:!!config.falEnabled,spicyEnabled:!!config.enabled,generationReady:!customerMode||customerGenerationReady}),
   onJob:job=>{setActive(job);surfaceHistoryJob(job);refreshHistorySoon();},
   onModeChange:()=>{update();if(owner)void loadHistory().catch(e=>notify(e.message,true));}
 });
@@ -3518,7 +3914,7 @@ function transformVideoSwitch(original){
 }
 $('video-transform-original').onclick=()=>transformVideoSwitch(true);
 $('video-transform-result').onclick=()=>transformVideoSwitch(false);
-function clearResult(){resetTransformComparison();$('video-job-stage').hidden=true;upscaleResultUI.clear();previewRevision++;if(resultUrl){$('preview').removeAttribute('src');$('preview').hidden=true;}release(resultUrl);resultUrl=null;resultId=null;resultSettings=null;$('video').pause();$('video').removeAttribute('src');$('video').load();$('video').hidden=true;$('download').hidden=true;}
+function clearResult(){resetTransformComparison();$('video-job-stage').hidden=true;upscaleResultUI.clear();previewRevision++;if(resultUrl){$('preview').removeAttribute('src');$('preview').hidden=true;}release(resultUrl);resultUrl=null;resultBlob=null;resultId=null;resultSettings=null;$('save-video-photos').hidden=true;$('video').pause();$('video').removeAttribute('src');$('video').load();$('video').hidden=true;$('download').hidden=true;}
 function resetPreview(){
   clearResult();
   if(tool==='video'&&['extend','transform'].includes(mode)&&mediaRefs.firstVideo()){const clip=mediaRefs.firstVideo();$('video').src=clip.url;$('video').hidden=false;$('preview').hidden=true;$('empty').hidden=true;$('preview-label').textContent=mode==='transform'?'Original video / Transform':'Video to extend';return;}
@@ -3549,7 +3945,7 @@ function viewReference(item,index){
 }
 $('input-preview-dialog').addEventListener('close',()=>{$('input-preview-image').removeAttribute('src');});
 
-function clearMedia(){toolSourceStates.delete(tool);toolReferenceStates.delete(tool);$('reference-list').removeAttribute('aria-busy');if(tool==='video'){videoLoadJobId=null;videoLoadErrorJobId=null;++videoSelectionRevision;videoStartFrameHandoff=false;mediaRefs.clear();frameMaker?.clear();}if(tool==='image'){inspirationMoodId=null;imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();imageRatioExplicit=false;soulRatioExplicit=false;customerImagePricing?.reset();if(!fastImageHandoff.active())cancelImagePreparation();seedreamPreparer.clear();qwenPreparer.clear();poseMapSourceId=null;$('pose-preview-status').textContent='';}if(tool==='upscale')clearUpscalePrice();closeInputPreview();$('reference-progress').textContent='';imageRevision++;sourcePixels=0;sourceWidth=0;sourceHeight=0;release(sourceUrl);release(lastUrl);sourceUrl=null;lastUrl=null;file=null;sourceId=null;lastFile=null;lastSourceId=null;$('image').value='';$('last-image').value='';for(const r of references)releaseReference(r);references=[];$('reference-images').value='';$('filemeta').textContent=sourceHelp();$('last-filemeta').textContent='Leave empty for an open ending.';renderReferences();clearResult();resetPreview();update();}
+function clearMedia(){if(tool==='image'&&pvStillSourceBeforeHandoff){if(pvStillSourceBeforeHandoff.sourceUrl&&pvStillSourceBeforeHandoff.sourceUrl!==sourceUrl)release(pvStillSourceBeforeHandoff.sourceUrl);pvStillSourceBeforeHandoff=null;}toolSourceStates.delete(tool);toolReferenceStates.delete(tool);$('reference-list').removeAttribute('aria-busy');if(tool==='video'){videoLoadJobId=null;videoLoadErrorJobId=null;++videoSelectionRevision;videoStartFrameHandoff=false;mediaRefs.clear();frameMaker?.clear();}if(tool==='image'){++inspirationSceneRevision;inspirationScenePending=false;$('image-composer-generate')?.classList.remove('scene-reference-pending');inspirationMoodId=null;imageReferenceMode=preferredImageReferenceMode();closeReferenceIntent();imageRatioExplicit=false;soulRatioExplicit=false;customerImagePricing?.reset();if(!fastImageHandoff.active())cancelImagePreparation();seedreamPreparer.clear();qwenPreparer.clear();poseMapSourceId=null;$('pose-preview-status').textContent='';}if(tool==='upscale')clearUpscalePrice();closeInputPreview();$('reference-progress').textContent='';imageRevision++;sourcePixels=0;sourceWidth=0;sourceHeight=0;release(sourceUrl);release(lastUrl);sourceUrl=null;lastUrl=null;file=null;sourceId=null;lastFile=null;lastSourceId=null;$('image').value='';$('last-image').value='';for(const r of references)releaseReference(r);references=[];$('reference-images').value='';$('filemeta').textContent=sourceHelp();$('last-filemeta').textContent='Leave empty for an open ending.';renderReferences();clearResult();resetPreview();update();}
 async function inspectImage(candidate,{referenceOnly=false}={}){
   if(tool==='upscale'&&candidate?.size>20*1024*1024)candidate=await prepareUpscaleInput(candidate,{maxBytes:20*1024*1024});
   if(window.__PV_LAB_NATIVE__===1)candidate=await preparePhotoInput(candidate,{maxBytes:20*1024*1024});
@@ -3682,10 +4078,10 @@ function renderReferences(){
     const available=usesReferenceGuidance()?REFERENCE_ROLES:REFERENCE_ROLES.filter(([id])=>!['base','composition','detail'].includes(id));
     for(const [value,label] of available)role.add(new Option(label,value));
     if(r.role&&!available.some(([id])=>id===r.role))role.add(new Option(r.role+' (image role)',r.role));
-    if(imageEngine==='soulpro')r.role='identity';role.value=r.role||'none';role.disabled=busy||imageEngine==='soulpro';if(imageEngine==='soulpro')role.hidden=true;
+    role.value=r.role||'none';role.disabled=busy||imageEngine==='soulpro';if(imageEngine==='soulpro')role.hidden=true;
     role.onchange=()=>{
       if(role.value==='base'&&usesReferenceGuidance()){setBaseReference(r);return;}
-      r.role=role.value;r.target=r.role==='outfit'?'full':'';autoPreview=null;
+      r.role=role.value;r.roleExplicit=true;r.target=r.role==='outfit'?'full':'';autoPreview=null;
       if(imageEngine==='fal'){poseMapSourceId=null;$('pose-preview-status').textContent='Pose changed. Preview again if you want to inspect it.';}
       renderReferences();update();
     };
@@ -3773,6 +4169,7 @@ async function addReferences(list,ids=[],labels=[]){
       if(e!==epoch||!owner||tool!==selectedTool||references!==selectedReferences){releaseReference(item);return;}
       item.id=item.file===incoming[i]?(ids[i]||null):null;item.role=imageEngine==='soulpro'?'identity':labels[i]?.role||'none';item.note=imageEngine==='soulpro'?'':labels[i]?.note||'';item.target=labels[i]?.target||'';
        item.elementId=labels[i]?.elementId||null;item.elementName=labels[i]?.elementName||'';item.elementCategory=labels[i]?.elementCategory||'';
+       item.characterView=labels[i]?.characterView;item.roleExplicit=labels[i]?.roleExplicit;item.characterSignature=labels[i]?.characterSignature;item.characterShot=labels[i]?.characterShot;
        item.elementView=labels[i]?.elementView;item.elementCount=labels[i]?.elementCount;if(usesReferenceGuidance()){if(!referencesOnly()&&!references.length){item.nonBaseRole=item.role==='base'?'none':item.role;item.role='base';}else if(item.role==='base')item.role='none';}
        const characterIndex=tool==='image'&&usesReferenceGuidance()&&!item.elementId?references.findIndex(ref=>ref.elementCategory==='characters'):-1;
        if(characterIndex>=0)references.splice(characterIndex,0,item);else references.push(item);added++;toWarm.push(item);
@@ -3802,9 +4199,9 @@ async function addReferences(list,ids=[],labels=[]){
   }
 }
 
-function referenceLimit(){if(tool==='image'&&['seedream','seedream55'].includes(imageEngine)&&moodUI.selected()==='80s-film'&&moodUI.intensity()===100&&imageReferenceMode==='base')return 9;if(tool==='image'&&moodUI.selected()==='hong-kong-nights'){const slots={seedream55:7,seedream:7,seedreamlite:7,gemini:7,gemini21:7,krea3:1,qwen3:0};if(Object.hasOwn(slots,imageEngine))return slots[imageEngine];}if(tool==='image'&&(moodUI.selected()==='fisheye-2000'||(moodUI.selected()==='hyper-pop'&&moodUI.intensity()>34))&&['seedream55','seedream','seedreamlite','gemini','gemini21'].includes(imageEngine))return 8;if(tool==='image'&&imageEngine==='krea3')return 4;if(tool==='image'&&imageEngine==='flash')return 10;if(tool==='image'&&imageEngine==='qwen3')return 3;if(tool==='image'&&imageEngine==='zspicy')return 0;if(tool==='image'&&imageEngine==='kling')return 1;return tool==='video'&&mode==='transform'?8:tool==='video'?VIDEO_MODELS[engine].maxImages:tool==='image'&&imageEngine==='soulpro'?4:tool==='image'&&imageEngine==='soul'?soul.referenceLimit():tool==='image'&&imageEngine==='fal'?5:10-builtInMoodReferenceCount({type:tool,mode:'image',engine:imageEngine,moodId:moodUI.selected()});}
+function referenceLimit(){if(tool==='image'&&['seedream','seedream55'].includes(imageEngine)&&moodUI.selected()==='80s-film'&&moodUI.intensity()===100&&imageReferenceMode==='base')return 9;if(tool==='image'&&moodUI.selected()==='hong-kong-nights'){const slots={gptimage:8,seedream55:7,seedream:7,seedreamlite:7,gemini:7,gemini21:7,krea3:1,qwen3:0};if(Object.hasOwn(slots,imageEngine))return slots[imageEngine];}if(tool==='image'&&(moodUI.selected()==='fisheye-2000'||(moodUI.selected()==='hyper-pop'&&moodUI.intensity()>34))&&['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21'].includes(imageEngine))return 8;if(tool==='image'&&imageEngine==='krea3')return 4;if(tool==='image'&&imageEngine==='flash')return 10;if(tool==='image'&&imageEngine==='qwen3')return 3;if(tool==='image'&&imageEngine==='zspicy')return 0;if(tool==='image'&&imageEngine==='kling')return 1;return tool==='video'&&mode==='transform'?8:tool==='video'?VIDEO_MODELS[engine].maxImages:tool==='image'&&imageEngine==='soulpro'?4:tool==='image'&&imageEngine==='soul'?soul.referenceLimit():tool==='image'&&imageEngine==='fal'?5:10-builtInMoodReferenceCount({type:tool,mode:'image',engine:imageEngine,moodId:moodUI.selected()});}
 function configureVideoControls(){
-  const isVideo=tool==='video',model=VIDEO_MODELS[engine],sd=engine==='seedance',sd15=engine==='seedance15',sd4k=engine==='seedance4k',kling3=engine==='kling3',
+  const isVideo=tool==='video',model=VIDEO_MODELS[engine],sd=engine==='seedance',sd15=engine==='seedance15',sd4k=engine==='seedance4k',kling3=engine==='kling3',magi=engine==='magi2',
     h3=engine==='h3',h3max=engine==='h3max',h3spicy=engine==='h3spicy',h3maxfal=engine==='h3maxfal',omni=engine==='omni',minimax=h3||h3max||h3spicy||h3maxfal;
   // Resolve unsupported modes before calculating which panels are visible.
   if(!model.modes.includes(mode))mode=model.modes[0];
@@ -3829,24 +4226,24 @@ function configureVideoControls(){
   $('video-media-label').textContent=mode==='transform'?'Original video':mode==='extend'?'Video to extend':'Video references';
   $('video-media-title').textContent=mode==='transform'?'Drop video or browse':mode==='extend'?'Add a video':'Add motion or camera references';
   $('video-references').multiple=!['extend','transform'].includes(mode);
-  $('video-media-drop').querySelector('small').textContent=mode==='transform'?'MP4 / MOV · 4–30 sec · up to 20 MiB':'MP4 / MOV · 2–30 sec · up to 20 MiB';
+  $('video-media-drop').querySelector('small').textContent=mode==='transform'?'MP4 · 4–30 sec · up to 20 MiB':'MP4 / MOV · 2–30 sec · up to 20 MiB';
   $('video-model-control').hidden=!isVideo;$('video-engine').value=engine;
   $('mode-start').hidden=!isVideo||!model.modes.includes('start');
   $('mode-reference').hidden=!isVideo||!model.modes.includes('reference');
   $('mode-text').hidden=!isVideo||!model.modes.includes('text');
   for(const m of ['start','reference','text']){$('mode-'+m).classList.toggle('active',mode===m);$('mode-'+m).setAttribute('aria-selected',String(mode===m));}
   $('start-mode').hidden=tool==='image'&&imageEngine!=='soulpro'||isVideo&&mode!=='start';$('reference-mode').hidden=tool==='upscale'||isVideo&&!['reference','extend','transform'].includes(mode)||tool==='image'&&['soul','soulpro'].includes(imageEngine);
-  $('reference-media').hidden=!isVideo||!sd||!['reference','extend','transform'].includes(mode);
+  $('reference-media').hidden=!isVideo||!(sd||magi)||!['reference','extend','transform'].includes(mode);
   $('start-frame-maker').hidden=!isVideo||mode!=='reference'||!['wan','wanprime','h3','omni'].includes(engine);
   if(isVideo){
     $('duration-control').hidden=false;
     $('duration').hidden=mode==='transform';
     const ratio=$('ratio').value,duration=Number($('duration').value)||15;
-    const ratios=['extend','transform'].includes(mode)?['auto']:kling3?(mode==='start'?['auto']:['16:9','9:16','1:1']):omni?model.ratios:(sd||sd4k||minimax)&&mode==='start'?['auto']:(!sd&&!minimax&&mode==='start'?[...model.ratios,'21:9']:model.ratios);
+    const ratios=['extend','transform'].includes(mode)?['auto']:magi?model.ratios.filter(r=>r!=='auto'||mode==='start'):kling3?(mode==='start'?['auto']:['16:9','9:16','1:1']):omni?model.ratios:(sd||sd4k||minimax)&&mode==='start'?['auto']:(!sd&&!minimax&&mode==='start'?[...model.ratios,'21:9']:model.ratios);
     const defaultRatio=omni?'16:9':sd&&mode==='start'?'auto':ratios.includes(ratio)?ratio:(ratios.includes('auto')?'auto':ratios[0]);
     options('ratio',ratios,defaultRatio);
     $('ratio').parentElement.hidden=['extend','transform'].includes(mode)||kling3&&mode==='start'||(sd||sd4k||minimax)&&mode==='start'&&!omni;
-    const durations=(sd||sd15||sd4k||minimax||omni||kling3)?Array.from({length:model.maxSeconds-model.minSeconds+1},(_,i)=>i+model.minSeconds):[5,10,15,30];
+    const durations=(sd||sd15||sd4k||minimax||omni||kling3||magi)?Array.from({length:model.maxSeconds-model.minSeconds+1},(_,i)=>i+model.minSeconds):[5,10,15,30];
     $('duration').replaceChildren(...durations.map(n=>new Option(n+' sec',String(n))));
     if(duration>=model.minSeconds&&duration<=30&&!([...$('duration').options].some(o=>Number(o.value)===duration)))$('duration').add(new Option(duration+' sec',String(duration)));
     $('duration').value=duration>=model.minSeconds&&duration<=model.maxSeconds?duration:Math.max(5,model.minSeconds);
@@ -3855,12 +4252,12 @@ function configureVideoControls(){
     $('resolution').value=model.resolutions.includes(currentResolution)?currentResolution:(model.resolutions.includes('768p')?'768p':model.resolutions[0]);
     $('engine-name').textContent=model.label.toUpperCase();
     $('mode-heading').textContent=mode==='transform'?'Transform video':'Create video';
-    $('prompt').maxLength=kling3?2500:h3maxfal||omni?6000:minimax?7000:sd||sd15||sd4k?5000:6000;
+    $('prompt').maxLength=magi?15000:kling3?2500:h3maxfal||omni?6000:minimax?7000:sd||sd15||sd4k?5000:6000;
     $('prompt-label').textContent='Prompt';
     $('prompt').placeholder=mode==='transform'?'Optional: refine the character replacement…':mode==='extend'?'Describe what happens next…':'Describe the movement, scene and sound…';
     $('seed').closest('details').hidden=['extend','transform'].includes(mode)||kling3||sd15&&$('resolution').value==='1080p';
     $('video-price-hint').textContent=mode==='transform'?'Source and output video can both be billed. Review the live credit price before confirming.':sd15?'Low-cost choice · 720p with audio off is especially economical. Your exact price is reviewed before generation.':sd?'Longer scenes cost more. For inexpensive short clips, choose Seedance 1.5 Pro. Exact price is checked before generation.':'Your exact video price is checked before generation.';
-    $('video-model-note').textContent=kling3?'Kling 3.0 via SpicyAPI · 1080p · 3–15s · Text or one Start frame, optional end frame. Audio starts off. Your exact PV credit price comes from the live provider quote before generation. Kling applies its own content restrictions.':sd15?'Seedance 1.5 Pro / 4–12s / 480p–1080p / Start or Text / optional camera lock. Switch sound off for economical motion loops. SpicyAPI describes this route as uncensored, meaning no added platform scan. The model may still reject requests and its content rules apply. At 1080p no closing frame or fixed seed is supported.':sd4k?'Seedance 2.5 · 4K / 4–30s / Start frame / upscaled 4K delivery from a native up-to-1080p render. This premium output costs substantially more. Review the live credit price before creating.':sd&&mode==='transform'?'Seedance Video Edit via Higgsfield / Replace Character / one 4–30s source video + up to eight identity photographs / 480p–1080p. Original scene and motion are edit guidance, not a guaranteed frame-perfect lock. Source and output may both be billable. Provider policies still apply.':sd?'Seedance 2.5 Standard / 4–30s / up to 1080p. Start frame follows your image ratio. Reference mode supports image, video and audio guidance. SpicyAPI describes Start, Text and Reference modes as uncensored: it adds no content scan, but the model can still refuse. Extend continues one source video: SpicyAPI for video only, Higgsfield when character or image references are attached. Review the selected provider and live price before confirming; provider and model rules apply.':h3maxfal?'H3 Max Reference on fal.ai / 5–15s / 480p–1080p / up to 12 image references. fal.ai safety checking is enabled, and provider/model/account rules can reject a request.':omni?'Gemini Omni Flash 1.1 on fal.ai / 3–10s / 360p–4K / Start, Reference and Text modes. Google/fal safety filters apply.':engine==='wanprime'?'Wan 3.0 Prime / faster Wan render / 2–30s / 480p–1080p / same Start frame and Reference modes as Wan 3.0. Higher live provider price.':engine==='h3'||engine==='h3max'||engine==='h3spicy'?'MiniMax H3 family on SpicyAPI. Available modes and resolution depend on the selected variant.':'Wan 3.0 / Start frame or image references. 21:9 start-frame mode makes a private local center crop, keeps your original, then uses Wan adaptive ratio because Wan rejects an explicit 21:9 parameter. Provider policies and model refusals apply.';
+    $('video-model-note').textContent=magi?'MAGI-2 by Sand.ai via SpicyAPI / 1080p / 4–30s / Text, Start frame with optional end frame, or Reference set with up to 10 images, 5 videos and 5 audio clips. Strict SFW filters apply. Your exact price is checked before confirmation.':kling3?'Kling 3.0 via SpicyAPI · 1080p · 3–15s · Text or one Start frame, optional end frame. Audio starts off. Your exact PV credit price comes from the live provider quote before generation. Kling applies its own content restrictions.':sd15?'Seedance 1.5 Pro / 4–12s / 480p–1080p / Start or Text / optional camera lock. Switch sound off for economical motion loops. SpicyAPI describes this route as uncensored, meaning no added platform scan. The model may still reject requests and its content rules apply. At 1080p no closing frame or fixed seed is supported.':sd4k?'Seedance 2.5 · 4K / 4–30s / Start frame / upscaled 4K delivery from a native up-to-1080p render. This premium output costs substantially more. Review the live credit price before creating.':sd&&mode==='transform'?'Seedance Video Edit via Higgsfield / Replace Character / one 4–30s source video + up to eight identity photographs / 480p–1080p. Original scene and motion are edit guidance, not a guaranteed frame-perfect lock. Source and output may both be billable. Provider policies still apply.':sd?'Seedance 2.5 Standard / 4–30s / up to 1080p. Start frame follows your image ratio. Reference mode supports image, video and audio guidance. SpicyAPI describes Start, Text and Reference modes as uncensored: it adds no content scan, but the model can still refuse. Extend continues one source video through SpicyAPI only, without extra photos. Reference set accepts images plus video but creates a new shot. Review the bound price before confirming; provider and model rules apply.':h3maxfal?'H3 Max Reference on fal.ai / 5–15s / 480p–1080p / up to 12 image references. fal.ai safety checking is enabled, and provider/model/account rules can reject a request.':omni?'Gemini Omni Flash 1.1 on fal.ai / 3–10s / 360p–4K / Start, Reference and Text modes. Google/fal safety filters apply.':engine==='wanprime'?'Wan 3.0 Prime / faster Wan render / 2–30s / 480p–1080p / same Start frame and Reference modes as Wan 3.0. Higher live provider price.':engine==='h3'||engine==='h3max'||engine==='h3spicy'?'MiniMax H3 family on SpicyAPI. Available modes and resolution depend on the selected variant.':'Wan 3.0 / Start frame or image references. 21:9 start-frame mode makes a private local center crop, keeps your original, then uses Wan adaptive ratio because Wan rejects an explicit 21:9 parameter. Provider policies and model refusals apply.';
   }
   $('reference-drop').querySelector('small').textContent=tool==='image'&&imageEngine==='zspicy'?'Text-only model · no reference photos':'JPG / PNG / WebP · up to '+referenceLimit()+' photos';
   $('reference-drop').querySelector('span').textContent=isVideo&&mode==='transform'?'Add character photographs':isVideo?'Upload images':'Add identity, wardrobe or set references';
@@ -3877,7 +4274,7 @@ function setMode(nextMode){
   const modes=VIDEO_MODELS[engine].modes;mode=modes.includes(nextMode)?nextMode:modes[0];
   if(mode!=='extend'&&['text','start','reference'].includes(mode))lastVideoCreateMode=mode;
   if(activeVideoEffect&&mode!==activeVideoEffect.mode)activeVideoEffect=null;
-  configureVideoControls();resetPreview();update();refreshEffectsView();
+  configureVideoControls();if(engine==='magi2')mediaRefs.syncLimits();resetPreview();update();refreshEffectsView();
 }
 $('mode-extend').onclick=()=>{if(!busy)setMode('extend');};
 $('extend-reference-switch').onclick=()=>{if(!busy&&seedanceExtendReferencesBlocked()){
@@ -3892,26 +4289,32 @@ $('video-engine').onchange=()=>{
   const requested=$('video-engine').value;
   if(!Object.hasOwn(VIDEO_MODELS,requested)||!videoSelectionEngines().includes(requested)){$('video-engine').value=engine;notify('The backend has not enabled this model yet.',true);videoModelPicker.sync();return;}
   if(references.length>VIDEO_MODELS[requested].maxImages){$('video-engine').value=engine;notify('Remove excess references or save an image pack before choosing this model.',true);videoModelPicker.sync();return;}
-  if(requested!=='seedance'&&mediaRefs.count()){$('video-engine').value=engine;notify('Remove video/audio references before changing model. Your inputs have been kept.',true);videoModelPicker.sync();return;}
+  if(!['seedance','magi2'].includes(requested)&&mediaRefs.count()){$('video-engine').value=engine;notify('Remove video/audio references before changing model. Your inputs have been kept.',true);videoModelPicker.sync();return;}
+  if(requested==='magi2'&&(mediaRefs.labels('video').length>5||mediaRefs.labels('audio').length>5)){$('video-engine').value=engine;notify('MAGI-2 accepts at most five video and five audio references. Remove excess references first.',true);videoModelPicker.sync();return;}
   const previousEngine=engine;
   engine=requested;activeVideoEffect=null;currentQuote=null;if($('quote-dialog').open)$('quote-dialog').close();
   if(engine==='seedance'&&previousEngine!=='seedance'&&mode==='start'&&!file)mode='reference';
   if(engine==='seedance'){$('duration').value='5';$('resolution').value='720p';$('audio').checked=true;}
   else if(engine==='seedance15'){$('duration').value='5';$('resolution').value='720p';$('audio').checked=false;$('video-camera-lock').checked=false;}
   else if(engine==='seedance4k'){$('duration').value='5';$('resolution').value='4k';}
+  else if(engine==='magi2'){$('duration').value='5';$('resolution').value='1080p';$('audio').checked=false;}
   else if(engine==='kling3'){$('duration').value='5';$('resolution').value='1080p';$('audio').checked=false;}
   else if(engine==='h3'){$('duration').value='5';$('resolution').value='768p';}
   else if(engine==='h3max'){$('duration').value='5';$('resolution').value='768p';}
   else if(engine==='h3spicy'){$('duration').value='5';$('resolution').value='768p';}
   else if(engine==='h3maxfal'){$('duration').value='5';$('resolution').value='768p';mode='reference';}
   else if(engine==='omni'){$('duration').value='8';$('resolution').value='720p';}
-  configureVideoControls();resetPreview();update();refreshEffectsView();
+  configureVideoControls();mediaRefs.syncLimits();resetPreview();update();refreshEffectsView();
 };
 const mediaRefs=createMediaReferences({element:$,owner:()=>owner,busy:()=>busy,epoch:()=>epoch,action,changed:()=>{autoPreview=null;if(tool==='video'&&['extend','transform'].includes(mode))resetPreview();update();},
-  videoMax:()=>tool==='video'&&['extend','transform'].includes(mode)?1:10,
+  videoMax:()=>tool==='video'&&['extend','transform'].includes(mode)?1:engine==='magi2'?5:10,
+  audioMax:()=>engine==='magi2'?5:10,
    videoMin:()=>tool==='video'&&mode==='transform'?4:2,
+    videoCostEnabled:()=>tool==='video'&&engine==='seedance'&&mode==='reference',
+    quoteDuration:()=>Number($('duration').value),
+    referenceTag:(kind,i)=>engine==='magi2'?'@'+(kind==='video'?'video_':'audio_')+(i+1):'@'+(kind==='video'?'Video':'Audio')+(i+1),
    upload:async snapshot=>(await api('/api/reference-uploads',{method:'POST',headers:{'Content-Type':snapshot.type,'X-Filename':encodeURIComponent(snapshot.name||'reference')},body:snapshot})).id,assetFile});
-async function uploadAsset(snapshot,{replacementJobId=null}={}){const data=await api('/api/uploads',{method:'POST',headers:{'Content-Type':snapshot.type,'X-Filename':encodeURIComponent(snapshot.name||'source.png'),...(replacementJobId?{'X-Replacement-Job-Id':replacementJobId}:{})},body:snapshot});return data.id;}
+function uploadAsset(snapshot,options){return uploadReferenceAsset(api,snapshot,options);}
 async function ensureSource(){if(sourceId)return sourceId;const snapshot=file,rev=imageRevision,session=epoch,selectedTool=tool;if(!snapshot)throw new Error(tool==='upscale'?'Choose an image to upscale first.':'Choose a start frame first.');const id=await uploadAsset(snapshot);if(!owner||epoch!==session||tool!==selectedTool||file!==snapshot||rev!==imageRevision)throw new Error('Image or Studio changed during upload. Please try again.');sourceId=id;return id;}
 async function ensureLast(){
   if(!lastFile)return null;
@@ -3943,8 +4346,8 @@ async function ensureReferences(){
   }
   return selected.map(r=>r.id);
 }
-async function ensureInputs(){if(tool==='video'&&['extend','transform'].includes(mode)){const ids=references.length?await ensureReferences():[];const inputs=await mediaRefs.inputs();if(inputs.referenceVideoIds.length!==1)throw new Error(mode==='transform'?'Choose one original video to transform.':'Choose exactly one video to extend.');if(mode==='transform'&&!ids.length)throw new Error('Add character reference photographs before transforming.');return {sourceId:inputs.referenceVideoIds[0],lastSourceId:null,referenceSourceIds:ids,referenceVideoIds:inputs.referenceVideoIds,referenceAudioIds:[]};}if(imageEngine==='soulpro'&&tool==='image')return {sourceId:await ensureSource(),lastSourceId:null,referenceSourceIds:[]};if(isReinterpret())return {sourceId:await ensureSource(),lastSourceId:null,referenceSourceIds:[]};if(tool==='image'&&imageEngine==='soul'){if(references.length)throw new Error('This LoRA mode cannot edit an input photo. Nothing was submitted.');return {sourceId:null,lastSourceId:null,referenceSourceIds:[]};}if(tool==='video'&&engine==='kling3'&&mode==='text')return {sourceId:null,lastSourceId:null,referenceSourceIds:[]};if(tool==='video'&&['seedance','seedance15','h3','h3max','h3maxfal','omni'].includes(engine)){if(mode==='text')return {sourceId:null,lastSourceId:null,referenceSourceIds:[],referenceVideoIds:[],referenceAudioIds:[]};if(mode==='reference'){const ids=references.length?await ensureReferences():[];return {sourceId:ids[0]||null,lastSourceId:null,referenceSourceIds:ids,...(engine==='seedance'?await mediaRefs.inputs():{referenceVideoIds:[],referenceAudioIds:[]})};}}if(tool==='upscale')return {sourceId:await ensureSource(),lastSourceId:null,referenceSourceIds:[]};if(tool==='image'&&!imageInputReferences().length)return {sourceId:null,lastSourceId:null,referenceSourceIds:[]};if(tool==='image'||mode==='reference'){const ids=await ensureReferences();return {sourceId:ids[0],lastSourceId:null,referenceSourceIds:ids};}return {sourceId:await ensureSource(),lastSourceId:await ensureLast(),referenceSourceIds:[]};}
-function applyConfig(c){c={...config,...c};config=c;const seedream55Option=$('image-engine').querySelector('[value=seedream55]');if(seedream55Option)seedream55Option.disabled=c.seedream55Enabled!==true;if(imageEngine==='seedream55'&&c.seedream55Enabled!==true){imageEngine='seedream';$('image-engine').value='seedream';setTool(tool);}hf.configure(c.higgsfieldEnabled);updateSoulProModelUi();soul.configure(c);$('soul-launch-note').textContent=c.soulTrainingEnabled?'FAL training is ready. Train from 20–80 photos, then use the character in Image.':'FAL training is not available on this Worker.';$('soul-launch-manage').disabled=!c.soulTrainingEnabled;const soulOption=$('image-engine').querySelector('[value=soul]'),soulProOption=$('image-engine').querySelector('[value=soulpro]'),falOption=$('image-engine').querySelector('[value=fal]');if(soulOption){soulOption.hidden=!!c.customer||!owner;soulOption.disabled=!c.soulTrainingEnabled||!!c.customer;}if(soulProOption)soulProOption.disabled=false;if(falOption)falOption.disabled=!c.falEnabled;if((imageEngine==='soul'&&!c.soulTrainingEnabled)||((imageEngine==='fal'||imageEngine==='soulpro'&&!isSoul2())&&!c.falEnabled)){imageEngine=c.seedream55Enabled===true?'seedream55':'seedream';$('image-engine').value=imageEngine;setTool(tool);}for(const option of $('video-engine').options){option.disabled=!videoSelectionEngines().includes(option.value);}$('connection-status').textContent=(c.enabled?'SpicyAPI connected':'SpicyAPI disconnected')+(c.geminiEnabled?' · Gemini connected':'')+(c.openrouterEnabled?' · OpenRouter connected':'')+(c.soulTrainingEnabled?' · FAL training ready':'')+(c.falEnabled?' · FAL controls ready':'')+' / Private archive ready';update();}
+async function ensureInputs(){if(tool==='video'&&['extend','transform'].includes(mode)){const ids=references.length?await ensureReferences():[];const inputs=await mediaRefs.inputs();if(inputs.referenceVideoIds.length!==1)throw new Error(mode==='transform'?'Choose one original video to transform.':'Choose exactly one video to extend.');if(mode==='transform'&&!ids.length)throw new Error('Add character reference photographs before transforming.');return {sourceId:inputs.referenceVideoIds[0],lastSourceId:null,referenceSourceIds:ids,referenceVideoIds:inputs.referenceVideoIds,referenceAudioIds:[]};}if(imageEngine==='soulpro'&&tool==='image')return {sourceId:await ensureSource(),lastSourceId:null,referenceSourceIds:[]};if(isReinterpret())return {sourceId:await ensureSource(),lastSourceId:null,referenceSourceIds:[]};if(tool==='image'&&imageEngine==='soul'){if(references.length)throw new Error('This LoRA mode cannot edit an input photo. Nothing was submitted.');return {sourceId:null,lastSourceId:null,referenceSourceIds:[]};}if(tool==='video'&&engine==='kling3'&&mode==='text')return {sourceId:null,lastSourceId:null,referenceSourceIds:[]};if(tool==='video'&&['seedance','seedance15','h3','h3max','h3maxfal','omni','magi2'].includes(engine)){if(mode==='text')return {sourceId:null,lastSourceId:null,referenceSourceIds:[],referenceVideoIds:[],referenceAudioIds:[]};if(mode==='reference'){const ids=references.length?await ensureReferences():[];return {sourceId:ids[0]||null,lastSourceId:null,referenceSourceIds:ids,...(['seedance','magi2'].includes(engine)?await mediaRefs.inputs():{referenceVideoIds:[],referenceAudioIds:[]})};}}if(tool==='upscale')return {sourceId:await ensureSource(),lastSourceId:null,referenceSourceIds:[]};if(tool==='image'&&!imageInputReferences().length)return {sourceId:null,lastSourceId:null,referenceSourceIds:[]};if(tool==='image'||mode==='reference'){const ids=await ensureReferences();return {sourceId:ids[0],lastSourceId:null,referenceSourceIds:ids};}return {sourceId:await ensureSource(),lastSourceId:await ensureLast(),referenceSourceIds:[]};}
+function applyConfig(c){c={...config,...c};config=c;const gptOption=$('image-engine').querySelector('[value=gptimage]');if(gptOption)gptOption.disabled=c.gptImageEnabled!==true;if(imageEngine==='gptimage'&&c.gptImageEnabled!==true){imageEngine='seedream';$('image-engine').value='seedream';setTool(tool);}const seedream55Option=$('image-engine').querySelector('[value=seedream55]');if(seedream55Option)seedream55Option.disabled=c.seedream55Enabled!==true;if(imageEngine==='seedream55'&&c.seedream55Enabled!==true){imageEngine='seedream';$('image-engine').value='seedream';setTool(tool);}hf.configure(c.higgsfieldEnabled);updateSoulProModelUi();soul.configure(c);$('soul-launch-note').textContent=c.soulTrainingEnabled?'FAL training is ready. Train from 20–80 photos, then use the character in Image.':'FAL training is not available on this Worker.';$('soul-launch-manage').disabled=!c.soulTrainingEnabled;const soulOption=$('image-engine').querySelector('[value=soul]'),soulProOption=$('image-engine').querySelector('[value=soulpro]'),falOption=$('image-engine').querySelector('[value=fal]');if(soulOption){soulOption.hidden=!!c.customer||!owner;soulOption.disabled=!c.soulTrainingEnabled||!!c.customer;}if(soulProOption)soulProOption.disabled=false;if(falOption)falOption.disabled=!c.falEnabled;if((imageEngine==='soul'&&!c.soulTrainingEnabled)||((imageEngine==='fal'||imageEngine==='soulpro'&&!isSoul2())&&!c.falEnabled)){imageEngine=c.seedream55Enabled===true?'seedream55':'seedream';$('image-engine').value=imageEngine;setTool(tool);}for(const option of $('video-engine').options){option.disabled=!videoSelectionEngines().includes(option.value);}$('connection-status').textContent=(c.enabled?'SpicyAPI connected':'SpicyAPI disconnected')+(c.geminiEnabled?' · Gemini connected':'')+(c.openrouterEnabled?' · OpenRouter connected':'')+(c.soulTrainingEnabled?' · FAL training ready':'')+(c.falEnabled?' · FAL controls ready':'')+' / Private archive ready';update();}
 function connection(){if(!owner||customerMode)return;$('api-key').value='';$('daily-limit').value=config.dailyLimitUsd||10;$('terms').checked=false;$('disconnect').hidden=!config.configured;$('key-note').textContent=config.configured?'A key is stored encrypted. Leave blank to keep it, or paste a replacement.':'Stored encrypted on your private backend. Never committed to GitHub or saved in browser storage.';$('connect-notice').textContent='';$('connect-dialog').showModal();}
 $('connect-form').addEventListener('submit',async e=>{e.preventDefault();$('connect-save').disabled=true;try{const data=await api('/api/settings',{method:'POST',body:{apiKey:$('api-key').value,dailyLimitUsd:Number($('daily-limit').value),enabled:true,termsConfirmed:$('terms').checked}});$('api-key').value='';applyConfig(data.config);$('connect-dialog').close();notify('Provider key connected. Images and Upscale start on click; Video keeps price review.');}catch(error){$('connect-notice').textContent=error.message;}finally{$('connect-save').disabled=false;}});
 $('disconnect').onclick=async()=>{if(!confirm('Remove the stored provider key? Your private history stays.'))return;try{applyConfig((await api('/api/settings',{method:'DELETE'})).config);$('api-key').value='';$('connect-dialog').close();notify('Generation disconnected.');}catch(e){$('connect-notice').textContent=e.message;}};
@@ -4081,6 +4484,10 @@ $('upscale-check-price').onclick=()=>action(async()=>{
 async function submitQuotedGeneration(q, expectedEpoch=epoch) {
   if(!owner||epoch!==expectedEpoch)throw new Error('Session changed.');
   if(!q||!Number.isFinite(q.expiresAt)||Date.now()>=q.expiresAt)throw new Error('Quote expired. No generation submitted. Please try again.');
+  if(tool==='upscale'&&q.settings?.mode==='upscale'){
+    await waitForGenerationWindow({kind:'Upscale',current:()=>owner&&epoch===expectedEpoch&&tool==='upscale'});
+    if(Date.now()>=q.expiresAt)throw new Error('Upscale quote expired before submission. Nothing charged.');
+  }
   // Retain the same quote ID through the session-safe request helper. Never reprice/retry a paid task here.
   const data=await api(q.provider==='Higgsfield'&&q.settings?.type==='image'?'/api/higgsfield/generate':'/api/jobs',{method:'POST',body:{quoteId:q.id,confirm:true}});
   if(q.settings?.type==='image'&&moodDiscoveryOpen)setMoodDiscoveryOpen(false);
@@ -4180,39 +4587,79 @@ $('generate').onclick=async()=>{if(tool==='image')return submitImageSnapshot();
     await submitQuotedGeneration(q,sessionEpoch);
     return;
   }
-  if(selectedTool==='video'&&['seedance','seedance15','seedance4k','h3maxfal','omni','kling3'].includes(engine)&&(q.settings.engine!==engine||q.settings.mode!==mode||q.settings.model!==VIDEO_MODELS[engine].endpoints[mode]))throw new Error('Provider quote does not match the selected video model and mode. Nothing was submitted.');
+  if(selectedTool==='video'&&['seedance','seedance15','seedance4k','h3maxfal','omni','kling3','magi2'].includes(engine)&&(q.settings.engine!==engine||q.settings.mode!==mode||q.settings.model!==VIDEO_MODELS[engine].endpoints[mode]))throw new Error('Provider quote does not match the selected video model and mode. Nothing was submitted.');
   if(customerMode&&(!Number.isSafeInteger(q.creditCost)||q.creditCost<1))throw new Error('No verified PV LAB credit price was returned. Nothing submitted.');
   currentQuote=q;const isImage=q.settings.type==='image',modeName=q.settings.mode==='transform'?'Replace Character / Video Edit':q.settings.mode==='extend'?'Extend Video':q.settings.mode==='text'?'Text to Video':q.settings.mode==='reference'?'Reference to Video':'Image to Video';
-  $('quote-settings').textContent=q.settings.mode==='upscale'?`Image Upscaler / ${q.settings.resolution.toUpperCase()} / ${q.settings.outputFormat.toUpperCase()} / source ratio kept`:isImage?`${imageModelLabel(q.settings)} / ${q.settings.referenceSourceIds.length?'Reference Edit':'Text to Image'} / ${q.settings.resolution.toUpperCase()} / ${q.settings.aspectRatio}`:`${videoLabel(q.settings)} / ${modeName} / ${q.settings.duration}s / ${q.settings.resolution} / ${q.provider}`;
+  $('quote-settings').textContent=q.settings.mode==='upscale'?`Image Upscaler / ${q.settings.resolution.toUpperCase()} / ${q.settings.outputFormat.toUpperCase()} / source ratio kept`:isImage?`${imageModelLabel(q.settings)} / ${q.settings.referenceSourceIds.length?'Reference Edit':'Text to Image'} / ${q.settings.resolution.toUpperCase()} / ${q.settings.aspectRatio}`:q.settings.mode==='transform'?`${videoLabel(q.settings)} / Replace Character / ${q.settings.sourceDurationSeconds}s original / ${q.settings.resolution}`:`${videoLabel(q.settings)} / ${modeName} / ${q.settings.duration}s / ${q.settings.resolution} / ${customerMode?'PV LAB':q.provider}`;
   const quotedCredits=Number.isSafeInteger(q.creditCost)&&q.creditCost>0?q.creditCost.toLocaleString()+' credits':'Price unavailable';
   const videoLabels=customerMode&&!isImage?videoCustomerQuoteLabels(q.creditCost):null;
-  $('quote-price').textContent=videoLabels?.primary||(customerMode?quotedCredits:money(q.estimatedUsd));
-  $('quote-limit').textContent=videoLabels?.detail||(customerMode?`Credit maximum reserved: ${quotedCredits}`:q.priceIsEstimate?`Estimated provider charge: ${money(q.maxUsd)} USD`:`Quoted maximum: ${money(q.maxUsd)} USD`);
-  $('confirm-generation').textContent=videoLabels?.confirm||'Confirm & generate';
+  const editEstimate=transformEditQuoteEstimate(q);
+  const referenceOwnerEstimate=!customerMode?seedanceReferenceOwnerEstimate(q):null;
+  const sourceBillable=q.settings.engine==='seedance'&&q.settings.mode==='reference'&&Number.isInteger(q.settings.referenceBillableVideoSeconds)?q.settings.referenceBillableVideoSeconds:0;
+  const referenceCostWarning=sourceBillable>0&&sourceBillable>q.settings.duration;
+  const conservativeExtend=q.settings.type==='video'&&q.settings.engine==='seedance'&&q.settings.mode==='extend'&&q.settings.provider==='spicy';
+  const extendFinalEstimate=conservativeExtend&&!customerMode?seedanceExtendQuoteEstimate(q):null;
+  const fixedTransformRetail=customerMode&&q.settings.mode==='transform'&&q.settings.transformFixedChargeVersion==='source-seconds-v1'&&Number.isSafeInteger(q.creditCost)&&q.creditCost>=7;
+  // Never expose supplier preauthorization mechanics in the customer price review.
+  // Customers must still see the actual maximum PV credits debited on confirmation:
+  // showing only the estimated final cost would misrepresent the temporary debit.
+  $('quote-price').textContent=conservativeExtend?(customerMode?q.creditCost.toLocaleString()+' PV credits':extendFinalEstimate?'~'+money(extendFinalEstimate.expectedUsd):'Up to '+money(q.maxUsd)):referenceOwnerEstimate?money(referenceOwnerEstimate.estimatedUsd):fixedTransformRetail?q.creditCost.toLocaleString()+' PV credits':editEstimate?(customerMode?'Up to '+quotedCredits:'~'+money(editEstimate.estimatedUsd)):(videoLabels?.primary||(customerMode?quotedCredits:money(q.estimatedUsd)));
+  $('quote-limit').textContent=conservativeExtend
+    ?(customerMode?`Upper-bound PV LAB charge: ${q.creditCost.toLocaleString()} credits for ${q.settings.duration}s generated plus up to 30s original video context. This is the amount charged on confirmation; no automatic partial credit refund is promised for lower provider settlement.`
+      :extendFinalEstimate
+        ?`Estimated final supplier cost: ${money(extendFinalEstimate.expectedUsd)} for ${extendFinalEstimate.billableSourceSeconds}s of verified source context + ${extendFinalEstimate.outputSeconds}s generated. Supplier hold: ${money(q.maxUsd)}. Unused hold should be released after settlement. The actual charge will appear in History when SpicyAPI reports it.`
+        :`SpicyAPI maximum authorization: ${money(q.maxUsd)} USD. Source duration could not be verified for a final-cost estimate. The actual supplier charge will appear in History after settlement; no guess is displayed.`)
+    :referenceOwnerEstimate
+    ?`Expected provider usage: ${referenceOwnerEstimate.billableVideoSeconds}s motion reference + ${referenceOwnerEstimate.outputSeconds}s generated. SpicyAPI temporarily reserves ${money(referenceOwnerEstimate.maxUsd)} USD, then releases any unused amount after settlement.`
+    :fixedTransformRetail?`${Number(q.settings.sourceDurationSeconds).toFixed(1)}s original video · ${q.settings.transformBillableSeconds} billed seconds. One fixed PV LAB credit charge.`:editEstimate
+    ?(customerMode?`Estimated final cost: ${editEstimate.estimatedCredits.toLocaleString()} PV credits for ${editEstimate.billedSeconds}s of source video. Unused credits return to your balance automatically after completion.`
+      :`Expected final cost for ${editEstimate.billedSeconds}s of source at ${q.settings.resolution}. Internal supplier authorization limit: ${money(q.maxUsd)} USD.`)
+    :(videoLabels?.detail||(customerMode?`Maximum charged before generation: ${quotedCredits}`:q.priceIsEstimate?`Estimated provider charge: ${money(q.maxUsd)} USD`:`Quoted maximum: ${money(q.maxUsd)} USD`));
+  if(sourceBillable){$('quote-limit').textContent='Billable duration: '+sourceBillable+'s uploaded motion reference + '+q.settings.duration+'s generated = '+(sourceBillable+q.settings.duration)+'s total. '+$('quote-limit').textContent;}
+  $('quote-reference-cost-warning').hidden=!referenceCostWarning;
+  $('quote-reference-cost-ack').checked=false;
+  $('quote-reference-cost-ack').onchange=()=>{$('confirm-generation').disabled=referenceCostWarning&&!$('quote-reference-cost-ack').checked;};
+  $('confirm-generation').textContent=conservativeExtend&&customerMode?`Generate · ${q.creditCost.toLocaleString()} credits`:fixedTransformRetail?`Generate · ${q.creditCost.toLocaleString()} credits`:editEstimate?(customerMode?`Generate · up to ${quotedCredits}`:'Confirm & generate'):(videoLabels?.confirm||'Confirm & generate');
   $('quote-expiry').textContent='Valid until '+new Date(q.expiresAt).toLocaleTimeString()+'. No automatic repricing. '+(q.settings.transferNotes||[]).join(' ');
-  $('quote-notice').textContent=q.notice||'';$('confirm-generation').disabled=false;$('quote-dialog').showModal();
+  $('quote-provider-caution').textContent=conservativeExtend
+    ?'This is an estimate based on the verified original clip and SpicyAPI\'s source-plus-output billing description, not a settled invoice. The English documentation differs. The supplier maximum remains reserved until the provider confirms the actual charge. No generation starts without confirmation.'
+    :referenceOwnerEstimate
+    ?'Expected cost is calculated from verified source duration and the provider quote, not a final SpicyAPI settlement. The provider can temporarily hold the quoted maximum; its final charge can differ. A completed generation may still be charged even if you dislike the result.'
+    :'Your prompt and selected inputs are shared with the provider only after confirmation. Provider estimates and final billed amounts may differ. A result you dislike can still be charged. PV LAB never automatically submits a second generation.';
+  $('quote-notice').textContent=conservativeExtend?'The full quoted amount is reserved for provider capacity. It may be the final charge. Failed generations follow the existing refund policy.':fixedTransformRetail?'This is the total PV LAB credit charge for this edit. No additional credit hold or later debit is taken from your balance. Failed jobs are refunded under the generation policy.':editEstimate&&customerMode
+    ?'A successful edit is billed according to the original video length. Remaining PV credits return automatically after the provider confirms the final cost. A completed generation is charged even if you dislike the result.'
+    :(editEstimate?'A supplier preauthorization is separate from the final measured usage. ':'')+(q.notice||'');
+  $('confirm-generation').disabled=referenceCostWarning;$('quote-dialog').showModal();
 });};
 $('confirm-generation').onclick=async()=>{
   const q=currentQuote;if(!q||busy)return;
+  if(!$('quote-reference-cost-warning').hidden&&!$('quote-reference-cost-ack').checked)return;
   if(Date.now()>=q.expiresAt){$('quote-notice').textContent='Quote expired. Close and review a new price.';return;}
   $('confirm-generation').disabled=true;
-  const isVideo=q.settings?.type==='video'&&tool==='video';
-  if(isVideo){
-    // Do not briefly re-open a previous result while the new paid job submits.
-    videoHistoryAutoSuppressed=true;
-    autoPreview=null;selectedVideoJob=null;videoStartFrameHandoff=false;
-    if(resultUrl)clearResult();
-    showVideoJobStage({settings:q.settings,status:'submitting'});
-  }
-  let accepted=false;
+  const isVideo=q.settings?.type==='video'&&tool==='video',confirmedTool=tool;
+  if($('quote-dialog').open)$('quote-dialog').close();
+  let accepted=false,cancelled=false,submissionAttempted=false;
   await action(async()=>{
     const sessionEpoch=epoch;
+    try{
+      if(confirmedTool!=='upscale')await waitForGenerationWindow({kind:isVideo?'Video':'Image',current:()=>owner&&epoch===sessionEpoch&&tool===confirmedTool});
+    }catch(error){if(isPreSubmitCancelled(error))cancelled=true;throw error;}
+    if((q.imageQuotes||[q]).some(quote=>!Number.isFinite(quote.expiresAt)||Date.now()>=quote.expiresAt))
+      throw new Error('Price expired during the cancellation window. No generation submitted.');
+    if(isVideo){
+      // Preserve the previous result until the cancellation grace period ends.
+      videoHistoryAutoSuppressed=true;
+      autoPreview=null;selectedVideoJob=null;videoStartFrameHandoff=false;
+      if(resultUrl)clearResult();
+      showVideoJobStage({settings:q.settings,status:'submitting'});
+    }
     for(const quote of q.imageQuotes||[q]){
+      submissionAttempted=true;
       const job=await submitQuotedGeneration(quote,sessionEpoch);accepted=true;
       if(['failed','uncertain','resolved'].includes(job.status))break;
     }
   });
-  if(isVideo&&!accepted&&owner&&tool==='video')
+  if(isVideo&&submissionAttempted&&!accepted&&!cancelled&&owner&&tool==='video')
     showVideoJobStage({settings:q.settings,status:'uncertain'});
 };
 function limitFor(kind){const n=Number(config.concurrency?.[kind]);return Number.isInteger(n)&&n>0?n:1;}
@@ -4311,7 +4758,7 @@ document.addEventListener('keydown',event=>{
   if(event.key==='Escape'&&$('active')?.open)$('active').open=false;
 });
 function button(text,fn,run=action){const b=document.createElement('button');b.className='quiet';b.textContent=text;b.onclick=()=>run(fn);return b;}
-async function assetFile(id,name='source'){const blob=await api('/api/assets/'+id,{blob:true}),ext=({'image/jpeg':'jpg','video/quicktime':'mov','audio/mpeg':'mp3','audio/x-wav':'wav'})[blob.type]||blob.type.split('/')[1];return new File([blob],name+'.'+ext,{type:blob.type});}
+async function assetFile(id,name='source'){const generation=epoch,blob=await assetBlob(id);if(!owner||generation!==epoch)throw Error('Session changed.');const ext=({'image/jpeg':'jpg','video/quicktime':'mov','audio/mpeg':'mp3','audio/x-wav':'wav'})[blob.type]||blob.type.split('/')[1];return new File([blob],name+'.'+ext,{type:blob.type});}
 async function restore(job){
   if(job?.settings?.engine==='video-upscale'){
     if(tool!=='upscale')setTool('upscale');
@@ -4327,11 +4774,11 @@ async function restore(job){
     $('upscale-scale').value=String(p.scale===4?4:2);
     $('upscale-topaz-model').value=p.topazModel==='High Fidelity V3'?'High Fidelity V3':'Standard V2';
   }else if(p.type==='image'){
-    imageEngine=['seedream55','flash','kling','qwen3','zspicy','seedreamlite','gemini21'].includes(p.engine)?p.engine:p.engine==='gemini'||p.provider==='gemini'?'gemini':p.engine==='soulpro'?'soulpro':p.engine==='soul'?'soul':p.engine==='fal'||p.provider==='fal'?'fal':'seedream';
+    imageEngine=['gptimage','seedream55','flash','kling','qwen3','zspicy','seedreamlite','gemini21'].includes(p.engine)?p.engine:p.engine==='gemini'||p.provider==='gemini'?'gemini':p.engine==='soulpro'?'soulpro':p.engine==='soul'?'soul':p.engine==='fal'||p.provider==='fal'?'fal':'seedream';
     imageProcessing=p.processing==='batch'?'batch':'normal';$('image-engine').value=imageEngine;$('image-processing').value=imageProcessing;
     if(imageEngine==='soul'){soul.setSelected(p.characterId||'');soul.restore(p);}
     if(imageEngine==='soulpro'){
-      soulProModel=['soul2','kontextmax'].includes(p.soulProModel)?p.soulProModel:'ideogram45';if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'].includes(p.aspectRatio)?p.aspectRatio:'source';$('hf-strength').value=p.identityStrength??1;$('hf-strength-value').textContent=Number(p.identityStrength??1).toFixed(2);$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p'};soulProQuality=['very_low','low','medium','high'].includes(p.soulProQuality)?p.soulProQuality:'medium';
+      soulProModel=['soul2','kontextmax'].includes(p.soulProModel)?p.soulProModel:'ideogram45';if(soulProModel==='soul2'){hf.select(p.characterId||'');$('hf-bar-ratio').value=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'].includes(p.aspectRatio)?p.aspectRatio:'source';$('hf-resolution').value=p.resolution==='720p'?'720p':'1080p'};soulProQuality=['very_low','low','medium','high'].includes(p.soulProQuality)?p.soulProQuality:'medium';
       $('soul-pro-model').value=soulProModel;$('soul-pro-quality').value=soulProQuality;$('soul-pro-seed').value=p.seed??'';updateSoulProModelUi();
     }
     if(imageEngine==='fal')poseMapSourceId=p.poseMapSourceId||null;
@@ -4355,7 +4802,7 @@ async function restore(job){
   if(soulPro){$('soul-pro-model').value=soulProModel;$('soul-pro-seed').value=p.seed??'';}
   if(p.duration&&!([...$('duration').options].some(o=>Number(o.value)===p.duration)))$('duration').add(new Option(p.duration+' sec',String(p.duration)));
   $('duration').value=p.duration||15;
-  if(!isFalUpscale())$('resolution').value=p.resolution||(tool==='upscale'?'4k':tool==='image'?(['seedream','seedream55'].includes(imageEngine)?'1k':'2k'):'1080p');
+  if(!isFalUpscale())$('resolution').value=p.resolution||(tool==='upscale'?'4k':tool==='image'?(imageEngine==='seedream55'?'1.5k':ownerAccount&&imageEngine==='seedream'?'1k':'2k'):'1080p');
   $('ratio').value=p.aspectRatio||'auto';$('seed').value=p.seed??'';$('audio').checked=p.audio!==false;$('video-camera-lock').checked=p.cameraFixed===true;$('output-format').value=p.outputFormat||'jpeg';
   if(controlledPose){$('pose-strength').value=String(p.poseStrength??1);$('identity-strength').value=String(p.identityStrength??0.7);$('controlled-pose-seed').value=p.seed??'';$('pose-strength-value').textContent=Number(p.poseStrength??1).toFixed(2);$('identity-strength-value').textContent=Number(p.identityStrength??0.7).toFixed(2);$('pose-preview-status').textContent=poseMapSourceId?'Saved pose map will be reused.':'';}
   if(p.engine==='seedance'||engineFor(p)==='seedance')await mediaRefs.restore(p);
@@ -4374,6 +4821,18 @@ function resultFormat(blob){
 
 /* Image detail: full viewport artwork plus a persistent metadata inspector. */
 let imageDetailJob=null;
+let characterPortraitReview=null;
+function reviewingCharacterPortrait(){
+  return characterPortraitReview&&characterPortraitReview.epoch===epoch&&
+    characterPortraitReview.sessionId===clerk?.session?.id;
+}
+const approveCharacterPortrait=$('image-detail-character-template').content.firstElementChild;
+approveCharacterPortrait.onclick=()=>{
+  const job=imageDetailJob;
+  if(!reviewingCharacterPortrait()||!job||!hasResult(job))return;
+  try{returnWithCharacterPortrait(job.outputId,characterPortraitReview.sessionId,characterPortraitReview.fromIdentity);}
+  catch{notify('Could not return this portrait to Character Studio. Reopen it and try again.',true);}
+};
 $('image-detail-scene-save').onclick=()=>{const job=imageDetailJob;if(!job||!hasResult(job)){notify('Choose a completed Gallery image first.',true);return;}closeImageDetail();void sceneLibrary.fromGallery(job);};
 const imageDetailFavoritePending=new Set();
 function paintImageDetailFavorite(){
@@ -4614,6 +5073,10 @@ function fillDetailExtraActions(job,kind){
 }
 function showImageDetail(job,hasOutput,loading=false){
   if(!job||!owner)return;
+  if(reviewingCharacterPortrait()&&hasResult(job)){
+    if(!approveCharacterPortrait.isConnected)$('image-detail-character-template').after(approveCharacterPortrait);
+    approveCharacterPortrait.disabled=loading||!hasOutput;
+  }else if(approveCharacterPortrait.isConnected)approveCharacterPortrait.remove();
   const changed=imageDetailJob?.id!==job.id;
   imageDetailJob=job;
   const params=job.settings||{},dialog=$('image-lightbox'),stage=$('image-lightbox-stage');
@@ -4714,7 +5177,7 @@ async function applyMoodToImage(job){
   const base=await assetFile(job.outputId,'mood-base-image');
   if((references.length||file||$('prompt').value.trim())&&!confirm('Replace the current unsaved editor to apply a mood to this image?'))return;
   moodUI.clear(true);clearMedia();
-  if(!['seedream55','seedream','seedreamlite','gemini','gemini21'].includes(imageEngine)){imageEngine='seedream55';$('image-engine').value='seedream55';}
+  if(!['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21'].includes(imageEngine)){imageEngine='seedream55';$('image-engine').value='seedream55';}
   setTool('image');await addReferences([base],[job.outputId]);
   $('prompt').value='';update();moodUI.open();
   notify('Image loaded as the base. Choose a mood, then press Generate. Nothing has been submitted.');
@@ -4881,7 +5344,7 @@ async function stageViewerReplacement(selection){
   check();
   if(busy||imageSubmissionPending)throw Error('Finish the current Image action first.');
   if(!config.imageReplacementEnabled)throw Error('Reference replacement is unavailable.');
-  if(!['seedream55','seedream','seedreamlite','flash','gemini','gemini21','qwen3','krea3'].includes(model))
+  if(!['gptimage','seedream55','seedream','seedreamlite','flash','gemini','gemini21','qwen3','krea3'].includes(model))
     throw Error('This model does not support reference replacement. Choose Seedream, Nano Banana, Qwen or Krea in Image.');
   if(tool!=='image'||!customerImageProviderReady())throw Error('Open this image in Image Studio with an available model.');
   if(customerMode&&(!customerGenerationReady||customerCreditBalance<=0))throw Error('Add credits before generating. Your selection is saved.');
@@ -4928,7 +5391,7 @@ async function stageViewerReplacement(selection){
     const selected={type:'image',engine:model,processing:'normal',referenceMode:'base',mode:'image',
       prompt:'Replace the selected '+selection.scope+' using the provided reference. Keep the original camera, perspective, lighting, and the other people exactly as they are. Preserve every overlapping hand, arm, contact point, and visible garment unless it is within the purple selection and explicitly requested. Do not invent or relocate limbs, tattoos, accessories, faces, or extra subjects. Fit the new identity to the original pose and photograph.'+(selection.direction?' '+selection.direction:''),
       resolution,aspectRatio:crop,outputFormat:'png',exactPrompt:false,
-      referenceRoles:[{name:'Original image',role:'base',note:'',target:''},...destinations.map(ref=>({...ref.label,name:ref.label?.name||'Replacement reference',role:selection.scope==='person'&&ref.label?.role==='body'?'body':roles[selection.scope],note:ref.label?.note||'',target:ref.label?.target||''}))],
+      referenceRoles:[{name:'Original image',role:'base',note:'',target:''},...destinations.map(ref=>({...ref.label,name:ref.label?.name||'Replacement reference',role:ref.label?.role||roles[selection.scope],note:ref.label?.note||'',target:ref.label?.target||''}))],
       replacement:{version:1,originalSourceId:originalId,maskSourceId,scope:selection.scope,referenceSourceIds:referenceIds}};
     const inputs={sourceId:null,lastSourceId:null,referenceSourceIds:[originalId,...referenceIds]};
     const chosen=inspected.map((item,i)=>({file:item.file,id:inputs.referenceSourceIds[i],width:item.width,height:item.height}));
@@ -4952,6 +5415,9 @@ async function stageViewerReplacement(selection){
         if(provider==='spicy'&&activeJobs.filter(j=>slotStates.has(j.status)&&j.settings?.type==='image'&&jobProvider(j)==='spicy').length>=limitFor('image'))
           throw Error('Your image queue is full. Try once a generation finishes.');
         if(provider==='gemini'&&activeJobs.some(j=>j.status==='uncertain'&&jobProvider(j)==='gemini')&&!confirm('An earlier Nano Banana request is unconfirmed. This is a new paid generation. Continue?'))throw Error('Cancelled. Nothing submitted.');
+        await waitForGenerationWindow({kind:'Retouch',current:()=>owner&&epoch===requestEpoch&&selection.isCurrent()&&selection.selectionCurrent()});
+        check();
+        if(Date.now()>=priced.expiresAt)throw Error('The edit price expired during the cancellation window. Nothing was charged.');
         attempted=true;
         let response;
         try{
@@ -5061,10 +5527,11 @@ async function openVideo(job,{scroll=true,detail=false,justFinished=false}={}){
   }
   if(!current()){release(decodedURL);return;}
   clearResult();
-  resultUrl=decodedURL||URL.createObjectURL(blob);resultId=job.outputId;resultKind=kind;resultExt=ext;resultSettings={...job.settings,type:kind};
+  resultUrl=decodedURL||URL.createObjectURL(blob);resultBlob=blob;resultId=job.outputId;resultKind=kind;resultExt=ext;resultSettings={...job.settings,type:kind};
   if(kind==='image'){$('preview').src=resultUrl;$('preview').alt='Generated image result';$('preview').hidden=false;$('video').hidden=true;}
   else{$('video').src=resultUrl;$('video').hidden=false;$('preview').hidden=true;showTransformComparison(job);}
   $('empty').hidden=true;$('download').hidden=false;$('download').textContent='Download '+kind+' / '+ext.toUpperCase();
+  syncVideoPhotosSave();
   $('preview-label').textContent='Generated result / '+(kind==='image'?'Image':job.settings.duration+'s');update();
   if(tool==='upscale'&&kind==='image'&&job.settings?.mode==='upscale'){
     upscaleResultUI.ready({url:resultUrl,ext,scale:job.settings.scale,
@@ -5084,6 +5551,34 @@ async function openVideo(job,{scroll=true,detail=false,justFinished=false}={}){
   if(scroll&&tool==='video')videoFeedCenter.scrollTo({top:0,behavior:'smooth'});
   else if(scroll&&tool==='upscale')document.querySelector('.stage').scrollIntoView({behavior:'auto',block:'nearest'});
 }
+// Safari downloads go to Files. Share the already loaded MP4 through iOS
+// instead: the person can choose Save Video to add it to Photos. Nothing is
+// uploaded, recompressed or generated by this action.
+function syncVideoPhotosSave(){
+  const ios=/iPad|iPhone|iPod/i.test(navigator.userAgent)||
+    (navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+  $('save-video-photos').hidden=!(ios&&typeof navigator.share==='function'&&
+    tool==='video'&&owner&&resultId&&resultBlob&&resultKind==='video'&&resultExt==='mp4');
+}
+$('save-video-photos').onclick=()=>{
+  // File creation and navigator.share MUST happen in this same user gesture;
+  // fetching a private asset here would lose Safari's user activation.
+  if(!owner||!resultId||!resultBlob||resultKind!=='video'||resultExt!=='mp4')return;
+  try{
+    const file=new File([resultBlob],'parallel-vision-'+resultId+'.mp4',{type:'video/mp4'});
+    if(typeof navigator.share!=='function'||
+      (typeof navigator.canShare==='function'&&!navigator.canShare({files:[file]}))){
+      notify('iPhone sharing is unavailable. Use Download MP4, then Share > Save Video in Files.',true);
+      return;
+    }
+    Promise.resolve(navigator.share({files:[file]})).catch(error=>{
+      if(error?.name==='AbortError')return; // The person dismissed the share sheet.
+      notify('Could not open iPhone sharing. Use Download MP4 and save the video from Files.',true);
+    });
+  }catch(error){
+    notify('Could not prepare the video for Photos. Download the original MP4 instead.',true);
+  }
+};
 function saveDownload(url,id,ext){const a=document.createElement('a');a.href=url;a.download='parallel-vision-'+id+'.'+ext;document.body.append(a);a.click();a.remove();}
 function downloadResult(){if(!owner||!resultUrl||!resultId)return;saveDownload(resultUrl,resultId,resultExt);}
 async function downloadJob(job){
@@ -5097,7 +5592,7 @@ async function downloadRawReplacement(job){
 async function downloadSavedOutput(job){
   if(!hasResult(job))throw new Error('No output file exists for this job. The reference is not a generated result.');
   if(resultUrl&&resultId===job.outputId){downloadResult();return;}
-  const blob=await assetBlob(job.outputId);if(!owner)return;
+  const generation=epoch,blob=await assetBlob(job.outputId);if(!owner||generation!==epoch)return;
   const [,ext]=resultFormat(blob),url=URL.createObjectURL(blob);downloadUrls.add(url);
   saveDownload(url,job.outputId,ext);
   setTimeout(()=>{release(url);downloadUrls.delete(url);},30000);
@@ -5283,11 +5778,12 @@ async function refineInSeedream(job,preset='full'){
   const file=await assetFile(job.outputId,'pv-soul-refine-source');
   await addReferences([file],[job.outputId],[{name:file.name,role:'none',note:'Primary image. Preserve identity, body, pose, composition, camera and lighting; refine only requested defects.'}]);
   $('prompt').value=prompts[preset]||prompts.full;
-  $('resolution').value='1k';$('ratio').value='auto';$('image-count').value='1';update();
+  $('resolution').value='1.5k';$('ratio').value='auto';$('image-count').value='1';update();
   notify('Loaded into Seedream Refine. Review the preset prompt, then click Generate. Nothing has been submitted yet.');
   window.scrollTo({top:0,behavior:'smooth'});
 }
 
+watchCharacterLibrary(()=>{if(owner)void loadPacks().catch(()=>{});});
 async function loadPacks(){const data=await api('/api/packs');sceneLibrary?.sync(data.packs);packs=data.packs.filter(p=>!isSceneLibraryPack(p));$('pack-select').replaceChildren(new Option('Choose a saved pack',''),...packs.map(p=>new Option(p.name,p.id)));if($('soul-pro-pack-select'))$('soul-pro-pack-select').replaceChildren(new Option('Choose a saved pack',''),...packs.filter(p=>p.refs?.length>=1).map(p=>new Option(p.name+' · '+p.refs.length+' ref'+(p.refs.length===1?'':'s'),p.id)));composerLibraryKey='';syncImageComposer();packStudio.refresh();}
 $('pack-save').onclick=()=>action(async()=>{if(!references.length)throw new Error('Add reference images first.');const name=window.prompt('Name this reference pack, for example Nina FOK / Editorial');if(!name?.trim())return;const ids=await ensureReferences();await api('/api/packs',{method:'POST',body:{name:name.trim(),engine:tool==='video'?engine:'wan',referenceSourceIds:ids,referenceRoles:referenceRoles()}});await loadPacks();notify('Reference pack saved privately. No generation charge.');});
 $('pack-load').onclick=()=>action(async()=>{
@@ -5498,7 +5994,11 @@ function setHistorySelectMode(on){
   historySelectMode=!!on;if(!historySelectMode)historySelected.clear();updateHistorySelectionUi();
 }
 function cleanupHistoryCard(card){if(!card)return;for(const img of card.querySelectorAll('img')){observer.unobserve(img);const u=img.dataset.objectUrl;if(u){release(u);cardUrls.delete(u);}}}
-function historyJobVisible(job){return !!assetLibrary?.active()||(tool==='upscale'?job.settings?.mode==='upscale'&&job.settings?.type===(videoUpscaler?.mode()==='video'?'video':'image'):job.settings?.type===tool);}
+function historyJobVisible(job){
+  if(assetLibrary?.active())return true;
+  if(tool==='image'&&hasGalleryFilters())return matchesImageHistoryFilters(job,imageHistoryFilterState());
+  return tool==='upscale'?job.settings?.mode==='upscale'&&job.settings?.type===(videoUpscaler?.mode()==='video'?'video':'image'):job.settings?.type===tool;
+}
 function renderCards(jobs,{upsert=false}={}){
   const items=upsert?[...jobs].reverse():jobs;
   for(const j of items){
@@ -5539,19 +6039,55 @@ function renderCards(jobs,{upsert=false}={}){
       img.title='Drag to the Image deck to reuse the full-resolution original';
       figure.draggable=true;img.draggable=true;
       figure.addEventListener('dragstart',event=>{
-        if(!owner||historySelectMode||busy||!event.dataTransfer||!j.outputId){
+        historyDragTicket=null;
+        if(!owner||historySelectMode||!event.dataTransfer||!j.outputId){
           event.preventDefault();return;
         }
         event.dataTransfer.effectAllowed='copy';
         event.dataTransfer.setData(HISTORY_IMAGE_DRAG_TYPE,j.outputId);
+        historyDragTicket={id:j.outputId,epoch};
       });
-      figure.addEventListener('dragend',()=>imageComposer.classList.remove('is-dragging'));
+      figure.addEventListener('dragend',()=>{historyDragTicket=null;imageComposer.classList.remove('is-dragging');});
       img.onclick=e=>{e.stopPropagation();openCard();};img.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();img.click();}};
      }else if(ready&&j.settings.engine==='video-upscale'){
-      const figure=document.createElement('figure');figure.className='history-video-thumb pv-video-upscale-history';
-      const still=document.createElement('div');still.className='pv-video-upscale-history-symbol';still.textContent='▶';
-      const label=document.createElement('strong');label.textContent='ENHANCED VIDEO';
-      figure.append(still,label);card.append(figure);
+      // Use the existing private, range-streamed video URL. Never download a
+      // potentially multi-GB output as a gallery thumbnail.
+      const figure=document.createElement('figure');figure.className='history-media history-video-thumb pv-video-upscale-history';
+      figure.setAttribute('aria-label','Enhanced video preview');
+      const video=document.createElement('video');video.className='pv-video-upscale-history-frame';
+      video.muted=true;video.playsInline=true;video.preload='metadata';video.setAttribute('aria-hidden','true');
+      const fallback=document.createElement('span');fallback.className='pv-video-upscale-history-fallback';
+      fallback.textContent='Loading video preview…';
+      const play=document.createElement('span');play.className='pv-video-upscale-history-play';
+      play.setAttribute('aria-hidden','true');play.textContent='▶';
+      const label=document.createElement('strong');label.className='pv-video-upscale-history-label';
+      label.textContent='ENHANCED VIDEO';
+      figure.append(video,fallback,play,label);card.append(figure);
+      const unavailable=()=>{if(!card.isConnected)return;figure.classList.add('is-unavailable');fallback.textContent='Preview unavailable · Open video to play';};
+      video.addEventListener('loadeddata',()=>{
+        if(!card.isConnected)return;
+        figure.classList.add('has-image');figure.classList.remove('is-unavailable');
+        fallback.hidden=true;
+      });
+      video.addEventListener('error',unavailable);
+      video.addEventListener('loadedmetadata',()=>{
+        if(!card.isConnected)return;
+        // Seek slightly into the clip to paint a real frame while paused.
+        if(Number.isFinite(video.duration)&&video.duration>0.2){
+          try{video.currentTime=Math.min(0.2,video.duration/2);}catch{}
+        }
+      });
+      const previewObserver=new IntersectionObserver(entries=>{
+        if(!entries.some(entry=>entry.isIntersecting))return;
+        previewObserver.disconnect();
+        if(!owner||!card.isConnected||!j.outputId)return;
+        void api('/api/assets/'+encodeURIComponent(j.outputId)+'/video-url').then(link=>{
+          if(!owner||!card.isConnected)return;
+          if(!link?.url||link.mime!=='video/mp4')throw Error('No playable video link');
+          video.src=link.url;
+        }).catch(unavailable);
+      },{rootMargin:'200px'});
+      previewObserver.observe(card);
     }else if(ready&&j.sourceId){
       const {figure,img}=historyImage(j.sourceId,'Original start frame thumbnail, not the video');previews.push(img);
       figure.classList.add('history-video-thumb');
@@ -5602,7 +6138,7 @@ function renderCards(jobs,{upsert=false}={}){
       actions.append(button('Finish replacement',async()=>{const finished=await imageReplacement.finalize(j);surfaceHistoryJob(finished);await openImageRecord(finished);},viewMedia));
       actions.append(button('Download raw image',()=>downloadRawReplacement(j),viewMedia));
     }else if(ready){
-      const download=button(image?'Download image':'Download video',()=>downloadJob(j));download.classList.add('result-download');actions.append(download);
+      const download=button(image?'Download image':'Download video',()=>downloadJob(j),viewMedia);download.classList.add('result-download');actions.append(download);
       actions.append(button(image?'View image':'View video',()=>image?openImageRecord(j):tool==='upscale'&&j.settings.engine==='video-upscale'?videoUpscaler.openJob(j):openVideo(j),viewMedia));
     }else{
       const download=button(image?'Download image':'Download video',async()=>{});download.disabled=true;download.title='Available only when a completed output file exists.';actions.append(download);
@@ -5638,6 +6174,15 @@ function renderCards(jobs,{upsert=false}={}){
     const cost=document.createElement('div');cost.className='fine';
     const provider=jobProvider(j),falEstimate=provider==='fal'&&j.estimatedUsd!=null;
     cost.textContent=customerMode?(j.estimatedUsd==null?'Draft / no credits used':j.status==='failed'?'Credits refunded after confirmed failure: '+wallet.jobCharge(j):j.status==='uncertain'?'Credits reserved, provider status unknown: '+wallet.jobCharge(j):'PV Lab charge: '+wallet.jobCharge(j)):j.settledUsd!=null?'Provider settled: '+money(j.settledUsd):falEstimate&&j.status==='failed'?'Lab estimate released: '+money(j.estimatedUsd)+' · provider billing not reported':falEstimate&&j.status==='uncertain'?'Lab estimate reserved: '+money(j.estimatedUsd)+' · provider status unknown':falEstimate?'Lab estimate reserved: '+money(j.estimatedUsd):j.estimatedUsd!=null?'Budget reserved: '+money(j.estimatedUsd):'Draft / no generation charge';
+    if(!customerMode&&j.settings?.engine==='seedance'&&j.settings?.mode==='extend'){
+      cost.textContent=j.settledUsd!==null&&j.settledUsd!==undefined&&Number.isFinite(j.settledUsd)
+        ?'Actual SpicyAPI charge: '+money(j.settledUsd)
+        :j.status==='completed'
+          ?'Final SpicyAPI charge pending · maximum held: '+money(j.estimatedUsd||0)
+          :j.status==='failed'?'Supplier charge not reported; see provider settlement'
+            :j.estimatedUsd!=null?'Maximum supplier hold: '+money(j.estimatedUsd)+' · actual charge pending'
+              :'No provider charge';
+    }
     body.append(meta,p,actions,cost);if(canReconcile){const help=document.createElement('p');help.className='fine';help.textContent='Find the original request; never submits a generation.';body.append(help);}if(j.settings.transferNotes?.length){const note=document.createElement('p');note.className='fine history-error';note.textContent=j.settings.transferNotes.join(' ');body.append(note);}
     if(j.error&&!contentRestricted){const error=document.createElement('p');error.className='fine history-error';error.textContent=j.error;body.append(error);}
     if(!ready&&j.sourceId&&j.settings.engine!=='video-upscale'){
@@ -5661,9 +6206,14 @@ function updateHistoryPagination(){
   historyPageObserver.disconnect();cancelAnimationFrame(historyPaginationFrame);
   const more=$('more');
   more.hidden=!owner||!next;more.disabled=historyLoading;
-  more.textContent=historyLoading?'Loading earlier work…':historyAutoLoadPaused?'Retry loading earlier work':'Load earlier work';
+  const imageGallery=tool==='image'&&!assetLibrary?.active();
+  more.classList.toggle('image-gallery-more',imageGallery);
+  more.textContent=imageGallery?(historyLoading?'Loading images…':historyAutoLoadPaused?'Retry loading images':'Load more images')
+    :historyLoading?'Loading earlier work…':historyAutoLoadPaused?'Retry loading earlier work':'Load earlier work';
   more.setAttribute('aria-busy',String(historyLoading));
-  if(owner&&next&&!historyLoading&&!historyAutoLoadPaused){
+  if(owner&&next&&!historyLoading&&!historyAutoLoadPaused&&!(imageGallery&&hasGalleryFilters())){
+    // Active image filters load only matching records. Leave their pagination
+    // manual so an in-view sentinel cannot repeatedly flash or refetch.
     // Recheck after the gallery has laid out the appended cards, including short
     // pages that still leave the end of the gallery inside the viewport.
     historyPaginationFrame=requestAnimationFrame(()=>historyPageObserver.observe(more));
@@ -5683,24 +6233,46 @@ function syncImagePreviewAccount(hasHistory){
   window.__pvImagePreviewAccount=detail;
   document.dispatchEvent(new CustomEvent('pv-image-preview-account',{detail}));
 }
+let renderedHistoryScope='';
+function clearRenderedHistory(){
+  renderedHistoryScope='';
+  videoJobCache.clear();imageDetailCache.clear();
+  observer.disconnect();galleryPreviewQueue.length=0;
+  cardUrls.forEach(release);cardUrls.clear();$('history').replaceChildren();
+}
 async function loadHistory(append=false,incremental=false){
   if(!owner||(append&&(!next||historyLoading)))return;
   assetLibrary?.heading();
+  const historyScope=JSON.stringify([userId,tool,assetLibrary?.query()?.toString()||'',historyMoodFilter,historyModelFilter,historyCharacterFilter]);
+  const retainOld=!append&&!incremental&&((keepHistoryDuringFilter&&tool==='image'&&!assetLibrary?.active())||renderedHistoryScope===historyScope);
   if(!append&&!incremental){
-    // Prevent the empty Image welcome and its atmospheric hero flashing while
-    // the previous tool's cards are replaced by this account's saved History.
+    // Changing gallery filters leaves the previous page visible (dimmed) until
+    // its single metadata-filtered response arrives. No blank flashing gallery.
     const emptyImageGallery=$('image-gallery-empty');
-    if(emptyImageGallery)emptyImageGallery.hidden=true;
-    historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;videoJobCache.clear();imageDetailCache.clear();historyRevision++;observer.disconnect();galleryPreviewQueue.length=0;cardUrls.forEach(release);cardUrls.clear();$('history').replaceChildren();updateHistorySelectionUi();}
+    if(emptyImageGallery&&!moodDiscoveryOpen)emptyImageGallery.hidden=true;
+    historySelected.clear();next=null;historyHasPage=false;historyAutoLoadPaused=false;
+    historyRevision++;
+    if(!retainOld)clearRenderedHistory();
+    else $('history').classList.add('is-gallery-filter-pending');
+    updateHistorySelectionUi();
+  }
   renderPendingImageCards();
   const rev=historyRevision,loadId=++historyLoadId,q=assetLibrary?.query()||new URLSearchParams();
+  if(tool==='image'&&!assetLibrary?.active()){
+    q.set('gallery','image');
+    if(historyMoodFilter)q.set('mood',historyMoodFilter);
+    if(historyModelFilter)q.set('model',historyModelFilter);
+    if(historyCharacterFilter)q.set('character',historyCharacterFilter);
+  }
   if(append&&next){q.set('before',next.before);q.set('afterId',next.afterId);}
   historyLoading=true;updateHistoryPagination();
   try{
     const data=await api('/api/jobs?'+q);
     if(!owner||rev!==historyRevision||loadId!==historyLoadId)return;
-    if(!append&&!incremental&&!assetLibrary?.active())syncImagePreviewAccount((data.jobs||[]).length>0);
+    if(retainOld){clearRenderedHistory();renderPendingImageCards();}
+    if(!append&&!incremental&&!assetLibrary?.active()&&!hasGalleryFilters())syncImagePreviewAccount((data.jobs||[]).length>0);
     renderCards(data.jobs,{upsert:incremental});
+    renderedHistoryScope=historyScope;
     void (async()=>{
       for(const job of data.jobs||[]){
         if(!owner||rev!==historyRevision||loadId!==historyLoadId)return;
@@ -5717,13 +6289,23 @@ async function loadHistory(append=false,incremental=false){
         if(owner)console.warn('Precision Edit composite pending:',error.message);
       });
     if(!incremental||!historyHasPage)next=data.next;historyHasPage=true;
-    $('emptyarchive').hidden=$('history').children.length>0;$('emptyarchive').textContent=assetLibrary?.active()?'No items here yet. Add work using Select to Add to folder, or mark a heart for Favorites.':tool==='upscale'?'No upscaled images yet':'No saved work yet.';
+    const filteredImage=tool==='image'&&hasGalleryFilters()&&!assetLibrary?.active();
+    const filteredEmpty=filteredImage&&!next&&!$('history').children.length;
+    $('emptyarchive').classList.toggle('is-filtered-empty',filteredEmpty);
+    $('emptyarchive').hidden=$('history').children.length>0||(filteredImage&&!!next);
+    $('emptyarchive').textContent=assetLibrary?.active()?'No items here yet. Add work using Select to Add to folder, or mark a heart for Favorites.'
+      :tool==='image'&&hasGalleryFilters()?historyFilterEmptyLabel()
+      :tool==='upscale'?'No upscaled images yet':'No saved work yet.';
     if(data.concurrency)config.concurrency=data.concurrency;setActiveJobs(data.activeJobs||(data.active?[data.active]:[]));syncImageGalleryEmpty();if(tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();
   }catch(error){
     if(append&&rev===historyRevision&&loadId===historyLoadId)historyAutoLoadPaused=true;
     throw error;
   }finally{
-    if(loadId===historyLoadId){historyLoading=false;updateHistoryPagination();if(owner&&tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();}
+    if(loadId===historyLoadId){
+      historyLoading=false;keepHistoryDuringFilter=false;
+      $('history').classList.remove('is-gallery-filter-pending');
+      updateHistoryPagination();if(owner&&tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();
+    }
   }
 }
 async function syncHistory(){return loadHistory(false,true);}
@@ -5732,20 +6314,51 @@ function surfaceHistoryJob(job){
   if(assetLibrary?.active()){void syncHistory().catch(e=>notify(e.message,true));return;}
   renderCards([job],{upsert:true});$('emptyarchive').hidden=true;if(tool==='video'&&!assetLibrary?.active())restoreLatestVideoSelection();
 }
-let lastCustomerHistoryWake=0;
-function refreshCustomerHistoryOnWake(){
-  if(!owner||!customerMode||document.hidden||historyLoading)return;
-  const now=Date.now();if(now-lastCustomerHistoryWake<10000)return;
-  lastCustomerHistoryWake=now;
-  void syncHistory().catch(error=>{if(owner&&customerMode)console.warn('History refresh failed:',error.message);});
+let lastHistoryWake=0;
+function refreshHistoryOnWake(){
+  if(!owner||document.hidden||historyLoading)return;
+  // Owner jobs can finish server-side while the page is suspended or the
+  // original browser tab is in the background. Refresh only when the Video
+  // selection/feed still includes a nonterminal job; never resubmit a job.
+  const pendingVideo=tool==='video'&&(activeStates.has(selectedVideoJob?.status)||
+    [...videoJobCache.values()].some(job=>job.settings?.type==='video'&&activeStates.has(job.status)));
+  if(!customerMode&&!pendingVideo)return;
+  const now=Date.now();if(now-lastHistoryWake<10000)return;
+  lastHistoryWake=now;
+  void syncHistory().catch(error=>{if(owner)console.warn('History refresh failed:',error.message);});
 }
-window.addEventListener('focus',refreshCustomerHistoryOnWake);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshCustomerHistoryOnWake();});
+window.addEventListener('focus',refreshHistoryOnWake);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshHistoryOnWake();});
 function refreshHistorySoon(){
   const expectedEpoch=epoch;
   queueMicrotask(()=>syncHistory().catch(error=>{if(owner&&epoch===expectedEpoch)notify('History refresh delayed. Your queued job is safe. '+error.message,true);}));
 }
 $('refresh').onclick=()=>action(()=>loadHistory());$('more').onclick=loadEarlierHistory;
+$('image-gallery-filter-clear').addEventListener('click',()=>{
+  historyMoodFilter='';historyModelFilter='';historyCharacterFilter='';
+  setGalleryFilterSection('',false);
+  syncGalleryFilterChrome();setHistorySelectMode(false);
+  keepHistoryDuringFilter=true;
+  void action(()=>loadHistory());
+});
+$('image-gallery-filters').addEventListener('toggle',()=>{
+  if($('image-gallery-filters').open)$('image-gallery-view').open=false;
+  else{
+    clearTimeout(galleryFilterHoverTimer);
+    clearTimeout(galleryFilterCloseTimer);
+    setGalleryFilterSection('',false);
+  }
+});
+$('image-gallery-view').addEventListener('toggle',()=>{
+  if($('image-gallery-view').open)$('image-gallery-filters').open=false;
+});
+document.addEventListener('click',event=>{
+  const panel=$('image-gallery-filters');
+  if(panel.open&&!panel.contains(event.target))panel.open=false;
+});
+document.addEventListener('keydown',event=>{
+  if(event.key==='Escape'&&$('image-gallery-filters').open)$('image-gallery-filters').open=false;
+});
 for(const id of ['refresh','history-select'])$(id)?.addEventListener('click',()=>{if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);});
 $('history-select').onclick=()=>setHistorySelectMode(true);
 $('history-cancel-select').onclick=()=>setHistorySelectMode(false);
@@ -5761,7 +6374,7 @@ $('history-delete-selected').onclick=()=>action(async()=>{
   setHistorySelectMode(false);await loadHistory();if(assetLibrary?.active())await assetLibrary.load();notify((result.deleted||ids.length)+' History item'+((result.deleted||ids.length)===1?'':'s')+' deleted. Spending history is unchanged.');
 });
 function finishLabBoot(){window.__pvLabFinishBoot?.();document.documentElement.classList.remove('pv-studio-route-pending');}
-function lock(){imageViewerEditor.reset();imageReplacement?.reset();replacementReviewPending=false;videoUpscaler?.reset();videoPricing?.reset();$('app').removeAttribute('data-guest-preview');const pvStrip=$('pv-video-detail-reference-strip');if(pvStrip){pvStrip.replaceChildren();pvStrip.dataset.key='';}const pvRefPanel=$('pv-video-detail-references');if(pvRefPanel)pvRefPanel.hidden=true;sceneLibrary?.reset();setMoodDiscoveryOpen(false);customerPriceIntentPending=false;customerImagePricing?.reset();packStudio.forceClose();newCustomerGrant=null;hideFirstCreditToast();resetWelcomeStart();studioAccount.update();moodReferences.clear();void deviceMediaCache.signOut();document.documentElement.classList.remove('pv-native-route-pending');retouchActive=false;history.scrollRestoration='auto';precisionEditor.reset();$('app').classList.remove('retouch-studio-active');customerMode=false;customerVideoProfile={};customerCreditBalance=0;customerGenerationReady=false;customerTrialGenerationPaused=false;customerBillingReady=false;customerImagePricing?.reset();wallet.connect({customer:false});$('studio-invite-friends').hidden=true;fashionController?.lock();setFashionActive(false);assetLibrary?.reset();hf.reset();epoch++;imageSubmissionPending=false;pendingImageCards.clear();moodUI.clear(true);clearAssetCache();for(const p of composerPortraits.values())p.then(url=>{if(url)release(url);});composerPortraits.clear();composerLibraryKey='';composerPortraitKey='';closeComposerLibrary();historySelected.clear();historySelectMode=false;clearSoulProPackPreview();soulProIdentity={configured:false,count:0,refs:[]};workingCopies.clear();fastImageHandoff.clear();autoPreview=null;downloadUrls.forEach(release);downloadUrls.clear();myMoods.reset();owner=false;ownerAccount=false;updateHistoryPagination();userId='';syncImagePreviewAccount();soul.reset();historyRevision++;galleryPreviewQueue.length=0;clearTimeout(timer);timer=null;activeJob=null;activeJobs=[];polling=false;requestControllers.forEach(c=>c.abort());requestControllers.clear();observer.disconnect();cardUrls.forEach(release);cardUrls.clear();clearMedia();clearStoredToolSources();clearStoredToolReferences();mediaRefs.clear();frameMaker?.clear();$('prompt').value='';$('history').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('connection').hidden=true;$('logout').hidden=true;$('api-key').value='';for(const d of document.querySelectorAll('dialog[open]'))d.close();currentQuote=null;config={};packs=[];$('pack-select').replaceChildren(new Option('Choose a saved pack',''));closeImageModelMenu();toggleImageSettings(false);$('app').classList.remove('image-studio-active');imageStudio.hidden=true;imageDetailCache.clear();releaseImageDetailSource();videoJobCache.clear();selectedVideoJob=null;videoHistoryAutoSuppressed=false;effectViewOpen=false;activeVideoEffect=null;closeEffectPicker();syncVideoStudioMode();refreshEffectsView();$('pv-guest-closed-state').hidden=true;finishLabBoot();}
+function lock(){imageViewerEditor.reset();imageReplacement?.reset();replacementReviewPending=false;videoUpscaler?.reset();videoPricing?.reset();$('app').removeAttribute('data-guest-preview');const pvStrip=$('pv-video-detail-reference-strip');if(pvStrip){pvStrip.replaceChildren();pvStrip.dataset.key='';}const pvRefPanel=$('pv-video-detail-references');if(pvRefPanel)pvRefPanel.hidden=true;sceneLibrary?.reset();setMoodDiscoveryOpen(false);customerPriceIntentPending=false;customerImagePricing?.reset();packStudio.forceClose();newCustomerGrant=null;hideFirstCreditToast();resetWelcomeStart();studioAccount.update();moodReferences.clear();void deviceMediaCache.signOut();document.documentElement.classList.remove('pv-native-route-pending');retouchActive=false;history.scrollRestoration='auto';precisionEditor.reset();$('app').classList.remove('retouch-studio-active');customerMode=false;customerVideoProfile={};customerCreditBalance=0;customerGenerationReady=false;customerTrialGenerationPaused=false;customerBillingReady=false;customerImagePricing?.reset();wallet.connect({customer:false});$('studio-invite-friends').hidden=true;fashionController?.lock();setFashionActive(false);assetLibrary?.reset();hf.reset();epoch++;imageSubmissionPending=false;pendingImageCards.clear();moodUI.clear(true);clearAssetCache();for(const p of composerPortraits.values())p.then(url=>{if(url)release(url);});composerPortraits.clear();composerLibraryKey='';composerPortraitKey='';closeComposerLibrary();historySelected.clear();historySelectMode=false;keepHistoryDuringFilter=false;historyMoodFilter='';historyModelFilter='';historyCharacterFilter='';$('image-gallery-filters').open=false;setGalleryFilterSection('',false);syncGalleryFilterChrome();clearSoulProPackPreview();soulProIdentity={configured:false,count:0,refs:[]};workingCopies.clear();fastImageHandoff.clear();autoPreview=null;downloadUrls.forEach(release);downloadUrls.clear();myMoods.reset();owner=false;ownerAccount=false;updateHistoryPagination();userId='';syncImagePreviewAccount();soul.reset();historyRevision++;galleryPreviewQueue.length=0;clearTimeout(timer);timer=null;activeJob=null;activeJobs=[];polling=false;requestControllers.forEach(c=>c.abort());requestControllers.clear();observer.disconnect();cardUrls.forEach(release);cardUrls.clear();clearMedia();clearStoredToolSources();clearStoredToolReferences();toolPromptDrafts.reset();mediaRefs.clear();frameMaker?.clear();$('prompt').value='';$('image-composer-prompt').value='';$('history').replaceChildren();$('app').hidden=true;$('gate').hidden=false;$('connection').hidden=true;$('logout').hidden=true;$('api-key').value='';for(const d of document.querySelectorAll('dialog[open]'))d.close();currentQuote=null;config={};packs=[];$('pack-select').replaceChildren(new Option('Choose a saved pack',''));closeImageModelMenu();toggleImageSettings(false);$('app').classList.remove('image-studio-active');imageStudio.hidden=true;imageDetailCache.clear();releaseImageDetailSource();videoJobCache.clear();selectedVideoJob=null;videoHistoryAutoSuppressed=false;effectViewOpen=false;activeVideoEffect=null;closeEffectPicker();syncVideoStudioMode();refreshEffectsView();$('pv-guest-closed-state').hidden=true;finishLabBoot();}
 const pricingOverlay=createPricingOverlay({
   buy:(sku,report)=>wallet.buyPlan(sku,report),
   getAccount:()=>({signedIn:owner,customer:customerMode}),
@@ -5785,6 +6398,7 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
   const data=await api('/api/session');
   // Preserve the user's requested destination before any config reconciliation.
   const requestedRoute=studioRoute();
+  const characterHandoff=new URLSearchParams(location.search).get('useCharacter');
   $('app').removeAttribute('data-guest-preview');window.__pvLabBootStage?.('Preparing your workspace');owner=true;ownerAccount=data.owner===true&&data.customer!==true;customerMode=!!data.customer;customerVideoProfile=customerMode?data:{};customerGenerationReady=!!data.generationReady;customerTrialGenerationPaused=!!data.trialGenerationPaused;customerBillingReady=!!data.billingReady;userId=clerk.user.id;syncImagePreviewAccount();void deviceMediaCache.select(userId);wallet.connect(data);studioAccount.update({signed:true,user:clerk.user,profile:data});hf.setCustomerPricing(customerMode?{trainingCredits:data.soulIdTrainingCredits,imageCredits:data.soul2ImageCredits}:null);if(customerMode)void claimReferral(code=>api('/api/customer/referrals/claim',{method:'POST',body:{code}}));applyConfig(data.config);refreshEffectsView();$('identity').textContent=customerMode?'My workspace':'Owner workspace';if(window.__PV_LAB_NATIVE__===1&&!window.__pvNativeRouteResolved)document.documentElement.classList.add('pv-native-route-pending');$('gate').hidden=true;$('app').hidden=false;$('signin').hidden=true;$('signin').disabled=true;showFirstCreditToast(data);$('connection').hidden=customerMode;$('logout').hidden=false;
     if(data.accountClosed){
       // The old Clerk identity can remain signed in while deletion is queued.
@@ -5835,7 +6449,7 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
     if(!historyResolved&&owner&&epoch===historyEpoch){
       $('emptyarchive').hidden=false;
       $('emptyarchive').textContent='Loading your saved work…';
-      const galleryEmpty=$('image-gallery-empty');if(galleryEmpty)galleryEmpty.hidden=true;
+      const galleryEmpty=$('image-gallery-empty');if(galleryEmpty&&!moodDiscoveryOpen)galleryEmpty.hidden=true;
     }
     void myMoods.refresh().catch(()=>{/* Personal boards must not block image Studio sign-in. */});
     syncVideoStudioMode();
@@ -5843,13 +6457,49 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
     restoreGuestImageDraft();
     window.__pvLabBootStage?.('Workspace ready');
     finishLabBoot();
-    // Character landing intent opens the existing authenticated Elements dialog.
-    // No provider call, upload, or paid generation happens on navigation.
-    if(owner&&tool==='image'&&requestedRoute==='image'&&
-      new URLSearchParams(location.search).get('createCharacter')==='1'){
-      sceneLibrary.open('characters');
-      const createCharacterButton=$('scene-new');
-      if(createCharacterButton&&!createCharacterButton.disabled)createCharacterButton.click();
+    // One-use text-only entry; let the existing Image composer and quote flow handle generation.
+    if(requestedRoute==='image'&&tool==='image'&&new URLSearchParams(location.search).get('characterDescription')==='1'){
+      try{
+        const raw=sessionStorage.getItem('pv-character-description-v1');
+        sessionStorage.removeItem('pv-character-description-v1');
+        const data=JSON.parse(raw||'null');
+        if(!data||(data.sessionId&&data.sessionId!==clerk?.session?.id)||typeof data.prompt!=='string'||!data.prompt.trim()||data.prompt.length>1500||!Number.isFinite(data.at)||Date.now()-data.at>600000||data.at>Date.now()+1000)throw Error('Your character description expired. Open Character Studio and try again.');
+        const prompt=data.prompt.trim()+'\nPhotorealistic studio casting portrait, head and shoulders, neutral expression, natural skin texture, neutral background.';
+        clearMedia();imageEngine=config.seedream55Enabled===true?'seedream55':'seedream';$('image-engine').value=imageEngine;setTool('image');moodUI.restore({moodId:'none'},true);$('image-count').value='1';
+        characterPortraitReview={epoch,sessionId:clerk.session.id,fromIdentity:data.fromIdentity===true};
+        $('prompt').value=prompt;update();
+      }catch(error){notify(error.message,true);}
+      finally{const clean=new URL(location.href);clean.searchParams.delete('characterDescription');history.replaceState(history.state,'',clean);}
+    }
+    // Prepare the existing LoRA dialog only. Consent and paid submission remain explicit.
+    const trainingCharacter=new URLSearchParams(location.search).get('trainCharacter');
+    if(trainingCharacter&&owner&&requestedRoute==='image'&&tool==='image'){
+      try{
+        if(!ownerAccount||!config.soulTrainingEnabled)throw Error('LoRA training is unavailable for this account.');
+        const trainingEpoch=epoch;await loadPacks();
+        if(!owner||epoch!==trainingEpoch)throw Error('Your account changed.');
+        const item=sceneLibrary.items().find(pack=>pack.id===trainingCharacter&&pack.category==='characters');
+        if(!item)throw Error('Character not available in your account.');
+        const files=await Promise.all(item.refs.map((ref,index)=>assetFile(ref.id,'character-training-'+(index+1))));
+        if(!owner||epoch!==trainingEpoch)throw Error('Your account changed.');
+        soul.prepareTraining({name:item.title,files});
+      }catch(error){notify(error.message,true);}
+      finally{const clean=new URL(location.href);clean.searchParams.delete('trainCharacter');history.replaceState(history.state,'',clean);}
+    }
+    // Character Studio only attaches an existing authenticated reference pack. No job is submitted.
+    if(characterHandoff&&owner&&['image','video'].includes(requestedRoute)&&tool===requestedRoute){
+      try{
+        const handoffEpoch=epoch;await loadPacks();
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        const item=sceneLibrary.items().find(p=>p.id===characterHandoff&&p.category==='characters');
+        if(!item)throw Error('Character not available in your account.');
+        if(tool==='video'&&mode!=='reference'&&VIDEO_MODELS[engine].modes.includes('reference'))setMode('reference');
+        sceneLibrary.open('characters');
+        await sceneLibrary.useById(item.id);
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        if(!references.some(ref=>ref.elementId===item.id))throw Error('Choose a compatible model with enough reference slots, then select your character.');
+        const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);
+      }catch(error){notify(error.message,true);}
     }
     void pricingOverlay.resumeAfterSignIn().catch(()=>{});
     if(!fashionActive&&fashionController)void fashionController.sync();if(customerMode&&new URLSearchParams(location.search).get('billing')==='success'){void wallet.refresh();}}catch(e){
@@ -5909,7 +6559,7 @@ if(window.__PV_LAB_NATIVE__===1&&window.ReactNativeWebView){
         if(command.action==='mood'){
           if(command.moodboard){await myMoods.refresh();const board=myMoods.find(command.moodboard);if(!board)throw Error('This Mood is unavailable.');moodUI.restore({moodId:'custom',customMoodBoardId:board.id,moodIntensity:board.intensity});}
           else {const mood=moodById(command.mood);if(!mood)throw Error('This Mood is unavailable.');moodUI.restore({moodId:mood.id,moodIntensity:mood.defaultIntensity||70});}
-          if(!ownerAccount&&['seedream','seedream55'].includes(imageEngine))$('resolution').value='2k';
+          if(!ownerAccount&&imageEngine==='seedream')$('resolution').value='2k';
           update();
         }
         if(command.handoff){
@@ -5935,7 +6585,7 @@ try{clerk=await loadLabAccount();clerk.addListener(()=>void sync());await sync()
 
 // Soul composer: capabilities use the shared web Image deck. Legacy layout classes belong only to the native app.
 function syncSoulBar(){
-  const active=isSoul2(),native=window.__PV_LAB_NATIVE__===1;imageComposer.classList.toggle('is-pv-soul',active&&native);imageComposer.classList.toggle('is-seedream',tool==='image'&&['seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy','gemini','gemini21'].includes(imageEngine));imageComposer.classList.toggle('has-soul-source',active&&!!sourceUrl);
+  const active=isSoul2(),native=window.__PV_LAB_NATIVE__===1;imageComposer.classList.toggle('is-pv-soul',active&&native);imageComposer.classList.toggle('is-seedream',tool==='image'&&['gptimage','seedream55','seedream','seedreamlite','flash','kling','qwen3','krea3','zspicy','gemini','gemini21'].includes(imageEngine));imageComposer.classList.toggle('has-soul-source',active&&!!sourceUrl);
   imageComposer.classList.toggle('has-pv-still-character',active&&!native);
   if(!native){
     const character=$('composer-character'),controls=imageComposer.querySelector('.composer-controls');
@@ -5946,12 +6596,31 @@ function syncSoulBar(){
     $('scene-characters-open').hidden=active;
   }
   document.querySelectorAll('.hf-bar-control').forEach(el=>el.hidden=!active);
+  // The existing web Image picker now mirrors this actual Soul 2 selector.
+  // Keep the legacy inline Higgsfield ratio only in the native shell.
+  $('hf-bar-ratio').closest('.hf-bar-control').hidden=!active||!native;
   $('hf-bar-source').hidden=!active||!!sourceUrl||!native;
   if(!active)return;
-  $('hf-bar-resolution').value=$('hf-resolution').value;
+  const resolutionSelect=$('hf-bar-resolution');
+  resolutionSelect.value=$('hf-resolution').value;
+  // Web's compact 1080p chip clipped the final small "p" against its caret,
+  // making it look like a mark on the zero. Keep the provider value untouched.
+  for(const option of resolutionSelect.options){
+    if(!['1080p','720p'].includes(option.value))continue;
+    option.textContent=native?option.value:option.value.slice(0,-1);
+  }
+  resolutionSelect.title='Output resolution · '+resolutionSelect.value;
   const ratios=['16:9','9:16','4:3','3:4','1:1','2:3','3:2'];
   const ratio=sourceWidth&&sourceHeight?ratios.reduce((a,b)=>{const d=r=>{const [w,h]=r.split(':').map(Number);return Math.abs(Math.log(w/h/(sourceWidth/sourceHeight)));};return d(b)<d(a)?b:a;},'16:9'):'16:9';
-  $('hf-bar-ratio').options[0].textContent=ratio;
+  const sourceOption=$('hf-bar-ratio').options[0];
+  sourceOption.textContent='Auto · '+ratio;
+  sourceOption.disabled=!sourceUrl;
+  // Without a photo there is no "source" aspect to follow. The worker
+  // resolves text-only source to 16:9, so show that *actual* default.
+  if(!sourceUrl&&$('hf-bar-ratio').value==='source'){
+    $('hf-bar-ratio').value='16:9';
+    soulRatioExplicit=false;
+  }
   const img=$('hf-bar-source-photo');img.hidden=!sourceUrl;
   if(sourceUrl&&img.getAttribute('src')!==sourceUrl)img.src=sourceUrl;
   if(!sourceUrl)img.removeAttribute('src');
@@ -5966,6 +6635,7 @@ window.visualViewport?.addEventListener('resize',()=>{if(!imageComposer.hidden)f
 
 // The editor stays interactive: a paid submission only reads this captured request.
 async function submitImageSnapshot(){
+  if(imageEngine==='gptimage'&&config.gptImageEnabled!==true){notify('GPT Image is awaiting its backend update. Refresh Image Studio.',true);return;}
   if(imageEngine==='seedream55'&&config.seedream55Enabled!==true){notify('Seedream 5.5 is awaiting its backend update. Choose Seedream 5 Pro for now.',true);return;}
   if(busy||imageSubmissionPending||customerPriceIntentPending||!owner||!hasInput()||submissionBlocked()||fastImageHandoff.has(currentImageSubmissionKey()))return;
   if(customerMode&&customerBillingReady&&window.__PV_LAB_NATIVE__!==1&&
@@ -5981,7 +6651,7 @@ async function submitImageSnapshot(){
     const reviewEpoch=epoch;
     replacementReviewPending=true;update();
     try{
-      if(!['seedream55','seedream','seedreamlite','flash','gemini','gemini21','qwen3','krea3'].includes(imageEngine))
+      if(!['gptimage','seedream55','seedream','seedreamlite','flash','gemini','gemini21','qwen3','krea3'].includes(imageEngine))
         throw Error('Choose Seedream, Nano Banana, Qwen or Krea for replacement references.');
       preserveReplacementRatio();
       const key=replacementDraftKey();
@@ -6041,7 +6711,7 @@ async function submitImageSnapshot(){
   const sourceMode=imageEngine==='soulpro'||isReinterpret();
   const chosen=sourceMode?(selectedBase?[{file:selectedBase,id:selectedSourceId,width:sourceWidth,height:sourceHeight}]:[]):imageEngine==='soul'?[]:imageInputReferences().map(ref=>({file:ref.file,id:ref.id,width:ref.width,height:ref.height,ref}));
   const ownerStill=window.__PV_LAB_NATIVE__!==1&&ownerAccount&&selected.soulProModel==='soul2'&&provider==='higgsfield';
-  const fastEligible=!customerMode&&requested===1&&(selected.engine==='seedream'&&provider==='spicy'||ownerStill);
+  const fastEligible=!customerMode&&requested===1&&(['seedream','seedream55'].includes(selected.engine)&&provider==='spicy'||ownerStill);
   const requestKey=fastEligible?currentImageSubmissionKey(selected,requested):'';
   const check=()=>{if(!owner||epoch!==sessionEpoch)throw new Error('Session changed. No further requests submitted.');};
   let feedback=null,dispatched=false,detached=false,fastTicket=null;
@@ -6057,7 +6727,19 @@ async function submitImageSnapshot(){
     surfaceHistoryJob(job);refreshHistorySoon();
     if(detached)update();
   };
-  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{check();feedback?.phase('Submitting',detail);dispatched=true;return api(path,{method:'POST',body});};
+  let cancellationWindowPassed=false;
+  const send=async(path,body,detail='Waiting for the provider to confirm.')=>{
+    check();
+    if(!cancellationWindowPassed){
+      await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
+      cancellationWindowPassed=true;
+    }
+    check();
+    feedback?.phase('Submitting',detail);
+    dispatched=true;
+    const timeoutMs=path.startsWith('/api/fal/')||path==='/api/higgsfield/generate'?150000:undefined;
+    return api(path,{method:'POST',body,timeoutMs});
+  };
   customerPriceIntentPending=false;
   imageSubmissionPending=true;imageSubmissionStage='Preparing…';update();
   let submitted=0;
@@ -6185,7 +6867,7 @@ async function submitImageSnapshot(){
         inputs=bound.inputs;
       }else inputs=await prepareQuoteInputs(inputs,{originals,engine:selected.engine,detached,onProgress:(...args)=>feedback.phase(...args)});
       if(!inputs)return;
-      const batchSeedream=['seedream55','seedream','flash'].includes(selected.engine)&&requested>1;
+      const batchSeedream=['gptimage','seedream55','seedream','flash'].includes(selected.engine)&&requested>1;
       const refCount=inputs.referenceSourceIds?.length||0;
       const pricingTitle=refCount?'Preparing provider files':'Checking price';
       const priceDetail=refCount?refCount+' references · '+requested+' price'+(requested===1?'':'s')+' · no paid generation yet':requested+' live price'+(requested===1?'':'s')+' · no paid generation yet';
@@ -6227,15 +6909,26 @@ async function submitImageSnapshot(){
     }
     check();notify(submitted+' image request'+(submitted===1?'':'s')+' recorded. Results appear in History.');
   }catch(e){if(owner&&epoch===sessionEpoch){
-    if(e.code==='PV_LAB_CREDITS_REQUIRED'){
+    if(isPreSubmitCancelled(e)){
+      feedback?.finish();
+      notify(e.message);
+    }else if(e.code==='PV_LAB_CREDITS_REQUIRED'){
       // A definitive wallet rejection did not submit this image. Leave only
       // the purchase window, without inventing a failed/uncertain History job.
       feedback?.finish();clearImageComposerNotice();
       if(!e.creditPurchaseOpened)void pricingOverlay.open({oneTime:true});
     }else{
-      feedback?.fail(e,dispatched);
-      notify((submitted?submitted+' request(s) recorded. ':'')+(e.name==='AbortError'?'Request interrupted. Check History before retrying.':e.message),true);
-      if(dispatched)refreshHistorySoon();
+      const interrupted=e.name==='AbortError'||e.name==='TypeError';
+      const message=interrupted
+        ?dispatched?'Connection interrupted after submission. Check History for the result before generating again.'
+          :'Connection interrupted during preparation. No further generation was submitted.'
+        :e.message;
+      feedback?.fail(new Error(message),dispatched);
+      notify((submitted?submitted+' request(s) recorded. ':'')+message,true);
+      if(dispatched){
+        refreshHistorySoon();
+        if(customerMode)void wallet.refresh();
+      }
     }
   }}
   finally{

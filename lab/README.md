@@ -1,3 +1,7 @@
+> MAGI-2 video integration via SpicyAPI: [MAGI-2 work state](MAGI-WORK-STATE.md).
+> Estero Estudio / private artist partner workspace: [Estero work state](ESTERO-ESTUDIO-WORK-STATE.md).
+> Reusable partner decks and Teran Studio: [Teran activation state](TERAN-STUDIO-WORK-STATE.md); future partners: `scripts/scaffold-pvlab-partner.mjs`.
+> Amatista Studio / Opal Evolution private workspace: [Amatista work state](AMATISTA-PLAYGROUND-WORK-STATE.md).
 > Fashion Wardrobe editorial archive: [Wardrobe work state](FASHION-WARDROBE-WORK-STATE.md).
 <!-- Wordmark visual identity handoff: see BRANDING-WORK-STATE.md for the 2026-11-01 cinematic logo revision. -->
 > Beauty Studio and shared Studios header navigation: [BEAUTY-WORK-STATE.md](./BEAUTY-WORK-STATE.md).
@@ -531,3 +535,12 @@ See [Premium Upscale work state](UPSCALE-WORK-STATE.md) for scope and verificati
 
 ### Upscaler model selection fixed (2026-10-14)
 The **Model** field opens a real dropdown: **ByteDance Premium (SeedVR2)**, **Topaz Precision (Standard V2 / High Fidelity V3)** and **Topaz Wonder 3.5**. The models use existing fal.ai routes. Selection changes the actual engine without losing the uploaded source or submitting a job, and clears any stale price estimate. SeedVR2 alone uses its fixed 10/18 credit prices; Topaz shows a quote-derived charge appropriate to the model and output size. See [UPSCALE-WORK-STATE.md](UPSCALE-WORK-STATE.md).
+
+
+## SpicyAPI Upscaler second-model restoration (2026-11-22)
+
+The shared image/video Upscaler adds SpicyAPI as the second selectable model after ByteDance, preserving the same card sizing, Image and Video mode switch, source preservation, existing Topaz models, History and original pricing. Image reuses the previously integrated image-upscaler-v1 backend; Video uses a new bounded `spicyapi/video-upscaler-v1/upscale` route for MP4 3–60 seconds, up to 90 MB, output 720p/1080p/2K/4K. No added platform checker is advertised, but the model can still reject a request. The supplier may reserve 60 seconds temporarily; customer credits follow server-verified source length rounded up, with existing account quote confirmation and 0068 D1 parity. See [UPSCALE-WORK-STATE.md](UPSCALE-WORK-STATE.md). Work is not production-verified until exact Pages and Worker checks pass.
+
+## GPT Image
+
+GPT Image 2.6 Sunburst uses the existing SpicyAPI quote/job and private archive flow in the shared Image deck. See [GPT Image work state](GPT-IMAGE-WORK-STATE.md) for exact contracts, validation and release evidence.

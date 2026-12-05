@@ -1,4 +1,4 @@
-import {REPLACEMENT_KINDS,replacementKind,viewerLibraryEntries,loadViewerReference,createViewerReferenceCache,guidanceLearned,rememberGuidance} from './viewer-replacement-library.js?v=20261108-reference-cache1';
+import {REPLACEMENT_KINDS,replacementKind,viewerLibraryEntries,loadViewerReference,createViewerReferenceCache,guidanceLearned,rememberGuidance} from './viewer-replacement-library.js?v=20261108-reference-cache1&charViews=1';
 import {CHARACTER_SCOPES,replacementScope,selectionTarget,scopeInstruction,selectionAdvisory} from './viewer-selection-scope.js?v=20261108-regions1';
 // Edit in the existing image viewer. Selection is local; only Generate may submit.
 export function createImageViewerEditor({editor, onPrepare, onResult, notify, getSavedReferences=async()=>[], readReference, renderReference, getReferenceLimit=()=>10, account=()=>null, session=()=>null}) {
@@ -181,10 +181,11 @@ export function createImageViewerEditor({editor, onPrepare, onResult, notify, ge
     move($('precision-expand'),options.lastElementChild);
     move(workspace.querySelector('.precision-strength'),options.lastElementChild);
     inspector.append(sidebar); move(tools,sidebar); move(deck,sidebar);
-    rename($('precision-tool-magic'),'Select'); rename($('precision-tool-brush'),'Brush'); rename($('precision-tool-erase'),'Erase');
+    rename($('precision-tool-magic'),'Select'); rename($('precision-tool-brush'),'Brush'); rename($('precision-tool-erase'),'Mask eraser');
     back.textContent='×'; back.setAttribute('aria-label','Back to image viewer'); back.title='Back to image';
     directionLabel.textContent='What do you want to change?'; prompt.placeholder='Describe the change…';
-    fields.hidden=false; options.hidden=false;kinds.hidden=hint.hidden=!isReplace();
+    // A reference belongs to Replace, never to Remove/Repair.
+    fields.hidden=!isReplace(); options.hidden=false;kinds.hidden=hint.hidden=!isReplace();
     scope.querySelector('[value=location]').hidden=!isReplace();if(!isReplace()&&scope.value==='location')scope.value='person';
     workspace.classList.toggle('is-guided-replace',isReplace());
     sidebar.classList.toggle('is-guided-replace',isReplace());
@@ -318,11 +319,13 @@ export function createImageViewerEditor({editor, onPrepare, onResult, notify, ge
     try {
       if(changed||ownerSession!==session()){clearReference();prompt.value='';scope.value='person';uncertain=false;libraryItems=[];}
       if(action==='replace')characterScope='face';
+      else clearReference();
       actionMode=action;ownerSession=session();learned=guidanceLearned(localStorage(),account());helpOpen=true;libraryOpen=false;library.hidden=true;
       sourceId=id;active=true;lastResult=null;dialog.classList.add('is-viewer-editing');mount(action);
       editor.setExternalMode(!!reference);
       await editor.open({file,id});
       if(!active||ticket!==revision)return;
+      editor.setOperation(action==='replace'?'legacy':'remove');
       editor.setSelectionTarget(action==='replace'?selectionTarget(scope.value,characterScope):'');
       editor.setMode(action==='replace'?'magic':'brush');
       invalidate();back.focus({preventScroll:true});

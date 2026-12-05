@@ -20,6 +20,20 @@
     "tests/lab-new-models-pricing.test.mjs",
     "tests/lab-sandbox-billing.test.mjs",
     "tests/lab-approved-image-ui-contract.test.mjs",
-    "tests/lab-video-source-upload.test.mjs"
+    "tests/lab-video-source-upload.test.mjs",
+    "tests/lab-prompt-safety.test.mjs",
+    "tests/lab-element-profiles.test.mjs",
+    "tests/lab-element-profile-recovery.test.mjs",
+    "tests/lab-spicy-mood-delivery.test.mjs",
+    "tests/lab-mood-job-recovery.test.mjs",
+    "tests/lab-mood-references.test.mjs",
+    "tests/lab-mood-preflight-speed.test.mjs",
+    "tests/lab-reference-mode.test.mjs",
+    "tests/lab-pre-submit-cancel.test.mjs",
+    "tests/lab-clerk-bootstrap.test.mjs",
+    "tests/lab-studio-resume.test.mjs",
+    "tests/lab-history-scroll.test.mjs",
+    "tests/lab-viewer-inline.test.mjs",
+    "tests/pvlab-worker-propagation.test.mjs"
   ]
 }

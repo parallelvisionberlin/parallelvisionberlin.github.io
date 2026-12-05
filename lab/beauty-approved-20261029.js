@@ -1,4 +1,5 @@
-import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-photo1';
+import {createExpandedLook} from './beauty-expanded-look.js?v=20261201-mobilehair1';
+import {beautyLookPresets} from './beauty-look-catalog.js?v=20261201-hair1';
 /* Beauty Studio visual controls and actual source/result comparison.
    Native select and textarea values remain the only generation settings. */
 (() => {
@@ -7,8 +8,112 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-pho
  const photo=$('beauty-photo-drop'), result=$('beauty-result'), source=$('beauty-photo-preview'), resultImage=$('beauty-result-image');
  if(!photo||!result||!source||!resultImage)return;
  const buttonRows=Array.from(document.querySelectorAll('[data-beauty-choice]'));
- const groups=['beauty-makeup','beauty-hair','beauty-skin','beauty-light','beauty-color'];
+ const groups=['beauty-makeup','beauty-hair','beauty-hair-color','beauty-skin','beauty-light','beauty-color'];
+ // Hidden CSS backgrounds are otherwise fetched only when a tab becomes visible.
+ // Warm all public preset thumbnails at startup, retaining decoded images for this page.
+ // Visible Makeup remains browser-prioritized; no user photos or generation requests.
+ const previewImages=new Map();
+ for(const tile of document.querySelectorAll('.beauty-choice-photo:not([data-beauty-original])')){
+  const match=tile.style.backgroundImage.match(/^url\(["']?(.*?)["']?\)$/);
+  if(!match||!match[1])continue;
+  const url=new URL(match[1],document.baseURI).href;
+  if(previewImages.has(url))continue;
+  const img=new Image();
+  img.decoding='async';
+  img.fetchPriority=tile.closest('#beauty-panel-makeup')?'auto':'low';
+  previewImages.set(url,img);
+  img.src=url;
+  img.decode?.().catch(()=>{});
+ }
+
+ const makeup=$('beauty-makeup');
+ const previewOpen=$('beauty-reference-open'), previewDialog=$('beauty-reference-dialog');
+ const customizeForm=previewDialog.querySelector('form');
+ const lipControls=['color','finish'].map(key=>({
+  applied:$('beauty-lip-'+key),draft:customizeForm.elements.namedItem('lip-'+key),picker:$('beauty-draft-'+key)
+ }));
+ const appliedSummary=$('beauty-applied-summary');
+ let currentMakeup=makeup.value;
+ function summary(){
+  const labels=[makeup.selectedOptions[0].textContent];
+  for(const control of lipControls){
+   const value=control.applied.value;
+   if(value!=='keep')labels.push([...control.draft].find(option=>option.value===value).labels[0].textContent.trim());
+  }
+  return labels.join(' · ');
+ }
+ function clearLips(){for(const control of lipControls)control.applied.value='keep';}
+ function updateSummary(){
+  appliedSummary.hidden=lipControls.every(control=>control.applied.value==='keep');
+  appliedSummary.textContent=summary();
+ }
+ function updateDraft(){
+  for(const {draft,picker} of lipControls){
+   const selected=[...draft].find(option=>option.checked);
+   picker.querySelector('summary strong').textContent=selected.labels[0].textContent.trim();
+  }
+ }
+ function closePicker(picker){
+  picker.open=false;
+  picker.querySelector('summary').focus({preventScroll:true});
+ }
+ customizeForm.addEventListener('change',updateDraft);
+ for(const {picker} of lipControls){
+  picker.addEventListener('click',event=>{
+   // Native radio arrow navigation also dispatches a click, with zero detail.
+   if(event.detail>0&&event.target.matches('input[type=radio]'))closePicker(picker);
+  });
+  picker.addEventListener('keydown',event=>{
+   if((event.key==='Enter'||event.key===' ')&&event.target.matches('input[type=radio]')){
+    event.preventDefault();event.target.click();closePicker(picker);
+   }
+  });
+ }
+ previewDialog.addEventListener('cancel',event=>{
+  const picker=customizeForm.querySelector('details[open]');
+  if(picker){event.preventDefault();closePicker(picker);}
+ });
+ customizeForm.addEventListener('click',event=>{
+  for(const {picker} of lipControls)if(!picker.contains(event.target))picker.open=false;
+ });
+ const editor=createExpandedLook({
+  dialog:previewDialog,trigger:previewOpen,source,buttonRows,groups,lipControls,updateDraft,
+  commit(draft,choicesChanged){
+   for(const id of groups)$(id).value=draft[id];
+   for(const control of lipControls)control.applied.value=control.draft.value;
+   currentMakeup=makeup.value;
+   if(choicesChanged)clearPresetDirection(false);
+   syncChoices();
+   makeup.dispatchEvent(new Event('beauty-look-applied'));
+  }
+ });
+ $('beauty-form').addEventListener('reset',()=>{
+  if(previewDialog.open)previewDialog.close();
+  clearLips();queueMicrotask(syncChoices);
+ });
+ const family=$('beauty-hair-family'), hair=$('beauty-hair'), shade=$('beauty-hair-color');
+ const hairButtons=buttonRows.filter(button=>[hair.id,shade.id].includes(button.dataset.beautyChoice));
+ function browseHair(){
+  const all=family.value==='all';
+  for(const button of hairButtons){
+   const matches=button.dataset.value==='keep'
+    ? button.dataset.beautyChoice===(family.value==='4'?shade.id:hair.id)
+    : button.dataset.family===family.value;
+   button.hidden=!all&&!matches;
+  }
+  const styleLabel=hair.value==='keep'?'Original style':hair.selectedOptions[0].textContent;
+  const colorLabel=shade.value==='keep'?'Original color':shade.selectedOptions[0].textContent;
+  $('beauty-hair-summary').textContent=styleLabel+' · '+colorLabel;
+ }
+ family.addEventListener('change',()=>{
+  browseHair();
+  $('beauty-panel-hair').querySelector('.beauty-choice-list').scrollTop=0;
+ });
  const syncChoices=()=>{
+  if(currentMakeup!==makeup.value){clearLips();currentMakeup=makeup.value;}
+  browseHair();
+  updateSummary();
+  previewOpen.disabled=makeup.disabled;
   for(const btn of buttonRows){
    const select=$(btn.dataset.beautyChoice);
    btn.setAttribute('aria-pressed',String(select?.value===btn.dataset.value));
@@ -16,12 +121,16 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-pho
   }
  };
  for(const btn of buttonRows){
+  // Compact cards apply native settings; only the dedicated Expand control opens the dialog.
   btn.addEventListener('click',()=>{
    const select=$(btn.dataset.beautyChoice);
    if(!select||select.disabled)return;
-   select.value=btn.dataset.value;
-   select.dispatchEvent(new Event('change',{bubbles:true}));
-   syncChoices();
+   if(select.value!==btn.dataset.value){
+    select.value=btn.dataset.value;
+    select.dispatchEvent(new Event('change',{bubbles:true}));
+    syncChoices();
+   }
+   if(select===hair||select===shade)editor.rememberHair(select.id);
   });
  }
  for(const id of groups){
@@ -45,9 +154,11 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-pho
  const cards=Array.from(document.querySelectorAll('[data-look]'));
  let applyingPreset=false;
  // Manual choices remove only the automatically inserted preset text, never user writing.
- const clearPresetDirection=()=>{
+ const clearPresetDirection=(notify=true)=>{
   if(applyingPreset)return;
-  if(direction.dataset.presetDirection&&direction.value===direction.dataset.presetDirection)updateDirection('');
+  if(direction.dataset.presetDirection&&direction.value===direction.dataset.presetDirection){
+   if(notify)updateDirection('');else direction.value='';
+  }
   delete direction.dataset.presetDirection;
   for(const card of cards)card.setAttribute('aria-pressed','false');
  };
@@ -55,6 +166,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-pho
  direction.addEventListener('input',()=>{if(!applyingPreset&&direction.value!==direction.dataset.presetDirection)delete direction.dataset.presetDirection;});
  // Original means this user's source, not a metallic-makeup example. No new blobs or requests.
  const syncOriginalPreviews=()=>{
+  if(previewDialog.open)editor.refreshOriginal();
   const url=!source.hidden?source.getAttribute('src'):'';
   for(const tile of document.querySelectorAll('[data-beauty-original]')){
    const valid=!!url&&url.startsWith('blob:');
@@ -69,7 +181,7 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-pho
    const preset=presets[card.dataset.look];
    if(!preset||direction.disabled)return;
    applyingPreset=true;
-   try{for(const id of groups)choose(id,preset[id.replace('beauty-','')]);
+   try{for(const id of groups)choose(id,id==='beauty-hair-color'?'keep':preset[id.replace('beauty-','')]);
     const previous=direction.dataset.presetDirection;
     if(!direction.value||direction.value===previous){updateDirection(preset.text);direction.dataset.presetDirection=preset.text;}
    }finally{applyingPreset=false;}
@@ -79,8 +191,10 @@ import {beautyLookPresets} from './beauty-look-catalog.js?v=20261112-archive-pho
  }
  $('beauty-reset-look')?.addEventListener('click',()=>{
   if(strength.disabled)return;
+  clearLips();
   choose('beauty-makeup','keep');
   choose('beauty-hair','keep');
+  choose('beauty-hair-color','keep');
   choose('beauty-skin','natural');
   choose('beauty-light','keep');
   choose('beauty-color','keep');

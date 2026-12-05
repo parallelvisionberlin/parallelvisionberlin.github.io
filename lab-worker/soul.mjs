@@ -9,6 +9,17 @@ const ACTIVE=new Set(['submitting','queued','training','uncertain']);
 const enc=new TextEncoder();
 
 function clean(value,max=500){return String(value??'').replace(/[\u0000-\u001f\u007f]+/g,' ').replace(/\s+/g,' ').trim().slice(0,max);}
+export function falErrorText(data,status){
+  const detail=data?.detail??data?.error??data?.message;
+  const item=Array.isArray(detail)?detail[0]:detail;
+  const message=typeof item==='string'?item:item&&typeof item==='object'?(item.msg??item.message??item.error??''):'';
+  if(item&&typeof item==='object'&&item.type==='content_policy_violation'){
+    const categories=Array.isArray(item.categories)?item.categories.filter(x=>typeof x==='string'&&/^[a-z -]{1,30}$/i.test(x)).slice(0,3):[];
+    return clean('Training photos rejected by FAL content policy'+(categories.length?' (category: '+categories.join(', ')+')':'')+'. Review the photos before starting another paid training.',350);
+  }
+  return clean(message||('HTTP '+status),350);
+}
+
 function view(row){return {id:row.id,name:row.name,triggerWord:row.trigger_word,trainer:isKreaTrigger(row.trigger_word)?'krea2':row.adapterFor?'z-image':'qwen2512',state:row.state,error:row.error||'',createdAt:row.created_at,updatedAt:row.updated_at,weightsArchived:!!row.lora_object_key,adapterFor:row.adapterFor||null,reinterpret:row.reinterpret||null};}
 function safeFalUrl(value){
   let u;try{u=new URL(value);}catch{throw new Error('FAL returned an invalid weights URL.');}
@@ -26,8 +37,8 @@ async function falFetch(env,path,{method='GET',body,timeout=25000}={}){
   }
   const raw=await response.text();let data=null;try{data=raw?JSON.parse(raw):{};}catch{}
   if(!response.ok||!data){
-    const detail=clean(data?.detail||data?.error||data?.message||('HTTP '+response.status),350);
-    throw Object.assign(new Error('FAL: '+detail),{definite:response.status>=400&&response.status<500&&response.status!==408&&response.status!==429});
+    const detail=falErrorText(data,response.status);
+    throw Object.assign(new Error('FAL: '+detail),{falStatus:response.status,definite:response.status>=400&&response.status<500&&response.status!==408&&response.status!==429});
   }
   return data;
 }
@@ -141,7 +152,14 @@ async function refreshOne(env,row,d){
       await cleanupDataset(env,row,d);
     }
   }catch(error){
-    await d.run(env,'UPDATE soul_characters SET error=?,updated_at=? WHERE id=?',clean(error.message||'FAL status check failed.',400),d.now(),row.id).catch(()=>{});
+    // A definitive FAL 422 is terminal, including after a COMPLETED status.
+    // Keep the original job record and never submit another paid request.
+    if(error.falStatus===422&&error.definite===true){
+      await d.run(env,"UPDATE soul_characters SET state='failed',error=?,updated_at=? WHERE id=? AND state IN ('queued','training')",clean(error.message,400),d.now(),row.id);
+      await cleanupDataset(env,row,d);
+    }else{
+      await d.run(env,'UPDATE soul_characters SET error=?,updated_at=? WHERE id=?',clean(error.message||'FAL status check failed.',400),d.now(),row.id).catch(()=>{});
+    }
   }
   return d.first(env,'SELECT * FROM soul_characters WHERE id=?',row.id);
 }

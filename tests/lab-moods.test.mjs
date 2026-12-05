@@ -162,17 +162,17 @@ test('Moods category filters have readable touch targets and preserve thumbnail 
   assert.match(css,/\.moods-filters\{display:flex;gap:8px;overflow-x:auto/);
   assert.match(css,/\.moods-grid\{display:grid;grid-template-columns:repeat\(5,minmax\(0,1fr\)\)/);
   assert.match(css,/\.moods-card-media\{[^\n]*aspect-ratio:5\/4/);
-  assert.match(js,/\['All','Cinema','Fashion','Analog','Experimental','My Moods'\]/);
+  assert.match(js,/\[\.\.\.MOOD_DISCOVERY_GROUPS,'My Moods'\]/);
   assert.match(html,/moods\.css\?v=20261011-header-align2/);
 });
 
-test('seventeen unique curated moods with imagery',()=>{
+test('eighteen unique curated moods with imagery',()=>{
   assert.equal(MOODS.length,18);
   assert.equal(new Set(MOODS.map(m=>m.id)).size,18);
   for(const mood of MOODS)for(const field of ['name','category','preview','direction','subtle','intense','avoid'])assert.ok(mood[field]);
 });
 test('only explicitly compatible image engines receive moods',()=>{
-  assert.deepEqual([...MOOD_MODELS],['seedream55','seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
+  assert.deepEqual([...MOOD_MODELS],['gptimage','seedream55','seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
   assert.match(prepareMoodPrompt('portrait','night-flash',60,{engine:'soulpro'}).error,/does not support Moods/);
   assert.equal(moodById('fake'),null);
 });

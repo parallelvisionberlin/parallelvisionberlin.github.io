@@ -30,7 +30,14 @@
   }
   window.addEventListener('scroll',schedule,{passive:true});
   window.addEventListener('resize',schedule,{passive:true});
-  window.addEventListener('pageshow',schedule);
+  function resume(){
+    if(document.hidden)return;
+    if(frame)window.cancelAnimationFrame(frame);
+    frame=0;
+    update();
+  }
+  window.addEventListener('pageshow',resume);
+  document.addEventListener('visibilitychange',resume);
   const observer=new MutationObserver(schedule);
   for(const node of [gate,app,welcome,empty]){
     // Public tool navigation updates data-guest-tool without hiding the gate.

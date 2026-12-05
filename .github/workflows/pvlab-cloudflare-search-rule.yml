@@ -1,0 +1,30 @@
+name: PV LAB verified search Cloudflare rule
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/cloudflare/pvlab-verified-search-public.json'
+      - 'scripts/pvlab-apply-verified-search-rule.mjs'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pvlab-cloudflare-search-rule
+  cancel-in-progress: false
+jobs:
+  apply-verified-search-exception:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22.16.0'
+      - name: Verify narrow public crawler exception
+        run: |
+          node --check scripts/pvlab-apply-verified-search-rule.mjs
+          node --test tests/pvlab-search-security.test.mjs
+      - name: Update exact existing Cloudflare rule and read back
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: node scripts/pvlab-apply-verified-search-rule.mjs --apply

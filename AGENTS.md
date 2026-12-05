@@ -72,6 +72,15 @@ Do not merge collections or rename assets unless explicitly requested.
 - Check desktop and mobile after visual changes.
 - Standing owner preference: never add decorative arrows to buttons, links, cards or hero CTAs. Keep actions text-only; do not substitute SVG/CSS arrows. Preserve functional controls such as dropdown chevrons, carousel navigation and Back when needed. Verify phone layouts first, then desktop.
 
+## Mandatory AI image generation authorization (owner instruction, 2026-11-26)
+
+- ChatGPT Image is the default for image requests in ChatGPT. Never automatically substitute PV LAB or any external credit-consuming provider, including when ChatGPT Image is unavailable, rate-limited or produces unsatisfactory results.
+- Use PV LAB for generation only when the owner explicitly asks for PV LAB for the current specific task, or explicitly accepts a suggestion to use PV LAB for that task. Authorization to develop, inspect, connect, test or deploy PV LAB is not authorization to generate paid images.
+- An explicit request for a number of images authorizes exactly that number, with no separate price confirmation required. If scope or authorization is unclear, ask before submitting. Authorization expires at the end of that task; it is not a standing provider preference.
+- Never exceed the approved count; no automatic credit-consuming retries, fallbacks or extra variants. Check uncertain job state before proposing any retry; a fresh owner authorization is required for additional billable attempts.
+- Keep the administrative connection read-only until a separate owner-authenticated generation route has a fail-closed, request-bound, single-use authorization mechanism, atomic count enforcement, idempotency and audit records. Do not rely on an assistant-supplied consent boolean, bypass existing credit accounting, expose keys, or add purchase/balance operations. Test missing/expired/replayed authorization and concurrent submissions with mocked providers, without spending credits.
+- An owner request in chat is sufficient as conversational consent; do not impose a redundant price approval. A trusted integration must independently bind that consent to the authorized operation before enabling real generation. If that cannot be established, keep generation disabled and report the blocker.
+
 ## Working method
 When given a task:
 1. Read this AGENTS.md file.

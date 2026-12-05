@@ -88,3 +88,10 @@ test('Discreet concealment and nonblinking disabled header are preserved',()=>{
   // Require a cache-versioned Studio module without pinning an obsolete release ID.
   assert.match(html,/<script type="module" src="\.\/lab\.js\?v=[a-zA-Z0-9_-]+/);
 });
+
+test('The production Studio entry URL stays within the verified request size',()=>{
+  const entry=html.match(/<script type="module" src="(\.\/lab\.js\?[^"]+)"/);
+  assert.ok(entry,'Studio must load the versioned app module');
+  const url=new URL(entry[1].replaceAll('&amp;','&'),'https://pvlab.studio/studio');
+  assert.ok(url.href.length<=2048,'Long historical cache queries returned HTTP 400 on the production route');
+});

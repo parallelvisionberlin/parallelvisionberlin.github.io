@@ -12,8 +12,52 @@ const server=http.createServer((req,res)=>{
  await new Promise(r=>server.listen(8766,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,executablePath:process.env.PV_CHROMIUM_EXECUTABLE||undefined,args:['--no-sandbox']});
  const page=await browser.newPage();const errors=[];page.on('pageerror',e=>errors.push(e.message));
- // Decode the approved production asset locally; do not depend on its CDN.
- await page.route('https://parallelvisionlabel.com/assets/optimized/video/heroafterfabricvideo-poster.webp',route=>route.fulfill({contentType:'image/webp',body:fs.readFileSync('assets/optimized/video/heroafterfabricvideo-poster.webp')}));
+ // The moving model catalogue must be discoverable without scrolling.
+ await page.emulateMedia({reducedMotion:'no-preference'});
+ for(const [width,height] of [[320,740],[390,844],[768,1024],[1440,800],[1753,832],[1440,1000]]){
+  await page.setViewportSize({width,height});
+  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
+  await page.evaluate(()=>document.fonts.ready);
+  const geometry=await page.evaluate(()=>{
+   const box=s=>document.querySelector(s).getBoundingClientRect();
+   const header=box('.landing-header'),hero=box('.lab-hero'),copy=box('.hero-copy'),index=box('.pv-engine-index'),actions=box('.hero-actions');
+   return {headerBottom:header.bottom,heroBottom:hero.bottom,copyTop:copy.top,actionsBottom:actions.bottom,indexTop:index.top,indexBottom:index.bottom,viewport:innerHeight,documentWidth:document.documentElement.scrollWidth,viewportWidth:innerWidth};
+  });
+  assert.ok(geometry.indexBottom<=geometry.viewport+1,'Entire Engine Index visible on entry at '+width+'x'+height+' '+JSON.stringify(geometry));
+  assert.ok(Math.abs(geometry.indexTop-geometry.heroBottom)<=1,'Engine Index stays directly below hero');
+  assert.ok(geometry.copyTop>=geometry.headerBottom-1&&geometry.actionsBottom<=geometry.heroBottom,'Hero copy and actions stay clear of header and within hero at '+width);
+  assert.ok(geometry.documentWidth<=geometry.viewportWidth+1,'No horizontal overflow at '+width);
+  assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationName),'pv-engine-scroll');
+  const strip=await page.locator('.pv-engine-index').evaluate(el=>{
+   const item=el.querySelector('.pv-engine-list li'),style=getComputedStyle(item);
+   return {height:el.getBoundingClientRect().height,weight:style.fontWeight,size:parseFloat(style.fontSize),border:style.borderRightWidth,color:style.color,dot:getComputedStyle(item,'::after').width,kind:getComputedStyle(item.querySelector('.pv-engine-kind')).display,duration:getComputedStyle(el.querySelector('.pv-engine-track')).animationDuration,title:el.querySelector('h2').textContent};
+  });
+  const alignment=await page.evaluate(()=>({hero:document.querySelector('.hero-copy').getBoundingClientRect().left,engine:document.querySelector('#pv-engine-index-title').getBoundingClientRect().left}));
+  assert.ok(Math.abs(alignment.hero-alignment.engine)<=1,'Engine Index heading aligns with hero copy at '+width+'px: '+JSON.stringify(alignment));
+  assert.ok(strip.height<=82,'Quiet Engine Index stays compact at '+width);
+  assert.equal(strip.weight,'400');assert.ok(strip.size>=19&&strip.size<=22);
+  assert.equal(strip.border,'0px');assert.equal(strip.dot,'3px');assert.equal(strip.kind,'none');
+  assert.equal(strip.color,'rgb(194, 192, 187)');assert.equal(strip.duration,'160s');assert.equal(strip.title,'ENGINE INDEX');
+
+  await page.locator('#pv-engine-pause').evaluate(el=>el.click());
+  assert.equal(await page.locator('.pv-engine-track').evaluate(el=>getComputedStyle(el).animationPlayState),'paused');
+  assert.equal(await page.locator('.pv-engine-note').count(),0,'Homepage availability disclaimer removed');
+  await page.evaluate(()=>window.scrollTo({top:Math.round(innerHeight*1.5),behavior:'instant'}));
+  const nav=await page.locator('.landing-header--home').evaluate(el=>{
+   const r=el.getBoundingClientRect(),s=getComputedStyle(el);
+   const action=el.querySelector('.studio-link').getBoundingClientRect();
+   return {top:r.top,bottom:r.bottom,height:r.height,position:s.position,background:s.backgroundColor,scrollY:window.scrollY,actionTop:action.top,actionBottom:action.bottom,padding:parseFloat(getComputedStyle(document.documentElement).scrollPaddingTop)};
+  });
+  assert.ok(nav.scrollY>0,'Homepage actually scrolled at '+width);
+  assert.equal(nav.position,'fixed');assert.ok(Math.abs(nav.top)<=1,'Header stays at the viewport top');
+  assert.equal(nav.background,'rgb(14, 14, 14)');
+  assert.ok(nav.actionTop>=nav.top&&nav.actionBottom<=nav.bottom,'Open studio remains available');
+  assert.ok(Math.abs(nav.padding-nav.height)<=1,'Anchor offset matches the header height');
+  await page.locator('#pricing').evaluate(el=>el.scrollIntoView({block:'start',behavior:'instant'}));
+  const pricingTop=await page.locator('#pricing').evaluate(el=>el.getBoundingClientRect().top);
+  assert.ok(pricingTop>=nav.bottom-1,'Pricing anchor is not obscured by the fixed header');
+ }
+ console.log('PASS six responsive homepage checks: quiet Engine Index, fixed navigation, visible pricing anchor');
  await page.emulateMedia({reducedMotion:'reduce'});
  for(const [width,height] of [[1440,1000],[1753,832],[1440,800],[390,844],[320,740],[768,1024]]){
   await page.setViewportSize({width,height});await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});await page.evaluate(()=>document.fonts.ready);
@@ -23,7 +67,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.lab-pricing-welcome').count(),0,'Free credits offer is removed from pricing');
   assert.equal(await page.locator('.start-link').getAttribute('href'),'./studio.html?tool=image&welcome=1');
   assert.deepEqual(await page.locator('.studio-tool-link').evaluateAll(els=>els.map(el=>el.getAttribute('href'))),['./studio.html?tool=image','./studio.html?tool=video','./studio.html?tool=upscale']);
-  assert.deepEqual(await page.locator('.landing-header nav > a:not([hidden]),.landing-header nav > .pv-studios-menu > .pv-studios-trigger').allTextContents(),['Image','Video','Upscaler','Studios','Explore Moods','Pricing']);
+  assert.deepEqual(await page.locator('.landing-header nav > a:not([hidden]),.landing-header nav > .pv-studios-menu > .pv-studios-trigger').allTextContents(),['Image','Video','Upscaler','Studios','Moods','Pricing']);
   assert.equal(await page.locator('.pv-studios-panel').isVisible(),false,'Studios is closed initially');
   if(await page.evaluate(()=>matchMedia('(hover: hover) and (pointer: fine)').matches)){
     await page.locator('.pv-studios-trigger').hover();
@@ -54,11 +98,11 @@ const server=http.createServer((req,res)=>{
   }
   assert.match(await page.getByRole('link',{name:'Beauty Studio',exact:true}).getAttribute('href'),/beauty\.html$/);
   assert.equal(await page.getByRole('link',{name:'Fashion Studio',exact:true}).getAttribute('href'),'./studio.html?tool=fashion');
-  assert.match(await page.getByRole('link',{name:'Retouch Studio',exact:true}).getAttribute('href'),/studio\.html\?tool=retouch$/);
+  assert.equal(await page.getByRole('link',{name:'Retouch Studio',exact:true}).count(),0,'Retouch removed from Studios navigation');
   assert.deepEqual(await page.locator('.pv-studios-photo img').evaluateAll(images=>images.map(img=>img.loading)),['eager','eager','eager','eager'],'All Studio photographs are requested before the menu opens');
   const studioTiles=page.locator('.pv-studios-tile');
   assert.equal(await studioTiles.count(),4,'Studios presents four approved editorial destinations');
-  assert.deepEqual(await studioTiles.evaluateAll(tiles=>tiles.map(tile=>[...tile.classList].find(name=>name.startsWith('pv-studios-')&&name!=='pv-studios-tile'))),['pv-studios-beauty','pv-studios-fashion','pv-studios-editorial','pv-studios-retouch']);
+  assert.deepEqual(await studioTiles.evaluateAll(tiles=>tiles.map(tile=>[...tile.classList].find(name=>name.startsWith('pv-studios-')&&name!=='pv-studios-tile'))),['pv-studios-beauty','pv-studios-fashion','pv-studios-editorial','pv-studios-character']);
   assert.equal(await page.getByRole('link',{name:'Outfit Studio',exact:true}).count(),0,'Outfit remains inside Fashion Studio');
   assert.match(await page.getByRole('link',{name:'Full Editorial',exact:true}).getAttribute('href'),/full-editorial\.html$/);
   assert.equal(await page.locator('.pv-studios-photo').count(),4,'Four full-height editorial photo cards');
@@ -68,40 +112,36 @@ const server=http.createServer((req,res)=>{
   assert.match(await page.locator('.pv-studios-fashion-artwork').getAttribute('src'),/silver-image\.webp$/);
   assert.equal(await page.locator('.pv-studios-editorial-artwork').count(),1,'Full Editorial preserves approved campaign image');
   assert.match(await page.locator('.pv-studios-editorial-artwork').getAttribute('src'),/6b5a3dd5-7d0e-46df-bd99-a1dbeb9c010a\.png/);
-  assert.equal(await page.locator('.pv-studios-retouch-artwork').count(),1,'Retouch presents high resolution editorial portrait');
-  assert.match(await page.locator('.pv-studios-retouch-artwork').getAttribute('src'),/full-editorial-hero-clean-20261028\.jpg$/);
+  assert.equal(await page.locator('.pv-studios-character .pv-studios-photo img').count(),1,'Character Studio presents an existing casting portrait');
+  assert.match(await page.locator('.pv-studios-character .pv-studios-photo img').getAttribute('src'),/copper-inertia\.webp$/);
   assert.equal(await page.locator('.pv-studios-tile').first().evaluate(el=>parseFloat(getComputedStyle(el).borderRadius)),1,'Selected sharp one-pixel editorial card corners');
   assert.match(await page.locator('.pv-studios-meta strong').first().evaluate(el=>getComputedStyle(el).fontFamily),/Bodoni MT|Didot|Times New Roman/);
   assert.equal(await page.locator('.pv-studios-fashion-artwork').evaluate(async img=>{await img.decode();return img.naturalHeight>=1000}),true,'Fashion hero uses an actual HD source instead of 247px legacy sprite');
   assert.equal(await page.locator('.pv-studios-heading').innerText(),'CREATIVE STUDIOS');
   assert.equal(await page.locator('.pv-studios-editorial-go').count(),0,'No old circular navigation controls');
   assert.equal(await page.locator('.pv-studios-arrow').count(),4,'Restrained directional marks within the editorial cards');
-  assert.deepEqual(await page.locator('.pv-studios-meta strong, .pv-studios-editorial-copy strong').allTextContents(),['BeautyStudio','FashionStudio','FullEditorial','RetouchStudio']);
+  assert.deepEqual(await page.locator('.pv-studios-meta strong, .pv-studios-editorial-copy strong').allTextContents(),['ALTER','FashionStudio','FullEditorial','CharacterStudio']);
   const photoBounds=await page.locator('.pv-studios-photo').first().boundingBox();
   assert.ok(photoBounds&&photoBounds.height>=(width<=370?190:width<=760?205:width<=1060?260:275),'Portrait-led cards retain sufficient visual height at '+width);
   const gridColumns=await page.locator('.pv-studios-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
   assert.equal(gridColumns,width<=900?2:4,'Editorial Studios grid adapts to desktop and mobile');
   const panelBounds=await page.locator('.pv-studios-panel').boundingBox();
   assert.ok(panelBounds&&panelBounds.x>=0&&panelBounds.x+panelBounds.width<=width+1,'Studios menu never overflows viewport');
-  assert.match(await page.locator('.pv-studios-character-link').getAttribute('href'),/createCharacter=1/);
+  assert.match(await page.locator('.pv-studios-character-link').getAttribute('href'),/character-studio\.html$/);
   await page.keyboard.press('Escape');
   assert.equal(await page.locator('.pv-studios-panel').isVisible(),false,'Escape closes Studios');
-  assert.equal(await page.locator('.landing-header nav > a[href*="tool=retouch"]').isVisible(),false,'Retouch is nested under Studios');
+  assert.equal(await page.locator('.landing-header nav > a[href*="tool=retouch"]').isVisible(),false,'Retouch is not a top-level navigation item');
   assert.equal(await page.locator('.pv-studios-fashion-link').getAttribute('href'),'./studio.html?tool=fashion');
   assert.equal(await page.locator('.landing-header nav a.lab-nav-pricing').getAttribute('href'),'#pricing');
   assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,'No overflow at '+width);
   assert.equal(await page.locator('.hero-poster').evaluate(el=>getComputedStyle(el).animationName),'none');
   assert.equal(await page.locator('#motion-toggle').count(),0);
   const current=await page.locator('.hero-poster').evaluate(el=>el.currentSrc);
-  assert.ok(current.endsWith('/assets/optimized/video/heroafterfabricvideo-poster.webp'),'The Fashion After Fabric poster replaces the former hero still');
-  const heroFilm=page.locator('#pv-hero-motion');
-  assert.equal(await heroFilm.count(),1,'The owner-supplied Flesh Zero hero edit is present');
-  const ownerFilm='https://d2ol7oe51mr4n9.cloudfront.net/user_36QWljeNVgnwNMkZtgtVQjVUBoW/d736bdd1-ff46-4c7a-bfd5-c863bd6e920a.mp4';
-  assert.equal(await heroFilm.getAttribute('data-desktop-src'),ownerFilm);
-  assert.equal(await heroFilm.getAttribute('data-mobile-src'),ownerFilm);
-  assert.equal(await heroFilm.getAttribute('data-loop-end'),'7.9','Skip the exported black section without changing the owner video');
-  assert.equal(await heroFilm.getAttribute('src'),null,'Reduced-motion visitors do not load the hero video');
-  assert.equal(await page.locator('#hero-motion-toggle').isHidden(),true,'Reduced-motion visitors see the static poster without a video control');
+  const heroFile=width<=700?'hero-mobile.webp':'hero-desktop.webp';
+  assert.ok(current.endsWith('/lab/visuals/leather-editorial/'+heroFile),'Restore the original responsive leather-editorial photograph at '+width);
+  assert.equal(await page.locator('.hero-poster').getAttribute('alt'),'Wet-haired fashion portrait in a black leather jacket against a dark backdrop');
+  assert.equal(await page.locator('#pv-hero-motion').count(),0,'No homepage video element remains');
+  assert.equal(await page.locator('#hero-motion-toggle').count(),0,'Remove orphan playback control');
   await page.locator('#tools').scrollIntoViewIfNeeded();await page.locator('.studio-tool-link img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
   await page.locator('#pricing').scrollIntoViewIfNeeded();
   await page.locator('.lab-pricing-mood img').evaluateAll(imgs=>Promise.all(imgs.map(img=>img.decode())));
@@ -319,22 +359,16 @@ const server=http.createServer((req,res)=>{
   await page.evaluate(()=>scrollTo(0,0));
   if(width===1440&&height===1000||width===390)console.log('SILVER_LANDING_'+width+'='+Buffer.from(await page.screenshot({type:'jpeg',quality:75,fullPage:true})).toString('base64'));
  }
- // Normal-motion visitors should see the poster, with no background video request.
+ // Even when motion is allowed, the temporary homepage hero remains a still image.
  await page.emulateMedia({reducedMotion:'no-preference'});
- await page.setViewportSize({width:1440,height:1000});
- await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
- const manualHero=page.locator('#pv-hero-motion');
- const manualToggle=page.locator('#hero-motion-toggle');
- assert.equal(await manualHero.getAttribute('src'),null,'Homepage does not download or autoplay the Flesh Zero film by default');
- assert.equal(await manualToggle.isVisible(),true,'Play control remains available for opted-in motion');
- assert.equal(await manualToggle.getAttribute('aria-label'),'Play background video');
- assert.equal(await manualHero.evaluate(el=>getComputedStyle(el).opacity),'0','Static poster remains visible before opt-in');
- await page.route('https://d2ol7oe51mr4n9.cloudfront.net/**/*.mp4',route=>route.abort());
- await manualToggle.click();
- assert.equal(await manualHero.getAttribute('src'),await manualHero.getAttribute('data-desktop-src'),'An explicit Play request loads the original owner-supplied film');
- await page.emulateMedia({reducedMotion:'reduce'});
- assert.equal(await manualHero.getAttribute('src'),null,'Reduced motion returns to the static poster');
- await page.unroute('https://d2ol7oe51mr4n9.cloudfront.net/**/*.mp4');
+ for(const width of [1440,390]){
+  await page.setViewportSize({width,height:width===1440?1000:844});
+  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
+  await page.locator('.hero-poster').evaluate(img=>img.decode());
+  assert.equal(await page.locator('#pv-hero-motion').count(),0,'No homepage video regardless of motion preference');
+  assert.equal(await page.locator('#hero-motion-toggle').count(),0,'No phantom play control');
+  assert.equal(await page.locator('.hero-poster').evaluate(img=>getComputedStyle(img).animationName),'none');
+ }
  await page.setViewportSize({width:1440,height:1000});
  await page.goto('http://127.0.0.1:8766/lab/',{waitUntil:'networkidle'});
  for(const card of await page.locator('.studio-tool-link').all()){

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import {fileURLToPath} from 'node:url';
-import {beautyLookPresets,beautyLookCatalog} from '../lab/beauty-look-catalog.js';
+import {archiveHairInstructions,beautyLookPresets,beautyLookCatalog} from '../lab/beauty-look-catalog.js';
 const repo=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const html=fs.readFileSync(path.join(repo,'lab/beauty.html'),'utf8');
 const css=fs.readFileSync(path.join(repo,'lab/beauty-archive-curation.css'),'utf8');
@@ -26,7 +26,7 @@ test('all looks map only to existing category values, with distinct combinations
  const seen=[];
  for(const [id,look] of Object.entries(beautyLookPresets)){
   assert.equal(typeof look.text,'string');assert.ok(look.text.length>40&&look.text.length<1500,id);
-  for(const key of keys){assert.ok(beautyLookCatalog[key].some(opt=>opt.id===look[key]),id+':'+key)}
+  for(const key of keys){assert.ok(beautyLookCatalog[key].some(opt=>opt.id===look[key])||(key==='hair'&&Object.hasOwn(archiveHairInstructions,look[key])),id+':'+key)}
   assert.doesNotMatch(look.text,/replace (?:the |their )?(?:clothing|outfit|location)|new accessories/i,id);
   seen.push(keys.map(k=>look[k]).join('/'));
  }

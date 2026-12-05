@@ -1,11 +1,8 @@
 # PV LAB release safety
 
-Initial baseline db094023c73ba452ec73c30b971a05c59a836a78; integrated
-latest base 6c03c4002447fbed1c8f6104f92d8a482fdd3240 including large-video
-multipart uploads before final validation. This is a staged
-release-control change, not an activated production protection or a complete
-staging environment. No merge, deployment, migration or repository-setting
-change is performed by these files.
+Recovered from existing PR #1051 and consolidated with #1109 on 4 December 2026.
+On 5 December 2026 the repository administrator activated the checked-in ruleset for main.
+Current source and release evidence: issue #1256 and lab/owner-work-records.json.
 
 ## One mandatory customer-safety check
 
@@ -27,30 +24,11 @@ uses/restores property descriptors so Node's getter-only crypto object does not
 prevent the actual OAuth-return assertions from running. Auth implementation
 and assertions are unchanged.
 
-## Activation sequence and exact remaining decisions
+## Active protection on main
 
-1. Inspect the draft's exact-head `PV LAB customer safety` result. Review its
-   whole diff. Existing unrelated red jobs must be identified as baseline
-   failures with evidence; a green safety check does not erase them.
-2. User approval is required before merge. This change does not publish a
-   Worker or edit the live application. Keep the separate manual Worker-release
-   fix in PR #1049; do not duplicate its source edits here.
-3. After the check exists and passes, an administrator can import/apply
-   `.github/pvlab-main-ruleset.json` through GitHub repository Rules. This is
-   a prepared REST ruleset payload, not auto-applied configuration.
-   It requires PRs, latest-main validation, the exact safety and approved Image
-   checks from the observed GitHub Actions app (15368), blocks force pushes and
-   deletion, and has no bypass actors. A solo owner may review/merge without a
-   second GitHub account; no separate approving-review count is imposed.
-4. Verify the rule is actually active through `GET /repos/OWNER/REPO/rules/branches/main`.
-   Verify a deliberately failing test branch cannot merge, then close it
-   unmerged. Do not perform this acceptance check against production data.
-   Merely adding the workflow/JSON to the repository DOES NOT block merges.
-5. Require a separate user decision before activating protections, altering
-   production deployment settings or publishing any application/Worker change.
-   The current connector cannot administer branch protection (403).
+GitHub ruleset [28815211](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/settings/rules/28815211) applies to `refs/heads/main`. The branch API reports `protected: true`. The ruleset requires an up-to-date pull request, resolved review threads and the `PV LAB customer safety` and `approved-image-ui` checks from GitHub Actions (app 15368). It blocks force pushes and deletion and has no bypass actors.
 
-GitHub schema: https://docs.github.com/en/rest/repos/rules#create-a-repository-ruleset
+The source of the imported rule is `.github/pvlab-main-ruleset.json`. GitHub marked the failing Image contract as required on existing unmerged [PR #1265](https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/pull/1265). No test change to main or attempted merge of that PR was needed.
 
 ## Remaining browser and environment work
 

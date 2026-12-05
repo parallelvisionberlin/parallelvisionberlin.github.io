@@ -130,7 +130,7 @@
 #app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body>#format-control{
   grid-column:2!important;
 }
-#app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body :is(#upscale-scale-control,#format-control):not([hidden]){
+#app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body :is(#upscale-scale-control,#resolution-control,#format-control):not([hidden]){
   display:flex!important;
   flex:1 1 auto!important;
   flex-direction:column!important;
@@ -139,16 +139,16 @@
   width:100%!important;
   min-width:0!important;
 }
-#app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body :is(#upscale-scale-control,#format-control)>.label{
+#app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body :is(#upscale-scale-control,#resolution-control,#format-control)>.label{
   flex:none!important;
   margin:0!important;
 }
-#app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body :is(#upscale-scale,#output-format){
+#app.upscale-studio-active:not(.video-upscale-active):not(.assets-active):not(.fashion-studio-active) .controls-body :is(#upscale-scale,#resolution,#output-format){
   flex:none!important;
   width:100%!important;
   max-width:none!important;
-  height:38px!important;
-  min-height:38px!important;
+  height:41px!important;
+  min-height:41px!important;
   border-radius:8px!important;
   border-color:#303235!important;
   background-color:#141618!important;

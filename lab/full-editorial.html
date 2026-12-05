@@ -12,11 +12,29 @@
 <link rel="icon" type="image/png" href="./branding/pv-mark.png">
 <link rel="preload" href="./fonts/dm-sans-latin-v17.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="./full-editorial.css?v=20261111-arrival-stability1">
-<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261105-scene-photography1">
-<link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2">
-<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261118-comp-face1">
-<link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261111-chrome-desert-world1">
+<link rel="stylesheet" href="./full-editorial-atelier.css?v=20261204-shared-cards1">
+<link rel="stylesheet" href="./full-editorial-mobile-casting.css?v=20261103-casting2&amp;privateSearch=20261204-1">
+<link rel="stylesheet" href="./full-editorial-identity-refresh.css?v=20261123-thumb-chip-clip1&amp;characterStudio=20261203-1">
+<link rel="stylesheet" href="./full-editorial-world-preset.css?v=20261123-world-compact-desktop-mobile1">
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
+<!-- FULL_EDITORIAL_PINCH_GUARD_20261119: keep the editor at its layout scale on touch devices.
+     Single-finger vertical scrolling and horizontal gallery swipes remain native. -->
+<style>
+@media (hover: none) and (pointer: coarse) {
+  #editorial-flow { touch-action: pan-x pan-y; }
+}
+</style>
+<script>
+(() => {
+  const preventWorkflowPinch = event => {
+    if (event.cancelable && event.target instanceof Element && event.target.closest('#editorial-flow')) {
+      event.preventDefault();
+    }
+  };
+  document.addEventListener('gesturestart', preventWorkflowPinch, { passive: false });
+  document.addEventListener('gesturechange', preventWorkflowPinch, { passive: false });
+})();
+</script>
 </head>
 <body>
 <a class="skip" href="#editorial-main">Skip to content</a>
@@ -70,7 +88,7 @@
      <div class="atelier-workspace">
        <div class="editorial-world-preset" id="editorial-world-preset" hidden>
          <img src="./visuals/featured-worlds/chrome-desert/hero.jpg" alt="Mirrored desert installation" width="1600" height="900">
-         <div class="editorial-world-preset-copy"><small>World selected / Ready to use</small><strong>Chrome Desert</strong><p>Architecture, desert light and atmosphere are already set. Choose who appears.</p></div>
+         <div class="editorial-world-preset-copy"><small>World selected</small><strong>Chrome Desert</strong><p>Architecture, desert light and atmosphere are already set. Choose who appears.</p></div>
          <a href="./full-editorial.html?start=1">Start from scratch</a>
        </div>
        <div class="atelier-section-top editorial-casting-top">
@@ -79,10 +97,10 @@
          <button type="button" id="editorial-mobile-search" class="editorial-mobile-control" aria-label="Search casting" aria-expanded="false" aria-controls="editorial-cast-search"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="7"></circle><path d="m16 16 5 5"></path></svg></button>
          <label class="editorial-cast-search"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7"><circle cx="11" cy="11" r="7"></circle><path d="m16 16 5 5"></path></svg><input type="search" id="editorial-cast-search" placeholder="Search models or characters..." autocomplete="off" aria-label="Search models or saved characters"></label>
        </div>
-       <div class="atelier-source-tabs editorial-casting-tabs" aria-label="Model source"><button type="button" class="atelier-tab is-selected" data-source-view="casting" aria-pressed="true"><span class="editorial-casting-desktop-label">Casting references</span><span class="editorial-casting-mobile-label">Casting</span></button><button type="button" class="atelier-tab" id="saved-character" data-source-view="saved" aria-pressed="false">My characters</button><a class="atelier-tab" href="./studio.html?tool=image&amp;createCharacter=1">Create new <span aria-hidden="true">↗</span></a></div>
+       <div class="atelier-source-tabs editorial-casting-tabs" aria-label="Model source"><button type="button" class="atelier-tab is-selected" data-source-view="casting" aria-pressed="true"><span class="editorial-casting-desktop-label">Casting references</span><span class="editorial-casting-mobile-label">Casting</span></button><button type="button" class="atelier-tab" id="saved-character" data-source-view="saved" aria-pressed="false">My characters</button><a class="atelier-tab editorial-create-link" href="./character-studio.html?view=create&amp;from=identity" data-create-character target="_blank" rel="noopener">Create new <span aria-hidden="true">↗</span></a></div>
        <div id="casting-reference-gallery" class="atelier-cast-gallery editorial-casting-carousel" aria-label="PV LAB example character references">
          <div class="editorial-cast-pinned">
-           <a class="editorial-create-character" href="./studio.html?tool=image&amp;createCharacter=1" aria-label="Create a new character in PV LAB"><span class="editorial-create-symbol" aria-hidden="true">+</span><strong>Create character</strong></a>
+           <a class="editorial-create-character" href="./character-studio.html?view=create&amp;from=identity" data-create-character target="_blank" rel="noopener" aria-label="Create a new character in PV LAB"><span class="editorial-create-symbol" aria-hidden="true">+</span><strong>Create character</strong></a>
            <button type="button" id="model-drop" class="editorial-own-cast editorial-cast-upload" aria-label="Upload or drop your own model photographs">Upload your photos</button>
          </div>
          <div class="editorial-cast-rail">
@@ -126,24 +144,39 @@
      </div>
    </section>
    <section class="step-panel" id="panel-style" aria-labelledby="style-heading" hidden>
-     <div class="stage-visual stage-visual--style"><img src="./visuals/character-casting/chrome-cast03.webp" alt="" loading="lazy"><div class="stage-copy"><span class="stage-index">02 / 04 &nbsp; WARDROBE</span><h2 id="style-heading">Styling</h2><p>Build the look through material, silhouette and clothing.</p></div></div>
+     <div class="stage-visual stage-visual--style"><img src="./visuals/character-casting/chrome-cast03.webp" alt="" loading="lazy"><div class="stage-copy"><span class="stage-index">02 / 04 &nbsp; WARDROBE</span><h2 id="style-heading">Styling</h2><p>Build your look.</p></div></div>
      <div class="atelier-workspace">
        <div class="atelier-section-top editorial-styling-top"><div><h3>What are they wearing?</h3><p>Choose a reference look, upload garments, or describe your styling. Your model's identity stays unchanged.</p></div></div>
        <div class="atelier-source-tabs" aria-label="Styling source"><button type="button" class="atelier-tab is-selected" data-style-view="reference" aria-pressed="true">Reference looks</button><button type="button" class="atelier-tab" data-style-view="upload" aria-pressed="false">My uploads</button><button type="button" class="atelier-tab" data-style-view="describe" aria-pressed="false">Describe</button><button type="button" class="atelier-tab" id="saved-outfit">Saved outfits</button></div>
-       <div id="outfit-gallery" class="atelier-outfit-gallery" aria-label="PV LAB styling reference looks">
+       <div id="editorial-outfit-rail" class="editorial-outfit-rail" role="group" aria-label="Browse wardrobe references">
+         <div class="editorial-outfit-pinned editorial-cast-pinned">
+           <button type="button" id="editorial-outfit-pinned-upload" class="editorial-create-character" aria-label="Add garment reference photographs"><span class="editorial-create-symbol editorial-outfit-create-symbol" aria-hidden="true">+</span><strong>Add garment</strong></button>
+           <button type="button" id="editorial-outfit-upload-action" class="editorial-cast-upload" aria-label="Upload garment photographs">Upload your photos</button>
+         </div>
+         <div class="editorial-outfit-track-shell">
+         <button type="button" id="editorial-outfit-prev" class="editorial-outfit-arrow is-previous" aria-controls="outfit-gallery" aria-label="Previous styling looks" disabled><span aria-hidden="true">‹</span></button>
+         <div id="outfit-gallery" class="atelier-outfit-gallery editorial-outfit-track" role="region" tabindex="0" aria-label="Styling looks. Use Left and Right arrow keys to browse">
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/character-casting/chrome-cast03.webp" data-sample-label="Reflective couture"><img src="./visuals/character-casting/chrome-cast03.webp" alt="Sculptural reflective couture silhouette" loading="lazy"><span>CHROME</span></button>
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/character-casting/bronze-cast03.webp" data-sample-label="Hammered bronze"><img src="./visuals/character-casting/bronze-cast03.webp" alt="Hammered bronze headpiece and collar" loading="lazy"><span>BRONZE</span></button>
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/character-casting/copper-inertia.webp" data-sample-label="Olive drapery"><img src="./visuals/character-casting/copper-inertia.webp" alt="Gathered olive green couture" loading="lazy"><span>DRAPED</span></button>
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/character-casting/ivory-cast03.webp" data-sample-label="Sculptural ivory"><img src="./visuals/character-casting/ivory-cast03.webp" alt="Architectural ivory couture" loading="lazy"><span>IVORY</span></button>
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/fashion-replace/hero-model-oct24.jpg" data-sample-label="Industrial black tailoring"><img src="./visuals/fashion-replace/hero-model-oct24.jpg" alt="Dark industrial tailoring" loading="lazy"><span>TAILORING</span></button>
          <button type="button" class="atelier-look" data-sample-kind="outfit" data-sample-src="./visuals/studio-tools/image-ivory-suit.webp" data-sample-label="Contemporary suit"><img src="./visuals/studio-tools/image-ivory-suit.webp" alt="Clean editorial suit reference" loading="lazy"><span>SUIT</span></button>
+         </div>
+         <button type="button" id="editorial-outfit-next" class="editorial-outfit-arrow is-next" aria-controls="outfit-gallery" aria-label="Next styling looks"><span aria-hidden="true">›</span></button>
+         </div>
        </div>
        <p class="atelier-reference-note">Select up to three garment references. Each defines wardrobe, not the person or their original location.</p>
-       <div class="thumb-row outfit-row" id="outfit-thumbs" aria-label="Your selected garments"></div>
+       <div class="editorial-styling-selection-home" id="styling-selection-home"><div class="thumb-row outfit-row" id="outfit-thumbs" aria-label="Your selected garments"></div></div>
        <div class="atelier-inline-actions"><button class="upload-compact" type="button" id="add-outfits"><span>+</span> Add garment photographs</button></div>
        <input type="file" id="outfit-files" accept="image/jpeg,image/png,image/webp" multiple hidden>
-       <label for="styling-direction" class="field-name">Creative styling direction <small>(or describe without photographs)</small></label>
-       <textarea id="styling-direction" maxlength="800" rows="3" placeholder="Sculptural black tailoring, confident silhouette, tactile metal and real textile weight..."></textarea>
+       <section class="editorial-styling-direction" aria-labelledby="editorial-styling-direction-title">
+         <div class="editorial-styling-direction-heading"><h3 id="editorial-styling-direction-title">Direction</h3><p>HOW SHOULD THE LOOK FEEL?</p></div>
+         <div class="editorial-styling-direction-input">
+           <label for="styling-direction" class="field-name">Creative styling direction <small>(or describe without photographs)</small></label>
+           <textarea id="styling-direction" maxlength="800" rows="3" placeholder="Sculptural black tailoring, confident silhouette, tactile metal and real textile weight..."></textarea>
+         </div>
+       </section>
        <details class="identity-advanced"><summary>Garment emphasis <span>Advanced settings</span></summary><div class="control-row"><label for="garment-guide">Garment emphasis <output id="garment-value">70%</output></label><input id="garment-guide" type="range" min="25" max="100" value="70"><small>Prompt emphasis for garments, not a guarantee of exact fit.</small></div></details>
      </div>
    </section>
@@ -152,7 +185,11 @@
      <div class="atelier-workspace">
        <div class="atelier-section-top"><div><span class="step-kicker">WORLD / ENVIRONMENT</span><h3>Set the scene.</h3><p>Select a location, atmosphere and material direction. Each category contributes to the final editorial.</p></div></div>
        <div class="atelier-source-tabs" role="tablist" aria-label="Creative direction"><button class="atelier-tab is-selected" role="tab" aria-selected="true" type="button" data-direction-tab="location">Environments</button><button class="atelier-tab" role="tab" aria-selected="false" type="button" data-direction-tab="moods">Mood</button><button class="atelier-tab" role="tab" aria-selected="false" type="button" data-direction-tab="material">Materials</button></div>
-       <div id="direction-cards" class="direction-cards" aria-label="Photographic environments and moods"></div>
+       <div class="editorial-world-rail">
+         <button type="button" id="editorial-world-prev" class="editorial-world-arrow is-previous" aria-controls="direction-cards" aria-label="Previous scene references" disabled><span aria-hidden="true">‹</span></button>
+         <div id="direction-cards" class="direction-cards" role="region" tabindex="0" aria-label="Photographic environments and moods. Use Left and Right arrow keys to browse"></div>
+         <button type="button" id="editorial-world-next" class="editorial-world-arrow is-next" aria-controls="direction-cards" aria-label="Next scene references" disabled><span aria-hidden="true">›</span></button>
+       </div>
        <p class="atelier-reference-note" id="direction-summary" aria-live="polite">Reference selections guide the scene. These are not image outputs.</p>
        <div class="world-controls">
          <label>Time of day <select id="editorial-time"><option value="natural">Natural daylight</option><option value="golden">Golden hour</option><option value="overcast">Overcast daylight</option><option value="blue">Blue hour</option><option value="night">Night</option></select></label>
@@ -167,10 +204,14 @@
      </div>
    </section>
    <section class="step-panel" id="panel-generate" aria-labelledby="settings-heading" hidden>
+     <div class="stage-visual stage-visual--generate">
+       <img src="./visuals/character-casting/ivory-cast03.webp" alt="" loading="lazy" decoding="async">
+       <div class="stage-copy"><span class="stage-index">04 / 04 &nbsp; THE SERIES</span><h2 id="settings-heading">Generate</h2><p>Review your editorial.</p></div>
+       <span class="editorial-generate-photo-note">PHOTOGRAPHIC INSPIRATION / NOT A PREVIEW</span>
+     </div>
      <div class="atelier-review-layout">
        <div class="atelier-review-main">
-         <span class="stage-index">04 / 04 &nbsp; GENERATE</span><h2 id="settings-heading">Generate your editorial.</h2>
-         <p class="step-intro">Review your references and settings. Generate starts the set at the credit cost shown below.</p>
+         <p class="step-intro">Review your references and settings. The credit cost is shown before generation.</p>
          <div class="editorial-review-world" id="editorial-review-world" hidden>
            <img src="./visuals/featured-worlds/chrome-desert/hero.jpg" alt="Chrome Desert world" width="1600" height="900">
            <div class="editorial-review-world-copy"><small>Featured world applied</small><strong>Chrome Desert</strong><span>Mirrored desert architecture and golden-hour light. Your chosen cast, not the models in the artwork.</span></div>
@@ -196,7 +237,6 @@
            <p id="editorial-batch-note" class="editorial-batch-note"></p>
          </div>
        </div>
-       <aside class="atelier-review-photo"><img src="./visuals/character-casting/ivory-cast03.webp" alt="Illustrative sculptural ivory fashion photograph, not a generated result"><span>PHOTOGRAPHIC INSPIRATION / NOT A PREVIEW</span></aside>
      </div>
    </section>
    <section class="step-panel" id="panel-progress" aria-labelledby="generating-heading" hidden>
@@ -211,13 +251,17 @@
      <p class="result-disclaimer">Only completed PV LAB jobs appear here. Downloaded files are the originals returned by the generator.</p>
      <a class="secondary inline-link" href="./studio.html?tool=video">Continue in Video Studio</a>
    </section>
-   <div class="flow-footer" id="step-footer"><button id="step-back" class="secondary" type="button">Back</button><div class="editorial-footer-cast" id="editorial-footer-cast" hidden aria-live="polite"></div><button id="step-next" class="primary" type="button">Next <span class="line-arrow" aria-hidden="true"></span></button></div>
+   <div class="flow-footer" id="step-footer"><button id="step-back" class="secondary" type="button">Back</button><div class="editorial-footer-cast" id="editorial-footer-cast" hidden aria-live="polite"></div><div class="editorial-footer-styling" id="editorial-footer-styling" hidden><div class="editorial-styling-selection-meta"><strong id="styling-selection-count" aria-live="polite">0 / 3 garments selected</strong><button type="button" id="styling-clear-outfits" hidden>Clear all</button></div><div class="editorial-styling-selected-thumbs" id="styling-selected-thumbs"></div><button type="button" class="editorial-styling-add" id="styling-footer-add" aria-label="Add a garment reference" hidden>+</button></div><button id="step-next" class="primary" type="button">Next <span class="line-arrow" aria-hidden="true"></span></button></div>
    <p id="editorial-status" class="editorial-status" role="status" aria-live="polite"></p>
   </div>
 </section>
 </main>
 <dialog id="saved-elements-dialog" aria-labelledby="saved-elements-heading"><div class="confirm-inner"><span class="eyebrow">PV LAB / ELEMENTS</span><h2 id="saved-elements-heading">Saved Elements</h2><p>Use existing private reference images from your Elements library.</p><div id="saved-elements-list" class="saved-elements-list"></div><button type="button" class="secondary" id="saved-elements-close">Close</button></div></dialog>
-<script src="./studios-menu.js?v=20261101-unified-reveal1" defer></script>
-<script type="module" src="./full-editorial.js?v=20261118-comp-face1"></script>
+<script src="./studios-menu.js?v=20261124-character-studio1" defer></script>
+<dialog id="editorial-character-workspace" aria-label="Character Studio">
+ <button id="editorial-return-identity" type="button">Return to Identity</button>
+ <div id="editorial-character-frame"></div>
+</dialog>
+<script type="module" src="./full-editorial.js?v=20261130-location-deck1&characterStudio=20261203-2&platform=20261204-1&amp;cards=20261204-1&amp;referenceRecovery=20261205-1"></script>
 </body>
 </html>

@@ -13,7 +13,7 @@ const clip={id:'private-video',mime:'video/mp4',bytes:128*1024};
 const photos=[{id:'character-1',mime:'image/jpeg',bytes:2024},{id:'character-2',mime:'image/png',bytes:4096}];
 const selected={
   type:'video',engine:'seedance',mode:'transform',model:TRANSFORM_MODEL,
-  transformType:'replace-character',provider:'higgsfield',
+  transformType:'replace-character',provider:'spicy',
   prompt:'Keep the source outfit and original performance',
   resolution:'720p',aspectRatio:'auto',duration:8,seed:null,audio:true,
   referenceVideos:[{name:'source.mp4',seconds:8,note:''}],
@@ -39,7 +39,7 @@ test('Transform is a real separate Seedance mode; Create and Extend endpoints st
     referenceVideos:selected.referenceVideos,referenceAudio:[],referenceRoles:selected.referenceRoles},
     {fail,referenceLabels:values=>values||[]});
   assert.equal(p.mode,'transform');
-  assert.equal(p.provider,'higgsfield');
+  assert.equal(p.provider,'spicy');
   assert.equal(p.transformType,'replace-character');
   assert.equal(p.model,TRANSFORM_MODEL);
   assert.equal(p.referenceVideos[0].seconds,8);
@@ -49,8 +49,10 @@ test('Transform is a real separate Seedance mode; Create and Extend endpoints st
 test('identity-transfer instruction preserves the film scene, camera and performance',()=>{
   const prompt=characterTransformPrompt({...selected,referenceSourceIds:data.referenceSourceIds});
   for(const phrase of ['Replace only the subject','original video timeline','camera movement',
-    'wardrobe','background','character identity','Identity reference 1','Profile view','Additional direction'])
+    'wardrobe','background','character identity','Identity reference @Image1','Profile view','Additional direction'])
     assert.match(prompt,new RegExp(phrase,'i'));
+  assert.match(prompt,/@Video1/);
+  assert.match(prompt,/@Image1/);
   assert.doesNotMatch(prompt,/https:\/\/|data:image/);
   assert.throws(()=>characterTransformPrompt({...selected,referenceSourceIds:data.referenceSourceIds,prompt:'x'.repeat(5001)}),/too long/i);
 });
@@ -62,7 +64,7 @@ test('source video and identity photographs are validated before any paid action
   assert.deepEqual(p.referenceVideoIds,[clip.id]);
   assert.equal(p.duration,8);
   assert.equal(p.sourceDurationSeconds,8);
-  assert.equal(p.provider,'higgsfield');
+  assert.equal(p.provider,'spicy');
   assert.equal(p.aspectRatio,'source');
   const bad=[
     [{...data,referenceVideoIds:[]},selected,/exactly one/i],
@@ -177,4 +179,66 @@ test('Video Transform has its own entry and keeps the existing source-only film 
   assert.doesNotMatch(css,/\bfetch\s*\(|\/api\/jobs|\/api\/quotes|providerKey/);
   assert.match(read('video-compact-studio.css'),/visuals\/video-android-trio-original\.png/);
   assert.doesNotThrow(()=>new Function(scene),'scene presentation code remains valid JavaScript');
+});
+
+test('new Transform quotes and submits ONLY through the existing SpicyAPI lifecycle',()=>{
+  const worker=readFileSync(new URL('../lab-worker/worker.mjs',import.meta.url),'utf8');
+  const studio=readFileSync(new URL('../lab/lab.js',import.meta.url),'utf8');
+  assert.match(studio,/mode==='transform'\?\{provider:'spicy'\}/);
+  assert.match(worker,/const \{original,images\}=await prepareCharacterTransform/);
+  assert.match(worker,/reference_image_urls:await Promise\.all\(images\.map\(a=>signedInput/);
+  assert.match(worker,/prompt:characterTransformPrompt\(p\)/);
+  assert.match(worker,/vendorRequest\('\/jobs\/quote',key,payload\)/);
+  assert.match(worker,/vendorRequest\('\/jobs\/createTask',key,payload,id\)/);
+  assert.match(worker,/Transform customer billing is not enabled/);
+  assert.match(worker,/maximum>TRANSFORM_MAX_ESTIMATE_MICROS/);
+  assert.match(worker,/old Higgsfield Transform quote/);
+  assert.doesNotMatch(worker,/quoteCharacterTransform\(/);
+  assert.doesNotMatch(worker,/submitCharacterTransform\(/);
+  assert.doesNotMatch(worker,/p\.provider==='higgsfield'&&p\.mode==='transform'/);
+});
+
+test('SpicyAPI Transform rejects unsupported MOV, while the existing mode remains unchanged',async()=>{
+  await assert.rejects(
+    prepareCharacterTransform({},'owner',data,structuredClone(selected),{
+      ...deps,source:async()=>({...clip,mime:'video/quicktime'})
+    }),/requires an MP4 source/i);
+  const p=seedanceParameters({mode:'extend',duration:8,resolution:'720p',aspectRatio:'auto'},
+    {fail,referenceLabels:()=>[]});
+  assert.equal(p.provider,'spicy');
+  assert.equal(VIDEO_MODELS.seedance.endpoints.extend,'bytedance/seedance-2.5/video-extend');
+});
+
+test('Two-subject transform prompt keeps woman and man mapped separately',async()=>{
+  const p={...selected,prompt:'TWO-SUBJECT TEMPLATE: both subjects in the backseat.',referenceSourceIds:data.referenceSourceIds};
+  const instruction=characterTransformPrompt(p);
+  assert.match(instruction,/@Image1 is ONLY the woman sitting on the LEFT/);
+  assert.match(instruction,/@Image2 is ONLY the man sitting on the RIGHT/);
+  assert.doesNotMatch(instruction,/through @Image2/);
+  await assert.rejects(prepareCharacterTransform({},'owner',
+    {...data,referenceSourceIds:[photos[0].id]},structuredClone(p),deps),/exactly two identity photos/);
+});
+
+test('Single person choice preserves the unselected person in the edit prompt',async()=>{
+ for(const [role,expected] of [['WOMAN',/Preserve the original man on frame RIGHT/],['MAN',/Preserve the original woman on frame LEFT/]]){
+   const p={...selected,prompt:'SINGLE-SUBJECT TEMPLATE: '+role+': Close-up kiss scene.',referenceSourceIds:[photos[0].id]};
+   assert.match(characterTransformPrompt(p),expected);
+   await assert.rejects(prepareCharacterTransform({},'owner',
+     {...data,referenceSourceIds:photos.map(x=>x.id)},structuredClone(p),deps),/exactly one chosen identity photo/);
+ }
+});
+
+test('Backseat Trouble maps woman to right and man to left for both and single choice',async()=>{
+  const both={...selected,prompt:'TWO-SUBJECT TEMPLATE: SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. Preserve the laughing couple.',referenceSourceIds:photos.map(p=>p.id)};
+  assert.match(characterTransformPrompt(both),/@Image1 is ONLY the woman sitting on frame RIGHT/);
+  assert.match(characterTransformPrompt(both),/@Image2 is ONLY the man sitting on frame LEFT/);
+  for(const [role,expected] of [
+    ['WOMAN',/Replace ONLY the woman on frame RIGHT using @Image1\. Preserve the original man on frame LEFT/],
+    ['MAN',/Replace ONLY the man on frame LEFT using @Image1\. Preserve the original woman on frame RIGHT/]
+  ]){
+    const one={...both,prompt:'SINGLE-SUBJECT TEMPLATE: '+role+': SUBJECT-LAYOUT: MAN-LEFT WOMAN-RIGHT. Preserve the same scene.',referenceSourceIds:[photos[0].id]};
+    assert.match(characterTransformPrompt(one),expected);
+    assert.doesNotMatch(characterTransformPrompt(one),/through @Image2/);
+  }
+  assert.match(characterTransformPrompt({...both,prompt:'TWO-SUBJECT TEMPLATE: Normal layout.'}),/@Image1 is ONLY the woman sitting on the LEFT/);
 });

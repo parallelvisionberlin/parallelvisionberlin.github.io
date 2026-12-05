@@ -1,4 +1,5 @@
 import {WON_KAR_NIGHT,prepareWonKarNight} from './won-kar-night.js?v=20261106v1';
+import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
 import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1';
 import {EIGHTIES_TAPE_RECIPE} from './80s-film-recipe.js?v=20261024v3';
 import {prepareDreamBlurBasePrompt} from './dream-blur-base.js?v=20261024v1&dreamBlurExposure=20261102v2';
@@ -319,11 +320,11 @@ const ALL_MOODS=Object.freeze([
     "mobilePreview": false,
     "description": "Become a colossal-winged angel beneath an apocalyptic sun",
     "defaultIntensity": 85,
-    "direction": "FALLEN ANGEL / CINEMATIC TRANSFORMATION. Turn the supplied person into the protagonist of a vast apocalyptic angel photograph. Two gigantic, believable ivory feathered wings grow from the correct anatomical point behind the shoulders, each feather tactile, irregular and physically attached. Place the person on a real brutalist rooftop high over a distant city, with an immense red-orange setting sun, smoke-dark sky, deep natural shadows and wind. A weathered ivory silk garment drapes naturally around the subject, unless the customer explicitly locks their wardrobe. The subject must retain their own face, age, natural skin tone, hair color, hairstyle, physique and unmistakable identity; NEVER copy the red-haired model in the reference pictures. Monumental high-fashion cinematography, analog film texture, natural pores, real fabric and realistic atmospheric scale. Scene and wardrobe transformation are intentional, NOT a color filter.",
-    "subtle": "1–34: authentic full-sized feathered wings and sunset rooftop world still appear. Restrain smoke, distress and infernal fire.",
-    "moderate": "35–69: sweeping architectural rooftop, vast sunset, tactile white wings and flowing ivory fabrics, restrained fire at feather tips.",
-    "intense": "70–89: colossal wings dominate the frame, enormous apocalyptic orange sun, dramatic wind and storm haze, monumental cinematic architecture.",
-    "climax": "90–100: the most spectacular physical wings and vast infernal sky, subtly burning feather edges and deep black atmospheric scale, while preserving the uploaded person's identity and single coherent anatomy.",
+    "direction": "Use the rooftop photograph for the industrial skyline, smoky amber sky, muted olive shadows and fine film grain. Match the small off-centre sun to its apparent size and position in that photograph. Use the wing photograph for one pair of curved ivory wings behind the shoulders, the irregular overlapping feathers and light along their edges. Dress the subject in draped ivory silk unless the customer locks the outfit. Let warm light catch hair, shoulders and wings while keeping the face clearly exposed.",
+    "subtle": "1–34: full-sized wings, faint rooftop haze and soft edge light.",
+    "moderate": "35–69: sweeping rooftop, layered ivory wings and deeper smoky shadows in the city.",
+    "intense": "70–89: monumental wings, dark industrial silhouettes and rich amber haze across the distant skyline.",
+    "climax": "90–100: deepen the smoky sky and add restrained embers to the feather tips. Keep the reference palette and sun scale.",
     "avoid": "the red-haired reference woman's identity or hairstyle, altered facial features, changed skin tone, extra people, duplicate heads or wings, wings detached from shoulders, plastic skin, artificial symmetry, digital fantasy painting, CGI render, game character aesthetics, fake feather stickers, text or watermark"
   }
 ]);
@@ -336,7 +337,7 @@ export function moodPreviewURL(mood,{detail=false}={}){
   return detail?(mood.previewFull||mood.preview):mood.preview;
 }
 
-export const MOOD_MODELS=Object.freeze(['seedream55','seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
+export const MOOD_MODELS=Object.freeze(['gptimage','seedream55','seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
 export const moodById=id=>ALL_MOODS.find(m=>m.id===id)||OWNER_MOODS.find(m=>m.id===id)||null;
 // This is intentionally presentation-only. Jobs retain the full provider prompt for
 // reproduction, but the viewer and History show only user-authored text.
@@ -387,13 +388,10 @@ export function prepareMoodPrompt(input='',id='',amount=60,{engine='seedream',re
     // This Mood intentionally rebuilds scene and garment but never changes the
     // source person's identity. Backend-curated Style images are NOT identity.
     const identity=hasBase
-      ?'REFERENCE 1 IS THE REAL PERSON: keep their recognizable face, eyes, age, natural skin tone, hair color and hairstyle, body shape and subject count. The angel photographed in curated references is NOT the customer. Rebuild rooftop environment and optional clothing, add wings, but do not face-swap, recolor hair or reconstruct a different person. Re-stage pose and camera to match the cinematic angel scene when needed. The original photo defines the subject\'s identity, not the original background, outfit or crop.'
-      :'If an Identity or Base image is provided, preserve that person above all curated references; otherwise create only the described subject.';
+      ?'REFERENCE 1 IS THE REAL PERSON. Edit the uploaded photograph. Preserve facial proportions, expression, gaze, makeup, original hair color, hairline, hairstyle, age, body shape, pose, crop and camera perspective. Keep the original complexion and the skin detail visible in the photo: natural tonal variation, under-eye shading and lip highlights. Avoid beauty retouching, smoothing, reshaping and invented pores. Keep the original subject count.'
+      :'If an Identity image is supplied, use that person for facial proportions, complexion and visible skin texture. Otherwise use the described subject. Never borrow identity from the curated photographs.';
     const compact=engine==='seedreamlite';
-    const core=compact
-      ?'FALLEN ANGEL: Transform the uploaded person into an angel on an immense dark brutalist rooftop, enormous orange-red sun, smoky skyline and monumental white feathered wings attached behind the shoulders. Weathered ivory fabric if outfit not locked. Realistic skin, original identity and hair, 35mm movie-grain, strong wind, physically real wings, deep cinematic shadows. Curated scene and feather images are not identity sources.'
-      :mood.direction;
-    const prompt=[original,'PV LAB MOOD / Fallen Angel: '+core+' '+identity+' '+strength+' Avoid: '+mood.avoid+'.'].filter(Boolean).join('\n\n');
+    const prompt=[original,'PV LAB MOOD / Fallen Angel: '+identity+' '+mood.direction+' '+strength+' Avoid: '+mood.avoid+'.'].filter(Boolean).join('\n\n');
     const budget=compact?3000:5000,over=prompt.length-budget;
     return {prompt,metadata:{moodId:mood.id,moodIntensity:intensity,moodOriginalPrompt:original},
       error:over>0?'Direction and Fallen Angel Mood exceed '+budget.toLocaleString()+' characters by '+over.toLocaleString()+'. Shorten your direction.':(!original&&!referenceCount?'Add a person photograph or describe a subject to create the angel.':'')};
@@ -747,7 +745,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     'sumi-ink':'Black ink on warm washi'
   };
   const tabs=new Map(),cards=new Map();
-  for(const name of ['All','Cinema','Fashion','Analog','Experimental','My Moods']){
+  for(const name of [...MOOD_DISCOVERY_GROUPS,'My Moods']){
     const tab=document.createElement('button');tab.type='button';tab.className='moods-filter';tab.textContent=name;
     tab.onclick=()=>{category=name;grid.scrollTop=0;render();fitGridViewport();fitPanelViewport();};filters.append(tab);tabs.set(name,tab);
   }
@@ -762,7 +760,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   function appendMoodCard(mood,onChoose){
     const card=document.createElement('button');card.type='button';card.className='moods-card';
     card.setAttribute('aria-label','Select '+mood.name);if(!onChoose)card.setAttribute('aria-pressed','false');
-    card.title=mood.description;card.setAttribute('aria-description',mood.description);
+    card.title=mood.description;card.setAttribute('aria-description',moodDiscoveryGroup(mood.id)?mood.description+' '+moodDiscoveryDisclosure(mood.id):mood.description);
     const media=document.createElement('span');media.className='moods-card-media moods-look-'+mood.id;
     const image=document.createElement('img');image.src=moodPreviewURL(mood);image.onerror=()=>{image.onerror=null;image.src=mood.preview;};image.alt='';image.loading='lazy';image.decoding='async';media.append(image);
     const info=document.createElement('span');info.className='moods-card-copy';
@@ -792,12 +790,14 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   function render(){
     syncOwnerCards();
     const nightFlashFinishCard=cards.get(nightFlashFinishId);
-    if(nightFlashFinishCard)nightFlashFinishCard.hidden=!getOwner()||!['All','Fashion'].includes(category);
+    if(nightFlashFinishCard)nightFlashFinishCard.hidden=!getOwner()||!['All','Photography'].includes(category);
     for(const [name,tab] of tabs){tab.classList.toggle('is-selected',category===name);tab.setAttribute('aria-pressed',String(category===name));}
     for(const mood of [...MOODS,...(getOwner()?OWNER_MOODS:[]),...personalMoods]){
       const key=mood.category==='My Moods'?'custom:'+mood.id:mood.id,card=cards.get(key);
       if(!card)continue;
-      const hidden=category!=='All'&&category!==mood.category;
+      const group=mood.category==='My Moods'?'My Moods':moodDiscoveryGroup(mood.id)||
+        (mood.category==='Experimental'?'Transformations':mood.category==='Analog'?'Photography':mood.category);
+      const hidden=category!=='All'&&category!==group;
       card.hidden=hidden;if(card.customWrap)card.customWrap.hidden=hidden;
       card.classList.toggle('is-selected',key===selected);
       card.setAttribute('aria-pressed',String(key===selected));

@@ -1,3 +1,11 @@
+## Image / Video prompt isolation, 2026-11-22
+- User observed a Wan 3 Video direction appearing verbatim in the Image deck after switching tools.
+- Verified source cause: both studios reuse the hidden `#prompt` value; `setTool()` previously switched uploaded sources and references but never switched prompt drafts. `syncImageComposer()` copied the prior Video text into Image.
+- Scoped fix: keep separate in-memory unsent Image and Video text, restore only the selected tool's draft on navigation, and show no text in Upscaler. Refresh the visible Image composer mirror even after programmatic navigation. Clear both drafts and the mirror on sign-out/account change.
+- Explicit History reuse, Mood handoff, image-to-video and Seedream Refine still write the destination prompt intentionally; provider submission, credits, pricing, models, media and responsive design were not changed.
+- Branch: `fix/isolate-image-video-prompt-drafts-20261122`. Files: `lab/tool-prompt-drafts.js`, `lab/lab.js`, `lab/studio.html`, `tests/lab-tool-prompt-drafts.test.mjs` and this checkpoint.
+- Added state-isolation regression cases for Image ↔ Video, Upscaler and sign-out plus a Studio wiring check. PR CI and deployment verification are pending. No paid generation or live signed-in behavior was tested.
+
 ## Muted speaker icon, 2026-11-04
 - Owner requested a standard muted speaker with the slash crossing the speaker.
 - Baseline: main 19e1995719ce155209fbe57a6767e134a3a4b4a7. Reference: image(20261104-153356).png, Library libfile_617866c568a48191b1a7cb5005d27c78.

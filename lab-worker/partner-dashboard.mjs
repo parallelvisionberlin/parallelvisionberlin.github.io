@@ -7,7 +7,13 @@ const VITOLAS_EMAIL_SHA256 = 'e502c5f0d08298cb39182f9711784dd5f468d3a1eb721699c0
 const partners=Object.freeze([
   {workspace:Object.freeze({slug:'vitolas-studio',name:'Vitolas Studio'}),alias:'vitolas',emailHash:VITOLAS_EMAIL_SHA256},
   {workspace:Object.freeze({slug:'bellini-studio',name:'Bellini Studios'}),alias:'bellini',emailHash:'c484790dd1d02365be89451c4917401abe80da73d059b7f159995a59dac5aefd'},
-  {workspace:Object.freeze({slug:'robin-studio',name:'Robin / König Media'}),alias:'robin',emailHash:'b7cae886d711f0a9cbc38c5323cd744d9ac59c7d7a3b209869e202422d265248'}
+  {workspace:Object.freeze({slug:'robin-studio',name:'Robin / König Media'}),alias:'robin',emailHash:'b7cae886d711f0a9cbc38c5323cd744d9ac59c7d7a3b209869e202422d265248'},
+  // Access is tied to a currently verified Clerk account; no commissions or gift-credit budget are provisioned.
+  {workspace:Object.freeze({slug:'amatista-playground',name:'Amatista Studio'}),alias:'amatista',emailHash:'704e983feba0b035ad5efa009f25169f9a02aa00bee834595fdc61af0ca89986'},
+  // Estero gets a private dashboard only after fresh verified account sign-in. No vanity URL, payouts or commissions.
+  {workspace:Object.freeze({slug:'estero-estudio',name:'Estero Estudio'}),alias:null,emailHash:'d77e07ce4e8499d2f77319e7e1ee70e2e4b5da35a059530ff383d553d653a33c'},
+  // Access for Tony Teran is restricted to his verified Clerk account. No payout terms are assigned.
+  {workspace:Object.freeze({slug:'teran-studio',name:'Teran Studio'}),alias:'teran',emailHash:'f42c1f58b15570a8320b6f919faa279cd5c947de064a6e24037bff60e868d11c'}
 ]);
 export const partnerConfiguration=slug=>partners.find(partner=>partner.workspace.slug===slug)||null;
 const one=(env,sql,...args)=>env.LAB_DB.prepare(sql).bind(...args).first();
@@ -117,20 +123,59 @@ async function readPartnerDashboard(request,env,subject,access,{ownerView=false}
   const linkRequest=new Request(new URL('/api/customer/referrals',request.url),{headers:request.headers});
   const referral=await (await referralRoute(linkRequest,env,subject)).json();
   const config=partnerConfiguration(access.slug);
-  await env.LAB_DB.prepare('INSERT OR IGNORE INTO lab_partner_links(slug,customer_id,created_at) VALUES(?,?,?)').bind(config.alias,subject,Date.now()).run();
-  const alias=await one(env,'SELECT customer_id FROM lab_partner_links WHERE slug=?',config.alias);
+  let shareUrl=referral.url,commissions=null;
   const customerSummaries=new Map();
-  const commissions=await partnerCommissionReport(env,subject,customerSummaries,{netOfFees:['bellini-studio','robin-studio'].includes(access.slug),costProtection:['bellini-studio','robin-studio'].includes(access.slug)});
+  if(['amatista','teran'].includes(config.alias)){
+    // A branded URL points to the verified user's own existing referral code.
+    // Never insert non-financial aliases into the legacy commission table or create a commission entitlement.
+    shareUrl='https://pvlab.studio/'+config.alias;
+  }else if(config.alias){
+    await env.LAB_DB.prepare('INSERT OR IGNORE INTO lab_partner_links(slug,customer_id,created_at) VALUES(?,?,?)').bind(config.alias,subject,Date.now()).run();
+    const alias=await one(env,'SELECT customer_id FROM lab_partner_links WHERE slug=?',config.alias);
+    if(alias?.customer_id===subject)shareUrl='https://pvlab.studio/'+config.alias;
+    commissions=await partnerCommissionReport(env,subject,customerSummaries,{netOfFees:['bellini-studio','robin-studio'].includes(access.slug),costProtection:['bellini-studio','robin-studio'].includes(access.slug)});
+  }
+  // A private collaboration space is not a commission contract. No financial entitlement is calculated.
   const found=result.results||[];
   const customers=found.slice(0,limit).map(({customerId,...person})=>({...person,...(customerSummaries.get(customerId)||{commissionCents:0,heldCommissionCents:0,needsReconciliation:0,paymentReferences:[]})}));
-  return json({workspace:access,ownerView,referralUrl:referral.url,shareUrl:alias?.customer_id===subject?'https://pvlab.studio/'+config.alias:referral.url,totals,customers,commissions,filter,
+  return json({workspace:access,ownerView,referralUrl:referral.url,shareUrl,totals,customers,commissions,filter,
     nextOffset:found.length>limit?offset+limit:null});
 }
 export async function publicPartnerLink(request,env){
   if(request.method!=='GET')fail(405,'Method not allowed.');
-  const alias=new URL(request.url).pathname.match(/^\/api\/partners\/([^/]+)\/link$/)?.[1];
+  const route=new URL(request.url).pathname.match(/^\/api\/partners\/([^/]+)\/(link|go)$/);
+  const alias=route?.[1],go=route?.[2]==='go';
+  const respond=url=>go?Response.redirect(url,302):json({url});
   const config=partners.find(partner=>partner.alias===alias);
   if(!config)fail(404,'Unknown partner link.');
+  if(['amatista','teran'].includes(alias)){
+    // Branded referral resolves from one currently verified, open account with its
+    // immutable personal code. No Clerk call, SQL alias migration, or commission side effect.
+    // Amatista retains her existing fresh-snapshot rule. Tony's verified, open
+    // referral alias must not expire after 24h without opening the dashboard.
+    // Do not invent a code: resolve only immutable, already-issued personal codes.
+    const recent=alias==='amatista'?'AND p.synced_at>=? AND p.synced_at<=?':'';
+    const args=alias==='amatista'?[Date.now()-86400000,Date.now()]:[];
+    const candidates=await env.LAB_DB.prepare(`SELECT p.email,r.code FROM lab_customer_contacts p
+      JOIN lab_customers c ON c.id=p.customer_id
+      JOIN lab_referral_codes r ON r.customer_id=c.id
+      WHERE p.email IS NOT NULL AND p.verified_at IS NOT NULL
+        ${recent}
+        AND NOT EXISTS(SELECT 1 FROM lab_account_closures x WHERE x.customer_id=c.id)
+      ORDER BY c.created_at DESC,c.id`).bind(...args).all();
+    const eligible=[];
+    for(const row of candidates.results||[]){
+      if((await approvedWorkspace(row.email))?.slug===config.workspace.slug)eligible.push(row);
+    }
+    // Multiple matching live accounts are ambiguous; never assign visitors arbitrarily.
+    if(alias==='teran'&&eligible.length>1)fail(409,'Multiple verified Teran accounts require Owner review.');
+    if(eligible.length){
+      if(!/^[A-HJ-NP-Z2-9]{8}$/.test(eligible[0].code))fail(503,'Invalid partner referral code.');
+      return respond('https://pvlab.studio/?ref='+encodeURIComponent(eligible[0].code));
+    }
+    if(go&&alias==='teran')return Response.redirect('https://pvlab.studio/teran.html',302);
+    fail(503,'El colaborador debe activar el enlace entrando a su estudio.');
+  }
   let link=await one(env,`SELECT r.code FROM lab_partner_links l JOIN lab_referral_codes r ON r.customer_id=l.customer_id
     JOIN lab_customers c ON c.id=l.customer_id WHERE l.slug=? AND NOT EXISTS
       (SELECT 1 FROM lab_account_closures x WHERE x.customer_id=l.customer_id)`,alias);
@@ -150,6 +195,7 @@ export async function publicPartnerLink(request,env){
       break;
     }
   }
-  if(!link)fail(503,'La invitación todavía no está disponible.');
-  return json({url:'https://pvlab.studio/?ref='+encodeURIComponent(link.code)});
+  if(!link){if(go&&alias==='teran')return Response.redirect('https://pvlab.studio/teran.html',302);
+    fail(503,'La invitación todavía no está disponible.');}
+  return respond('https://pvlab.studio/?ref='+encodeURIComponent(link.code));
 }

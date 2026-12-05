@@ -23,6 +23,12 @@ on:
       - 'lab/precision-edit.css'
       - 'lab-worker/precision-edit.mjs'
       - 'tests/lab-precision-edit.test.mjs'
+      - 'lab/retouch-mask-regions.js'
+      - 'lab/retouch-operation-guard.js'
+      - 'tests/lab-retouch-operation-guard.test.mjs'
+      - 'tests/lab-retouch-mask-regions.test.mjs'
+      - 'lab/model-labels.js'
+      - 'tests/lab-model-labels.test.mjs'
       - 'lab/studio.html'
       - 'tests/lab-precision-edit-ui.mjs'
       - 'tests/lab-image-oneclick-ui.mjs'
@@ -48,6 +54,12 @@ on:
       - 'lab/precision-edit.css'
       - 'lab-worker/precision-edit.mjs'
       - 'tests/lab-precision-edit.test.mjs'
+      - 'lab/retouch-mask-regions.js'
+      - 'lab/retouch-operation-guard.js'
+      - 'tests/lab-retouch-operation-guard.test.mjs'
+      - 'tests/lab-retouch-mask-regions.test.mjs'
+      - 'lab/model-labels.js'
+      - 'tests/lab-model-labels.test.mjs'
       - 'lab/studio.html'
       - 'tests/lab-precision-edit-ui.mjs'
       - 'tests/lab-image-oneclick-ui.mjs'
@@ -59,7 +71,9 @@ permissions:
 
 jobs:
   precision-browser:
-    runs-on: ubuntu-latest
+    # Playwright 1.57 supports ubuntu-24.04; ubuntu-latest currently resolves to
+    # ubuntu-26.04 and fails before Chromium-based UI checks can execute.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
@@ -74,7 +88,7 @@ jobs:
             https://parallel-vision-lab.parallelvision.workers.dev/health \
             | node -e "let raw=''; process.stdin.on('data',chunk=>raw+=chunk); process.stdin.on('end',()=>{ const health=JSON.parse(raw); if(health.ok!==true || health.imageReplacement!=='20261106-replacement1') { console.error('Production Worker is missing the reviewed replacement API'); process.exit(1); } console.log('Production Worker replacement marker verified'); });"
       - name: Verify Retouch signed pricing, JPEG consent and owner-only access
-        run: node --test tests/lab-guided-replace.test.mjs tests/lab-viewer-scope.test.mjs tests/lab-sam-click-mask.test.mjs tests/lab-viewer-replacement-prompt.test.mjs tests/lab-viewer-inline.test.mjs tests/lab-precision-edit.test.mjs tests/lab-image-replacement-intent.test.mjs tests/lab-image-replacement-composite.test.mjs tests/lab-image-replacement-backend.test.mjs tests/lab-image-replacement-draft.test.mjs
+        run: node --test tests/lab-guided-replace.test.mjs tests/lab-viewer-scope.test.mjs tests/lab-sam-click-mask.test.mjs tests/lab-viewer-replacement-prompt.test.mjs tests/lab-viewer-inline.test.mjs tests/lab-precision-edit.test.mjs tests/lab-image-replacement-intent.test.mjs tests/lab-image-replacement-composite.test.mjs tests/lab-image-replacement-backend.test.mjs tests/lab-image-replacement-draft.test.mjs tests/lab-retouch-mask-regions.test.mjs tests/lab-retouch-operation-guard.test.mjs tests/lab-model-labels.test.mjs tests/lab-spicy-masked-retouch.test.mjs
       - name: Install Chromium for mocked UI verification
         run: |
           npm install --prefix /tmp/pv-precision-check --no-save playwright@1.57.0

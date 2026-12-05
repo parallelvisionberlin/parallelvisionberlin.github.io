@@ -6,10 +6,10 @@ const source=readFileSync('lab/lab.js','utf8');
 const start=source.indexOf('async function stageViewerReplacement(selection){');
 const end=source.indexOf("$('image-detail-fix-eyes').onclick",start);
 assert.ok(start>0&&end>start);
-function fixture({provider='spicy',badQuote=false,networkFailure=false}={}){
+function fixture({provider='spicy',badQuote=false,networkFailure=false,cancelWindow=false}={}){
  const requests=[],uploads=[],recorded=[];let selectionValid=true,current=true,clock=Date.now();
  const controls={resolution:{value:'1k'},ratio:{options:[{value:'auto'},{value:'4:3'}]}};
- const state={owner:true,epoch:1,imageEngine:provider==='fal'?'krea3':provider==='gemini'?'gemini':'seedream',currentProvider:()=>provider,$:id=>controls[id],busy:false,imageSubmissionPending:false,
+ const state={waitForGenerationWindow:async({current})=>{assert.equal(current(),true);if(cancelWindow){const e=Error('Cancelled before submission');e.code='PV_LAB_PRE_SUBMIT_CANCELLED';throw e;}},owner:true,epoch:1,imageEngine:provider==='fal'?'krea3':provider==='gemini'?'gemini':'seedream',currentProvider:()=>provider,$:id=>controls[id],busy:false,imageSubmissionPending:false,
    config:{imageReplacementEnabled:true},tool:'image',customerImageProviderReady:()=>true,customerMode:true,customerGenerationReady:true,customerCreditBalance:100,
    modelImageInputIssue:()=>null,inspectImage:async file=>({file,width:640,height:480}),imageDimensions:async()=>({width:640,height:480}),uploadAsset:async file=>{uploads.push(file);return 'asset-'+uploads.length;},
    File,Date:{now:()=>clock},releaseReference:()=>{},activeStates:new Set(['queued']),slotStates:new Set(['queued']),activeJobs:[],limitFor:()=>4,jobProvider:()=>provider,
@@ -100,4 +100,10 @@ test('saved sources do not re-render preview thumbnails before quote, and progre
  assert.ok(notices.some(x=>/Preparing 9 \/ 9/.test(x)));
  assert.ok(notices.some(x=>/Checking the exact credit price/.test(x)));
  assert.equal(result.label,'35 credits');assert.equal(f.requests.length,0);
+});
+
+test('cancelling the viewer grace window never sends the priced request',async()=>{
+ const f=fixture({cancelWindow:true}),q=await f.prepare();
+ await assert.rejects(q.submit(),error=>error.code==='PV_LAB_PRE_SUBMIT_CANCELLED');
+ assert.equal(f.requests.length,0);assert.equal(q.wasSubmitted(),false);
 });

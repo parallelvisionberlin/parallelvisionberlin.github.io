@@ -1,5 +1,22 @@
 # PV LAB Premium Upscale work state
 
+## SpicyAPI restoration (image + video) / 2026-11-22
+- Owner requested exactly one new card in second position for Image and Video; ByteDance remains first, Topaz models and locked desktop/phone styling are untouched. No CSS or layout shell changed.
+- Image: reinstate the existing SpicyAPI `spicyapi/image-upscaler-v1/upscale` backend and model-specific 2K/4K/8K select; keep original source, working-copy and quote safeguards.
+- Video: add `spicyapi/video-upscaler-v1/upscale` to the existing shared card selector; MP4 only, 3–60 seconds, up to 90 MB, 720p/1080p/2K/4K, no prompt or extra media. Existing MOV/20GiB/long-video routes remain unchanged.
+- Billing: supplier may hold 60 seconds; customer credits are calculated from independently verified original duration rounded up, minimum 3 seconds, using $0.006/$0.012/$0.024 supplier second tiers and 460 credits/USD. Supplier maximum remains reserved in private expense ledger. D1 migration `0068` mirrors the exact source-second debit and restores existing Reference/Transform/Extend protections.
+- Review branch: `feat/spicy-upscale-image-video-20261122`, release only after relevant regression/CI passes. One-shot Worker release workflow applies migration before Worker and verifies unchanged Cloudflare bindings and live capability. Do not claim live based on commit alone.
+- Published SpicyAPI model page states there is no additional platform safety checker; model refusal remains possible. No paid explicit-media test performed. Provider price/quality is not guaranteed by tests.
+- Status at preparation: source changes committed on feature branch, not merged or deployed. Next: CI, merge release, exact Cloudflare and production verification, authorized output smoke test.
+
+
+## Misplaced “Back to create” in Upscaler / 2026-11-22
+- Owner reported a visible, nonfunctional “Back to create” beside Source / preview on mobile Upscaler.
+- Verified source: shared `#pv-video-history-back` in `lab/studio.html` belongs to Video History. It has `hidden`, but unrelated display styling lets it appear elsewhere.
+- Fix: force-hide the control only in Upscaler with `#app.upscale-studio-active #pv-video-history-back` in `lab/video-scene-states.css`, and update that stylesheet's cache key in `lab/studio.html`. Preserve Video History navigation.
+- A source-level regression contract is added to `tests/lab-video-scene-states.test.mjs`. No uploads, model behavior, credits or billing changes.
+- Rebased onto current main after PR #1116 changed `lab/studio.html` and the owner index; replacement branch `fix/upscaler-history-back-current-main-20261122`. Publication not yet verified.
+
 ## Maximum video capacity / 2026-11-18
 - Owner explicitly supersedes the old 20 MiB/30-second restriction after the MOV/shared-design repair. Preserve that approved layout exactly.
 - Source: MP4/MOV up to 20 GiB, constrained by remaining existing private archive capacity. Files above 20 MiB use private 8 MiB multipart requests with atomic quota reservation, progress, idempotent part/completion retry and cleanup. No new migration or paid upload API.
@@ -7,7 +24,12 @@
 - Browser and server read only container/index ranges, not whole camera files. Reuse, results and downloads use owner-issued expiring native streaming links instead of giant browser blobs. Large output copying retains private archive quota checks.
 - Reclaim abandoned upload reservations and abort unfinished multipart data on account closure. Auth, owner isolation, explicit quote confirmation and duplicate paid submission guards remain intact.
 - Local release check: 187/187 tests pass, including 21 MiB upload/31-second quote, quota concurrency, privacy, cleanup, same-resolution enhancement and 8K pricing. Virtual 20 GiB metadata fixture reads under 1 KB; this is not a physical 20 GiB upload/provider test.
-- Candidate publication, browser parity and live signed-in upload/quote still pending. No paid generation submitted.
+- PR #1050 candidate dadb4394fde684df326d70b56fe477a89a00afa9; merge 6c03c4002447fbed1c8f6104f92d8a482fdd3240. Candidate video/billing, approved Image and static checks passed. Desktop/phone parity and Assets steps 134830080206 passed, including native streamed History playback.
+- Separate compact-layout job timed out in Chromium dependency installation before tests; broad inline/full UI sequence retains documented baseline stall. No gate disabled. Shared CSS is unchanged and matches the previously verified release exactly.
+- Guarded Worker release 44312975419 succeeded: resources, variables and secret names preserved, no migrations. Exact public health marker videoUpscaleInputs=20261118-large-video-2.
+- Cloudflare Pages exact-merge check 134832282186 SUCCESS. Scoped verifier LIVE_VERIFIED for lab.js, SHA256 772d8a4d94fa074f9eb172aa2ddab6857f9ea22b82f5f27b2d291a23ad907bde. Native video module, metadata helper and multipart helper bytes match merged source.
+- Real signed-in owner session uploaded genuine synthetic QuickTime MOV: 22020096 bytes, 300 seconds, 640x360/30fps. Native preview reports duration=300. Proteus 1080p quote 3174 credits and ByteDance 8K quote 18219 credits both reached explicit confirmation; neither was confirmed. Test source cleared and 1080p restored.
+- Status: deployed and verified for interface, private upload and price review. No paid provider output or physical 20 GiB transfer tested. Existing tabs can refresh once. No further action for this repair.
 
 ## Shared design and MOV / 2026-11-18
 - Baseline main: 844dbc091464273f5e772232ed27b41c24de85c3. Branch fix/upscaler-shared-design-mov-20261118.
