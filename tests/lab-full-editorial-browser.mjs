@@ -7,6 +7,7 @@ import {verifyPlatformCampaign} from './lab-full-editorial-platform-check.mjs';
 const {chromium}=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const root=resolve('.');
 let uploadCount=0,jobCount=0,quoteCount=0,quoteDelay=0,quoteTTL=300000,failSubmission=false;
+let delayedQuotesInFlight=0,peakDelayedQuotes=0;
 const quoted=new Map(),submitted=new Set(),quotedPrompts=[];
 const platformUploads=new Map();
 const mockAuth="export async function loadLabAccount(){return {isSignedIn:true,session:{id:'sess-editorial-mock',getToken:async()=> 'token'},user:{id:'user-editorial-mock'},addListener(){},openSignIn(){throw Error('Sign in should not be opened in mock');}}}";
@@ -33,7 +34,10 @@ const server=http.createServer(async(req,res)=>{
   quotedPrompts.push(input.settings.prompt);
   const list=Array.from({length:input.count},(_,i)=>({id:'quote-'+quoteCount+'-'+i,settings:input.settings,expiresAt:Date.now()+quoteTTL,creditCost:input.settings.resolution==='2k'?70:35}));
   for(const q of list)quoted.set(q.id,q);
-  if(quoteDelay)await new Promise(ok=>setTimeout(ok,quoteDelay));
+  if(quoteDelay){
+   delayedQuotesInFlight++;peakDelayedQuotes=Math.max(peakDelayedQuotes,delayedQuotesInFlight);
+   await new Promise(ok=>setTimeout(ok,quoteDelay));delayedQuotesInFlight--;
+  }
   json({quotes:list});return;
  }
  if(u.pathname==='/api/jobs'&&req.method==='POST'){
@@ -904,7 +908,7 @@ try{
   assert.equal(generateDesign.label,'Generate editorial');
   assert.equal(await page.locator('#editorial-generation-film').getAttribute('src'),null,'Film is not loaded during setup');
   // A delayed response for old settings must never re-enable a stale purchase.
-  quoteDelay=350;
+  peakDelayedQuotes=0;quoteDelay=350;
   await page.locator('.atelier-generate-advanced').evaluate(el=>el.open=true);
   const staleResponse=page.waitForResponse(r=>r.url().endsWith('/api/quotes'));
   await page.locator('#editorial-resolution').selectOption('2k');
@@ -914,6 +918,7 @@ try{
   await staleResponse;
   await page.waitForFunction(()=>document.getElementById('editorial-cost').textContent==='140 credits'&&!document.getElementById('editorial-generate').disabled);
   quoteDelay=0;
+  assert.equal(peakDelayedQuotes,1,'A campaign must never price overlapping shots concurrently');
   assert.equal(jobCount,before,'Changing settings only requotes');
   // Expiry refreshes the displayed price, without ever creating a job.
   quoteTTL=700;

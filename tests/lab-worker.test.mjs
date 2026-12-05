@@ -1340,6 +1340,7 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
     const value=faults[stage]?.shift();
     if(value==='timeout')throw new DOMException('synthetic timeout','TimeoutError');
     if(value==='network')throw new TypeError('synthetic connection error');
+    if(value&&typeof value==='object')return Response.json({code:value.code||value.status,msg:value.message},{status:value.status,headers:value.headers});
     if(value)return new Response(null,{status:value});
   };
   globalThis.fetch=async(url,options={})=>{
@@ -1389,6 +1390,33 @@ test('SpicyAPI reference network recovery is bounded, preserves verified partial
       assert.equal(quoteCalls,before);const detail=(await res.json()).error;
       assert.equal((detail.match(/No generation was submitted/g)||[]).length,1);
       assert.deepEqual(financial(),original);
+    }
+    const busy={status:429,message:'Upload verification is busy; retry shortly.'};
+    const running={status:409,message:'Upload verification is already in progress.'};
+    reset();faults.commit=[busy,running];const recoveredBusy=await quote(ids.slice(0,1));
+    assert.equal(recoveredBusy.status,200,await recoveredBusy.clone().text());
+    assert.deepEqual(attempts,{ticket:1,put:1,commit:3});assert.equal(new Set(commitIds).size,1);
+    assert.deepEqual(financial(),original);
+    for(const [fault,count,status] of [
+      [busy,4,503],[{...busy,headers:{'Retry-After':'60'}},1,503],
+      [{status:409,message:'This upload ticket has expired.'},1,502]
+    ]){
+      reset();faults.commit=Array(count).fill(fault);const before=quoteCalls;
+      const result=await quote(ids.slice(0,1));assert.equal(result.status,status,await result.clone().text());
+      assert.deepEqual(attempts,{ticket:1,put:1,commit:count});assert.equal(new Set(commitIds).size,1);
+      if(status===503)assert.match((await result.json()).error,/Try checking the price again.*no credits were used/i);
+      assert.equal(quoteCalls,before);assert.deepEqual(financial(),original);
+    }
+    for(const expired of [false,true]){
+      reset();faults.commit=[{...busy,headers:{'Retry-After':'60'}}];
+      assert.equal((await quote(ids.slice(0,1))).status,503);
+      const pendingId=commitIds[0];
+      if(expired)faults.commit=[{status:409,message:'This upload ticket has expired.'}];
+      const resumed=await quote(ids.slice(0,1));
+      assert.equal(resumed.status,200,await resumed.clone().text());
+      assert.equal(commitIds[1],pendingId);assert.equal(attempts.put,expired?2:1);
+      const cached=db.prepare('SELECT uri FROM lab_spicy_reference_cache WHERE owner_id=?').get(owner);
+      assert.equal(cached.uri,'spicy://f/'+commitIds.at(-1));assert.deepEqual(financial(),original);
     }
     reset();faults.partial=true;const before=quoteCalls,failed=await quote(ids);
     assert.equal(failed.status,502,await failed.clone().text());assert.equal(quoteCalls,before);
