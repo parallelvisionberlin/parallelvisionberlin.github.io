@@ -7017,12 +7017,12 @@
       "id": "alter-hair-collection",
       "title": "ALTER Hair collection",
       "component": "ALTER Studio",
-      "status": "deployed",
-      "updatedAt": "2026-12-01",
-      "baselineSha": "63d981019568557b9a426fb9bfae9572fe4ffba5",
-      "branch": "fix/alter-mobile-hair-controls",
-      "summary": "Mobile Hair displays style and color as independent selections. The preview identifies the type of reference, includes shade swatches and manual navigation alongside swipe, and uses per-image framing. Honey Blonde now uses a new presentation thumbnail and portrait from one master.",
-      "nextAction": "Confirm the reported unintended zoom on physical iOS during the next device check.",
+      "status": "needs_verification",
+      "updatedAt": "2026-12-05",
+      "baselineSha": "61a04b4cbd153a61cd5286727891cb3475ec7c17",
+      "branch": "fix/alter-pixie-crown-framing",
+      "summary": "The Pixie Cut card and expanded preview now show the complete crown through two square display files. The owner approved extending this specific portrait. The generation reference remains the original native photograph.",
+      "nextAction": "Verify the Pixie Cut display files and Hair selection on the production domain after publication. The previous physical iOS zoom check remains open.",
       "files": [
         "lab/BEAUTY-WORK-STATE.md",
         "lab/beauty-hair-references.js",
@@ -7034,7 +7034,9 @@
         "tests/lab-beauty-ui.mjs",
         "lab/beauty-category-labels.css",
         "lab/beauty-expanded-look.js",
-        "lab/visuals/beauty/atelier/hair-square/28-honey-blonde.webp"
+        "lab/visuals/beauty/atelier/hair-square/28-honey-blonde.webp",
+        "lab/visuals/beauty/atelier/hair-square/15-pixie-cut-card.webp",
+        "lab/visuals/beauty/atelier/hair-square/15-pixie-cut.webp"
       ],
       "links": [
         {
@@ -7062,16 +7064,18 @@
           "scope": "Responsive selection, style and color independence, quote validity and single submission. Public guest taps and swipes checked at 320 and 390 CSS pixels, desktop at 1440.",
           "result": "passed",
           "source": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/46732649293"
+        },
+        {
+          "label": "Pixie Cut framing",
+          "scope": "Compact, expanded gallery and selected photograph at widths 1912, 1440 and 390. Hair source hashes and style/shade binding tests passed.",
+          "result": "passed"
         }
       ],
       "deployment": {
-        "state": "verified",
+        "state": "pending",
         "environment": "Cloudflare Pages / pvlab.studio",
-        "sourceSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900",
-        "observedAt": "2026-12-01",
-        "evidenceUrl": "https://pvlab.studio/beauty",
         "limitations": [
-          "Chromium with touch emulation. Physical iOS and signed-in generation were not tested."
+          "Pixie Cut display update verified in local Chromium before publication."
         ]
       },
       "evidence": [
@@ -7103,13 +7107,20 @@
           "limitations": [
             "No paid generations."
           ]
+        },
+        {
+          "kind": "fixture",
+          "summary": "Pixel comparison before WebP encoding matched the original central portrait area exactly. Local responsive browser views show headroom above the complete haircut.",
+          "scope": "Pixie Cut only. Source PNG SHA-256 starts bb8d8f82.",
+          "limitations": [
+            "Guest browser fixture with touch emulation."
+          ]
         }
       ],
       "blockers": [],
       "doNotRepeat": [
         "Preserve native originals. Do not regenerate or outpaint clipped crowns without authorization."
-      ],
-      "reviewedSha": "8a628afbe724a1faf8b67bebb12f13a8c183c900"
+      ]
     },
     {
       "id": "character-studio-catalog-20261124",
