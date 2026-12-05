@@ -32,7 +32,7 @@ test('Zero intensity cannot carry hidden optional changes; monochrome retains id
 });
 test('Arrow-free archive, PV LAB favicon and original typography remain in the delivered page',()=>{
  assert.doesNotMatch(html,/class="beauty-looks-arrow/);
- assert.match(html,/<h1>ALTER <br>Studio\.<\/h1>/);
+ assert.match(html,/<h1>ALTER Studio<\/h1>/);
  assert.match(html,/rel="icon" href="\.\/branding\/pv-mark\.png"/);
  assert.equal((html.match(/data-beauty-original/g)||[]).length,5);
 });

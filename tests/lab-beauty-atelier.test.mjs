@@ -38,7 +38,7 @@ test('Approved hero image and its full composition stylesheet remain byte-identi
  const digest=path=>createHash('sha256').update(readFileSync(new URL(path,import.meta.url))).digest('hex');
  assert.equal(digest('../lab/visuals/beauty/atelier/hero.webp'),'ecaa0cb86a6af9cf1cf1975a2d3fe59a265ffe66085a1e1e0e6e52b2ecd38bb1');
  assert.equal(digest('../lab/beauty-editorial-final.css'),'8fb8d32b81006996a9667f5449d55f069b605eaaecfbd482c35a8508c83ef665');
- assert.match(source,/<h1>ALTER <br>Studio\.<\/h1>/);
+ assert.match(source,/<h1>ALTER Studio<\/h1>/);
  assert.match(source,/rel="icon" href="\.\/branding\/pv-mark\.png"/);
  const refinement=readFileSync(new URL('../lab/beauty-flow-refinement.css',import.meta.url),'utf8');
  assert.doesNotMatch(refinement,/background-image|beauty-editor-grid|\bh1\b/);

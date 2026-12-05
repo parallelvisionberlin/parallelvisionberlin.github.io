@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { reconcile } from '../src/catalog-sync.js';
+import { reconcile, nextDailyCatalogCheck } from '../src/catalog-sync.js';
 
 const folder='75f26e37-a3a4-4025-b0ec-d393f441a95b';
 function setup() {
@@ -67,4 +67,27 @@ test('D1 lease prevents simultaneous uploads and serves only verified catalog co
   assert.equal(await (await publicCatalogResponse('/catalog/public',env)).text(),target.body);
   const status=await (await publicCatalogResponse('/catalog/status',env)).json();
   assert.equal(status.status,'synchronized');assert.equal(status.activeHash,target.hash);db.close();
+});
+
+test('daily checks target 06:00 Berlin before and after DST transitions',()=>{
+  for(const [now,next] of [
+    ['2026-12-05T04:59:59Z','2026-12-05T05:00:00Z'],
+    ['2026-12-05T05:00:00Z','2026-12-06T05:00:00Z'],
+    ['2026-03-28T05:01:00Z','2026-03-29T04:00:00Z'],
+    ['2026-10-24T04:01:00Z','2026-10-25T05:00:00Z'],
+    ['2026-07-01T04:01:00Z','2026-07-02T04:00:00Z']
+  ]) assert.equal(nextDailyCatalogCheck(Date.parse(now)),Date.parse(next));
+});
+test('settled catalog waits until daily check, but changed publication is confirmed after five minutes',async()=>{
+  const {job,api,target}=setup();
+  const now=Date.parse('2026-12-05T05:00:00Z');
+  await reconcile(job,api,async()=>target,now);
+  assert.equal(job.state.status,'confirming_publication');
+  assert.equal(job.state.next,now+5*60000);
+  await reconcile(job,api,async()=>target,now+5*60000);
+  assert.equal(job.state.status,'synchronized');
+  assert.equal(job.state.next,Date.parse('2026-12-06T05:00:00Z'));
+  await reconcile(job,api,async()=>target,Date.parse('2026-12-06T05:00:00Z'));
+  assert.equal(job.state.status,'unchanged');
+  assert.equal(job.state.next,Date.parse('2026-12-07T05:00:00Z'));
 });

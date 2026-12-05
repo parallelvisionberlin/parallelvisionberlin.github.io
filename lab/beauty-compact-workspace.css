@@ -1,6 +1,5 @@
 /* Compact ALTER workspace: owner-approved 5 December composition.
  * Preserve all preset assets, catalog order, native controls and expanded dialog.
- * The clean approved fabric master is pending: no screenshot/UI burned into canvas.
  */
 #beauty-workspace .beauty-editor-grid{
   display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);
@@ -19,7 +18,7 @@
   margin:0;padding:0;border:1px solid #ffffff24;border-radius:12px;background:#141413;position:relative;
 }
 #beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) {
-  background:var(--alter-approved-material,none) center/cover no-repeat,#141413;
+  background:url('./visuals/beauty/alter-fabric-20261205.webp') center/cover no-repeat,#141413;
 }
 #beauty-form .beauty-photo:not(:has(#beauty-photo-preview:not([hidden]))):not(:has(#beauty-result:not([hidden]))) .beauty-photo-tile{
   width:100%;height:100%;max-height:none;min-height:0;inset:0;transform:none;
@@ -84,11 +83,11 @@
 #beauty-form .beauty-preset-group .beauty-choice-list{
   --card-gap:10px;
   display:grid;grid-template-columns:repeat(3,minmax(0,1fr));grid-template-rows:none;
-  grid-auto-rows:auto;align-content:start;gap:var(--card-gap);
+  grid-auto-rows:max-content;align-content:start;gap:var(--card-gap);
   min-height:0;overflow:auto;scrollbar-width:thin;scrollbar-gutter:stable;
 }
 #beauty-form .beauty-preset-group .beauty-choice-list>button{
-  display:block;position:relative;aspect-ratio:1;width:100%;height:auto;min-height:0;
+  display:block;position:relative;aspect-ratio:1;width:100%;height:auto;min-height:auto;
   border:1px solid transparent;border-radius:10px;overflow:hidden;isolation:isolate;
 }
 #beauty-form .beauty-preset-group .beauty-choice-list>button .beauty-choice-photo{
