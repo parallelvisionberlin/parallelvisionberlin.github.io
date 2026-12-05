@@ -171,6 +171,7 @@ function clearSessionDetails() {
   expandedSessionId = null;
   recentSessions = [];
   elements.sessions.replaceChildren();
+  $("adminRecentPreview")?.replaceChildren();
 }
 
 async function fetchSessionDetail(sessionId) {
@@ -318,7 +319,7 @@ function renderSessionInspector(container, detail) {
       event.stopPropagation(); $("transcriptUser").value = detail.session.userId;
       $("transcriptPeriod").value = "custom";
       $("transcriptFrom").value = $("transcriptTo").value = berlinDate(detail.session.startedAt);
-      syncTranscriptDates(); $("transcriptExport").scrollIntoView({ block: "start" }); $("transcriptUser").focus({ preventScroll: true });
+      syncTranscriptDates(); showAdminView("transcripts"); $("transcriptExport").scrollIntoView({ block: "start" }); $("transcriptUser").focus({ preventScroll: true });
     });
     container.append(choose);
   }
@@ -478,6 +479,61 @@ function renderCreditAdmin(data) {
 
 async function loadCreditAdmin() { renderCreditAdmin(await creditApi("/api/signal-credits/admin")); }
 
+
+const ADMIN_VIEWS = Object.freeze({ overview: "Overview", activity: "Activity", sessions: "Sessions", sales: "Sales & conversion", costs: "Costs", promotions: "Promotions", transcripts: "Transcripts" });
+function showAdminView(name, updateHash = true) {
+  if (!Object.hasOwn(ADMIN_VIEWS, name)) name = "overview";
+  document.querySelectorAll("[data-admin-view]").forEach(view => { view.hidden = view.dataset.adminView !== name; });
+  document.querySelectorAll(".admin-side-nav [data-admin-nav]").forEach(link => {
+    if (link.dataset.adminNav === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  $("adminViewTitle").textContent = ADMIN_VIEWS[name];
+  if (updateHash && location.hash !== "#" + name) location.hash = name;
+}
+document.querySelectorAll("[data-admin-nav]").forEach(link => link.addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  showAdminView(link.dataset.adminNav);
+  window.scrollTo(0, 0);
+}));
+window.addEventListener("hashchange", () => {
+  const name = location.hash.slice(1);
+  if (!name || Object.hasOwn(ADMIN_VIEWS, name)) {
+    showAdminView(name, false);
+    window.scrollTo(0, 0);
+  }
+});
+showAdminView(location.hash.slice(1), false);
+
+function renderRecentPreview(sessions) {
+  const container = $("adminRecentPreview");
+  container.replaceChildren();
+  for (const session of sessions.slice(0, 5)) {
+    const row = document.createElement("tr"), identity = document.createElement("td");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "admin-preview-toggle";
+    button.textContent = session.authenticated ? (session.displayName || session.email || session.userIdentifier || "Account") : "Anonymous visitor";
+    button.addEventListener("click", () => {
+      const index = recentSessions.findIndex(item => item.id === session.id);
+      if (index < 0) return;
+      showAdminView("sessions");
+      sessionPage = Math.floor(index / SESSION_PAGE_SIZE);
+      expandedSessionId = session.id;
+      renderSessionPage();
+      window.scrollTo(0, 0);
+      focusCallToggle(session.id);
+    });
+    identity.append(button); row.append(identity);
+    for (const value of [dateTime(session.startedAt), duration(session.connectedSeconds), session.status]) {
+      const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+    }
+    container.append(row);
+  }
+  if (!container.children.length) tableMessage(container, 4, "No sessions yet.");
+}
+
 async function loadDashboard() {
   try {
     const data = await fetchDashboard();
@@ -490,6 +546,7 @@ async function loadDashboard() {
     renderFunnel(data.funnel);
     renderCost(data.cost);
     renderSessions(data.sessions || []);
+    renderRecentPreview(data.sessions || []);
     await loadCreditAdmin();
     elements.generated.textContent = `Generated ${dateTime(data.generatedAt)} · Today resets at 00:00 Europe/Berlin · Active window ${data.activeWindowSeconds} seconds`;
   } catch (error) {
