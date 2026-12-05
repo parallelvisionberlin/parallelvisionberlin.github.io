@@ -3,116 +3,49 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <meta name="robots" content="noindex,nofollow">
+  <meta name="robots" content="noindex,nofollow,noarchive">
   <title>Nina Analytics | Parallel Vision</title>
   <link rel="icon" href="../favicon.png?v=20261027-intersect-bright">
-  <link href="https://fonts.googleapis.com/css2?family=Michroma&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../css/nina-admin.css?v=20260910-transcript-export1">
-  <style>
-    .admin-more-analytics{margin:0 0 40px;border-top:1px solid rgba(255,255,255,.14);border-bottom:1px solid rgba(255,255,255,.14)}
-    .admin-more-analytics>summary{list-style:none;cursor:pointer;padding:20px 0;display:flex;align-items:center;justify-content:space-between;gap:20px;font:500 12px/1.4 Inter,sans-serif;letter-spacing:.16em;text-transform:uppercase;color:#d9d9d9}
-    .admin-more-analytics>summary::-webkit-details-marker{display:none}
-    .admin-more-analytics>summary::after{content:"+";font:300 22px/1 Inter,sans-serif;color:#fff}
-    .admin-more-analytics[open]>summary::after{content:"−"}
-    .admin-more-analytics[open]>summary{border-bottom:1px solid rgba(255,255,255,.1)}
-    .admin-more-analytics .admin-window{margin-top:28px}
-  </style>
+  <link rel="stylesheet" href="../css/nina-admin.css?v=20261205-owner-workspace">
+  <meta name="referrer" content="no-referrer">
 </head>
 <body>
+  <a class="admin-skip" href="#adminMain">Skip to dashboard</a>
   <header class="admin-header">
-    <a href="../index.html">Parallel Vision</a>
-    <span>Nina / Internal Analytics</span>
-    <button id="adminSignOut" type="button" hidden>Sign out</button>
+    <a href="../index.html">NINA</a><span>Private / Owner</span>
+    <div class="admin-header-actions"><a href="../index.html">Back to site</a><button id="adminSignOut" type="button" hidden>Sign out</button></div>
   </header>
-  <main class="admin-main">
+  <main class="admin-main" id="adminMain">
     <section class="admin-intro">
-      <p>PV / OWNER CHANNEL</p>
-      <h1>Nina Analytics</h1>
+      <h1 id="adminViewTitle">Overview</h1>
       <p id="adminStatus" class="admin-status" role="status">Verifying owner access…</p>
       <button id="adminSignIn" class="admin-button" type="button" hidden>Sign in</button>
     </section>
-
     <div id="adminDashboard" hidden>
-      <section class="admin-window" id="transcriptExport" aria-labelledby="transcriptExportTitle">
-        <div class="admin-section-heading"><p>TXT</p><div><h2 id="transcriptExportTitle">Download transcripts</h2><p class="admin-section-kicker">Saved wording, names and Berlin timestamps. No AI processing.</p></div></div>
-        <form id="transcriptExportForm" class="admin-form">
-          <label for="transcriptUser">Account email or ID (blank = my conversations)</label>
-          <input id="transcriptUser" maxlength="254" autocomplete="off" placeholder="My conversations">
-          <label for="transcriptPeriod">Period</label>
-          <select id="transcriptPeriod"><option value="today">Today in Berlin</option><option value="last3h">Last 3 hours</option><option value="custom">Choose dates</option></select>
-          <div id="transcriptDates" class="admin-export-dates" hidden>
-            <label>From<input id="transcriptFrom" type="date"></label>
-            <label>To (inclusive)<input id="transcriptTo" type="date"></label>
-          </div>
-          <button class="admin-button" type="submit">Download TXT</button>
-        </form>
-        <p class="admin-form-status" id="transcriptExportStatus" role="status"></p>
-      </section>
-      <section class="admin-window" aria-labelledby="todayTitle">
-        <div class="admin-section-heading"><p>01</p><h2 id="todayTitle">Today</h2></div>
+      <aside class="admin-sidebar" aria-label="Owner workspace">
+        <div class="admin-sidebar-brand"><a href="../index.html">NINA</a><span>PRIVATE / OWNER</span></div>
+        <nav class="admin-side-nav" aria-label="Owner sections"><a href="#overview" data-admin-nav="overview" aria-current="page">Overview</a>
+<a href="#activity" data-admin-nav="activity">Activity</a>
+<a href="#sessions" data-admin-nav="sessions">Sessions</a>
+<a href="#sales" data-admin-nav="sales">Sales & conversion</a>
+<a href="#costs" data-admin-nav="costs">Costs</a>
+<a href="#promotions" data-admin-nav="promotions">Promotions</a>
+<a href="#transcripts" data-admin-nav="transcripts">Transcripts</a></nav>
+        <div class="admin-sidebar-bottom"><a href="../index.html">Back to site ↗</a></div>
+      </aside>
+      <div class="admin-view" id="overview" data-admin-view="overview"><section class="admin-window" aria-labelledby="todayTitle">
+        <div class="admin-section-heading"><h2 id="todayTitle">Today</h2></div>
         <div class="admin-metrics" id="todayMetrics"></div>
-      </section>
-
-      <section class="admin-window" aria-labelledby="weekTitle">
-        <div class="admin-section-heading"><p>02</p><h2 id="weekTitle">Last 7 days</h2></div>
+      </section><div class="admin-overview-grid"><section class="admin-window"><div class="admin-section-heading"><h2>Recent sessions</h2><a href="#sessions" data-admin-nav="sessions">All sessions</a></div><div class="admin-table-wrap"><table class="admin-preview-table"><thead><tr><th>User</th><th>Started (Berlin)</th><th>Duration</th><th>Status</th></tr></thead><tbody id="adminRecentPreview"></tbody></table></div></section><section class="admin-window"><div class="admin-section-heading"><h2>Quick actions</h2></div><div class="admin-shortcuts"><a href="#promotions" data-admin-nav="promotions">Create voucher <span>↗</span></a><a href="#transcripts" data-admin-nav="transcripts">Download transcripts <span>↗</span></a><a href="#sales" data-admin-nav="sales">Purchase funnel <span>↗</span></a><a href="#costs" data-admin-nav="costs">Provider costs <span>↗</span></a></div></section></div></div>
+      <div class="admin-view" id="activity" data-admin-view="activity" hidden><section class="admin-window" aria-labelledby="weekTitle">
+        <div class="admin-section-heading"><h2 id="weekTitle">Last 7 days</h2></div>
         <div class="admin-metrics" id="weekMetrics"></div>
-      </section>
-
-      <details class="admin-more-analytics">
-        <summary>More analytics</summary>
-        <section class="admin-window" aria-labelledby="monthTitle">
-          <div class="admin-section-heading"><p>03A</p><h2 id="monthTitle">Last 30 days</h2></div>
+      </section><section class="admin-window" aria-labelledby="monthTitle">
+          <div class="admin-section-heading"><h2 id="monthTitle">Last 30 days</h2></div>
           <div class="admin-metrics" id="monthMetrics"></div>
-        </section>
-        <section class="admin-window" aria-labelledby="funnelTitle">
-          <div class="admin-section-heading"><p>03B</p><h2 id="funnelTitle">Funnel / Last 30 days</h2></div>
-          <div class="admin-funnel" id="adminFunnel"></div>
-          <p class="admin-note">PageViews are not stored server-side. Meta Pixel reporting remains external and is not represented here.</p>
-        </section>
-        <section class="admin-window" aria-labelledby="costTitle">
-          <div class="admin-section-heading"><p>03C</p><h2 id="costTitle">Estimated Anam cost</h2></div>
-          <div class="admin-cost" id="adminCost"></div>
-          <p class="admin-note">Estimate only. Provider billing may calculate usage differently.</p>
-        </section>
-      </details>
-
-      <section class="admin-window" aria-labelledby="giftTitle">
-        <div class="admin-section-heading"><p>04</p><h2 id="giftTitle">Gift Credits</h2></div>
-        <form class="admin-form" id="giftSearchForm">
-          <label for="giftUser">User email or internal ID</label>
-          <div class="admin-inline"><input id="giftUser" maxlength="254" autocomplete="off" required><button class="admin-button" type="submit">Find user</button></div>
-        </form>
-        <div class="admin-user-result" id="giftUserResult" hidden>
-          <p><span>User</span><strong id="giftUserIdentity"></strong></p><p><span>Current balance</span><strong id="giftUserBalance"></strong></p>
-          <form class="admin-form" id="giftGrantForm">
-            <label for="giftAmount">Credits to grant</label><input id="giftAmount" type="number" min="1" max="1000000000" step="1" required>
-            <label for="giftNote">Internal note (optional)</label><input id="giftNote" maxlength="120" placeholder="tester / friend / promo / complimentary">
-            <button class="admin-button" type="submit">Confirm grant</button>
-          </form>
-        </div>
-        <p class="admin-form-status" id="giftStatus" role="status"></p>
-      </section>
-
-      <section class="admin-window" aria-labelledby="voucherCreateTitle">
-        <div class="admin-section-heading"><p>05</p><h2 id="voucherCreateTitle">Create Voucher</h2></div>
-        <form class="admin-form admin-form-grid" id="voucherForm">
-          <label for="voucherCode">Code</label><input id="voucherCode" maxlength="32" placeholder="BERLIN2063" required>
-          <label for="voucherCredits">Signal Credits</label><input id="voucherCredits" type="number" min="1" max="1000000000" step="1" required>
-          <label for="voucherLimit">Maximum redemptions</label><input id="voucherLimit" type="number" min="1" max="1000000" step="1" value="1" required>
-          <label for="voucherExpiration">Expiration (optional)</label><input id="voucherExpiration" type="datetime-local">
-          <label class="admin-checkbox"><span>Active</span><input id="voucherActive" type="checkbox" checked></label>
-          <button class="admin-button" type="submit">Create voucher</button>
-        </form>
-        <p class="admin-form-status" id="voucherStatus" role="status"></p>
-      </section>
-
-      <section class="admin-window" aria-labelledby="vouchersTitle">
-        <div class="admin-section-heading"><p>06</p><h2 id="vouchersTitle">Vouchers</h2></div>
-        <div class="admin-table-wrap"><table><thead><tr><th>Code</th><th>Credits</th><th>Redemptions</th><th>Expiration</th><th>Status</th></tr></thead><tbody id="adminVouchers"></tbody></table></div>
-      </section>
-
-      <section class="admin-window" aria-labelledby="sessionsTitle">
-        <div class="admin-section-heading"><p>07</p><div><h2 id="sessionsTitle">Recent sessions</h2><p class="admin-section-kicker">Click a call to inspect the conversation, credits and purchase path.</p></div></div>
+        </section></div>
+      <div class="admin-view" id="sessions" data-admin-view="sessions" hidden><section class="admin-window" aria-labelledby="sessionsTitle">
+        <div class="admin-section-heading"><div><h2 id="sessionsTitle">Recent sessions</h2><p class="admin-section-kicker">Click a call to inspect the conversation, credits and purchase path.</p></div></div>
         <nav class="admin-pagination" aria-label="Session pages">
           <p data-session-page-status role="status"></p>
           <div><button type="button" class="admin-button" data-session-page="previous">Previous</button><button type="button" class="admin-button" data-session-page="next">Next</button></div>
@@ -127,17 +60,68 @@
           <p data-session-page-status></p>
           <div><button type="button" class="admin-button" data-session-page="previous">Previous</button><button type="button" class="admin-button" data-session-page="next">Next</button></div>
         </nav>
-      </section>
-
-      <section class="admin-window" aria-labelledby="grantsTitle">
-        <div class="admin-section-heading"><p>08</p><h2 id="grantsTitle">Recent Grants</h2></div>
+      </section></div>
+      <div class="admin-view" id="sales" data-admin-view="sales" hidden><section class="admin-window" aria-labelledby="funnelTitle">
+          <div class="admin-section-heading"><h2 id="funnelTitle">Funnel / Last 30 days</h2></div>
+          <div class="admin-funnel" id="adminFunnel"></div>
+          <p class="admin-note">PageViews are not stored server-side. Meta Pixel reporting remains external and is not represented here.</p>
+        </section></div>
+      <div class="admin-view" id="costs" data-admin-view="costs" hidden><section class="admin-window" aria-labelledby="costTitle">
+          <div class="admin-section-heading"><h2 id="costTitle">Estimated Anam cost</h2></div>
+          <div class="admin-cost" id="adminCost"></div>
+          <p class="admin-note">Estimate only. Provider billing may calculate usage differently.</p>
+        </section></div>
+      <div class="admin-view" id="promotions" data-admin-view="promotions" hidden><section class="admin-window" aria-labelledby="voucherCreateTitle">
+        <div class="admin-section-heading"><h2 id="voucherCreateTitle">Create Voucher</h2></div>
+        <form class="admin-form admin-form-grid" id="voucherForm">
+          <label for="voucherCode">Code</label><input id="voucherCode" maxlength="32" placeholder="BERLIN2063" required>
+          <label for="voucherCredits">Signal Credits</label><input id="voucherCredits" type="number" min="1" max="1000000000" step="1" required>
+          <label for="voucherLimit">Maximum redemptions</label><input id="voucherLimit" type="number" min="1" max="1000000" step="1" value="1" required>
+          <label for="voucherExpiration">Expiration (optional)</label><input id="voucherExpiration" type="datetime-local">
+          <label class="admin-checkbox"><span>Active</span><input id="voucherActive" type="checkbox" checked></label>
+          <button class="admin-button" type="submit">Create voucher</button>
+        </form>
+        <p class="admin-form-status" id="voucherStatus" role="status"></p>
+      </section><section class="admin-window" aria-labelledby="vouchersTitle">
+        <div class="admin-section-heading"><h2 id="vouchersTitle">Vouchers</h2></div>
+        <div class="admin-table-wrap"><table><thead><tr><th>Code</th><th>Credits</th><th>Redemptions</th><th>Expiration</th><th>Status</th></tr></thead><tbody id="adminVouchers"></tbody></table></div>
+      </section><section class="admin-window" aria-labelledby="giftTitle">
+        <div class="admin-section-heading"><h2 id="giftTitle">Gift Credits</h2></div>
+        <form class="admin-form" id="giftSearchForm">
+          <label for="giftUser">User email or internal ID</label>
+          <div class="admin-inline"><input id="giftUser" maxlength="254" autocomplete="off" required><button class="admin-button" type="submit">Find user</button></div>
+        </form>
+        <div class="admin-user-result" id="giftUserResult" hidden>
+          <p><span>User</span><strong id="giftUserIdentity"></strong></p><p><span>Current balance</span><strong id="giftUserBalance"></strong></p>
+          <form class="admin-form" id="giftGrantForm">
+            <label for="giftAmount">Credits to grant</label><input id="giftAmount" type="number" min="1" max="1000000000" step="1" required>
+            <label for="giftNote">Internal note (optional)</label><input id="giftNote" maxlength="120" placeholder="tester / friend / promo / complimentary">
+            <button class="admin-button" type="submit">Confirm grant</button>
+          </form>
+        </div>
+        <p class="admin-form-status" id="giftStatus" role="status"></p>
+      </section><section class="admin-window" aria-labelledby="grantsTitle">
+        <div class="admin-section-heading"><h2 id="grantsTitle">Recent Grants</h2></div>
         <div class="admin-table-wrap"><table><thead><tr><th>User</th><th>Credits</th><th>Balance</th><th>Owner</th><th>Note</th><th>Date</th></tr></thead><tbody id="adminGrants"></tbody></table></div>
-      </section>
-
+      </section></div>
+      <div class="admin-view" id="transcripts" data-admin-view="transcripts" hidden><section class="admin-window" id="transcriptExport" aria-labelledby="transcriptExportTitle">
+        <div class="admin-section-heading"><div><h2 id="transcriptExportTitle">Download transcripts</h2><p class="admin-section-kicker">Saved wording, names and Berlin timestamps. No AI processing.</p></div></div>
+        <form id="transcriptExportForm" class="admin-form">
+          <label for="transcriptUser">Account email or ID (blank = my conversations)</label>
+          <input id="transcriptUser" maxlength="254" autocomplete="off" placeholder="My conversations">
+          <label for="transcriptPeriod">Period</label>
+          <select id="transcriptPeriod"><option value="today">Today in Berlin</option><option value="last3h">Last 3 hours</option><option value="custom">Choose dates</option></select>
+          <div id="transcriptDates" class="admin-export-dates" hidden>
+            <label>From<input id="transcriptFrom" type="date"></label>
+            <label>To (inclusive)<input id="transcriptTo" type="date"></label>
+          </div>
+          <button class="admin-button" type="submit">Download TXT</button>
+        </form>
+        <p class="admin-form-status" id="transcriptExportStatus" role="status"></p>
+      </section></div>
       <p class="admin-generated" id="adminGenerated"></p>
     </div>
   </main>
-  <script type="module" src="../js/nina-admin.js?v=20261007-voucher-status"></script>
+  <script type="module" src="../js/nina-admin.js?v=20261205-owner-workspace"></script>
 </body>
 </html>
-
