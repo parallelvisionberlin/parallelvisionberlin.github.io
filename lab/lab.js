@@ -225,9 +225,12 @@ function beginImageFeedback(count,selected,ratio,{current=null}={}){
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
   const gate=current?createImagePreparationGate({current}):null;
   let inFlight=0,started=false,drivesComposerButton=true;
+  let signalCancel;
+  const cancelSignal=new Promise(resolve=>{signalCancel=resolve;});
   const cancelRemaining=()=>{
     if(!gate||ids.length<=inFlight||!gate.cancel())return;
     for(const id of ids.splice(inFlight))pendingImageCards.delete(id);
+    signalCancel(gate.error());
     syncImageGalleryEmpty();
   };
   const onVisibility=()=>{if(document.hidden)cancelRemaining();};
@@ -242,6 +245,7 @@ function beginImageFeedback(count,selected,ratio,{current=null}={}){
   const feedback={
     detachButton(){drivesComposerButton=false;},
     check(){gate?.check();},
+    waitForPreparation(promise){return Promise.race([promise,cancelSignal.then(error=>{throw error;})]);},
     get cancelled(){return gate?.cancelled===true;},
     cancellationError(){return gate?.error();},
     phase(title,detail=''){
@@ -6773,7 +6777,7 @@ async function submitImageSnapshot(){
     feedback=newFeedback();
     customerPriceIntentPending=true;update();
     try{
-      const refreshedPrice=await customerImagePricing.readyForClick(snapshot.key);
+      const refreshedPrice=await feedback.waitForPreparation(customerImagePricing.readyForClick(snapshot.key));
       feedback.check();
       if(!owner||epoch!==priceEpoch){feedback.finish();return;}
       if(displayedStillPrice?.status==='ready'&&displayedStillPrice.key===snapshot.key&&refreshedPrice.credits!==displayedStillPrice.credits){
