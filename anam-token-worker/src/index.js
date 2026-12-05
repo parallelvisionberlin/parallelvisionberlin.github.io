@@ -3,7 +3,7 @@ import { workspaceEnabled, memoryControls, correctionContext, saveMemoryControl,
 import { memoryWorkspace } from './memory-workspace.js';
 import { enqueueMemoryJob, processMemoryJob, drainMemoryJobs } from './memory-jobs.js';
 import { journalContext, saveJournal } from './nina-journal.js';
-import { lookupCatalog } from './catalog.js';
+import { syncPublicCatalog, publicCatalogResponse, lookupSyncedCatalog } from './catalog-sync.js';
 import { recordSessionSetup, storeConversationEvents, conversationDiagnostics } from './conversation-diagnostics.js';
 import { applyAudioInputPolicy, audioInputDiagnostics } from './audio-input.js';
 import { RUNTIME_REVISION, conversationModeGuidance, CONVERSATION_RHYTHM, TURN_INTEGRITY_GUARD, restoreEverydayLife, OWNER_ARRIVAL_CONTEXT, NEW_NAME_INSTRUCTION, CONTEXT_BOUNDARY, createStartupTimer, prepareSessionContext, promptFingerprint, summarizeSessionPerformance } from "./conversation-runtime.js";
@@ -993,7 +993,7 @@ async function handleMemoryWorkspaceRequest(request,env,origin,url) {
   if(!user)return jsonResponse({error:'Sign in required'},401,origin);
   try {
     if(url.pathname==='/api/nina/memory-workspace'&&request.method==='GET')return jsonResponse(await memoryWorkspace(env,user),200,origin);
-    if(url.pathname==='/api/nina/catalog'&&request.method==='GET')return jsonResponse(await lookupCatalog(url.searchParams.get('query')||''),200,origin);
+    if(url.pathname==='/api/nina/catalog'&&request.method==='GET')return jsonResponse(await lookupSyncedCatalog(url.searchParams.get('query')||'',env),200,origin);
     if(url.pathname==='/api/nina/conversation-diagnostics'&&request.method==='GET')return jsonResponse(await conversationDiagnostics(env,user,url.searchParams.get('conversationId')),200,origin);
     const raw=await request.text();if(raw.length>60000)throw new MemoryEditError('Request too large.',413);
     let body;try{body=JSON.parse(raw);}catch{throw new MemoryEditError('Invalid JSON.');}
@@ -1010,11 +1010,15 @@ async function handleMemoryWorkspaceRequest(request,env,origin,url) {
 
 export default {
   async scheduled(_event, env, ctx) {
+    ctx.waitUntil(observeBackgroundJob('public_catalog', () => syncPublicCatalog(env)));
     ctx.waitUntil(observeBackgroundJob('memory_retry', () => drainMemoryJobs(env)));
     ctx.waitUntil(observeBackgroundJob('live_usage_cleanup', () => expireStaleLiveNinaSessions(env)));
   },
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    if(request.method==='GET' && ['/catalog/public','/catalog/status'].includes(url.pathname)) {
+      return publicCatalogResponse(url.pathname,env);
+    }
     const origin = request.headers.get("Origin") || "";
     if(url.pathname==='/tools/lookup-music-catalog'&&request.method==='POST') {
       if(!workspaceEnabled(env))return jsonResponse({error:'Not found'},404);
