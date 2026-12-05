@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T14:13:26Z",
+  "updatedAt": "2026-12-05T14:22:32Z",
   "handoffs": [
     {
       "id": "owner",
@@ -1908,11 +1908,11 @@
       "title": "ALTER Studio compact workspace and editorial gallery",
       "component": "ALTER Studio",
       "status": "needs_verification",
-      "summary": "The expanded editor retains the photographic three-column gallery, original crop anchors and square preview. The floating dialog uses smaller in-image captions. Removing the local source retains the look and saved results. Background pricing leaves Generate available. A click made before the verified amount is displayed does not authorize a paid job.",
-      "nextAction": "Verify the current PR with the ALTER browser and Worker billing suites and the approved Image contract. Confirm the exact Cloudflare deployment and live /beauty after merge.",
-      "baselineSha": "aae1786f371a27c418f618d1f50391785c9024d3",
+      "summary": "The expanded editor retains the photographic three-column gallery, original crop anchors and square preview. The floating dialog uses smaller in-image captions. Removing the local source retains the look and saved results. Background pricing leaves Generate available. A click made before the verified amount is displayed does not authorize a paid job. Completed history tiles open the full-size viewer without changing the active edit or interrupting a running job. The viewer keeps its own output download and can show that job’s original on demand.",
+      "nextAction": "Check the ALTER and required branch checks, then verify the production /beauty entry and viewer assets.",
+      "baselineSha": "e6fc65a8724e43832091d84d9697b20a64fa9211",
       "reviewedSha": null,
-      "branch": "alter-expanded-filmstrip",
+      "branch": "alter-saved-result-viewer",
       "files": [
         "lab/beauty.html",
         "lab/beauty.js",
@@ -1954,7 +1954,9 @@
         "lab/beauty-compact-workspace.css",
         "lab/visuals/beauty/alter-fabric-20261205.webp",
         "lab/beauty-expanded-look.css",
-        "lab/beauty-expanded-look.js"
+        "lab/beauty-expanded-look.js",
+        "lab/beauty-zoom.js",
+        "lab/beauty-approved-20261029.css"
       ],
       "links": [
         {
@@ -2350,6 +2352,16 @@
           "limitations": [
             "Paid provider generation was not submitted. Signed-in generation was exercised with isolated account and provider fixtures."
           ]
+        },
+        {
+          "kind": "automated_test",
+          "summary": "Desktop and phone browser checks opened saved results, compared the correct original and retained the active job and draft. A delayed output and a history refresh did not replace the selected result. Sign-out cleared the viewer.",
+          "scope": "Synthetic account with intercepted API requests. 32 frontend contracts and three Worker binding tests also passed.",
+          "source": "tests/lab-beauty-ui.mjs",
+          "observedAt": "2026-12-05",
+          "limitations": [
+            "No paid requests or real-customer observation."
+          ]
         }
       ],
       "blockers": [
@@ -2361,7 +2373,7 @@
         "Do not represent illustrative thumbnails or mocked tests as verified provider result quality.",
         "Use the selected owner-supplied HF Beauty and Window Study images; do not revert to rejected generated portraits."
       ],
-      "updatedAt": "2026-12-05T13:58:34Z"
+      "updatedAt": "2026-12-05T14:22:32Z"
     },
     {
       "id": "shared-image-soul-deck",

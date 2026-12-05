@@ -1,3 +1,4 @@
+import {openSavedResult,closeResultViewer} from './beauty-zoom.js?v=20261205-result-viewer1';
 import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {loadLabAccount} from './native-account.js?v=20261014-native-photo-picker1&createGallery=20261014-1&generateStable=20261014-1&studioAuth=20261015-1&providerPolicy=20261015-google-only1';
@@ -149,6 +150,10 @@ async function generate(event){
  }}
  finally{if(version===epoch){submitting=false;update();if(!quote&&!uncertain&&!activeId)scheduleQuote();}}
 }
+function resultFilename(id,blob){
+ const extension=blob.type==='image/jpeg'?'.jpg':blob.type==='image/webp'?'.webp':'.png';
+ return 'pvlab-beauty-'+id+extension;
+}
 async function showResult(job){
  if(!job.outputId)return;
  const version=epoch,selection=++resultRevision,sourceId=job.settings?.referenceSourceIds?.[0]||'';
@@ -164,7 +169,7 @@ async function showResult(job){
  const resultNode=$('beauty-result');
  resultNode.dataset.beforeUrl=beforeUrl||'';resultNode.dataset.beforeSourceId=beforeUrl?sourceId:'';
  $('beauty-result-image').src=resultUrl;resultNode.hidden=false;$('beauty-download').href=resultUrl;
- $('beauty-download').download='pvlab-beauty-'+job.id+(blob.type==='image/jpeg'?'.jpg':blob.type==='image/webp'?'.webp':'.png');
+ $('beauty-download').download=resultFilename(job.id,blob);
  $('beauty-example-label').hidden=true;$('beauty-workspace').classList.add('has-result');
 }
 // Each confirmed job owns a background poll. The front editor never owns its lifetime.
@@ -264,8 +269,18 @@ async function loadHistory(){
    const label=document.createElement('span');label.textContent=job.status==='completed'?'Loading…':job.status==='queued'?'Queued · generating':job.status==='running'?'Generating':job.status==='saving'?'Saving':job.status;button.append(label);$('beauty-history').append(button);
    if(['submitting','queued','running','saving'].includes(job.status))button.dataset.beautyPending='true';
    if(job.status==='completed'&&job.outputId){
-    button.addEventListener('click',()=>void showResult(job).catch(error=>status(error.message,true)));
-    void imageBlob(job.outputId,version).then(blob=>{if(version!==epoch||!button.isConnected)return;const url=URL.createObjectURL(blob);blobs.set(job.id,url);const image=new Image();image.alt='Saved Beauty Studio result';image.src=url;button.replaceChildren(image);}).catch(()=>{if(button.isConnected)label.textContent='Open result';});
+    button.setAttribute('aria-haspopup','dialog');
+    button.setAttribute('aria-controls','beauty-zoom-dialog');
+    button.dataset.resultId=job.id;
+    // The thumbnail and full-size preview share one authenticated output request.
+    let output;
+    const loadOutput=()=>output||=imageBlob(job.outputId,version).catch(error=>{output=null;throw error;});
+    const originalId=job.settings?.referenceSourceIds?.[0];
+    button.addEventListener('click',()=>openSavedResult({
+     trigger:button,loadOutput,filename:blob=>resultFilename(job.id,blob),
+     loadOriginal:originalId?()=>imageBlob(originalId,version):null
+    }));
+    void loadOutput().then(blob=>{if(version!==epoch||!button.isConnected)return;const url=URL.createObjectURL(blob);blobs.set(job.id,url);const image=new Image();image.alt='Saved Beauty Studio result';image.src=url;button.replaceChildren(image);}).catch(()=>{if(button.isConnected)label.textContent='Open result';});
    }else button.disabled=true;
   }
   for(const active of actives){
@@ -276,6 +291,7 @@ async function loadHistory(){
 }
 async function refreshProfile(){if(!profile)return;try{const next=await api('/api/session');profile=next;menu.update({signed:true,user:clerk.user,profile});syncHeaderAccess();}catch{} }
 function clearPrivate(){
+ closeResultViewer();
  epoch++;revision++;photoSelectionRevision++;clearQuote();clearTimeout(pollTimer);for(const timer of pollTimers.values())clearTimeout(timer);pollTimers.clear();pendingJobs.clear();detachedFromJob=false;resultLoading=false;lookSources.clear();jobPhase='';file=null;source=null;photoWidth=0;photoHeight=0;activeId='';submitting=false;uncertain=false;profile=null;preparing=false;
  if(photoUrl)URL.revokeObjectURL(photoUrl);if(resultUrl)URL.revokeObjectURL(resultUrl);if(compareUrl)URL.revokeObjectURL(compareUrl);photoUrl='';resultUrl='';compareUrl='';$('beauty-result').dataset.beforeUrl='';$('beauty-result').dataset.beforeSourceId='';
  for(const value of blobs.values())URL.revokeObjectURL(value);blobs.clear();$('beauty-history').replaceChildren();

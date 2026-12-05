@@ -12,9 +12,9 @@
 <link rel="stylesheet" href="./studios-menu.css?v=20261101-unified-reveal1">
 <link rel="stylesheet" href="./beauty-unified-header.css?v=20261027-unified1">
 <script defer src="./studios-menu.js?v=20261124-character-studio1"></script>
-<script type="module" src="./beauty.js?v=20261201-edit-look1&seedream55Default=20261119-15k1&stability=20261204-1&amp;editLook=20261205-expanded-review3"></script>
-<link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261105-looks-clean-zoom1">
-<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261205-expanded-review3&amp;hairCards=3"></script><script defer src="./beauty-zoom.js?v=20261105-result-zoom2"></script>
+<script type="module" src="./beauty.js?v=20261201-edit-look1&seedream55Default=20261119-15k1&stability=20261204-1&amp;editLook=20261205-expanded-review3&amp;results=20261205-viewer1"></script>
+<link rel="stylesheet" href="./beauty-approved-20261029.css?v=20261205-result-viewer1">
+<link rel="stylesheet" href="./beauty-editorial-final.css?v=20261106-atelier2"><script type="module" src="./beauty-approved-20261029.js?v=20261205-expanded-review3&amp;hairCards=3"></script>
 <link rel="stylesheet" href="./beauty-flow-refinement.css?v=20261106-flow1">
 <link rel="stylesheet" href="./beauty-category-labels.css?v=20261205-hair-framing1">
 <link rel="stylesheet" href="./beauty-archive-curation.css?v=20261107-archive1">
@@ -273,12 +273,14 @@
    <output id="beauty-zoom-level" aria-live="off">Fit</output>
    <button id="beauty-zoom-in" type="button" aria-label="Zoom in">+</button>
    <button id="beauty-zoom-fit" type="button">Fit</button>
+   <button id="beauty-zoom-compare" type="button" hidden>Show original</button>
    <a id="beauty-zoom-download" download>Download</a>
    <button id="beauty-zoom-close" type="button" aria-label="Close full-size image">×</button>
   </div>
  </div>
  <div id="beauty-zoom-stage" class="beauty-zoom-stage" aria-label="Scrollable full-size image">
-  <div class="beauty-zoom-canvas"><img id="beauty-zoom-image" alt="Generated ALTER result at selectable zoom"></div>
+  <p id="beauty-zoom-status" role="status" hidden></p>
+   <div class="beauty-zoom-canvas"><img id="beauty-zoom-image" alt="Generated ALTER result at selectable zoom"></div>
  </div>
 </dialog>
 </body></html>
