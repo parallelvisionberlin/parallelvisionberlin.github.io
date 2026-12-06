@@ -229,3 +229,12 @@ test('Operation-specific changes preserve other properties and do not inject the
  assert.match(out,/ASSIGNED PROPERTY EDIT/);
  assert.match(out,/Reference 2 \[Identity\]/);assert.match(out,/Reference 3 \[Body\]/);
 });
+
+test('Auto accepts a single named reference in a new composition without a clarification',()=>{
+  const references=[{role:'auto'}];
+  assert.equal(referenceGuidanceError(references,{customerPrompt:'Use reference 1.',referenceMode:'references'}),'');
+  const resolved=resolveAutoReferenceRoles('Copy the lighting.',[{role:'base'},{role:'lighting',roleExplicit:true},{role:'auto'}],{});
+  assert.equal(resolved.issue,'');
+  assert.equal(resolved.effective[1].role,'lighting');
+  assert.equal(resolved.effective[2].role,'auto','Do not duplicate a property already assigned explicitly');
+});

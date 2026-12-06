@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {moodReferencePlan,createMoodReferenceLoader,isMoodStyleReference} from '../lab/mood-references.js';
-import {prepareMoodPrompt} from '../lab/moods.js';
+import {MOODS,prepareMoodPrompt} from '../lab/moods.js';
 import {compileImagePrompt} from '../lab/reference-guidance.js';
 
 function settingsFor(moodId='hong-kong-nights',count=1,{engine='seedream',variant='original',intensity=60,referenceMode='base'}={}){
@@ -157,4 +157,49 @@ test('a persistent reference timeout stops preparation before uploading referenc
   await assert.rejects(loader.prepare(settingsFor('dream-blur'),{sessionKey:'one'}),/Could not download the Mood reference/);
   assert.equal(reads,2);
   assert.equal(uploads,0);
+});
+
+// Each public Mood uses the real recipe and the same compiler that the Worker
+// submits. Known Lite capacity failures must remain explicit, never be solved
+// by discarding authored direction or the ordered Character photographs.
+test('typed Character transfer across the full compatible public Mood matrix preserves assigned identity and ordered notes',()=>{
+  const customerPrompt='Keep the camera angle.';
+  const group={elementId:'ad4b7111-39f4-47a9-898b-45a1cf07a030',elementName:'Muse',elementCategory:'characters',elementCount:2};
+  const referenceRoles=[{name:'base.png',role:'base'},
+    {...group,name:'view0.png',role:'identity',elementView:0,characterView:'face-front',note:'Preserve visible facial identity.'},
+    {...group,name:'view1.png',role:'identity',elementView:1,characterView:'body-front',note:'Keep natural proportions.'}];
+  const knownLiteLimits=new Map([
+    ['dream-blur',[25,60]],['night-flash',[25,60,100]],['dreamcore',[25,60,100]],
+    ['90s-cinema',[100]],['berlin-rave',[25,60,100]],['soft-pastel-film',[100]],
+    ['80s-film',[100]],['synthetic-romance',[25,60,100]]
+  ]);
+  let cases=0;
+  for(const engine of ['seedream55','seedream','seedreamlite','gemini','gemini21','gptimage']){
+    for(const mood of MOODS)for(const intensity of [25,60,100]){
+      const recipe=prepareMoodPrompt(customerPrompt,mood.id,intensity,{engine,referenceCount:referenceRoles.length,referenceMode:'base'});
+      const label=engine+' '+mood.id+' '+intensity;
+      assert.equal(recipe.error,'',label);
+      const settings={type:'image',mode:'image',engine,referenceMode:'base',prompt:recipe.prompt,...recipe.metadata,referenceRoles,customerPrompt};
+      const snapshot=structuredClone(settings),limit=engine==='seedreamlite'?3000:5000;
+      const existingLimit=engine==='seedreamlite'&&knownLiteLimits.get(mood.id)?.includes(intensity);
+      let plan;
+      try{plan=moodReferencePlan(settings);}catch(error){
+        assert.ok(existingLimit,label+': '+error.message);
+        assert.match(error.message,/exceed 3,000 characters by/);
+        assert.deepEqual(settings,snapshot);
+        cases++;continue;
+      }
+      const compiled=compileImagePrompt(plan.settings.prompt,plan.settings.referenceRoles,plan.settings);
+      assert.match(compiled,/WHOLE-PERSON TRANSFER/,label);
+      assert.ok(compiled.includes(customerPrompt),label);
+      assert.ok(referenceRoles.slice(1).every(ref=>compiled.includes(ref.note)),label);
+      assert.match(compiled,/Reference 2 \[Identity\]/,label);
+      assert.match(compiled,/Reference 3 \[Body\]/,label);
+      assert.deepEqual(settings,snapshot);
+      if(!existingLimit)assert.ok(compiled.length<=limit,label+': '+compiled.length);
+      else if(compiled.length>limit)assert.ok(compiled.length>3000,label);
+      cases++;
+    }
+  }
+  assert.equal(cases,6*MOODS.length*3);
 });
