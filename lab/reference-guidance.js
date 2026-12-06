@@ -181,6 +181,18 @@ function libraryDefault(ref){
     'use this person, including recognizable face, hair and clothing. Do not copy the original background or pose.']
     .map(text=>prefix+text).find(text=>ref.note===text||ref.note.startsWith(text+' '))||'';
 }
+// A selected Character owns the replacement person's visible identity and build.
+// Typed direction supplements that selection; it must not turn it into a face-only edit.
+const CHARACTER_PERSON_RULE='WHOLE-PERSON TRANSFER: The selected Character views describe one person. Transfer their facial geometry, skin, hair and visible physique, silhouette and anatomical proportions. Do not retain or blend the original Base person’s facial identity or build. Base controls pose, expression, camera, composition, environment, lighting and clothing design unless explicitly changed; fit clothing to the replacement person. Honor explicit roles and customer direction. Match coherent perspective, shadows and anatomy.';
+function typedCharacterTransfer(direction,roles,settings){
+  if(roles[0]?.role!=='base'||settings.replacement||settings.moodId)return false;
+  const text=String(direction||'').trim();
+  if(!text||text===AUTO_IDENTITY_PERSON_TRANSFER_PROMPT)return false;
+  // Existing reviewed replacements retain their scope. A direct, explicitly
+  // localized request must not be silently promoted to whole-person transfer.
+  if(/\b(?:face|body|clothing|outfit|background|lighting|style)\s+only\b|\bonly\s+(?:change|replace|swap|edit|transfer)\s+(?:the\s+)?(?:face|body|clothing|outfit|background|lighting|style)\b|\b(?:replace|swap)\s+(?:the\s+)?face\b/i.test(text))return false;
+  return roles.some(ref=>ref.elementCategory==='characters'&&!ref.roleExplicit&&['identity','body'].includes(ref.role));
+}
 function characterPromptMap(roles,settings){
   const scope=settings.replacement?.scope,lines=[],signatures=new Set();
   const effective=roles.map((ref,index)=>{
@@ -213,7 +225,9 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   // automatic Style photographs, or the verbose no-Base wrapper alone can push
   // the complete provider prompt beyond 5,000 characters.
   // Custom references-only workflows start with their detailed role map.
-  const {effective:roles,lines,characterContinuity}=characterPromptMap(labels.map(normalizeReferenceLabel),settings);
+  const normalized=labels.map(normalizeReferenceLabel);
+  const typedTransfer=typedCharacterTransfer(direction,normalized,settings);
+  const {effective:roles,lines,characterContinuity}=characterPromptMap(normalized,settings);
   labels=roles;
   const photoRules=compact=>roles.length?[...lines,characterContinuity&&(compact
     ?'Match visible identity, skin, hair and build within assigned roles.'
@@ -238,11 +252,11 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   const compact=roles.filter(ref=>ref.elementCategory==='characters').length>=3||Boolean(settings?.moodId&&
     (hongKongReferenceCount(settings)||(settings.referenceMode!=='references'&&roles.some(ref=>ref.role==='base'))||curatedDreamBlurStyles||curatedFisheyeStyles));
   const autoPersonTransfer=roles[0]?.role==='base'&&!settings?.moodId&&roles.slice(1).some(ref=>ref.role==='identity')&&(!String(direction||'').trim()||String(direction||'').trim()===AUTO_IDENTITY_PERSON_TRANSFER_PROMPT);
-  const authored=compact?compileCompactUserImagePrompt(direction,labels,autoPersonTransfer):compileUserImagePrompt(direction,labels,autoPersonTransfer);
+  const authored=compact?compileCompactUserImagePrompt(direction,labels,autoPersonTransfer,false,typedTransfer):compileUserImagePrompt(direction,labels,autoPersonTransfer,typedTransfer);
   const limit=settings.engine==='seedreamlite'?3000:5000;
   const original=[photoRules(false),authored,replacement].filter(Boolean).join('\n\n');
   const hkGuidance=hongKongReferenceCount(settings)?hongKongReferenceGuidance(labels.length,settings.engine==='seedreamlite'):'';
-  const quality=imageQualityGuidance(direction,labels,settings,original.length+hkGuidance.length);
+  const quality=typedTransfer?'':imageQualityGuidance(direction,labels,settings,original.length+hkGuidance.length);
   const withQuality=quality?[original,quality].filter(Boolean).join('\n\n'):original;
   const mood=builtInMoodInstructions(labels,settings,withQuality,hkGuidance,limit);
   const full=mood?[withQuality,mood].filter(Boolean).join('\n\n'):withQuality;
@@ -253,11 +267,11 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   const assemble=map=>[photoRules(true),map,replacement,quality,mood].filter(Boolean).join('\n\n');
   let shortest=full;
   if(!compact){
-    const concise=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer));
+    const concise=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer,false,typedTransfer));
     if(concise.length<=limit)return concise;
     if(concise.length<shortest.length)shortest=concise;
   }
-  const shared=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer,true));
+  const shared=assemble(compileCompactUserImagePrompt(direction,labels,autoPersonTransfer,true,typedTransfer));
   return shared.length<shortest.length?shared:shortest;
 }
 function builtInMoodInstructions(labels,settings,prompt,hkGuidance,limit){
@@ -276,18 +290,18 @@ function builtInMoodInstructions(labels,settings,prompt,hkGuidance,limit){
   if(settings.moodId==='dreamcore')return 'DREAMCORE BUILT-IN REFERENCES '+numbers+': Style, optical diffusion and atmospheric materials only. Borrow luminous depth, broad soft halation, pearly reflections and physical mist; apply coherently to skin, clothing AND environment at selected intensity. Rough concrete stays rough. User sources and assigned roles control identity and camera, while the mood may recolor garments and rebuild incompatible local supports. Do not copy trains, pools, furniture, clouds, people or layouts. User instructions and assigned roles take priority.';
   return 'BERLIN RAVE BUILT-IN REFERENCES '+numbers+': outfit construction, compatible hair styling and flash ONLY, never identity. '+source+' At every intensity, even 100%, retain source face, skin tone, proportions and human/robot/cyborg anatomy. Dress the source body: robot plating, joints, cables and mechanical limbs remain; never turn them into skin. Match source presentation, not reference gender. Hair cues preserve hairline, texture and character design. Keep the main pose. Never import reference faces, bodies, characters, poses or DJ equipment. Explicit user instructions and assigned reference roles take priority.';
 }
-function compileUserImagePrompt(direction,labels=[],autoPersonTransfer=false){
+function compileUserImagePrompt(direction,labels=[],autoPersonTransfer=false,typedTransfer=false){
   const prompt=String(direction||'').trim();
   if(!labels.length)return prompt;
   const hasBase=labels.some(r=>r.role==='base');
   if(!hasBase)return ['REFERENCE MAP (same order as the attached images). Create a new image, not an edit of any one reference. There is no base image. Image order does not assign priority or composition. Honor each explicitly assigned property; treat General references as optional visual guidance only where relevant to the request. Identity defines facial features; Body defines physique and proportions, not pose. Compose the new scene, pose, clothing, framing and lighting according to the prompt unless a reference is explicitly assigned that property. Keep one consistent subject when the references show the same person.',...elementReferenceInstructions(labels),'REQUESTED IMAGE: '+(prompt||'Create one cohesive new image inspired by the supplied photographs. Use their relevant details and aesthetics as visual guidance, preserving any consistently depicted person when applicable. Compose the new scene independently.')].join('\n');
-  const rules=autoPersonTransfer?'REFERENCE MAP (same order as the attached images). No written direction: replace the main Base person with the single person shown in the Identity photos. Transfer their face, skin, hair and body proportions when visible; preserve the Base pose, camera, scene and outfit coverage. Other explicit roles retain their assigned control. Match coherent perspective, lighting and shadows.':'REFERENCE MAP (same order as the attached images). Respect explicitly assigned properties. General references supply only cues relevant to the request; the Base supplies everything else; other roles change only their assigned property. A separate Pose role changes posture only. Identity references define the person; detail, clothing and object references do not replace that identity. Match the final lighting consistently. Follow explicit requested changes.';
+  const rules=typedTransfer?CHARACTER_PERSON_RULE:autoPersonTransfer?'REFERENCE MAP (same order as the attached images). No written direction: replace the main Base person with the single person shown in the Identity photos. Transfer their face, skin, hair and body proportions when visible; preserve the Base pose, camera, scene and outfit coverage. Other explicit roles retain their assigned control. Match coherent perspective, lighting and shadows.':'REFERENCE MAP (same order as the attached images). Respect explicitly assigned properties. General references supply only cues relevant to the request; the Base supplies everything else; other roles change only their assigned property. A separate Pose role changes posture only. Identity references define the person; detail, clothing and object references do not replace that identity. Match the final lighting consistently. Follow explicit requested changes.';
   const hasExplicitRoles=labels.slice(1).some(ref=>ref.role&&ref.role!=='none'&&ref.role!=='base');
   const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:hasExplicitRoles?'Apply the assigned reference properties to the base image, preserving everything else.':AUTO_IMAGE_REINTERPRET_PROMPT;
   return [rules,...elementReferenceInstructions(labels),'REQUESTED IMAGE: '+(prompt||defaultDirection)].join('\n');
 }
 
-function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=false,shareRoleRules=false){
+function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=false,shareRoleRules=false,typedTransfer=false){
   const prompt=String(direction||'').trim();
   if(!labels.length)return prompt;
   const hasBase=labels.some(r=>r.role==='base');
@@ -301,6 +315,7 @@ function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=fa
   let rules='REFERENCE MAP (attached image order). Base supplies everything else. Each supporting role changes only its named property: Identity sets the face, Body sets proportions, Pose sets posture. General references are optional cues. Respect explicit user edits and match the final perspective and light.';
   if(labels.some(ref=>ref.elementCategory==='characters'))rules='REFERENCE MAP (attached image order). Follow each Character view and its assigned properties. Keep Base pose, expression, camera, environment, lighting and clothing design. Fit garments to the referenced physique. Explicit user edits take priority.';
   if(shareRoleRules)rules='Edit the Base. Only assigned properties or explicit edits override it. Match its light and perspective.';
+  if(typedTransfer)rules=CHARACTER_PERSON_RULE;
   if(autoPersonTransfer)rules='REFERENCE MAP (attached image order). No written direction: Identity photos together define the replacement person, including face, skin, hair and supported body shape; Base controls pose, camera, setting, wardrobe and other people. Other explicit roles retain control. Integrate realistic lighting and perspective.';
   const hasExplicitRoles=labels.slice(1).some(ref=>ref.role&&ref.role!=='none'&&ref.role!=='base');
   const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:hasExplicitRoles?'Apply the assigned reference properties to the base image; preserve everything else.':AUTO_IMAGE_REINTERPRET_PROMPT;

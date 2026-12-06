@@ -166,3 +166,21 @@ test('legacy untagged Character photos preserve manual roles and incomplete stor
   assert.ok(compiled.includes('Use the eyes only.'));
   assert.ok(compiled.includes('facial identity only'));
 });
+
+test('typed direction retains whole-person Character transfer and every saved note',()=>{
+  const group={elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',elementName:'Test Character',elementCategory:'characters',elementCount:8};
+  const refs=[{role:'base'},...Array.from({length:8},(_,i)=>({...group,role:'identity',elementView:i,note:'Authored view '+i,characterView:['face-front','face-side','body-front','body-back'][i%4]}))];
+  const before=structuredClone(refs);
+  const settings={type:'image',mode:'image',engine:'seedream55',referenceMode:'base'};
+  const direction='Keep the pose; make the lighting softer.';
+  const compiled=compileImagePrompt(direction,refs,settings);
+  assert.match(compiled,/WHOLE-PERSON TRANSFER/);
+  assert.match(compiled,/Do not retain or blend the original Base person/);
+  assert.ok(compiled.includes(direction));
+  for(let i=0;i<8;i++)assert.ok(compiled.includes('Authored view '+i));
+  assert.ok(compiled.length<=5000);
+  assert.deepEqual(refs,before);
+  assert.doesNotMatch(compileImagePrompt('Replace the face only.',refs,settings),/WHOLE-PERSON TRANSFER/);
+  assert.doesNotMatch(compileImagePrompt(direction,refs.map(r=>({...r,roleExplicit:true})),settings),/WHOLE-PERSON TRANSFER/);
+  assert.doesNotMatch(compileImagePrompt(direction,refs,{...settings,moodId:'dreamcore'}),/WHOLE-PERSON TRANSFER/);
+});
