@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {FASHION_MODELS,fashionParameters,fashionEstimateMicros,fashionInput,fashionRoute,refreshFashionJob} from '../lab-worker/fashion-tools.mjs';
+import {FASHION_MODELS,fashionParameters,fashionEstimateMicros,fashionInput,fashionRoute,refreshFashionJob,curatedGarmentUrl} from '../lab-worker/fashion-tools.mjs';
 const person='11111111-1111-4111-8111-111111111111';
 const garment='22222222-2222-4222-8222-222222222222';
 const fail=(status,message)=>{throw Object.assign(new Error(message),{status});};
@@ -159,4 +159,85 @@ test('Invalid FASHN token generates a safe diagnostic without spending credits',
       {FASHN_API_KEY:'invalid-test-key'},'owner-test',new URL('https://lab.example/api/fashion/balance'),{fail}),
       /FASHN rejected the configured API key/);
   }finally{globalThis.fetch=original;}
+});
+
+test('Curated garment IDs only resolve canonical approved public previews',()=>{
+ const expected='https://pvlab.studio/visuals/editorial-wardrobe/02-mercury-skin.jpg';
+ assert.equal(curatedGarmentUrl('mercury-skin',fail),expected);
+ for(const model of ['fashn16','fashnmax','fluxvto']){
+  const p=fashionParameters({model,modelSourceId:person,curatedGarmentId:'mercury-skin',prompt:'Keep the silhouette'},fail);
+  assert.equal(p.curatedGarmentId,'mercury-skin');assert.equal(p.garmentSourceId,null);assert.deepEqual(p.referenceSourceIds,[]);
+  assert.ok(JSON.stringify(fashionInput(p,'person-url',expected)).includes(expected));
+ }
+ for(const id of ['https://evil.example/x','../secret','__proto__',garment,null,{}])
+  assert.throws(()=>fashionParameters({model:'fashn16',modelSourceId:person,curatedGarmentId:id},fail),/available PV LAB garment/);
+ assert.throws(()=>fashionParameters({...base,model:'fashn16',curatedGarmentId:'mercury-skin'},fail),/only one garment/);
+});
+for(const model of ['fashn16','fashnmax','fluxvto'])test('Curated '+model+' quote and submission preserve ownership, price and idempotency',async()=>{
+ const originalFetch=globalThis.fetch,quotes=new Map(),jobs=new Map(),submitted=[];
+ const preview=curatedGarmentUrl('mercury-skin',fail);
+ let reads=0,resizes=0,unavailable=false;
+ const jpeg=marker=>new Response(new Uint8Array([255,216,255,marker]),{headers:{'content-type':'image/jpeg'}});
+ const env={FAL_KEY:'mock-fal',FASHN_API_KEY:'mock-fashn',IMAGES:{input(){
+  assert.equal(jobs.size,0,'Resize must precede paid reservation');resizes++;
+  return {transform(settings){assert.deepEqual(settings,{width:1000,height:1000,fit:'scale-down'});return {output:async()=>({response:()=>jpeg(2)})};}};
+ }}};
+ globalThis.fetch=async (url,options)=>{
+  if(url===preview){reads++;assert.equal(options.redirect,'error');if(unavailable)return new Response('missing',{status:404});return jpeg(1);}
+  assert.equal(url,'https://api.fashn.ai/v1/run');assert.equal(options.method,'POST');
+  submitted.push(JSON.parse(options.body));return new Response(JSON.stringify({id:'mock-fashn-prediction'}),{headers:{'content-type':'application/json'}});
+ };
+ const deps={
+  fail,body:async request=>request.url.endsWith('/quote')?{model,modelSourceId:person,curatedGarmentId:'mercury-skin',prompt:'Keep the silhouette'}:{confirm:true,quoteId:[...quotes.keys()][0]},
+  source:async(_env,owner,id)=>{assert.equal(owner,'owner-a');assert.equal(id,person,'No customer-owned curated asset');return{id,mime:'image/png'};},
+  config:async()=>({daily_limit_microusd:10000000}),
+  signedInput:async(_env,_url,id)=>{assert.equal(id,person);return 'https://private.example/input/'+id;},
+  limitedBody:async response=>new Uint8Array(await response.arrayBuffer()),
+  sniff:bytes=>bytes[0]===255&&bytes[1]===216,
+  falImageBytes:async()=>new Uint8Array([1]),
+  storedImageDimensions:(bytes,mime)=>mime==='image/png'?{width:1000,height:1000}:bytes[3]===2?{width:753,height:1000}:{width:880,height:1168},
+  standardBase64:bytes=>Buffer.from(bytes).toString('base64'),
+  first:async(_env,sql,...args)=>{
+   if(sql.startsWith('SELECT * FROM quotes')){const q=quotes.get(args[0]);return q?.owner_id===args[1]?q:null;}
+   if(sql.startsWith('SELECT * FROM jobs WHERE owner_id=? AND quote_id='))return [...jobs.values()].find(j=>j.owner_id===args[0]&&j.quote_id===args[1])||null;
+   if(sql.startsWith('SELECT * FROM jobs WHERE id='))return jobs.get(args[0])||null;
+   throw new Error('Unexpected test SELECT: '+sql);
+  },
+  run:async(_env,sql,...a)=>{
+   if(sql.startsWith('INSERT INTO quotes('))quotes.set(a[0],{id:a[0],owner_id:a[1],source_id:a[2],params:a[3],estimate_microusd:a[4],expires_at:a[5],vendor_quote_id:a[6],expected_cost:a[7],payload:a[8]});
+   else if(sql.startsWith('INSERT INTO jobs('))jobs.set(a[0],{id:a[0],owner_id:a[1],source_id:a[2],quote_id:a[3],params:a[4],state:'submitting',estimate_microusd:a[5]});
+   else if(sql.startsWith('UPDATE quotes SET payload='))quotes.get(a[1]).payload=a[0];
+   else if(sql.startsWith("UPDATE jobs SET provider_id=")){const j=jobs.get(a[2]);j.provider_id=a[0];j.state='queued';}
+   else throw new Error('Unexpected test write: '+sql);
+   return{meta:{changes:1}};
+  },
+  falSubmit:async(_endpoint,_key,input)=>{submitted.push(input);return 'mock-fal-prediction';},
+  jobView:j=>({id:j.id,status:j.state,settings:JSON.parse(j.params)})
+ };
+ const call=(path,owner='owner-a',environment=env)=>fashionRoute(new Request('https://lab.example/api/fashion/'+path,{method:'POST'}),environment,owner,new URL('https://lab.example/api/fashion/'+path),deps);
+ try{
+  if(model==='fluxvto')await assert.rejects(()=>call('quote','owner-a',{FAL_KEY:'mock-fal'}),/resizing service/);
+  const quote=await call('quote');
+  assert.equal(quote.estimatedUsd,model==='fashnmax'?.15:.075);
+  assert.ok(Number.isInteger(quote.creditCost)&&quote.creditCost>0);
+  assert.equal(jobs.size,0);assert.equal(submitted.length,0);assert.equal(resizes,0);
+  await assert.rejects(()=>call('submit','owner-b'),/Fashion quote not found/);
+  unavailable=true;
+  await assert.rejects(()=>call('submit'),/temporarily unavailable/);
+  assert.equal(jobs.size,0);assert.equal(submitted.length,0);
+  unavailable=false;
+  const first=await call('submit'),readCount=reads;
+  const repeat=await call('submit');
+  assert.equal(first.job.id,repeat.job.id);assert.equal(first.job.status,'queued');
+  assert.equal(jobs.size,1);assert.equal(submitted.length,1);assert.equal(reads,readCount);
+  assert.equal(first.job.settings.curatedGarmentId,'mercury-skin');
+  assert.deepEqual(first.job.settings.referenceSourceIds,[]);
+  assert.equal(first.job.settings.customerChargeCredits,quote.creditCost);
+  assert.equal(resizes,model==='fluxvto'?1:0);
+  if(model==='fluxvto')assert.match(submitted[0].garment_image_url,/^data:image\/jpeg;base64,/);
+  else if(model==='fashnmax')assert.equal(submitted[0].inputs.product_image,preview);
+  else assert.equal(submitted[0].garment_image,preview);
+  assert.ok(!JSON.stringify([...quotes.values()]).includes('https://private.example/'));
+  assert.ok(!JSON.stringify(first).includes('https://private.example/'));
+ }finally{globalThis.fetch=originalFetch;}
 });

@@ -142,8 +142,37 @@ try{
   if(role!=='guest'){
    await fashion.locator('#fashion-wardrobe-open').click();
    await fashion.locator('#fashion-wardrobe').waitFor({state:'visible'});
-   await fashion.locator('.wardrobe-item').first().waitFor({state:'visible'});
+   await fashion.locator('[data-curated-garment="mercury-skin"]').waitFor({state:'visible'});
    assert.equal(await fashion.locator('#fashion-wardrobe-title').textContent(),'The Wardrobe.','Editorial archive identity');
+   assert.equal(await fashion.locator('#fashion-wardrobe-tab-curated').getAttribute('aria-selected'),'true');
+   assert.equal(await fashion.locator('.wardrobe-curated-card').count(),30,'Canonical PV LAB catalog');
+   assert.equal(await fashion.locator('.wardrobe-curated-section').count(),5,'Canonical collection families');
+   await fashion.locator('#fashion-wardrobe-search').fill('Mercury Skin');
+   assert.equal(await fashion.locator('.wardrobe-curated-card').count(),1);
+   await fashion.locator('#fashion-wardrobe-search').fill('Metal Relics');
+   assert.equal(await fashion.locator('.wardrobe-curated-card').count(),6);
+   await fashion.locator('#fashion-wardrobe-search').fill('');
+   await fashion.locator('[data-curated-garment="mercury-skin"]').click();
+   assert.equal(await fashion.locator('[data-curated-garment="mercury-skin"]').getAttribute('aria-pressed'),'true');
+   assert.match(await fashion.locator('#fashion-wardrobe-selection-name').textContent(),/Mercury Skin/);
+   if(role==='owner')await page.screenshot({path:'test-results/fashion-reference-curated-desktop.png'});
+   await page.setViewportSize({width:390,height:844});
+   assert.equal(await fashion.locator('#fashion-wardrobe-use').isVisible(),true);
+   const curatedBounds=await fashion.locator('#fashion-wardrobe').evaluate(el=>({width:el.clientWidth,scroll:el.scrollWidth,right:el.getBoundingClientRect().right,viewport:innerWidth}));
+   assert.ok(curatedBounds.right<=curatedBounds.viewport&&curatedBounds.scroll<=curatedBounds.width+1,'Curated modal fits mobile');
+   if(role==='owner')await page.screenshot({path:'test-results/fashion-reference-curated-mobile.png'});
+   await fashion.locator('#fashion-wardrobe-use').click();
+   await fashion.locator('#fashion-wardrobe').waitFor({state:'hidden'});
+   assert.match(await fashion.locator('#fashion-wardrobe-selected').textContent(),/Mercury Skin/);
+   assert.equal(await fashion.locator('#garment-file').inputValue(),'','Curated garment is not a customer-owned upload');
+   assert.equal(await fashion.locator('#garment-preview').isVisible(),true);
+   assert.equal(calls.some(x=>x.path==='/api/uploads'||x.path==='/api/fashion/quote'||x.path==='/api/fashion/submit'),false,'Browsing and selection alone make no paid or upload request');
+   await fashion.locator('#fashion-garment-remove').click();
+   assert.equal(await fashion.locator('#garment-preview').isVisible(),false);
+   await page.setViewportSize({width:1440,height:900});
+   await fashion.locator('#fashion-wardrobe-open').click();
+   await fashion.locator('#fashion-wardrobe-tab-collections').click();
+   await fashion.locator('.wardrobe-item').first().waitFor({state:'visible'});
    assert.equal(await fashion.locator('#fashion-wardrobe-tab-collections').getAttribute('aria-selected'),'true');
    assert.equal(await fashion.locator('.wardrobe-item').count(),1,'One saved Elements outfit is a collection');
    assert.equal(await fashion.locator('.wardrobe-add-card').count(),1,'Archive links to the real Elements creation flow');
@@ -268,6 +297,8 @@ try{
   if(role==='owner'){
    const uploadedBeforeSave=uploads,submitsBeforeSave=submits;
    await fashion.locator('#fashion-wardrobe-open').click();
+   await fashion.locator('#fashion-wardrobe-tab-collections').click();
+   await fashion.locator('.wardrobe-add-card').waitFor({state:'visible'});
    // The mobile archive intentionally hides the header CTA. The accessible
    // collection tile provides the same creation path at phone widths.
    await fashion.locator('.wardrobe-add-card').click();
@@ -289,6 +320,7 @@ try{
    const realPacks=mockPacks.splice(0);
    await page.setViewportSize({width:1440,height:900});
    await fashion.locator('#fashion-wardrobe-open').click();
+   await fashion.locator('#fashion-wardrobe-tab-collections').click();
    await fashion.locator('.wardrobe-empty-hero').waitFor({state:'visible'});
    assert.equal(await fashion.locator('.wardrobe-item').count(),0,'Zero saved Outfits never becomes fake collections');
    assert.equal(await fashion.locator('.wardrobe-empty-example img').count(),4,'Approved empty composition shows four reference photos');
@@ -309,7 +341,7 @@ try{
    });
    assert.ok(emptyDesktop.headerHeight<195,'Wardrobe masthead remains restrained: '+JSON.stringify(emptyDesktop));
    assert.ok(emptyDesktop.titleSize<=59,'No giant duplicate heading');
-   assert.ok(emptyDesktop.tabsHidden&&emptyDesktop.addHeaderHidden,'No redundant empty archive controls');
+   assert.ok(!emptyDesktop.tabsHidden&&emptyDesktop.addHeaderHidden,'Empty private archive keeps access to curated collections');
    assert.ok(emptyDesktop.storyWidth>350,'Editorial empty story has room to breathe');
    assert.equal(emptyDesktop.imagesLoaded,true,'Actual PV LAB photographic references load');
    assert.equal(emptyDesktop.clearlyExamples,true,'References are labelled as unsaved examples');
@@ -335,6 +367,38 @@ try{
    await fashion.locator('#fashion-wardrobe-close').click();
    mockPacks.push(...realPacks);
   }
+  // Use a curated garment with the already uploaded person; quote ID only, no duplicate upload.
+  await page.setViewportSize({width:1440,height:900});
+  const beforeCuratedUploads=uploads,beforeCuratedSubmits=submits;
+  const beforePerson=await fashion.locator('#person-file').inputValue();
+  const beforeModel=await fashion.locator('#model-select').inputValue();
+  const beforePrompt=await fashion.locator('#direction').inputValue();
+  const beforeResolution=await fashion.locator('#max-resolution').inputValue();
+  const beforeQuality=await fashion.locator('#max-mode').inputValue();
+  await fashion.locator('#fashion-wardrobe-open').click();
+  await fashion.locator('[data-curated-garment="mercury-skin"]').click();
+  const curatedQuote=page.waitForRequest(req=>new URL(req.url()).pathname==='/api/fashion/quote'&&req.postDataJSON()?.curatedGarmentId==='mercury-skin');
+  await fashion.locator('#fashion-wardrobe-use').click();
+  const curatedSettings=(await curatedQuote).postDataJSON();
+  assert.equal(curatedSettings.modelSourceId,sourceIds[0]);
+  assert.equal(curatedSettings.garmentSourceId,undefined);
+  assert.equal(curatedSettings.model,beforeModel);
+  assert.equal(curatedSettings.prompt,beforePrompt);
+  assert.equal(curatedSettings.resolution,beforeResolution);
+  assert.equal(curatedSettings.generationMode,beforeQuality);
+  assert.equal(await fashion.locator('#person-file').inputValue(),beforePerson);
+  assert.equal(uploads,beforeCuratedUploads,'Curated selection never duplicates customer uploads');
+  assert.equal(submits,beforeCuratedSubmits,'Curated selection never submits a generation');
+  await fashion.locator('#quote').waitFor({state:'visible'});
+  await page.waitForFunction(()=>!document.querySelector('#fashion-studio').shadowRoot.querySelector('#quote').disabled);
+  await fashion.locator('#fashion-wardrobe-open').click();
+  await fashion.locator('[data-curated-garment="orbital-gold"]').click();
+  const replacementQuote=page.waitForRequest(req=>new URL(req.url()).pathname==='/api/fashion/quote'&&req.postDataJSON()?.curatedGarmentId==='orbital-gold');
+  await fashion.locator('#fashion-wardrobe-use').click();
+  await replacementQuote;
+  assert.match(await fashion.locator('#fashion-wardrobe-selected').textContent(),/Orbital Gold/);
+  assert.equal(uploads,beforeCuratedUploads);
+  assert.equal(submits,beforeCuratedSubmits);
   await fashion.locator('#fashion-history .history-item').first().click();
   assert.equal(submits,1,'History opens an existing result without generation');
   await page.evaluate(()=>window.scrollTo({top:0,behavior:'instant'}));
