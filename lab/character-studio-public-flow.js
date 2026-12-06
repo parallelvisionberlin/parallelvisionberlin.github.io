@@ -15,18 +15,18 @@ function paintViews(target,person){
  target.replaceChildren();
  const refList=person.slug==='slate'?originalAngles:[['Original','original']];
  for(const [label,angle] of refList){
-  const figure=document.createElement('figure');figure.className='cs-view-card';
+  const figure=document.createElement('figure');figure.className='cs-view-card';figure.setAttribute('role','img');figure.setAttribute('aria-label',person.name+' '+label+' view');
   if(angle==='original'){
    const image=document.createElement('img');image.src=person.src;image.alt=person.name+' original casting reference';image.loading='lazy';figure.append(image);
   }else{
    const sprite=document.createElement('div');sprite.className='cs-view-sprite cs-view-'+angle;
-   sprite.setAttribute('role','img');sprite.setAttribute('aria-label',person.name+' '+label+' preview');figure.append(sprite);
+   sprite.setAttribute('aria-hidden','true');figure.append(sprite);
   }
-  const caption=document.createElement('figcaption');caption.textContent=label;figure.append(caption);target.append(figure);
+  target.append(figure);
  }
  return refList.length;
 }
-async function handoff(person,button,status){
+async function handoff(person,button,status,destination='editorial'){
  button.disabled=true;status.textContent='';
  try{
   const response=await fetch(person.src);
@@ -34,20 +34,22 @@ async function handoff(person,button,status){
   const blob=await response.blob();
   const file=new File([blob],person.name+'.'+(blob.type==='image/webp'?'webp':'jpg'),{type:blob.type});
   const id=await saveModelPhotos([file]);
-  location.assign('./full-editorial.html?start=1&modelPhoto='+encodeURIComponent(id));
+  const target=destination==='editorial'
+   ?'./full-editorial.html?start=1&modelPhoto='+encodeURIComponent(id)
+   :'./studio.html?tool='+destination+'&publicCharacterPhoto='+encodeURIComponent(id);
+  location.assign(target);
  }catch(e){status.textContent=e.message||'Character unavailable.';button.disabled=false;}
 }
 const panel=document.createElement('section');panel.id='cs-public-preview';panel.className='cs-public-preview';
 panel.hidden=true;panel.setAttribute('aria-labelledby','cs-preview-name');
 panel.innerHTML=[
- '<div class="cs-preview-photo"><img id="cs-preview-image" alt="" decoding="async"></div>',
- '<div class="cs-preview-details"><div class="cs-preview-head">',
- '<div><p class="cs-preview-eyebrow">PV LAB / CASTING REFERENCE</p><h2 id="cs-preview-name"></h2></div>',
- '<button id="cs-preview-use" type="button" class="cs-ivory-action">Use Character</button></div>',
- '<p id="cs-preview-note" class="cs-preview-note"></p>',
- '<div class="cs-refs-head"><h3>REFERENCE VIEWS</h3><span id="cs-preview-count"></span></div>',
- '<div id="cs-preview-views" class="cs-view-grid"></div>',
- '<div class="cs-preview-tail"><a id="cs-explore" href="#">Explore fullscreen</a><p role="status" id="cs-preview-status"></p></div></div>'
+ '<a id="cs-explore" class="cs-preview-photo" href="./character-studio.html?view=immersive&character=slate" aria-label="Explore selected character fullscreen"><img id="cs-preview-image" alt="" decoding="async"></a>',
+ '<div class="cs-preview-details"><h2 id="cs-preview-name"></h2><nav class="cs-preview-actions" aria-label="Use selected character">',
+  '<button class="cs-preview-action" type="button" data-cs-use="image"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="1"/><circle cx="8" cy="9" r="1.3"/><path d="m4 18 5-6 4 3 3-4 5 7"/></svg><span>Use in Image</span></button>',
+  '<button class="cs-preview-action" type="button" data-cs-use="video"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4 20 12 7 20Z"/></svg><span>Use in Video</span></button>',
+  '<button class="cs-preview-action" type="button" data-cs-use="editorial"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 21 8 12 13 3 8Z M3 12l9 5 9-5 M3 16l9 5 9-5"/></svg><span>Use in Editorial Studio</span></button>',
+ '</nav><p id="cs-preview-status" role="status"></p></div>',
+ '<div id="cs-preview-views" class="cs-view-grid" aria-label="Available character reference angles"></div>'
 ].join('');
 $('cs-discover')?.after(panel);
 function choose(card,updateUrl=true){
@@ -64,13 +66,14 @@ function choose(card,updateUrl=true){
  document.querySelector('.cs-create')?.classList.remove('is-selected');
  $('cs-preview-name').textContent=person.name;
  $('cs-preview-image').src=person.src;$('cs-preview-image').alt=person.name+' casting portrait';
- $('cs-preview-note').textContent=person.slug==='slate'
-  ?'A contemporary cinematic identity for editorial, fashion and narrative projects.'
-  :'Explore the original casting reference.';
- const n=paintViews($('cs-preview-views'),person);$('cs-preview-count').textContent=n+(n===1?' VIEW':' VIEWS');
- $('cs-preview-status').textContent='';$('cs-preview-use').disabled=false;
- $('cs-preview-use').onclick=()=>handoff(person,$('cs-preview-use'),$('cs-preview-status'));
+ paintViews($('cs-preview-views'),person);
+ $('cs-preview-status').textContent='';
+ for(const button of panel.querySelectorAll('[data-cs-use]')){
+  button.disabled=false;
+  button.onclick=()=>handoff(person,button,$('cs-preview-status'),button.dataset.csUse);
+ }
  $('cs-explore').href='./character-studio.html?view=immersive&character='+encodeURIComponent(person.slug);
+ $('cs-explore').setAttribute('aria-label','Explore '+person.name+' fullscreen');
  if(updateUrl){
   const url=new URL(location.href);url.searchParams.set('character',person.slug);
   for(const key of ['view','createCharacter','reviewPortrait'])url.searchParams.delete(key);

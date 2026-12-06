@@ -1,0 +1,10 @@
+# Character Studio · Approved public selection workspace
+
+## 2026-12-06 · selected-character design and actions
+- The owner's latest approved visual direction keeps the existing hero and canonical Identity-size public casting portraits. Only the selected public-character workspace changes: original large portrait, name, three restrained text/icon actions, and the original available angle views as full-bleed 2:3 portrait cards without visible angle captions, headings, counts, or metadata/marketing copy.
+- Public character selection remains single-choice. Existing authenticated My Characters cards, account isolation, Create Character, and separate immersive detail route stay intact.
+- Actions: **Use in Image** and **Use in Video** pass the original *public casting photograph* through the existing same-tab, ten-minute, one-use IndexedDB File handoff. The receiving Studio attaches it to its real image/video reference controls; Video uses compatible Reference mode. **Use in Editorial Studio** retains the original bounded Full Editorial photo handoff. No public catalog entry is misrepresented as a private saved pack.
+- The four Slate angle assets remain display-only derivatives. Do not silently include them in a generation request or expose private conditioning images. Other public characters show only the original reference when canonical angles are not available.
+- Never submit a quote, paid generation, change credits, or mutate the private character library on selection. Preserve price verification at the destination.
+- Tests: affected public desktop/mobile visual geometry, label-free 2:3 angle cards, original private character account isolation, and one-use no-generation Image/Video destination handoffs; static Image UI contract and Full Editorial safety checks.
+- Publication is verified separately: PR head checks, merge SHA, Cloudflare Pages app check, exact live asset version, and a real-browser visual review. Physical signed-in production behavior remains UNVERIFIED unless actually observed.
