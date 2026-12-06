@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "updatedAt": "2026-12-05T18:16:44Z",
+  "updatedAt": "2026-12-06",
   "handoffs": [
     {
       "id": "owner",
@@ -8281,6 +8281,71 @@
           "scope": "Local browser reproduction with fixture data.",
           "limitations": []
         }
+      ]
+    },
+    {
+      "id": "studios-character-first",
+      "title": "Studios menu: Character Studio first",
+      "component": "PV LAB shared Studios navigation",
+      "status": "needs_verification",
+      "summary": "Owner-approved menu order is Character Studio, ALTER, Full Editorial, Fashion Studio. Reorder existing tile markup only, preserving original artwork, links, Fashion handlers, responsive layout and accessibility. Refresh shared entry page script cache versions.",
+      "nextAction": "Run approved Image UI contract and focused Studios menu desktop/mobile/keyboard regression; review CI and merge through branch protection; verify exact Cloudflare Pages deployment, production asset and rendered navigation order.",
+      "baselineSha": "01a6b67cde2228a386293f3bba39db24f9880a6a",
+      "branch": "fix/studios-character-first-20261206",
+      "files": [
+        "lab/studios-menu.js",
+        "lab/index.html",
+        "lab/studio.html",
+        "lab/beauty.html",
+        "lab/moods.html",
+        "lab/full-editorial.html",
+        "lab/character-studio.html",
+        "tests/lab-studios-menu-ui.mjs",
+        "tests/lab-landing-ui.cjs"
+      ],
+      "links": [
+        {
+          "label": "Shared Studios menu",
+          "url": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/blob/fix/studios-character-first-20261206/lab/studios-menu.js"
+        }
+      ],
+      "tests": [
+        {
+          "label": "Studios menu responsive layout and keyboard order",
+          "result": "not_run",
+          "scope": "Existing browser assertions updated for approved order; layout and interaction checks retained.",
+          "source": "tests/lab-studios-menu-ui.mjs"
+        },
+        {
+          "label": "Approved Image UI contract",
+          "result": "not_run",
+          "scope": "Required CI gate, unchanged.",
+          "source": "tests/lab-approved-image-ui-contract.test.mjs"
+        }
+      ],
+      "deployment": {
+        "state": "not_started",
+        "environment": "Cloudflare Pages pvlab-studio",
+        "limitations": [
+          "No production or signed-in browser verification yet."
+        ]
+      },
+      "updatedAt": "2026-12-06",
+      "evidence": [
+        {
+          "kind": "source",
+          "summary": "Existing shared tile markup reordered without changing each tile's contents or navigation behavior.",
+          "scope": "Shared Studios menu only.",
+          "source": "lab/studios-menu.js",
+          "observedAt": "2026-12-06",
+          "limitations": [
+            "Browser tests pending."
+          ]
+        }
+      ],
+      "blockers": [],
+      "doNotRepeat": [
+        "Do not regenerate approved photos, modify the menu dimensions, or change Studio routes or generation workflows."
       ]
     }
   ]

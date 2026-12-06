@@ -102,7 +102,7 @@ const server=http.createServer((req,res)=>{
   assert.deepEqual(await page.locator('.pv-studios-photo img').evaluateAll(images=>images.map(img=>img.loading)),['eager','eager','eager','eager'],'All Studio photographs are requested before the menu opens');
   const studioTiles=page.locator('.pv-studios-tile');
   assert.equal(await studioTiles.count(),4,'Studios presents four approved editorial destinations');
-  assert.deepEqual(await studioTiles.evaluateAll(tiles=>tiles.map(tile=>[...tile.classList].find(name=>name.startsWith('pv-studios-')&&name!=='pv-studios-tile'))),['pv-studios-beauty','pv-studios-fashion','pv-studios-editorial','pv-studios-character']);
+  assert.deepEqual(await studioTiles.evaluateAll(tiles=>tiles.map(tile=>[...tile.classList].find(name=>name.startsWith('pv-studios-')&&name!=='pv-studios-tile'))),['pv-studios-character','pv-studios-beauty','pv-studios-editorial','pv-studios-fashion']);
   assert.equal(await page.getByRole('link',{name:'Outfit Studio',exact:true}).count(),0,'Outfit remains inside Fashion Studio');
   assert.match(await page.getByRole('link',{name:'Full Editorial',exact:true}).getAttribute('href'),/full-editorial\.html$/);
   assert.equal(await page.locator('.pv-studios-photo').count(),4,'Four full-height editorial photo cards');
@@ -120,7 +120,7 @@ const server=http.createServer((req,res)=>{
   assert.equal(await page.locator('.pv-studios-heading').innerText(),'CREATIVE STUDIOS');
   assert.equal(await page.locator('.pv-studios-editorial-go').count(),0,'No old circular navigation controls');
   assert.equal(await page.locator('.pv-studios-arrow').count(),4,'Restrained directional marks within the editorial cards');
-  assert.deepEqual(await page.locator('.pv-studios-meta strong, .pv-studios-editorial-copy strong').allTextContents(),['ALTER','FashionStudio','FullEditorial','CharacterStudio']);
+  assert.deepEqual(await page.locator('.pv-studios-meta strong, .pv-studios-editorial-copy strong').allTextContents(),['CharacterStudio','ALTER','FullEditorial','FashionStudio']);
   const photoBounds=await page.locator('.pv-studios-photo').first().boundingBox();
   assert.ok(photoBounds&&photoBounds.height>=(width<=370?190:width<=760?205:width<=1060?260:275),'Portrait-led cards retain sufficient visual height at '+width);
   const gridColumns=await page.locator('.pv-studios-grid').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length);
