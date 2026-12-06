@@ -368,6 +368,7 @@ try{
   await receiver.getByRole('button',{name:destination==='image'?'Use in Image':'Use in Video'}).click();
   await receiver.waitForURL(new RegExp('studio\\.html\\?tool='+destination));
   await receiver.waitForFunction(()=>document.getElementById('ref-count')?.textContent?.startsWith('1 /'),null,{timeout:16000});
+  await receiver.waitForFunction(()=>!new URLSearchParams(location.search).has('publicCharacterPhoto'),null,{timeout:16000});
   assert.equal(new URL(receiver.url()).searchParams.has('publicCharacterPhoto'),false,'One-use public portrait token is consumed and removed');
   assert.equal(await receiver.evaluate(()=>sessionStorage.getItem('pv-lab-editorial-model-token-v1')),null,'The local handoff expires after attachment');
   assert.equal(jobs,before,'Attaching a public character to '+destination+' never submits a generation');
