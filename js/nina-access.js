@@ -847,26 +847,29 @@ function renderNinaCommerce(language = document.documentElement.lang) {
   ];
   summary.textContent = accountDetails.filter(Boolean).join("\n");
   const buttons = [];
+  const existingButtons = new Map(Array.from(offers.querySelectorAll(".nina-credits-pack[data-pack-id]")).map(button => [button.dataset.packId, button]));
   function offer(id,title,detail,price,featured,enabled) {
-    const button = document.createElement("button");
+    const button = existingButtons.get(id) || document.createElement("button");
     button.type = "button";
     button.className = "nina-credits-pack" + (featured ? " nina-credits-pack-featured" : "");
     button.dataset.packId = id;
     button.dataset.available = String(enabled);
     button.disabled = !enabled || ninaCreditsPurchasePending;
-    const copy = document.createElement("span");
-    copy.className = "nina-credits-pack-copy";
-    const name = document.createElement("span");
-    name.className = "nina-credits-pack-time";
-    name.textContent = title;
-    const description = document.createElement("span");
-    description.className = "nina-credits-pack-title";
-    description.textContent = detail;
-    const amount = document.createElement("strong");
-    amount.textContent = price;
-    copy.append(name,description);
-    button.append(copy,amount);
-    button.addEventListener("click",()=>startSignalCreditCheckout(id));
+    let copy = button.querySelector(".nina-credits-pack-copy");
+    if (!copy) {
+      copy = document.createElement("span");
+      copy.className = "nina-credits-pack-copy";
+      const name = document.createElement("span");
+      name.className = "nina-credits-pack-time";
+      const description = document.createElement("span");
+      description.className = "nina-credits-pack-title";
+      copy.append(name, description);
+      button.append(copy, document.createElement("strong"));
+      button.addEventListener("click", () => startSignalCreditCheckout(id));
+    }
+    copy.querySelector(".nina-credits-pack-time").textContent = title;
+    copy.querySelector(".nina-credits-pack-title").textContent = detail;
+    button.querySelector("strong").textContent = price;
     buttons.push(button);
   }
   if (!Object.hasOwn(data, "packs")) {
@@ -879,7 +882,8 @@ function renderNinaCommerce(language = document.documentElement.lang) {
     const packs = data.packs.filter(pack => pack && typeof pack.packId === "string" &&
       /^signal_[0-9]+$/.test(pack.packId) && Number.isSafeInteger(pack.credits) && pack.credits > 0 &&
       Number.isSafeInteger(pack.amountEurCents) && pack.amountEurCents > 0);
-    packs.sort((a, b) => Number(b.packId === "signal_300") - Number(a.packId === "signal_300"));
+    // Keep the five durations in ascending order, matching the approved terminal layout.
+    packs.sort((a, b) => a.credits - b.credits);
     for (const pack of packs) {
       offer(pack.packId, pack.credits / 10 + " MIN", pack.credits + " Signal Credits",
         money(pack.amountEurCents), pack.packId === "signal_300", pack.enabled === true);
@@ -891,7 +895,9 @@ function renderNinaCommerce(language = document.documentElement.lang) {
   if (!buttons.some(button => button.dataset.available === "true")) {
     summary.textContent += "\n" + (de ? "Zurzeit sind keine Angebote verfügbar." : "No offers are available right now.");
   }
-  offers.replaceChildren(...buttons);
+  if (offers.children.length !== buttons.length || buttons.some((button, index) => offers.children[index] !== button)) {
+    offers.replaceChildren(...buttons);
+  }
   ninaCreditsPackButtons = buttons;
 }
 
@@ -956,6 +962,7 @@ function initializeSignalCreditPurchaseUI() {
   syncAccountLanguage();
   ninaCreditsPurchaseClose.addEventListener("click", () => closeSignalCreditPurchase(true));
   modal.addEventListener("click", event => {
+    event.stopPropagation();
     if (event.target === modal) closeSignalCreditPurchase(true);
   });
   modal.addEventListener("keydown", event => {
@@ -1005,7 +1012,7 @@ function setSignalCreditPurchaseView({ title, lead, status = "", packsVisible = 
 }
 
 function openSignalCreditPurchase(view = null) {
-  if (!ninaCreditsPurchaseModal) return;
+  if (!ninaCreditsPurchaseModal || (!ninaCreditsPurchaseModal.hidden && !view)) return;
   if (ninaClerk?.isSignedIn) {
     void loadSignalCreditBalance(ninaClerk, true).then(balance => {
       if (balance === null && NINA_WEB_FLOW && view?.packsVisible !== false && !ninaCreditsPurchaseModal.hidden) {
@@ -1030,7 +1037,10 @@ function openSignalCreditPurchase(view = null) {
   ninaCreditsPurchaseModal.hidden = false;
   ninaCreditsPurchaseModal.setAttribute("aria-hidden", "false");
   document.body.classList.add("nina-credits-purchase-active");
-  setTimeout(() => (view?.packsVisible === false ? ninaCreditsPurchaseClose : ninaCreditsPackButtons[0])?.focus({ preventScroll: true }), 0);
+  setTimeout(() => {
+    if (ninaCreditsPurchaseModal?.hidden) return;
+    (view?.packsVisible === false ? ninaCreditsPurchaseClose : ninaCreditsPackButtons.find(button => !button.disabled) || ninaCreditsPurchaseClose)?.focus({ preventScroll: true });
+  }, 0);
 }
 
 function closeSignalCreditPurchase(returnFocus = false) {
