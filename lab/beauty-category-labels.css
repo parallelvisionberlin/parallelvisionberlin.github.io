@@ -217,3 +217,7 @@ html:has(#beauty-reference-dialog[open]) {overflow:hidden}
 .beauty-reference-frame[data-category=hair][data-preset=pixie-cut] #beauty-reference-image {
  object-fit:contain;object-position:center;
 }
+
+
+/* Light photographs already contain the owner-approved lighting. Never regrade the cards. */
+#beauty-panel-light .beauty-choice-list .beauty-choice-photo {filter:none}
