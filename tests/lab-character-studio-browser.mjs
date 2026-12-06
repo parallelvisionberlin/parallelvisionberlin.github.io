@@ -354,4 +354,24 @@ try{
  assert.equal(await customer.locator('#scene-photo-count').textContent(),'0 / 8 images');
  assert.equal(await customer.evaluate(()=>sessionStorage.getItem('pv-approved-character-portrait-v1')),null);
  await customer.close();console.log('PASS legacy entry, server-priced manual mock generation, portrait approval and explicit private save with the original asset ID');
+
+ // Public casting handoff uses a fresh one-use File, not a fictional private
+ // pack ID. Image and Video only attach the original photograph; no job is sent.
+ for(const destination of ['image','video']){
+  const receiver=await browser.newPage({viewport:{width:390,height:844}});
+  await receiver.route('https://**/*',route=>route.abort());
+  const before=jobs;
+  await receiver.goto(base+'/lab/character-studio.html?character=slate');
+  await receiver.getByRole('button',{name:destination==='image'?'Use in Image':'Use in Video'}).click();
+  await receiver.waitForURL(new RegExp('studio\\.html\\?tool='+destination));
+  await receiver.waitForFunction(()=>document.getElementById('ref-count')?.textContent?.startsWith('1 /'),null,{timeout:16000});
+  assert.equal(new URL(receiver.url()).searchParams.has('publicCharacterPhoto'),false,'One-use public portrait token is consumed and removed');
+  assert.equal(await receiver.evaluate(()=>sessionStorage.getItem('pv-lab-editorial-model-token-v1')),null,'The local handoff expires after attachment');
+  assert.equal(jobs,before,'Attaching a public character to '+destination+' never submits a generation');
+  if(destination==='image')assert.equal(await receiver.locator('#image-reference-mode').inputValue(),'references','Image uses identity references, not an edit of the portrait');
+  if(destination==='video')assert.equal(receiver.locator('#mode-reference').getAttribute('aria-selected'),'true','Video opens Reference mode');
+  await receiver.close();
+ }
+ console.log('PASS public character attaches to Image and Video through one-use local handoffs, without paid jobs');
+
 }finally{await browser.close();server.close()}
