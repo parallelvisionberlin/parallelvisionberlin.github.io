@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {beautyLookCatalog} from '../lab/beauty-look-catalog.js';
 const html=readFileSync(new URL('../lab/beauty.html',import.meta.url),'utf8');
-const changed=new Map([['side','alter-light-side-editorial-20261107.webp'],['rim','alter-light-rim-editorial-20261107.webp']]);
-test('Only the Side Light and Rim Light photographic previews are replaced',()=>{
+const changed=new Map([['side','light-20261205/side-card.webp'],['rim','light-20261205/rim-card.webp']]);
+test('Side Light and Rim Light retain distinct approved photographic previews and unchanged instructions',()=>{
  const options=beautyLookCatalog.light;
  assert.equal(options.length,9);
  const images=options.slice(1).map(o=>o.image);
@@ -25,5 +25,5 @@ test('Only the Side Light and Rim Light photographic previews are replaced',()=>
  assert.equal(options.find(o=>o.id==='side').instruction,'Directional side lighting, sculpted shadows and controlled highlights.');
  assert.equal(options.find(o=>o.id==='rim').instruction,'A restrained rim light defining the subject against the existing background; retain natural facial detail.');
  assert.equal(html.match(/data-beauty-original/g)?.length,6);
- assert.ok(html.includes('<h1>ALTER <br>Studio.</h1>'));
+ assert.ok(html.includes('<h1>ALTER Studio</h1>'));
 });
