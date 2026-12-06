@@ -96,6 +96,9 @@ try{
   await page.locator('#cs-preview-name').waitFor();
   assert.equal(await page.locator('#cs-preview-name').textContent(),'SLATE','Slate is selected without leaving the catalog');
   assert.equal(await page.locator('#cs-preview-views .cs-view-card').count(),4,'Four Slate display angles are visible');
+  assert.equal(await page.locator('#cs-preview-views figcaption').count(),0,'Canonical angle cards have no visible captions');
+  assert.deepEqual(await page.locator('#cs-public-preview [data-cs-use]').allTextContents(),['Use in Image','Use in Video','Use in Editorial Studio'],'The public character offers three real tool actions');
+  assert.equal(await page.locator('#cs-preview-views').evaluate(el=>getComputedStyle(el.querySelector('.cs-view-card')).aspectRatio),'2 / 3','Reference views use the approved tall portrait ratio');
   assert.equal(await page.locator('#cs-profile').isVisible(),false,'Fullscreen is a deliberate navigation action');
   assert.equal(roleReads,rolesBefore,'Discovery does not request owner training capabilities');
   const reference=await browser.newPage({viewport:{width,height:900}});
@@ -130,8 +133,8 @@ try{
   if(width>800){
     assert.deepEqual(actual.boxes[0],canonical.boxes[0],'Shared site navigation remains unchanged');
     assert.ok(actual.boxes[1][3]>=150&&actual.boxes[1][3]<=185,'The approved Character Studio hero is compact');
-    assert.ok(actual.boxes[3][3]>=195&&actual.boxes[3][3]<=225,'The pinned Create Character tile is compact');
-    assert.ok(actual.boxes[4][3]>=195&&actual.boxes[4][3]<=225,'The casting portraits are compact');
+    assert.ok(Math.abs(actual.boxes[3][3]-canonical.boxes[3][3])<2,'Create Character retains the approved Identity-size height');
+    assert.ok(Math.abs(actual.boxes[4][3]-canonical.boxes[4][3])<2,'The casting portraits retain their full Identity-size height');
     for(const i of [2,3,4])assert.equal(actual.boxes[i][0],canonical.boxes[i][0],'The shared horizontal alignment is preserved');
    }else assert.deepEqual(actual.boxes,canonical.boxes,'Mobile retains the shared canonical geometry');
   await page.waitForFunction(()=>document.querySelector('#cs-private-track img')?.naturalWidth>0);
