@@ -140,3 +140,25 @@ export function prepareDollMoodPrompt(input='',id='',amount=85,{engine='seedream
   return {prompt,metadata:{moodId:id,moodIntensity:intensity,moodOriginalPrompt:original},
     error:prompt.length>budget?'Direction and Mood exceed '+budget.toLocaleString()+' characters by '+(prompt.length-budget).toLocaleString()+'. Shorten your direction.':(!original&&!referenceCount?'Describe a subject or add an image before generating with a mood.':'')};
 }
+
+
+// Reuse the existing Atlas card structure and styling. Idempotent so both
+// the gallery filter and the upload controller can initialize in either order.
+export function mountDollAtlasCards(grid){
+  if(!grid||!PUBLIC_DOLL_MOODS.length)return;
+  const template=grid.querySelector(':scope > .mc-look-card[data-mood-id]');
+  if(!template)return;
+  for(const mood of PUBLIC_DOLL_MOODS){
+    if(grid.querySelector('[data-mood-id="'+mood.id+'"]'))continue;
+    const card=template.cloneNode(true);
+    card.dataset.moodId=mood.id;card.dataset.moodCollection='doll-universe';
+    card.hidden=false;card.classList.remove('is-drag-over');
+    card.setAttribute('aria-label','Explore '+mood.name+' creative transformation. Add your photograph.');
+    const img=card.querySelector('img');img.src=mood.preview;img.alt=mood.name+' fashion doll universe';img.loading='lazy';img.removeAttribute('fetchpriority');
+    img.removeAttribute('srcset');img.removeAttribute('sizes');
+    card.querySelector('.mc-look-index').textContent=String(grid.querySelectorAll(':scope > .mc-look-card').length+1).padStart(2,'0');
+    card.querySelector('.mc-look-copy strong').textContent=mood.name;
+    card.querySelector(':scope > small').textContent='Doll Universe · '+mood.description;
+    grid.append(card);
+  }
+}
