@@ -1209,8 +1209,7 @@ textarea::placeholder{white-space:nowrap}
   min-height:143px;background:#111;
 }
 .fashion-wardrobe:has(.wardrobe-empty-hero) .wardrobe-dialog-head::after{display:none}
-.fashion-wardrobe:has(.wardrobe-empty-hero) .wardrobe-create,
-.fashion-wardrobe:has(.wardrobe-empty-hero) .wardrobe-dialog-tools{display:none}
+.fashion-wardrobe:has(.wardrobe-empty-hero) .wardrobe-header-actions .wardrobe-create{display:none}
 .fashion-wardrobe .wardrobe-items.is-empty{
   display:block;min-height:0;padding:0;overflow-y:auto;
   background:#0f1010;
@@ -1408,3 +1407,44 @@ textarea::placeholder{white-space:nowrap}
  .wardrobe-form-actions{gap:8px}
  .wardrobe-form-actions button{flex:1;padding:0 10px}
 }
+
+/* Unified wardrobe: curated PV LAB looks share the existing private archive modal. */
+.wardrobe-items.is-curated{display:block}
+.wardrobe-curated-section+.wardrobe-curated-section{margin-top:24px}
+.wardrobe-curated-section h3{display:flex;align-items:baseline;gap:12px;margin:0 0 11px;font:600 14px/1.3 var(--font);color:#f0ede7}
+.wardrobe-curated-section h3 small{font:400 11px/1.3 var(--font);color:#aaa39a}
+.wardrobe-curated-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:9px}
+.wardrobe-curated-card{position:relative;display:block;min-width:0;width:100%;aspect-ratio:3/4;overflow:hidden;padding:0;border:1px solid rgba(239,231,217,.19);border-radius:4px;background:#1a1a1a;text-align:left;color:#f5f0e8;cursor:pointer}
+.wardrobe-curated-card img{position:absolute;inset:0;display:block;width:100%;height:100%;object-fit:cover}
+.wardrobe-curated-hover{opacity:0;transition:opacity .15s ease}
+.wardrobe-curated-card:hover .wardrobe-curated-hover.is-ready{opacity:1}
+.wardrobe-curated-card[aria-pressed=true]{border-color:#f0e3c9;box-shadow:0 0 0 1px #f0e3c9}
+.wardrobe-curated-card:focus-visible{outline:2px solid #ece0ca;outline-offset:3px}
+.wardrobe-curated-name{position:absolute;inset:auto 0 0;padding:26px 8px 8px;background:linear-gradient(transparent,rgba(0,0,0,.8));font:600 12px/1.25 var(--font);text-wrap:balance}
+.wardrobe-curated-check{position:absolute;right:7px;top:7px;display:none;width:23px;height:23px;border-radius:50%;background:#ece5da;color:#161616;place-items:center;font:600 13px/1 var(--font)}
+.wardrobe-curated-card[aria-pressed=true] .wardrobe-curated-check{display:grid}
+.wardrobe-selection{display:flex;align-items:center;gap:13px;flex:none;padding:12px clamp(24px,3.5vw,52px);border-top:1px solid rgba(237,230,216,.17);background:#151515}
+.wardrobe-selection[hidden],.fashion-garment-remove[hidden]{display:none!important}
+.wardrobe-selection img{width:37px;height:49px;object-fit:cover;border-radius:3px}
+.wardrobe-selection>div{flex:1;min-width:0;display:grid;gap:4px}
+.wardrobe-selection strong,.wardrobe-selection small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:500 13px/1.2 var(--font)}
+.wardrobe-selection small{color:#aaa39a;font-size:11px}
+.wardrobe-selection .wardrobe-create{display:inline-flex;gap:14px;white-space:nowrap}
+.fashion-garment-remove{position:absolute;right:15px;top:13px;z-index:10;display:grid;place-items:center;width:30px;height:30px;padding:0;border:1px solid rgba(239,231,217,.4);border-radius:5px;background:rgba(13,13,14,.82);color:#f0eae0;font:500 18px/1 var(--font)}
+.fashion-garment-remove:hover,.fashion-garment-remove:focus-visible{border-color:#fff}
+.wardrobe-selected{right:53px;max-width:calc(50% - 65px)}
+@media(max-width:900px){.wardrobe-curated-grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:600px){
+ .wardrobe-dialog-tools{flex-wrap:wrap;gap:5px;padding-top:5px;padding-bottom:8px;min-height:auto}
+ .wardrobe-tabs{width:100%;gap:15px;min-height:36px}
+ .wardrobe-search-wrap{width:100%}
+ .wardrobe-curated-grid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+ .wardrobe-curated-name{font-size:10px;padding:20px 5px 6px}
+ .wardrobe-curated-section+.wardrobe-curated-section{margin-top:18px}
+ .wardrobe-selection{gap:8px;padding:9px 15px}
+ .wardrobe-selection .wardrobe-create{min-height:36px;padding:0 10px;gap:7px;font-size:11px}
+ .wardrobe-selection img{width:30px;height:40px}
+ .fashion-garment-remove{right:7px;top:7px;width:24px;height:24px;font-size:15px}
+ .wardrobe-selected{right:36px;max-width:calc(50% - 42px)}
+}
+@media(max-width:350px){.wardrobe-tabs{gap:10px}.wardrobe-curated-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}

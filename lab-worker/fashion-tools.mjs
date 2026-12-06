@@ -1,4 +1,34 @@
 import {creditsForJobMicros} from './job-pricing.mjs';
+import {wardrobeLookById} from '../lab/editorial-wardrobe-catalog.js';
+// Only the approved, already-public catalog preview can be used. Do not fetch a customer URL,
+// expose private R2 originals, or create a customer-owned copy of a curated garment.
+export function curatedGarmentUrl(id,fail){
+  const look=typeof id==='string'?wardrobeLookById.get(id):null;
+  if(!look||!/^\.\/visuals\/editorial-wardrobe\/[0-9]+-[a-z0-9-]+\.jpg$/.test(look.image))fail(400,'Choose an available PV LAB garment.');
+  return new URL(look.image,'https://pvlab.studio/').href;
+}
+async function readCuratedGarment(p,d){
+  const {fail,limitedBody,sniff,storedImageDimensions}=d,url=curatedGarmentUrl(p.curatedGarmentId,fail);
+  let response;try{response=await fetch(url,{redirect:'error',signal:AbortSignal.timeout(15000)});}catch{fail(503,'The selected collection photograph is temporarily unavailable.');}
+  if(!response.ok||response.headers.get('content-type')?.split(';')[0]!=='image/jpeg')fail(503,'The selected collection photograph is temporarily unavailable.');
+  const bytes=await limitedBody(response,4*1024*1024);
+  if(!sniff(bytes,'image/jpeg'))fail(503,'The selected collection photograph could not be verified.');
+  let dimensions;try{dimensions=storedImageDimensions(bytes,'image/jpeg');}catch{fail(503,'The selected collection photograph could not be verified.');}
+  if(!dimensions?.width||!dimensions?.height)fail(503,'The selected collection photograph could not be verified.');
+  return {url,bytes,dimensions};
+}
+async function curatedProviderInput(env,p,d){
+  const image=await readCuratedGarment(p,d);
+  if(p.fashionModel!=='fluxvto'||image.dimensions.width*image.dimensions.height<=1e6)return image.url;
+  if(!env.IMAGES) d.fail(503,'The selected garment needs the image resizing service for FLUX.');
+  try{
+    const resized=(await env.IMAGES.input(new Blob([image.bytes]).stream()).transform({width:1000,height:1000,fit:'scale-down'}).output({format:'image/jpeg',quality:90,anim:false})).response();
+    if(!resized.ok)throw Error('Resize failed');
+    const bytes=await d.limitedBody(resized,4*1024*1024),size=d.storedImageDimensions(bytes,'image/jpeg');
+    if(!d.sniff(bytes,'image/jpeg')||size.width*size.height>1e6)throw Error('Resize validation failed');
+    return 'data:image/jpeg;base64,'+d.standardBase64(bytes);
+  }catch{d.fail(503,'The collection garment could not be resized for FLUX. No generation submitted.');}
+}
 // Owner-only PV Lab Fashion: two fal.ai routes and direct FASHN Try-On Max.
 // No customer tenancy, bypass switches, background paid retries, or public credentials.
 export const FASHION_MODELS = Object.freeze({
@@ -11,9 +41,11 @@ const MAX_RESOLUTIONS = Object.freeze(['1k','2k','4k']);
 const UUID = /^[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/i;
 export function fashionParameters(data,fail) {
   const name=String(data?.model||'').trim(),definition=FASHION_MODELS[name];
-  if(!definition)fail(400,'Choose a supported virtual try-on model.');
-  const modelSourceId=data.modelSourceId,garmentSourceId=data.garmentSourceId;
-  if(!UUID.test(modelSourceId||'')||!UUID.test(garmentSourceId||'')||modelSourceId===garmentSourceId)fail(400,'Upload two different images: person and outfit.');
+  if(!Object.hasOwn(FASHION_MODELS,name))fail(400,'Choose a supported virtual try-on model.');
+  const modelSourceId=data.modelSourceId,garmentSourceId=data.garmentSourceId,curated=Object.hasOwn(data,'curatedGarmentId');
+  if(!UUID.test(modelSourceId||''))fail(400,'Upload a person photograph.');
+  if(curated){if(garmentSourceId!=null)fail(400,'Choose only one garment reference.');curatedGarmentUrl(data.curatedGarmentId,fail);}
+  else if(!UUID.test(garmentSourceId||'')||modelSourceId===garmentSourceId)fail(400,'Upload two different images: person and outfit.');
   const prompt=String(data.prompt||'').trim();
   if(prompt.length>1200)fail(400,'Styling directions must be under 1,200 characters.');
   const resolution=data.resolution||'1k',generationMode=data.generationMode||'balanced';
@@ -21,8 +53,8 @@ export function fashionParameters(data,fail) {
   if(name==='fluxvto'&&!prompt)fail(400,'FLUX Virtual Try-On needs a styling direction.');
   if(name==='fashnmax'&&(!MAX_RESOLUTIONS.includes(resolution)||!MAX_MODES[generationMode]))fail(400,'Choose a valid FASHN Max resolution and mode.');
   if(name==='fashn16'&&(!['auto','tops','bottoms','one-pieces'].includes(category)||!['performance','balanced','quality'].includes(quality)))fail(400,'Invalid Try-On v1.6 setting.');
-  return {type:'image',mode:'fashion',engine:'fashion',fashionModel:name,provider:definition.provider,model:definition.model,modelSourceId,garmentSourceId,
-    referenceSourceIds:[garmentSourceId],prompt,resolution:name==='fashnmax'?resolution:'source',generationMode:name==='fashnmax'?generationMode:null,
+  return {type:'image',mode:'fashion',engine:'fashion',fashionModel:name,provider:definition.provider,model:definition.model,modelSourceId,garmentSourceId:curated?null:garmentSourceId,
+    ...(curated?{curatedGarmentId:data.curatedGarmentId}:{}),referenceSourceIds:curated?[]:[garmentSourceId],prompt,resolution:name==='fashnmax'?resolution:'source',generationMode:name==='fashnmax'?generationMode:null,
     quality:name==='fashn16'?quality:null,category:name==='fashn16'?category:null,outputFormat:'png'};
 }
 export function fashionEstimateMicros(p,personPixels=1000000,garmentPixels=1000000) {
@@ -101,17 +133,19 @@ export async function fashionRoute(request,env,owner,url,d) {
   if(path==='/api/fashion/quote'&&method==='POST'){
     const data=await body(request),p=fashionParameters(data,fail);
     if(p.provider==='fal'&&!env.FAL_KEY||p.provider==='fashn'&&!env.FASHN_API_KEY)fail(503,p.provider==='fal'?'FAL_KEY is not configured.':'Set the FASHN_API_KEY Worker secret to enable Try-On Max.');
-    const person=await source(env,owner,p.modelSourceId),garment=await source(env,owner,p.garmentSourceId);
-    if(![person,garment].every(a=>['image/png','image/jpeg','image/webp'].includes(a.mime)))fail(400,'Use PNG, JPEG or WebP photographs.');
+    const person=await source(env,owner,p.modelSourceId),garment=p.curatedGarmentId?null:await source(env,owner,p.garmentSourceId);
+    if(![person,...(garment?[garment]:[])].every(a=>['image/png','image/jpeg','image/webp'].includes(a.mime)))fail(400,'Use PNG, JPEG or WebP photographs.');
     let personPixels=1e6,garmentPixels=1e6;
     if(p.fashionModel==='fluxvto'){
-      const dimensions=await Promise.all([person,garment].map(async a=>storedImageDimensions(await falImageBytes(env,a),a.mime)));
-      personPixels=dimensions[0].width*dimensions[0].height;garmentPixels=dimensions[1].width*dimensions[1].height;
+      const personDimensions=storedImageDimensions(await falImageBytes(env,person),person.mime);
+      const garmentDimensions=garment?storedImageDimensions(await falImageBytes(env,garment),garment.mime):(await readCuratedGarment(p,d)).dimensions;
+      personPixels=personDimensions.width*personDimensions.height;garmentPixels=garmentDimensions.width*garmentDimensions.height;
+      if(p.curatedGarmentId&&garmentPixels>1e6){if(!env.IMAGES)fail(503,'The selected garment needs the image resizing service for FLUX.');garmentPixels=1e6;}
       if(personPixels>2e6||garmentPixels>1e6)fail(400,'FLUX requires a person image of at most 2 MP and a garment image of at most 1 MP. Resize a working copy, keeping your originals.');
     }
     const estimate=fashionEstimateMicros(p,personPixels,garmentPixels),creditCost=creditsForJobMicros(estimate,p),id=crypto.randomUUID(),expires=Date.now()+600000;
     await run(env,'INSERT INTO quotes(id,owner_id,source_id,params,estimate_microusd,expires_at,vendor_quote_id,expected_cost,payload) VALUES(?,?,?,?,?,?,?,?,?)',
-      id,owner,person.id,JSON.stringify({...p,customerChargeCredits:creditCost}),estimate,expires,'fashion-review-v1',String(estimate/1e6),JSON.stringify({garmentSourceId:garment.id}));
+      id,owner,person.id,JSON.stringify({...p,customerChargeCredits:creditCost}),estimate,expires,'fashion-review-v1',String(estimate/1e6),JSON.stringify(p.curatedGarmentId?{curatedGarmentId:p.curatedGarmentId}:{garmentSourceId:garment.id}));
     return {id,estimatedUsd:estimate/1e6,creditCost,priceIsEstimate:true,expiresAt:expires,model:p.fashionModel,
       sourceName:FASHION_MODELS[p.fashionModel].label,
       notice:'Published model pricing estimate, not a guaranteed charge. Your provider balance and its live billing remain authoritative. Confirmation submits ONE paid generation.'};
@@ -127,7 +161,10 @@ export async function fashionRoute(request,env,owner,url,d) {
     const p=JSON.parse(q.params||'{}');
     if(!FASHION_MODELS[p.fashionModel]||p.model!==FASHION_MODELS[p.fashionModel].model||p.mode!=='fashion'||p.provider!==FASHION_MODELS[p.fashionModel].provider)fail(409,'Fashion quote settings are invalid.');
     if(p.provider==='fal'&&!env.FAL_KEY||p.provider==='fashn'&&!env.FASHN_API_KEY)fail(503,'Selected model API key is not configured.');
-    const person=await source(env,owner,p.modelSourceId),garment=await source(env,owner,p.garmentSourceId);
+    const person=await source(env,owner,p.modelSourceId),garment=p.curatedGarmentId?null:await source(env,owner,p.garmentSourceId);
+    if(p.curatedGarmentId&&p.garmentSourceId!=null)fail(409,'Fashion quote settings are invalid.');
+    // Resolve/verify/resize the approved reference before reserving a paid job.
+    const curatedInput=p.curatedGarmentId?await curatedProviderInput(env,p,d):null;
     const c=await config(env,owner),limit=c?.daily_limit_microusd||10000000;
     const providerSql="COALESCE(json_extract(params,'$.provider'),'')='"+p.provider+"'";
     const now=Date.now(),day=Math.floor(now/86400000)*86400000,id=crypto.randomUUID();
@@ -141,10 +178,10 @@ export async function fashionRoute(request,env,owner,url,d) {
     }
     let submissionStarted=false,providerId=null;
     try{
-      const modelUrl=await signedInput(env,url,person.id,86400),garmentUrl=await signedInput(env,url,garment.id,86400);
+      const modelUrl=await signedInput(env,url,person.id,86400),garmentUrl=curatedInput||await signedInput(env,url,garment.id,86400);
       const input=fashionInput(p,modelUrl,garmentUrl);
       // Record exact input before paid submission, including signed input identifiers for recovery review.
-      await run(env,'UPDATE quotes SET payload=? WHERE id=?',JSON.stringify({model:p.model,input}),q.id);
+      await run(env,'UPDATE quotes SET payload=? WHERE id=?',JSON.stringify(p.curatedGarmentId?{model:p.model,curatedGarmentId:p.curatedGarmentId}:{model:p.model,input}),q.id);
       submissionStarted=true;
       if(p.provider==='fal')providerId=await falSubmit(p.model,env.FAL_KEY,input);
       else {
@@ -156,7 +193,7 @@ export async function fashionRoute(request,env,owner,url,d) {
     }catch(e){
       const uncertain=submissionStarted&&e.definite!==true,state=uncertain?'uncertain':'failed';
       await run(env,'UPDATE jobs SET state=?,provider_id=?,error=?,updated_at=? WHERE id=?',
-        state,providerId,String(e?.message||'Fashion provider submission failed.').replace(/[\r\n]+/g,' ').slice(0,430)+(uncertain?' Do not resubmit until provider activity is checked.':''),Date.now(),id);
+        state,providerId,(p.curatedGarmentId?'Fashion provider submission failed.':String(e?.message||'Fashion provider submission failed.').replace(/[\r\n]+/g,' ').slice(0,430))+(uncertain?' Do not resubmit until provider activity is checked.':''),Date.now(),id);
       if(!uncertain)await run(env,'DELETE FROM spend WHERE job_id=?',id);
     }
     return {job:jobView(await first(env,'SELECT * FROM jobs WHERE id=? AND owner_id=?',id,owner))};

@@ -1,6 +1,7 @@
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createSessionRequest} from './session-request.js?v=20260927-auth1&studioAuth=20261015-1';
 import {loadLabAccount} from './native-account.js?v=20261014-custom-domain1&studioAuth=20261015-1';
+import {wardrobeCollections,wardrobeLooks,wardrobeLookById} from './editorial-wardrobe-catalog.js?v=20261205-1';
 import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 export function createFashionStudio(root=document,{sessionClient=null,onNavigate=null,publicPreview=()=>false}={}){
 const API='https://parallel-vision-lab.parallelvision.workers.dev';
@@ -12,7 +13,8 @@ const modes={
 };
 let clerk=null,authenticated=false,isCustomer=false,sessionId='',models=[],busy=false,quote=null,pollTimeout=null,activeJobId='',resultUrl='',signingIn=false;
 let preparing=false,quoteTimer=null,quoteExpiryTimer=null;
-let fileKeys=new Map(),previews=new Map(),revision=0,authVersion=0;
+let fileKeys=new Map(),previews=new Map(),revision=0,authVersion=0,curatedGarment=null;
+const garmentReady=()=>!!curatedGarment||!!$('garment-file').files.length;
 let galleryCursor=null,galleryItems=[],galleryLoading=false,galleryRevision=0,selectedGalleryJob='';
 const galleryPreviews=new Map(),galleryCards=new Map();
 const GALLERY_PAGE_SIZE=12;
@@ -48,7 +50,7 @@ const request=createSessionRequest({baseUrl:API,getSession:()=>clerk?.session});
 function status(message,error=false){$('status').textContent=message||'';$('status').classList.toggle('error',error);}
 function revokeResult(){if(resultUrl)URL.revokeObjectURL(resultUrl);resultUrl='';$('result-image').hidden=true;$('result-image').removeAttribute('src');$('result-placeholder').hidden=false;$('download').hidden=true;}
 function clearQuote(){quote=null;clearTimeout(quoteTimer);clearTimeout(quoteExpiryTimer);}
-function readyToQuote(){return authenticated&&!!$('person-file').files.length&&!!$('garment-file').files.length&&models.some(x=>x.id===current()&&x.available)&&(current()!=='fluxvto'||!!finalDirection())&&finalDirection().length<=1200;}
+function readyToQuote(){return authenticated&&!!$('person-file').files.length&&garmentReady()&&models.some(x=>x.id===current()&&x.available)&&(current()!=='fluxvto'||!!finalDirection())&&finalDirection().length<=1200;}
 function scheduleQuote(){
   clearTimeout(quoteTimer);
   if(!busy&&readyToQuote())quoteTimer=setTimeout(()=>void prepareQuote(),400);
@@ -89,7 +91,8 @@ function update(){
     const arrow=document.createElement('span');arrow.setAttribute('aria-hidden','true');
     $('quote').replaceChildren(document.createTextNode(title),arrow);
   }
-  const person=!!$('person-file').files.length,garment=!!$('garment-file').files.length;
+  const person=!!$('person-file').files.length,garment=garmentReady();
+  $('fashion-garment-remove').hidden=!garment;
   $('action-hint').textContent=!person||!garment?'Add a person and garment.':!providerModel?.available?'This model is not connected. Select another available engine.':selected==='fluxvto'&&!finalDirection()?'Add a styling direction for FLUX.':finalDirection().length>1200?'Shorten your styling direction to 1,200 characters.':'';
   $('action-hint').hidden=!$('action-hint').textContent;
 }
@@ -110,6 +113,7 @@ function choosePhoto(id,slot,img,hint){
     if(!['image/jpeg','image/png','image/webp'].includes(file.type)||!file.size||file.size>20*1024*1024){
       input.value='';status('Choose a JPG, PNG or WebP image up to 20 MiB.',true);change();return;
     }
+    if(id==='garment-file'){curatedGarment=null;input.required=true;}
     const old=previews.get(id);if(old)URL.revokeObjectURL(old);
     const src=URL.createObjectURL(file);previews.set(id,src);preview.src=src;preview.hidden=false;invitation.hidden=true;
     fileKeys.delete(id);status('');change();
@@ -127,17 +131,65 @@ function choosePhoto(id,slot,img,hint){
 }
 choosePhoto('person-file','person-slot','person-preview','person-hint');
 choosePhoto('garment-file','garment-slot','garment-preview','garment-hint');
-// Wardrobe uses the existing private Elements/Outfits packs, not a second collection.
+// One canonical curated catalog plus the existing private Elements/Outfits archive.
 const wDialog=$('fashion-wardrobe'),wOpen=$('fashion-wardrobe-open'),wItems=$('fashion-wardrobe-items'),
   wSearch=$('fashion-wardrobe-search'),wBack=$('fashion-wardrobe-back'),
   wSelected=$('fashion-wardrobe-selected'),wFooter=wDialog.querySelector('.wardrobe-footer');
 const wFooterDefault=wFooter.textContent,wThumbs=new Map();
-let wPacks=[],wPack=null,wTab='collections',wCreating=false,wSaving=false,wTotalPacks=0,wDraftUrl='',wDraftAssetId=null,wSequence=0,wChoosing=false;
+let wPacks=[],wPack=null,wTab='curated',wCreating=false,wSaving=false,wTotalPacks=0,wDraftUrl='',wDraftAssetId=null,wSequence=0,wChoosing=false,wPending=null,wArchiveStatus='loading',wArchiveError='';
+const wSelection=$('fashion-wardrobe-selection'),wDisplayTitle=title=>title.toLowerCase().replace(/\b[a-z]/g,letter=>letter.toUpperCase());
+const wCollection=look=>wardrobeCollections.find(collection=>collection.id===look.family);
+function wSyncSelection(){
+  const look=wPending,visible=!!look&&wTab==='curated'&&!wCreating&&!wPack;
+  wSelection.hidden=!visible;
+  if(visible){$('fashion-wardrobe-selection-photo').src=look.image;$('fashion-wardrobe-selection-name').textContent=wDisplayTitle(look.title);$('fashion-wardrobe-selection-collection').textContent=wDisplayTitle(wCollection(look)?.name||'PV LAB Collections');}
+  for(const card of wItems.querySelectorAll('[data-curated-garment]'))card.setAttribute('aria-pressed',String(card.dataset.curatedGarment===look?.id));
+}
+function wRenderCurated(query){
+  wItems.setAttribute('aria-label','PV LAB garment collections');
+  for(const collection of wardrobeCollections){
+    const looks=wardrobeLooks.filter(look=>look.family===collection.id&&(!query||[look.title,collection.name].some(value=>value.toLowerCase().includes(query))));
+    if(!looks.length)continue;
+    const section=document.createElement('section');section.className='wardrobe-curated-section';
+    const heading=document.createElement('h3');heading.textContent=wDisplayTitle(collection.name);
+    const count=document.createElement('small');count.textContent=looks.length+' look'+(looks.length===1?'':'s');heading.append(count);
+    const grid=document.createElement('div');grid.className='wardrobe-curated-grid';
+    for(const look of looks){
+      const button=document.createElement('button');button.type='button';button.className='wardrobe-curated-card';button.dataset.curatedGarment=look.id;
+      button.setAttribute('aria-label','Select '+wDisplayTitle(look.title));
+      const image=document.createElement('img');image.src=look.image;image.alt='';image.loading='lazy';image.decoding='async';
+      const hover=document.createElement('img');hover.alt='';hover.className='wardrobe-curated-hover';hover.decoding='async';
+      const detail=()=>{if(hover.hasAttribute('src'))return;hover.addEventListener('load',()=>hover.classList.add('is-ready'),{once:true});hover.src=look.image.replace('/editorial-wardrobe/','/editorial-wardrobe/details/').replace(/\.jpg$/,'.webp');};
+      button.addEventListener('pointerenter',event=>{if(event.pointerType!=='touch')detail();});button.addEventListener('focus',detail);
+      const name=document.createElement('span');name.className='wardrobe-curated-name';name.textContent=wDisplayTitle(look.title);
+      const check=document.createElement('span');check.className='wardrobe-curated-check';check.textContent='✓';check.setAttribute('aria-hidden','true');
+      button.append(image,hover,name,check);button.addEventListener('click',()=>{wPending=look;wSyncSelection();});grid.append(button);
+    }
+    section.append(heading,grid);wItems.append(section);
+  }
+  if(!wItems.children.length)wMessage('No matching garments','Try another garment or collection name.');
+  wSyncSelection();
+}
+function clearGarment(){
+  const input=$('garment-file'),preview=$('garment-preview');
+  const old=previews.get('garment-file');if(old)URL.revokeObjectURL(old);
+  previews.delete('garment-file');fileKeys.delete('garment-file');curatedGarment=null;input.value='';input.required=true;
+  preview.hidden=true;preview.removeAttribute('src');$('garment-hint').hidden=false;wSelected.hidden=true;wSelected.textContent='';
+}
+$('fashion-garment-remove').addEventListener('click',()=>{if(!authenticated)return;clearGarment();status('');change();});
+$('fashion-wardrobe-use').addEventListener('click',()=>{
+  if(!authenticated||!wDialog.open||wTab!=='curated'||!wPending)return;
+  const look=wardrobeLookById.get(wPending.id);if(!look)return;
+  clearGarment();curatedGarment=look;$('garment-file').required=false;
+  $('garment-preview').src=look.image;$('garment-preview').hidden=false;$('garment-hint').hidden=true;
+  wSelected.textContent='PV LAB / '+wDisplayTitle(look.title);wSelected.hidden=false;
+  wClose();status('');change();
+});
 const wName=p=>String(p.name||'').split('|').slice(2).join('|')||'Untitled outfit';
 function wClearThumbs(){for(const url of wThumbs.values())URL.revokeObjectURL(url);wThumbs.clear();}
 function wClearDraft(){if(wDraftUrl)URL.revokeObjectURL(wDraftUrl);wDraftUrl='';wDraftAssetId=null;}
 function wClose(){
-  wSequence++;wPacks=[];wPack=null;wCreating=false;wChoosing=false;wClearDraft();wClearThumbs();
+  wSequence++;wPacks=[];wPack=null;wPending=null;wSelection.hidden=true;wCreating=false;wChoosing=false;wClearDraft();wClearThumbs();
   if(wDialog.open)wDialog.close();
 }
 function wMessage(title,copy,kind='notice'){
@@ -200,13 +252,15 @@ async function wThumb(ref,frame,version){
 }
 function wStartCreate(){
   if(wChoosing||wSaving||wCreating)return;
-  wPack=null;wCreating=true;wClearDraft();wRender();
+  if(wArchiveStatus!=='ready'){wFooter.textContent='Your private archive must finish loading before saving an outfit.';return;}
+  wTab='collections';wPack=null;wCreating=true;wClearDraft();wRender();
 }
 function wRenderCreate(){
   wBack.hidden=false;
   $('fashion-wardrobe-tabs').hidden=true;
   wSearch.parentElement.hidden=true;
-  wItems.classList.remove('is-detail','is-photographs','is-empty');
+  wSelection.hidden=true;
+  wItems.classList.remove('is-detail','is-photographs','is-empty','is-curated');
   wItems.classList.add('is-create');
   wItems.setAttribute('aria-label','Save a new outfit');
   wFooter.classList.remove('is-error');wFooter.textContent='PRIVATE ARCHIVE / Saved with Elements · No generation or credit charge';
@@ -312,6 +366,7 @@ async function wSaveOutfit(){
 function wRender(){
   if(wCreating){wRenderCreate();return}
   wItems.classList.remove('is-create','is-empty');
+  wItems.classList.toggle('is-curated',wTab==='curated'&&!wPack);wSelection.hidden=true;
   const version=wSequence,detail=!!wPack;
   wBack.hidden=!detail;
   $('fashion-wardrobe-tabs').hidden=detail;
@@ -328,6 +383,8 @@ function wRender(){
   wFooter.classList.remove('is-error');wFooter.textContent=wFooterDefault;
   wItems.replaceChildren();
   const query=wSearch.value.trim().toLowerCase();
+  if(!detail&&wTab==='curated'){wRenderCurated(query);return;}
+  if(wArchiveStatus!=='ready'){wMessage(wArchiveStatus==='loading'?'Opening your wardrobe':'Private archive unavailable',wArchiveStatus==='loading'?'Loading your saved Outfits from Elements…':wArchiveError);return;}
   const packs=detail?[wPack]:wPacks.filter(p=>wName(p).toLowerCase().includes(query));
   if(!packs.length){
     if(!wPacks.length)wMessage('Your Wardrobe is empty','', 'empty');
@@ -412,24 +469,23 @@ wOpen.addEventListener('click',async()=>{
   if(!authenticated){openLabSignIn(clerk);return}
   if(busy||preparing){status('Finish the current Fashion operation first.',true);return}
   if(wDialog.open)return;
-  wPacks=[];wPack=null;wTab='collections';wCreating=false;wSearch.value='';wClearDraft();wClearThumbs();
+  wPacks=[];wPack=null;wTab='curated';wPending=curatedGarment;wArchiveStatus='loading';wArchiveError='';wCreating=false;wSearch.value='';wClearDraft();wClearThumbs();
   const version=++wSequence,auth=authVersion;
-  wDialog.showModal();wMessage('Opening Wardrobe','Loading your saved Outfits from Elements…');
-  wFooter.textContent=wFooterDefault;wFooter.classList.remove('is-error');
+  wDialog.showModal();wRender();
   try{
     const response=await api('/api/packs');
     if(version!==wSequence||auth!==authVersion||!wDialog.open)return;
     wTotalPacks=(response.packs||[]).length;
     wPacks=(response.packs||[]).filter(p=>typeof p.name==='string'&&
       p.name.startsWith('PVSCENE1|outfits|')&&Array.isArray(p.refs)&&p.refs.some(r=>typeof r?.id==='string'&&r.id));
-    wPacks.sort((a,b)=>wName(a).localeCompare(wName(b)));wRender();
-  }catch(e){if(version===wSequence&&wDialog.open)wMessage('Wardrobe unavailable',e.message||'Could not load Outfits.')}
+    wPacks.sort((a,b)=>wName(a).localeCompare(wName(b)));wArchiveStatus='ready';if(wTab!=='curated'&&!wCreating)wRender();
+  }catch(e){if(version===wSequence&&auth===authVersion&&wDialog.open){wArchiveStatus='error';wArchiveError=e.message||'Could not load Outfits.';if(wTab!=='curated'&&!wCreating)wRender();}}
 });
 $('fashion-wardrobe-close').addEventListener('click',wClose);
 wBack.addEventListener('click',()=>{if(wSaving)return;wPack=null;wCreating=false;wClearDraft();wRender();wBack.blur()});
 $('fashion-wardrobe-new').addEventListener('click',wStartCreate);
 for(const tab of wDialog.querySelectorAll('[data-wardrobe-tab]')){
-  tab.addEventListener('click',()=>{if(wPack)return;wTab=tab.dataset.wardrobeTab;wRender()});
+  tab.addEventListener('click',()=>{if(wPack||wChoosing||wSaving)return;wTab=tab.dataset.wardrobeTab;wSearch.value='';wRender()});
   tab.addEventListener('keydown',event=>{
     if(!['ArrowRight','ArrowLeft','Home','End'].includes(event.key))return;
     event.preventDefault();
@@ -440,9 +496,9 @@ for(const tab of wDialog.querySelectorAll('[data-wardrobe-tab]')){
   });
 }
 wSearch.addEventListener('input',()=>{if(!wPack)wRender()});
-wDialog.addEventListener('close',()=>{wSequence++;wPacks=[];wPack=null;wCreating=false;wClearDraft();wClearThumbs()});
+wDialog.addEventListener('close',()=>{if(wDialog.open)return;wSequence++;wPacks=[];wPack=null;wPending=null;wSelection.hidden=true;wCreating=false;wClearDraft();wClearThumbs()});
 // A manual replacement always clears the saved Outfit badge.
-$('garment-file').addEventListener('change',()=>{wSelected.hidden=true;wSelected.textContent=''});
+$('garment-file').addEventListener('change',()=>{if($('garment-file').files.length){wSelected.hidden=true;wSelected.textContent='';}});
 
 for(const id of ['model-select','fashn16-category','fashn16-quality','max-resolution','max-mode']){
   $(id).addEventListener('change',()=>{change();status('');});
@@ -546,9 +602,12 @@ async function prepareQuote(){
   const editVersion=revision,accountVersion=authVersion;
   preparing=true;update();
   try{
-    const modelSourceId=await upload('person-file'),garmentSourceId=await upload('garment-file');
+    const look=curatedGarment;
+    const modelSourceId=await upload('person-file');
     if(revision!==editVersion||accountVersion!==authVersion)return;
-    const settings={model:current(),modelSourceId,garmentSourceId,prompt:finalDirection(),
+    const garment=look?{curatedGarmentId:look.id}:{garmentSourceId:await upload('garment-file')};
+    if(revision!==editVersion||accountVersion!==authVersion)return;
+    const settings={model:current(),modelSourceId,...garment,prompt:finalDirection(),
       resolution:$('max-resolution').value,generationMode:$('max-mode').value,
       category:$('fashn16-category').value,quality:$('fashn16-quality').value};
     const response=await api('/api/fashion/quote',{method:'POST',body:settings});
@@ -782,7 +841,7 @@ $('download').addEventListener('click',()=>{
 $('signin').addEventListener('click',()=>openLabSignIn(clerk));
 $('reload').addEventListener('click',()=>location.reload());
 function lock(){
-  wClose();wSelected.hidden=true;wSelected.textContent='';
+  wClose();clearGarment();$('fashion-garment-remove').hidden=true;
   authVersion++;clearGalleryPreviews();galleryCursor=null;galleryItems=[];selectedGalleryJob='';$('fashion-history').replaceChildren();$('fashion-gallery-count').textContent='';$('fashion-more').hidden=true;models=[];
   authenticated=false;sessionId='';clearTimeout(pollTimeout);pollTimeout=null;activeJobId='';busy=false;clearQuote();revokeResult();
   for(const url of previews.values())URL.revokeObjectURL(url);
