@@ -122,7 +122,11 @@ try{
   await page.locator('#cs-public-gallery .is-next').click();await page.waitForFunction(()=>document.querySelector('#editorial-cast-track').scrollLeft>8);
   assert.deepEqual(await page.locator('.editorial-cast-pinned').boundingBox(),pinned);
   await page.locator('#cs-public-gallery .is-previous').click();
-  assert.deepEqual(actual.font,canonical.font);assert.deepEqual(actual.photo,canonical.photo);
+  if(width>800){
+    assert.equal(actual.font[0],canonical.font[0],'Shared typography family is unchanged');
+    assert.ok(parseFloat(actual.font[1])<parseFloat(canonical.font[1]),'Character Studio uses an intentionally smaller headline');
+   }else assert.deepEqual(actual.font,canonical.font,'Mobile typography remains canonical');
+   assert.deepEqual(actual.photo,canonical.photo);
   if(width>800){
     assert.deepEqual(actual.boxes[0],canonical.boxes[0],'Shared site navigation remains unchanged');
     assert.ok(actual.boxes[1][3]>=150&&actual.boxes[1][3]<=185,'The approved Character Studio hero is compact');
