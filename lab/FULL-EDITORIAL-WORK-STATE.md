@@ -1,3 +1,9 @@
+## 2026-12-06 / Mobile Styling Describe focus zoom
+- Owner's iPhone Chrome screenshot shows a magnified horizontal view after opening Styling → Describe. The existing `#styling-direction` input uses a 13px font in the phone layout, below the 16px threshold that triggers automatic WebKit input-focus zoom.
+- Fix only that textarea's computed font size to 16px at <=800px in `full-editorial-atelier.css`; preserve native keyboard behavior, user zoom controls, the viewport meta tag, content, form state, credit logic, and the locked desktop layout.
+- Bump the existing versioned stylesheet and update its four source contract assertions. Mock browser test selects Describe, verifies autofocus, >=16px computed font and no horizontal page overflow at existing phone widths, then restores Reference Looks.
+- An emulator cannot verify the actual iPhone keyboard/visual viewport scale. Keep physical iOS Chrome/Safari confirmation explicitly unresolved until observed. GitHub CI, merge and Cloudflare release must be recorded separately.
+
 ## 2026-12-06 / Styling tab wording: My Wardrobe
 - Owner approved replacing the ambiguous `My uploads` tab with `My Wardrobe` in Full Editorial → Styling. UI text only; `data-style-view="upload"`, upload control, saved garments, source switching, price/credit logic, and the original deck geometry remain unchanged.
 - Source: `lab/full-editorial.html`; PR and deployment evidence recorded in GitHub. Verify the Cloudflare Pages check and actual public HTML before treating it as live.
