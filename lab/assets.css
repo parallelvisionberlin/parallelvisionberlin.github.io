@@ -1629,3 +1629,8 @@ body:has(#app[hidden])>#studio-header .studio-assets-icon{display:none!important
    Hide the shared redundant Video badge and overlapping legacy label. */
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"]>.asset-video-badge,
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"] .pv-video-upscale-history-label{display:none!important}
+
+/* Image Deck click feedback: no new layout, countdown or provider claim. */
+#image-composer #image-composer-generate[data-accepting="true"] .composer-generate-label{animation:pv-image-generate-ack .9s ease-in-out infinite}
+@keyframes pv-image-generate-ack{0%,100%{opacity:1}50%{opacity:.62}}
+@media(prefers-reduced-motion:reduce){#image-composer #image-composer-generate[data-accepting="true"] .composer-generate-label{animation:none}}

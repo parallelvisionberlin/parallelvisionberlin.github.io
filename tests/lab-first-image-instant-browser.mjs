@@ -171,6 +171,15 @@ try{
       await generate.click();
       await local.first().waitFor({state:'visible'});
       await quote;
+      assert.equal(await generate.getAttribute('data-accepting'),'true','Generate acknowledges preparation without a countdown');
+      assert.equal(await generate.locator('.composer-generate-label').evaluate(el=>getComputedStyle(el).animationName),'pv-image-generate-ack');
+      // Simulate a hidden but open browser tab deterministically in both engines.
+      // Keep it hidden through the quote, paid request and acknowledgement.
+      await page.evaluate(()=>{
+        Object.defineProperties(document,{hidden:{value:true,configurable:true},visibilityState:{value:'hidden',configurable:true}});
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      assert.equal(await local.count(),1,'Switching tabs must not cancel an authorized preparation');
       const outgoing=page.waitForRequest(isPaid,{timeout:4000});
       const accepted=page.waitForResponse(r=>isPaid(r.request()));
       heldQuote.resolve();heldQuote=null;
@@ -180,7 +189,12 @@ try{
       assert.match(await local.first().locator('.submission-title').textContent(),/Submitting/);
       heldPaid.resolve();heldPaid=null;await accepted;
       await page.waitForFunction(()=>window.__inlineMockIdle());
-      assert.equal(submissions,before+1,'One explicit click creates exactly one job');
+      await page.evaluate(()=>{
+        delete document.hidden;delete document.visibilityState;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      assert.equal(submissions,before+1,'One explicit click creates exactly one job while the tab is hidden');
+      assert.equal(await generate.getAttribute('data-accepting'),'false','Click feedback ends after preparation and the existing cooldown');
       const job=[...inlineJobs.values()].at(-1),card=page.locator('#history .card[data-job="'+job.id+'"]');
       await card.waitFor({state:'visible'});
       assert.equal(await card.getAttribute('data-state'),'queued');

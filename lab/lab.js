@@ -223,7 +223,9 @@ function renderPendingImageCards(){
 function beginImageFeedback(count,selected,ratio,{current=null}={}){
   for(const [id,entry] of pendingImageCards)if(entry.error)pendingImageCards.delete(id);
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
-  const gate=current?createImagePreparationGate({current:()=>!document.hidden&&current()}):null;
+  // A hidden tab is still an authorized, open editor. Only explicit cancellation,
+  // page departure or an invalid session/editor may stop unsent preparation.
+  const gate=current?createImagePreparationGate({current}):null;
   let inFlight=0,started=false,drivesComposerButton=true;
   let signalCancel;
   const cancelSignal=new Promise(resolve=>{signalCancel=resolve;});
@@ -233,11 +235,9 @@ function beginImageFeedback(count,selected,ratio,{current=null}={}){
     signalCancel(gate.error());
     syncImageGalleryEmpty();
   };
-  const onVisibility=()=>{if(document.hidden)cancelRemaining();};
   for(const id of ids)pendingImageCards.set(id,{id,ratio,settings:selected,title:'Preparing',detail:detailModelName({settings:selected}),error:false,cancel:gate?cancelRemaining:null});
   if(gate){
     window.addEventListener('pagehide',cancelRemaining);
-    document.addEventListener('visibilitychange',onVisibility);
     // Reveal the existing output area immediately, including a first image.
     if(moodDiscoveryOpen||!$('lab-welcome-start').hidden)setMoodDiscoveryOpen(false);
   }
@@ -295,7 +295,7 @@ function beginImageFeedback(count,selected,ratio,{current=null}={}){
     },
     finish(){
       gate?.close();
-      if(gate){window.removeEventListener('pagehide',cancelRemaining);document.removeEventListener('visibilitychange',onVisibility);}
+      if(gate)window.removeEventListener('pagehide',cancelRemaining);
       for(const id of ids)pendingImageCards.delete(id);
       syncImageGalleryEmpty();
     }
@@ -2633,6 +2633,8 @@ function syncImageComposer(){
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
   generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
+  // Acknowledge the click without changing the fixed button geometry or price.
+  generate.dataset.accepting=String(imageSubmissionPending||customerPriceIntentPending||exactPreparing);
   generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
   generate.disabled=generateDisabled&&!showQueueState;
