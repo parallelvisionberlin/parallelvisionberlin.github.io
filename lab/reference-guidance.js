@@ -356,7 +356,7 @@ function scopeMoodRecipe(direction,operation,settings){
   const customScope=custom?'\nApply the saved Mood after the assigned property edit; do not override assigned reference roles.':'';
   if(!recipe.trim())return prefix+custom+customScope;
   if(operation!=='person')return prefix+recipe.replace(/(PV LAB (?:MOOD|MY MOOD)\s*\/[^:\n]+:)/i,
-    '$1 Apply this treatment after the assigned property edit; preservation refers only to unchanged properties of the resulting image.')+custom+customScope;
+    '$1 Apply the treatment after assigned edits; preserve unchanged properties only.')+custom+customScope;
   let scoped=recipe
     .replace(/REFERENCE 1 IS THE REAL PERSON/gi,'THE ASSIGNED CHARACTER IS THE RESULTING PERSON; REFERENCE 1 IS THE SCENE')
     .replace(/The first reference is the Base person/gi,'The selected Character is the resulting person; the first reference is the scene')
@@ -370,7 +370,7 @@ function scopeMoodRecipe(direction,operation,settings){
     .replace(/same face and outfit/gi,'assigned face and Base outfit')
     .replace(/unchanged people/gi,'the resulting Character and unchanged other people');
   scoped=scoped.replace(/(PV LAB (?:MOOD|MY MOOD)\s*\/[^:\n]+:)/i,
-    '$1 Apply this Mood to the replacement Character. All identity, skin, hair, anatomy and physique preservation refers to that Character, never the original Base person. Keep the Mood’s intentional optical or material transformations.');
+    '$1 Identity and physique locks refer to the assigned Character, not the Base person.');
   return prefix+scoped+custom+customScope;
 }
 function characterPromptMap(roles,settings){
@@ -430,7 +430,7 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   const {effective:roles,lines,profiles,characterContinuity}=characterPromptMap(normalized,{...settings,referenceOperation:operation});
   labels=roles;
   const continuity=operation==='face'?'Use the Character views only for visible facial identity.':operation==='body'?'Use the Character views only for visible physique and proportions.':operation==='new'?'Use all matching Character views for one consistent person in the new composition, including visible identity, skin, hair and physique.':'Use the Character views together for recognizable identity, natural skin and hair, and physique where visible. Additional views reinforce visible traits. Follow individual roles and written directions.';
-  const photoRules=(compact,omitProfiles=false)=>roles.length?[...lines,...(omitProfiles?[]:profiles.map(p=>p.prefix+p.text)),characterContinuity&&(compact&&!['face','body','new'].includes(operation)?'Match visible identity, skin, hair and build within assigned roles.':continuity),screenshotGuidance].filter(Boolean).join('\n'):'';
+  const photoRules=(compact,omitProfiles=false)=>roles.length?[...lines,...(omitProfiles?[]:profiles.map(p=>p.prefix+p.text)),characterContinuity&&(compact&&!['face','body'].includes(operation)?'Match visible identity, skin, hair and build within assigned roles.':continuity),screenshotGuidance].filter(Boolean).join('\n'):'';
   const replacement=replacementReferenceGuidance(settings);
   const reviewedScope=settings.replacement?.scope==='person'?'person':settings.replacement?.scope==='face'?'face':settings.replacement?.scope==='garment'||settings.replacement?.scope==='outfit'?'outfit':'assigned';
   const reviewedPrompt=compactReviewedReplacementPrompt(settings.replacement?scopeMoodRecipe(direction,reviewedScope,settings):direction,roles,settings,[replacement,photoRules(false)].filter(Boolean).join('\n'));
@@ -482,7 +482,32 @@ export function compileImagePrompt(direction,labels=[],settings={}){
     const minimal=[photoRules(true,true),sharedMap,replacement,mood].filter(Boolean).join('\n\n');
     if(minimal.length<shortest.length)shortest=minimal;
   }
+  if(shortest.length>limit&&scopedOperation){
+    const tightMap=compactScopedMap(scopedDirection,labels,scopedOperation);
+    // Keep every ordered role, view tag, authored note, user direction and
+    // complete Mood. Drop only redundant generated prose and cached summaries.
+    const tight=[...lines,screenshotGuidance,tightMap,replacement,mood].filter(Boolean).join('\n');
+    if(tight.length<shortest.length)shortest=tight;
+  }
   return shortest;
+}
+// An overflow fallback, not a second enhancement pass. The operation header
+// already defines the controlling properties, so do not repeat role prose
+// for every photo. Curated Mood notes remain verbatim and in their original order.
+function compactScopedMap(direction,labels,operation){
+  const rules={
+    person:'WHOLE-PERSON TRANSFER: Character controls face, skin, hair and visible physique; never copy the Base person. Base controls pose, expression, camera, scene, light and clothing design. Fit clothes to Character; preserve other people.',
+    face:'FACE-ONLY TRANSFER: Identity supplies the face only; keep Base hair, body and scene.',
+    body:'BODY TRANSFER: Body supplies proportions; keep Base face, hair, pose and clothing design.',
+    outfit:'CLOTHING REPLACEMENT: Fit assigned garments to the subject; preserve unrelated properties.',
+    room:'ENVIRONMENT REPLACEMENT: Change setting; preserve assigned subject and pose.',
+    style:'STYLE TRANSFORMATION: Change treatment, not unrelated identity or scene.',
+    lighting:'LIGHTING EDIT: Change light; preserve unrelated properties.',
+    assigned:'ASSIGNED PROPERTY EDIT: Transfer only the property named by each role.'
+  };
+  const described=new Set(labels.map(r=>r.role+'/'+(r.target||'')));
+  const map=labels.map((ref,index)=>compactReferenceInstruction(ref,index,described));
+  return ['REFERENCE MAP (attached image order). '+rules[operation]+' Explicit edits/roles win; General optional; Auto context only, no unrequested identity swap.',...map,'REQUESTED IMAGE: '+(String(direction||'').trim()||'Apply the assigned changes.')].join('\n');
 }
 function builtInMoodInstructions(labels,settings,prompt,hkGuidance,limit){
   const count=builtInMoodReferenceCount(settings);
