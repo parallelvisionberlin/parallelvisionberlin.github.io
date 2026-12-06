@@ -415,6 +415,56 @@ async function handleNinaAnalyticsDashboard(request, env, origin) {
   const owner = await authenticateAccountRequest(request, env);
   if (!owner) return jsonResponse({ error: "Account authentication required", code: "sign_in_required" }, 401, origin);
   if (owner.role !== "owner") return jsonResponse({ error: "Owner access required", code: "owner_required" }, 403, origin);
+  const params = new URL(request.url).searchParams;
+  if (params.get("view") === "users") {
+    try {
+      const offset = Number(params.get("offset") || 0);
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) return jsonResponse({ error: "Invalid page" }, 400, origin);
+      const query = (params.get("query") || "").trim().slice(0, 254);
+      const listUrl = new URL("https://api.clerk.com/v1/users");
+      listUrl.searchParams.set("limit", "51");
+      listUrl.searchParams.set("offset", String(offset));
+      listUrl.searchParams.set("order_by", "-created_at");
+      if (query) listUrl.searchParams.set("query", query);
+      if (!env.CLERK_SECRET_KEY) throw new Error("Missing configuration");
+      const response = await fetch(listUrl, { headers: { Authorization: "Bearer " + env.CLERK_SECRET_KEY, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error("Account directory unavailable");
+      const directory = await response.json();
+      if (!Array.isArray(directory)) throw new Error("Invalid directory");
+      const accounts = directory.slice(0, 50).map(account => ({
+        id: account.id,
+        name: [account.first_name, account.last_name].filter(Boolean).join(" "),
+        email: account.email_addresses?.find(item => item.id === account.primary_email_address_id)?.email_address || null,
+        createdAt: account.created_at || null,
+        lastLogin: account.last_sign_in_at || null
+      }));
+      if (accounts.length) {
+        const ids = accounts.map(account => account.id);
+        const placeholders = ids.map(() => "?").join(",");
+        const result = await env.NINA_MEMORY_DB.prepare(`
+          SELECT u.auth_subject, c.balance,
+            (SELECT COUNT(*) FROM nina_analytics_sessions s WHERE s.user_id = u.id) AS sessions,
+            (SELECT COALESCE(SUM(s.connected_seconds), 0) FROM nina_analytics_sessions s WHERE s.user_id = u.id) AS seconds,
+            (SELECT COALESCE(SUM(p.amount_total), 0) FROM signal_credit_purchases p WHERE p.user_id = u.id AND p.status = 'paid' AND lower(p.currency) = 'eur') AS paid_cents
+          FROM users u LEFT JOIN signal_credit_accounts c ON c.user_id = u.id
+          WHERE u.auth_provider = 'clerk' AND u.auth_subject IN (${placeholders})
+        `).bind(...ids).all();
+        const stats = new Map((result.results || []).map(row => [row.auth_subject, row]));
+        for (const account of accounts) {
+          const row = stats.get(account.id);
+          account.sessions = row?.sessions ?? 0;
+          account.seconds = row?.seconds ?? 0;
+          account.balance = row?.balance ?? null;
+          account.paidCents = row?.paid_cents ?? 0;
+        }
+      }
+      const result = jsonResponse({ accounts, offset, hasMore: directory.length > 50 }, 200, origin);
+      result.headers.set("Cache-Control", "private, no-store");
+      return result;
+    } catch {
+      return jsonResponse({ error: "Account directory temporarily unavailable. Please retry." }, 503, origin);
+    }
+  }
   const sessionId = new URL(request.url).searchParams.get("session");
   if (sessionId) {
     try {

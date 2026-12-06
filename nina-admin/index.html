@@ -25,6 +25,7 @@
       <aside class="admin-sidebar" aria-label="Owner workspace">
         <div class="admin-sidebar-brand"><a href="../index.html">NINA</a><span>PRIVATE / OWNER</span></div>
         <nav class="admin-side-nav" aria-label="Owner sections"><a href="#overview" data-admin-nav="overview" aria-current="page">Overview</a>
+<a href="#users" data-admin-nav="users">Users</a>
 <a href="#activity" data-admin-nav="activity">Activity</a>
 <a href="#sessions" data-admin-nav="sessions">Sessions</a>
 <a href="#sales" data-admin-nav="sales">Sales & conversion</a>
@@ -37,6 +38,14 @@
         <div class="admin-section-heading"><h2 id="todayTitle">Today</h2></div>
         <div class="admin-metrics" id="todayMetrics"></div>
       </section><section class="admin-window" aria-labelledby="overviewSalesTitle"><div class="admin-section-heading"><h2 id="overviewSalesTitle">Sales · last 30 days</h2><a href="#sales" data-admin-nav="sales">Full funnel</a></div><div class="admin-metrics" id="overviewSalesMetrics"></div></section><div class="admin-overview-grid"><section class="admin-window"><div class="admin-section-heading"><h2>Recent sessions</h2><a href="#sessions" data-admin-nav="sessions">All sessions</a></div><div class="admin-table-wrap"><table class="admin-preview-table"><thead><tr><th>User</th><th>Started (Berlin)</th><th>Duration</th><th>Status</th></tr></thead><tbody id="adminRecentPreview"></tbody></table></div></section><section class="admin-window"><div class="admin-section-heading"><h2>Quick actions</h2></div><div class="admin-shortcuts"><a href="#promotions" data-admin-nav="promotions">Create voucher <span>↗</span></a><a href="#transcripts" data-admin-nav="transcripts">Download transcripts <span>↗</span></a><a href="#sales" data-admin-nav="sales">Purchase funnel <span>↗</span></a><a href="#costs" data-admin-nav="costs">Provider costs <span>↗</span></a></div></section></div></div>
+      <div class="admin-view" id="users" data-admin-view="users" hidden><section class="admin-window">
+        <div class="admin-section-heading"><div><h2>Parallel Vision accounts</h2><p class="admin-section-kicker">All accounts in the Parallel Vision sign-in directory, including people who have never called Nina.</p></div></div>
+        <form id="adminUsersSearch" class="admin-form"><label for="adminUsersQuery">Search name or email</label><div class="admin-inline"><input id="adminUsersQuery" maxlength="254" autocomplete="off"><button type="submit" class="admin-button">Search</button></div></form>
+        <div class="admin-metrics" id="adminUsersMetrics"></div>
+        <nav class="admin-pagination" aria-label="Account pages"><p id="adminUsersStatus" role="status"></p><div><button id="adminUsersPrev" type="button" class="admin-button" disabled>Previous</button><button id="adminUsersNext" type="button" class="admin-button" disabled>Next</button></div></nav>
+        <div class="admin-table-wrap"><table><thead><tr><th>Name / Email</th><th>Registered (Berlin)</th><th>Last sign-in (Berlin)</th><th>Nina sessions</th><th>Connected time</th><th>Signal Credits</th><th>Nina paid packs (EUR)</th></tr></thead><tbody id="adminUsersRows"></tbody></table></div>
+        <p class="admin-note">Login timestamps come from the shared sign-in directory; they do not establish which page was visited. Paid packs are recorded gross payments, not net revenue. Metrics above describe the current page.</p>
+      </section></div>
       <div class="admin-view" id="activity" data-admin-view="activity" hidden><section class="admin-window" aria-labelledby="weekTitle">
         <div class="admin-section-heading"><h2 id="weekTitle">Last 7 days</h2></div>
         <div class="admin-metrics" id="weekMetrics"></div>
@@ -122,6 +131,6 @@
       <p class="admin-generated" id="adminGenerated"></p>
     </div>
   </main>
-  <script type="module" src="../js/nina-admin.js?v=20261205-owner-workspace"></script>
+  <script type="module" src="../js/nina-admin.js?v=20261206-users"></script>
 </body>
 </html>
