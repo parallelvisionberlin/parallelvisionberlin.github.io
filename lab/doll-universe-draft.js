@@ -122,6 +122,8 @@ export const PUBLIC_DOLL_MOODS=Object.freeze(DOLL_UNIVERSE_PUBLISHED?[...DOLL_UN
 export const PUBLIC_DOLL_IDS=Object.freeze(PUBLIC_DOLL_MOODS.map(m=>m.id));
 export const dollMoodById=id=>DOLL_UNIVERSE.find(m=>m.id===id)||null;
 export const dollMoodLink=id=>dollMoodById(id)?'/lab/studio.html?tool=image&mood='+encodeURIComponent(id):null;
+// The public Atlas opens the selected photo-drop modal even before sign-in.
+export const dollCampaignLink=id=>dollMoodById(id)?'/lab/moods.html?mood='+encodeURIComponent(id):null;
 
 // The existing reference compiler remains authoritative for role and Character
 // interpretation. Do not select the Base face over an assigned Identity.
