@@ -1,15 +1,17 @@
 name: PV LAB production privacy audit
 on:
+  pull_request:
+    paths:
+      - '.github/workflows/pvlab-production-privacy-audit.yml'
+      - '.github/scripts/pvlab-production-privacy-audit.mjs'
+      - 'tests/pvlab-production-privacy-audit.test.mjs'
   workflow_dispatch:
 permissions:
   contents: read
-concurrency:
-  group: pvlab-production-privacy-audit
-  cancel-in-progress: false
 jobs:
-  audit:
+  validate:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
         with:
@@ -17,16 +19,22 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '24'
-      - name: Validate audit syntax
-        run: node --check .github/scripts/pvlab-production-privacy-audit.mjs
-      - name: Reuse isolated customer security regression
-        run: node scripts/pvlab-release-safety.mjs
+      - run: node --check .github/scripts/pvlab-production-privacy-audit.mjs
+      - run: node --test tests/pvlab-production-privacy-audit.test.mjs
+  audit:
+    if: ${{ github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
+    needs: validate
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
       - name: Read-only production privacy checks
-        if: ${{ !cancelled() }}
         env:
-          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          PVLAB_PRIVACY_AUDIT_CF_TOKEN: ${{ secrets.PVLAB_PRIVACY_AUDIT_CF_TOKEN }}
           PVLAB_PRIVACY_FIXTURES: ${{ secrets.PVLAB_PRIVACY_FIXTURES }}
-          PVLAB_AUDIT_ADMIN_TOKEN: ${{ secrets.PVLAB_AUDIT_ADMIN_TOKEN }}
-          PVLAB_AUDIT_CUSTOMER_A_TOKEN: ${{ secrets.PVLAB_AUDIT_CUSTOMER_A_TOKEN }}
-          PVLAB_AUDIT_CUSTOMER_B_TOKEN: ${{ secrets.PVLAB_AUDIT_CUSTOMER_B_TOKEN }}
         run: node .github/scripts/pvlab-production-privacy-audit.mjs
