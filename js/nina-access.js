@@ -882,7 +882,8 @@ function renderNinaCommerce(language = document.documentElement.lang) {
     const packs = data.packs.filter(pack => pack && typeof pack.packId === "string" &&
       /^signal_[0-9]+$/.test(pack.packId) && Number.isSafeInteger(pack.credits) && pack.credits > 0 &&
       Number.isSafeInteger(pack.amountEurCents) && pack.amountEurCents > 0);
-    packs.sort((a, b) => Number(b.packId === "signal_300") - Number(a.packId === "signal_300"));
+    // Keep the five durations in ascending order, matching the approved terminal layout.
+    packs.sort((a, b) => a.credits - b.credits);
     for (const pack of packs) {
       offer(pack.packId, pack.credits / 10 + " MIN", pack.credits + " Signal Credits",
         money(pack.amountEurCents), pack.packId === "signal_300", pack.enabled === true);
