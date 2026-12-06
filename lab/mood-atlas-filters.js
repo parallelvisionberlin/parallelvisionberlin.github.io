@@ -22,8 +22,8 @@ if(grid&&collection&&nav){
     MOOD_DISCOVERY_GROUPS.every(name=>buttons.has(name));
   if(originalCards.length===18&&knownIds.size===18&&validCatalog&&!PUBLIC_DOLL_IDS.length||completeCatalog&&validCatalog){
     let dollOnly=false;
-    const dollFilter=PUBLIC_DOLL_IDS.length?buttons.get('Transformations').cloneNode(false):null;
-    if(dollFilter){dollFilter.removeAttribute('data-mood-family');dollFilter.dataset.moodCollection='doll-universe';dollFilter.textContent='Doll Universe';nav.insertBefore(dollFilter,count);dollFilter.addEventListener('click',()=>{dollOnly=!dollOnly;choose('Transformations');});}
+    const dollFilter=PUBLIC_DOLL_IDS.length?nav.querySelector('button[data-mood-collection="doll-universe"]'):null;
+    if(dollFilter)dollFilter.addEventListener('click',()=>{dollOnly=!dollOnly;choose('Transformations');});
     function choose(category,initial=false){
       const visible=originalCards.filter(card=>(category==='All'||moodDiscoveryGroup(card.dataset.moodId)===category)&&(!dollOnly||PUBLIC_DOLL_IDS.includes(card.dataset.moodId)));
       // Restore the approved photo sequence in All. Fallen Angel leads only the
