@@ -201,6 +201,8 @@ async function verifyReferenceBudget(width){
     await page.locator('#image-composer-mobile-more').click();
   await page.click('#composer-reference-intent-toggle');
   await page.click('[data-reference-intent="references"]');
+  assert.equal(await page.locator('.composer-reference-role').first().inputValue(),'auto','New unassigned photographs default to Auto');
+  await page.locator('.composer-reference-role').first().selectOption('none');
   await page.locator('.composer-reference-role').nth(1).selectOption('identity');
   const preview=page.locator('#reference-guidance-text');
   const initial=await preview.textContent();
@@ -476,20 +478,24 @@ try{
   assert.equal(await x.page.locator('#composer-reference-intent-toggle').evaluate(el=>el===document.activeElement),true);
   assert.equal(await x.page.locator('.composer-reference-index').first().innerText(),'BASE');
   assert.equal(await x.page.locator('#image-composer-references .role-general').count(),2);
-  assert.deepEqual(await x.page.locator('#image-composer-references .composer-reference-role').evaluateAll(a=>a.map(el=>el.value)),['none','none']);
+  assert.deepEqual(await x.page.locator('#image-composer-references .composer-reference-role').evaluateAll(a=>a.map(el=>el.value)),['auto','auto']);
   assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),false);
   await x.page.click('#image-composer-generate');await waitAccepted(x,1);await ready(x.page);
-  assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['base','none','none']);
-  assert.equal(x.accepted(),1);ok('Upload immediately works with Base and General references');assert.deepEqual(x.errors,[]);await x.context.close();
+  assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['base','auto','auto']);
+  assert.equal(x.accepted(),1);ok('A clear direction works with Base and Auto references');assert.deepEqual(x.errors,[]);await x.context.close();
   x=await workspace();await imageForm(x);await x.page.locator('#reference-images').setInputFiles(refPhotos);await waitRefs(x.page,3);await ready(x.page);
   await x.page.fill('#image-composer-prompt','');
-  assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),false,'No prompt and unassigned roles must be allowed');
+  assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),true,'An unresolved blank Base with unassigned Auto photos requires a property choice');
+  assert.equal(count(x,'/api/quotes'),0);assert.equal(count(x,'/api/jobs'),0);
+  await x.page.locator('.composer-reference-role').nth(0).selectOption('none');
+  await x.page.locator('.composer-reference-role').nth(1).selectOption('none');
+  assert.equal(await x.page.locator('#image-composer-generate').isDisabled(),false,'Explicit General remains valid for blank Base refinement');
   assert.equal(await x.page.locator('#image-composer-generate').innerText(),'Generate','Base-image generation uses the universal image button label');
   await x.page.click('#image-composer-generate');await waitAccepted(x,1);await ready(x.page);
   assert.match(x.requests.find(req=>req.path==='/api/quotes').data.settings.prompt,/^Refine the supplied image conservatively into a cleaner/,
     'A blank text field uses the conservative, anatomy-preserving Base direction');
   assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['base','none','none']);
-  assert.equal(x.accepted(),1);ok('No prompt + no roles uses a restrained source-faithful refinement');assert.deepEqual(x.errors,[]);await x.context.close();
+  assert.equal(x.accepted(),1);ok('No prompt + explicit General uses a restrained source-faithful refinement');assert.deepEqual(x.errors,[]);await x.context.close();
 
 
   x=await workspace();await imageForm(x);await x.page.locator('#reference-images').setInputFiles(refPhotos);await waitRefs(x.page,3);await ready(x.page);
@@ -518,7 +524,7 @@ try{
   await x.page.click('#composer-reference-intent-toggle');await x.page.click('[data-reference-intent="references"]');
   assert.equal(await x.page.locator('.composer-reference-role').first().inputValue(),'pose','Original role restored');
   await x.page.click('#image-composer-generate');await waitAccepted(x,1);await ready(x.page);
-  assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['pose','lighting','none']);
+  assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['pose','lighting','auto']);
   assert.equal(x.accepted(),1);ok('Switching modes preserves roles and preview matches settings');assert.deepEqual(x.errors,[]);await x.context.close();
 
   x=await workspace();await imageForm(x);await x.page.locator('#reference-images').setInputFiles(refPhotos.slice(0,2));await waitRefs(x.page,2);await ready(x.page);
@@ -538,7 +544,7 @@ try{
   assert.equal(await x.page.locator('#image-composer-generate').innerText(),'Generate','References-only uses the same button label');
   await x.page.click('#image-composer-generate');await waitAccepted(x,1);await ready(x.page);
   assert.equal(x.requests.find(req=>req.path==='/api/quotes').data.settings.prompt,'');
-  assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['none','none']);
+  assert.deepEqual(x.requests.find(req=>req.path==='/api/quotes').data.settings.referenceRoles.map(ref=>ref.role),['auto','auto']);
   assert.equal(x.accepted(),1);ok('No prompt + no roles can create a new composition in References only');assert.deepEqual(x.errors,[]);await x.context.close();
 
  }
@@ -641,7 +647,7 @@ try{
  await x.page.click('#pack-studio-save');
  await x.page.waitForFunction(()=>document.querySelector('#pack-studio-library-status')?.textContent.includes('saved privately'));
  const preserved=x.requests.findLast(r=>r.path==='/api/packs'&&r.method==='POST');
- assert.deepEqual(preserved.data.referenceRoles.map(r=>r.role),['base','none','none'],
+ assert.deepEqual(preserved.data.referenceRoles.map(r=>r.role),['base','auto','auto'],
    'Current deck roles are saved in their exact order');
  assert.equal(count(x,'/api/jobs'),0,'Saving current references must never generate or charge');
  assert.equal(await x.page.locator('#reference-list .reference-item').count(),3,'The editor remains untouched');

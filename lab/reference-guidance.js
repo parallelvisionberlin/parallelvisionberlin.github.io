@@ -1,5 +1,5 @@
 // Shared by the image UI and Worker so the preview matches the submitted prompt.
-import {imageQualityGuidance,referenceRoleAdvisories} from './prompt-quality.js?photoOnlyAnatomy=20261022v1&seedream55=1&referenceInterpretation=20261206v2';
+import {imageQualityGuidance,referenceRoleAdvisories} from './prompt-quality.js?photoOnlyAnatomy=20261022v1&seedream55=1';
 import {hongKongReferenceCount,hongKongReferenceError,hongKongReferenceGuidance} from './hong-kong-reference-policy.js?hkBalanced=20261023v1&hkCinema=20261025v1&seedream55=1&gptImage=20261125v1';
 import {compactReviewedReplacementPrompt} from './viewer-replacement-prompt.js?v=20261108-compact1';
 export {referenceRoleAdvisories};
@@ -136,7 +136,7 @@ export function resolveAutoReferenceRoles(direction,labels=[],settings={}){
       assigned.some(r=>r.role===global);
     const resolved=specific||note||metadata||(!numbered&&!claimed?global:'');
     if(!resolved){
-      const linked=Boolean(named&&explicitAssociation.test(named));
+      const linked=Boolean(named&&explicitAssociation.test(named)&&(base||roles.length>1));
       const mixed=referenceMention.test(text)&&explicitAssociation.test(text)&&requestedProperties(text).length>1&&!numbered;
       const blankBase=base&&!text.trim()&&!settings.moodId&&!hasCharacter&&!assigned.length;
       const unclearTransfer=base&&unknown.length>0&&referenceMention.test(text)&&
@@ -325,7 +325,7 @@ export function imageReferenceOperation(direction,roles,settings={},interpretati
   if(local&&selected)return local;
   if(selected)return 'person';
   const explicit=roles.slice(1).filter(r=>r.roleExplicit&&r.role!=='none'&&r.role!=='auto');
-  const effective=roles.slice(1).filter(r=>!['none','auto','base'].includes(r.role));
+  const effective=roles.slice(1).filter(r=>!['none','auto','base'].includes(r.role)&&!(settings.moodId&&r.role==='style'&&!r.roleExplicit&&/^(?:Dream Blur|Fisheye 2000|80s Film|Hyper Pop|Hong Kong Nights|Fallen Angel) style - /i.test(r.name)));
   const properties=new Set(effective.map(r=>r.role));
   const requested=requestedProperty(text);
   if(properties.has('identity')&&properties.has('body'))return 'assigned';
@@ -410,6 +410,15 @@ function characterPromptMap(roles,settings){
   const grouped=effective.some(ref=>ref.elementCategory==='characters'&&!ref.roleExplicit&&['identity','body'].includes(ref.role));
   return {effective,lines,profiles,characterContinuity:!scope&&grouped};
 }
+// The reviewed Worker release stages this compiler and its entry point only.
+// Keep scoped integration guidance here so the exact UI/Worker bytes agree.
+function scopedImageQualityGuidance(settings,currentLength){
+  if(settings.type!=='image'||settings.mode!=='image'||settings.exactPrompt===true||
+    !['seedream55','seedream','seedreamlite','flash','gemini','gemini21','kling','qwen3','krea3'].includes(settings.engine))return '';
+  const guidance='INTEGRATION: Match the requested medium. Integrate changed properties with coherent perspective, natural anatomy where applicable, material response, garment fit, contact shadows and lighting. Keep unchanged properties consistent with their assigned references. Avoid automatic beautification or identity blending.';
+  const limit=settings.engine==='seedreamlite'?3000:5000;
+  return guidance.length<=limit-currentLength-(settings.moodId?750:50)?guidance:'';
+}
 export function compileImagePrompt(direction,labels=[],settings={}){
   // Keep authored Mood and user direction intact. Base edits use the established
   // concise role map. Text-only Dream Blur also needs that map for its four
@@ -456,7 +465,7 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   const limit=settings.engine==='seedreamlite'?3000:5000;
   const original=[photoRules(false),authored,replacement].filter(Boolean).join('\n\n');
   const hkGuidance=hongKongReferenceCount(settings)?hongKongReferenceGuidance(labels.length,settings.engine==='seedreamlite'):'';
-  const quality=imageQualityGuidance(scopedDirection,labels,{...settings,referenceOperation:scopedOperation},original.length+hkGuidance.length);
+  const quality=scopedOperation?scopedImageQualityGuidance(settings,original.length+hkGuidance.length):imageQualityGuidance(scopedDirection,labels,settings,original.length+hkGuidance.length);
   const withQuality=quality?[original,quality].filter(Boolean).join('\n\n'):original;
   const rawMood=builtInMoodInstructions(labels,settings,withQuality,hkGuidance,limit);
   const mood=personTransfer?rawMood.replace(/The (?:customer|user) Base controls identity, body/gi,'The assigned Character controls identity and body; Base controls').replace(/User Base and assigned roles control facial identity, subject count, proportions/gi,'Assigned Character controls facial identity and proportions; Base controls subject count'):rawMood;
@@ -532,7 +541,7 @@ function compileUserImagePrompt(direction,labels=[],autoPersonTransfer=false,ope
   if(!hasBase)return ['REFERENCE MAP (same order as the attached images). Create a new image, not an edit of any one reference. There is no base image. Image order does not assign priority or composition. Honor each explicitly assigned property; treat General references as optional visual guidance only where relevant to the request. Identity defines facial features; Body defines physique and proportions, not pose. Compose the new scene, pose, clothing, framing and lighting according to the prompt unless a reference is explicitly assigned that property. Keep one consistent subject when the references show the same person.',...elementReferenceInstructions(labels),'REQUESTED IMAGE: '+(prompt||'Create one cohesive new image inspired by the supplied photographs. Use their relevant details and aesthetics as visual guidance, preserving any consistently depicted person when applicable. Compose the new scene independently.')].join('\n');
   const rules=operationRule?'REFERENCE MAP (same order as the attached images). '+operationRule+' Base supplies everything else; other roles change only their assigned property.':autoPersonTransfer?'REFERENCE MAP (same order as the attached images). No written direction: replace the main Base person with the single person shown in the Identity photos. Transfer their face, skin, hair and body proportions when visible; preserve the Base pose, camera, scene and outfit coverage. Other explicit roles retain their assigned control. Match coherent perspective, lighting and shadows.':'REFERENCE MAP (same order as the attached images). Respect explicitly assigned properties. General references supply only cues relevant to the request; the Base supplies everything else; other roles change only their assigned property. A separate Pose role changes posture only. Identity references define the person; detail, clothing and object references do not replace that identity. Match the final lighting consistently. Follow explicit requested changes.';
   const hasExplicitRoles=labels.slice(1).some(ref=>ref.role&&ref.role!=='none'&&ref.role!=='base');
-  const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:operationRule||hasExplicitRoles?'Apply the assigned reference properties to the Base; preserve unchanged properties.':AUTO_IMAGE_REINTERPRET_PROMPT;
+  const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:operationRule||hasExplicitRoles?'Apply the assigned reference properties to the base image; preserve unchanged properties.':AUTO_IMAGE_REINTERPRET_PROMPT;
   return [rules,...elementReferenceInstructions(labels),'REQUESTED IMAGE: '+(prompt||defaultDirection)].join('\n');
 }
 
@@ -553,6 +562,6 @@ function compileCompactUserImagePrompt(direction,labels=[],autoPersonTransfer=fa
   if(operationRule)rules='REFERENCE MAP (attached image order). '+operationRule+' Base supplies everything else; other roles change only their assigned property.';
   if(autoPersonTransfer)rules='REFERENCE MAP (attached image order). No written direction: Identity photos together define the replacement person, including face, skin, hair and supported body shape; Base controls pose, camera, setting, wardrobe and other people. Other explicit roles retain control. Integrate realistic lighting and perspective.';
   const hasExplicitRoles=labels.slice(1).some(ref=>ref.role&&ref.role!=='none'&&ref.role!=='base');
-  const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:operationRule||hasExplicitRoles?'Apply the assigned reference properties to the Base; preserve unchanged properties.':AUTO_IMAGE_REINTERPRET_PROMPT;
+  const defaultDirection=autoPersonTransfer?AUTO_IDENTITY_PERSON_TRANSFER_PROMPT:operationRule||hasExplicitRoles?'Apply the assigned reference properties to the base image; preserve unchanged properties.':AUTO_IMAGE_REINTERPRET_PROMPT;
   return [rules,...instructions,'REQUESTED IMAGE: '+(prompt||defaultDirection)].join('\n');
 }

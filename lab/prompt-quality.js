@@ -22,11 +22,6 @@ export function referenceRoleAdvisories(labels=[]){
 export function imageQualityGuidance(direction='',labels=[],settings={},currentLength=0){
  if(settings?.type!=='image'||settings?.mode!=='image'||settings?.exactPrompt===true||!ENGINES.has(settings?.engine))return '';
  const text=String(direction||'').trim(),roles=labels.map(role);
- if(settings.referenceOperation){
-   const guidance='INTEGRATION: Match the requested medium. Integrate changed properties with coherent perspective, natural anatomy where applicable, material response, garment fit, contact shadows and lighting. Keep unchanged properties consistent with their assigned references. Avoid automatic beautification or identity blending.';
-   const limit=settings.engine==='seedreamlite'?3000:5000;
-   return guidance.length<=limit-currentLength-(settings.moodId?750:50)?guidance:'';
- }
  // Blank Base photos need special fidelity instructions to avoid invented
  // people, reconstructed hidden limbs and changed composition.
  if(text.startsWith('Refine the supplied image conservatively into a cleaner,')){

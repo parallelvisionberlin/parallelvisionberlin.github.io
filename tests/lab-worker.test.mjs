@@ -1132,9 +1132,12 @@ test('Seedream 5.5 normal Image persists the exact compiled provider prompt and 
     const ids=[],labels=[];
     for(let i=0;i<8;i++){
       ids.push(await seedreamTestReference(env,'view-'+i+'.png',i+1));
-      labels.push({role:'identity',characterView:['face-front','face-side','body-front','body-back'][i%4],note:'Exact saved note '+i+'.'});
+      labels.push({role:'identity',characterView:['face-front','face-side','body-front','body-back'][i],note:'Exact saved note '+i+'.'});
     }
-    const pack=await (await req(env,'/api/packs',{method:'POST',data:{name:'PVSCENE1|characters|Muse',engine:'seedance',referenceSourceIds:ids,referenceRoles:labels}})).json();
+    const savedPack=await req(env,'/api/packs',{method:'POST',data:{name:'PVSCENE1|characters|Muse',engine:'seedance',referenceSourceIds:ids,referenceRoles:labels}});
+    assert.equal(savedPack.status,201,await savedPack.clone().text());
+    const pack=await savedPack.json();
+    assert.ok(pack.id,'The saved Character has a real grouped identity');
     const group={elementId:pack.id,elementName:'Muse',elementCategory:'characters',elementCount:8};
     const light=await seedreamTestReference(env,'light.png',99);
     const referenceSourceIds=[base,...ids,light],referenceRoles=[{role:'base'},...labels.map((ref,i)=>({...ref,...group,elementView:i})),{role:'auto'}];
