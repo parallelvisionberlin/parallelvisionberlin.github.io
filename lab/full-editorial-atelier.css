@@ -1857,6 +1857,8 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
  }
  body.editorial-web #panel-style .editorial-styling-direction-input #styling-direction{
   min-height:100px;
+  /* WebKit auto-zooms focused text controls below 16px on iPhone. */
+  font-size:16px;
  }
  body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-label{
   display:inline!important;position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip-path:none!important;white-space:normal;font-size:13px;
