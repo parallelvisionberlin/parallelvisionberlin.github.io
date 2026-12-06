@@ -11,6 +11,10 @@ const configuredEnv = db => ({
   NINA_MEMORY_DB: db,
   STRIPE_SECRET_KEY: "sk_test_mock",
   STRIPE_WEBHOOK_SECRET: "whsec_mock",
+  NINA_ENABLED_PACKS:"signal_200,signal_300,signal_600,signal_1200,signal_3000",
+  STRIPE_PRICE_SIGNAL_200:"price_signal_200",
+  STRIPE_PRICE_SIGNAL_1200:"price_signal_1200",
+  STRIPE_PRICE_SIGNAL_3000:"price_signal_3000",
   STRIPE_PRICE_SIGNAL_60: "price_signal_60",
   STRIPE_PRICE_SIGNAL_150: "price_signal_150",
   STRIPE_PRICE_SIGNAL_300: "price_signal_300",
@@ -101,6 +105,8 @@ function mockStripe() {
   const sessions = new Map();
   return {
     calls, sessions,
+    prices:{retrieve:async id=>({id,active:true,type:"one_time",currency:"eur",
+      unit_amount:Object.values(signalCreditCatalog(configuredEnv(null))).find(pack=>pack.stripePriceId===id)?.amountEurCents})},
     checkout: { sessions: {
       async create(params, options) {
         calls.push({ params, options });
@@ -142,7 +148,7 @@ test("checkout endpoint rejects an unauthenticated browser", async () => {
 
 test("unknown packs are rejected before a Stripe request", async () => {
   const stripe = mockStripe();
-  for (const packId of ["signal_30", "signal_100", "signal_750", "signal_999"]) {
+  for (const packId of ["signal_60","signal_150","signal_30", "signal_100", "signal_750", "signal_999"]) {
     await assert.rejects(
       () => createSignalCreditCheckout(configuredEnv(paymentDb()), { user: { id: "u1" }, clerkUserId: "user_1" }, packId, "https://parallelvisionlabel.com", stripe),
       error => error instanceof StripePurchaseError && error.code === "invalid_pack"
@@ -153,16 +159,10 @@ test("unknown packs are rejected before a Stripe request", async () => {
 
 test("active catalog exposes the production server-authoritative packs", () => {
   const catalog = signalCreditCatalog(configuredEnv(paymentDb()));
-  assert.deepEqual(Object.keys(catalog), ["signal_60", "signal_150", "signal_300", "signal_600", "signal_1200"]);
-  assert.deepEqual(Object.fromEntries(Object.entries(catalog).map(([id, pack]) => [id, {
-    credits: pack.credits, amountEurCents: pack.amountEurCents, stripePriceId: pack.stripePriceId
-  }])), {
-    signal_60: { credits: 60, amountEurCents: 350, stripePriceId: "price_1UAJ2o5JckUXomBnKOtBxCAV" },
-    signal_150: { credits: 150, amountEurCents: 899, stripePriceId: "price_1UD2BH5JckUXomBnDg3gEbJS" },
-    signal_300: { credits: 300, amountEurCents: 1599, stripePriceId: "price_1UD2BP5JckUXomBnRm5cSScY" },
-    signal_600: { credits: 600, amountEurCents: 2799, stripePriceId: "price_1UD2BW5JckUXomBnZUbqS4kE" },
-    signal_1200: { credits: 1200, amountEurCents: 5499, stripePriceId: "price_1UD2Bd5JckUXomBnXUEMBTXm" }
-  });
+  assert.deepEqual(Object.values(catalog).map(p=>[p.credits,p.amountEurCents,p.enabled]),
+    [[200,1199,true],[300,1599,true],[600,2799,true],[1200,4999,true],[3000,9999,true]]);
+  assert.equal(signalCreditCatalog({}).signal_1200.enabled,false);
+
 });
 
 test("checkout uses only canonical pack values and assigns the authenticated user", async () => {
@@ -171,7 +171,7 @@ test("checkout uses only canonical pack values and assigns the authenticated use
   const stripe = mockStripe();
   const { purchase } = await openPurchase(env, stripe, "signal_300", "correct-user");
   const request = stripe.calls[0].params;
-  assert.deepEqual(request.line_items, [{ price: "price_1UD2BP5JckUXomBnRm5cSScY", quantity: 1 }]);
+  assert.deepEqual(request.line_items, [{ price: "price_signal_300", quantity: 1 }]);
   assert.equal(request.metadata.credits, "300");
   assert.equal(request.metadata.user_id, "correct-user");
   assert.equal(purchase.user_id, "correct-user");
@@ -179,25 +179,38 @@ test("checkout uses only canonical pack values and assigns the authenticated use
   assert.equal(purchase.amount_total, 1599);
 });
 
-test("60-credit starter pack creates a validated €3.50 Checkout purchase", async () => {
-  const db = paymentDb();
-  const env = configuredEnv(db);
-  const stripe = mockStripe();
-  const { purchase, session } = await openPurchase(env, stripe, "signal_60", "starter-user");
-  const request = stripe.calls[0].params;
-  assert.deepEqual(request.line_items, [{ price: "price_1UAJ2o5JckUXomBnKOtBxCAV", quantity: 1 }]);
-  assert.equal(request.metadata.credits, "60");
-  assert.equal(purchase.pack_id, "signal_60");
-  assert.equal(purchase.credits, 60);
-  assert.equal(purchase.amount_total, 350);
-  await processStripeEvent(env, event("checkout.session.completed", session), stripe);
-  assert.equal(db.accounts.get("starter-user").balance, 60);
-  assert.equal(purchase.status, "paid");
+async function historicalPurchase(env,stripe,userId,credits=60,amount=350) {
+  const {purchase,session,result}=await openPurchase(env,stripe,"signal_200",userId);
+  const legacyId="signal_"+credits;
+  Object.assign(purchase,{pack_id:legacyId,credits,amount_total:amount,stripe_price_id:"price_archived"});
+  Object.assign(session.metadata,{pack_id:legacyId,credits:String(credits)});
+  session.amount_total=amount;
+  session.line_items.data[0].price.id="price_archived";
+  return {purchase,session,result};
+}
+
+test("historical quotes settle exactly once after retirement or repricing",async()=>{
+  for(const [credits,amount] of [[60,350],[150,899],[1200,5499],[300,1700]]) {
+    const db=paymentDb(),env=configuredEnv(db),stripe=mockStripe();
+    const {session}=await historicalPurchase(env,stripe,"u1",credits,amount);
+    for(let i=0;i<2;i++) await processStripeEvent(env,event("checkout.session.completed",session),stripe);
+    assert.equal(db.accounts.get("u1").balance,credits);
+  }
+});
+
+test("all five new server quotes settle against their exact Stripe price",async()=>{
+  for(const pack of Object.values(signalCreditCatalog(configuredEnv(paymentDb())))) {
+    const db=paymentDb(),env=configuredEnv(db),stripe=mockStripe();
+    const {session}=await openPurchase(env,stripe,pack.packId,"u1");
+    await processStripeEvent(env,event("checkout.session.completed",session),stripe);
+    assert.equal(db.accounts.get("u1").balance,pack.credits);
+    assert.deepEqual(stripe.calls[0].params.line_items,[{price:pack.stripePriceId,quantity:1}]);
+  }
 });
 
 test("localhost checkout returns local success and cancel URLs", async () => {
   const stripe = mockStripe();
-  await createSignalCreditCheckout(configuredEnv(paymentDb()), { user: { id: "u1" }, clerkUserId: "user_1" }, "signal_150", "http://127.0.0.1:4173", stripe);
+  await createSignalCreditCheckout(configuredEnv(paymentDb()), { user: { id: "u1" }, clerkUserId: "user_1" }, "signal_200", "http://127.0.0.1:4173", stripe);
   assert.equal(stripe.calls[0].params.success_url, "http://127.0.0.1:4173/?ninaCredits=success&session_id={CHECKOUT_SESSION_ID}");
   assert.equal(stripe.calls[0].params.cancel_url, "http://127.0.0.1:4173/?ninaCredits=cancel");
 });
@@ -206,7 +219,7 @@ test("authenticated return reconciliation verifies the exact Checkout Session an
   const db = paymentDb();
   const env = configuredEnv(db);
   const stripe = mockStripe();
-  const { result, purchase, session } = await openPurchase(env, stripe, "signal_60", "return-user");
+  const { result, purchase, session } = await historicalPurchase(env,stripe,"return-user");
   assert.equal(purchase.status, "open");
   const reconciled = await reconcileSignalCreditCheckout(env, { user: { id: "return-user" } }, result.sessionId, stripe);
   assert.equal(reconciled.status, "paid");
@@ -222,7 +235,7 @@ test("checkout reconciliation cannot confirm another account's session or an unp
   const db = paymentDb();
   const env = configuredEnv(db);
   const stripe = mockStripe();
-  const { result, session } = await openPurchase(env, stripe, "signal_150", "owner-user", { payment_status: "unpaid", status: "open" });
+  const { result, session } = await openPurchase(env, stripe, "signal_200", "owner-user", { payment_status: "unpaid", status: "open" });
   await assert.rejects(
     () => reconcileSignalCreditCheckout(env, { user: { id: "other-user" } }, result.sessionId, stripe),
     error => error instanceof StripePurchaseError && error.code === "checkout_not_found"
@@ -268,11 +281,11 @@ test("a referrer receives 100 credits once when the referred user first complete
   const env = configuredEnv(db);
   const stripe = mockStripe();
 
-  const starter = await openPurchase(env, stripe, "signal_60", "referred-user");
+  const starter = await historicalPurchase(env,stripe,"referred-user");
   assert.equal((await processStripeEvent(env, event("checkout.session.completed", starter.session), stripe)).referralReward.status, "not_qualified");
   assert.equal(db.accounts.has("referrer-user"), false);
 
-  const qualifying = await openPurchase(env, stripe, "signal_150", "referred-user");
+  const qualifying = await openPurchase(env, stripe, "signal_200", "referred-user");
   const first = await processStripeEvent(env, event("checkout.session.completed", qualifying.session), stripe);
   assert.deepEqual(first.referralReward, { rewarded: true, status: "rewarded" });
   assert.equal(db.accounts.get("referrer-user").balance, 100);
@@ -290,7 +303,7 @@ test("tampered pack metadata is rejected without granting credits", async () => 
   const db = paymentDb();
   const env = configuredEnv(db);
   const stripe = mockStripe();
-  const { session } = await openPurchase(env, stripe, "signal_150");
+  const { session } = await openPurchase(env, stripe, "signal_200");
   stripe.sessions.get(session.id).metadata.pack_id = "signal_600";
   await assert.rejects(() => processStripeEvent(env, event("checkout.session.completed", session), stripe), /validation failed/);
   assert.equal(db.transactions.length, 0);
@@ -301,7 +314,7 @@ test("expired and asynchronous failed sessions never grant credits", async () =>
     const db = paymentDb();
     const env = configuredEnv(db);
     const stripe = mockStripe();
-    const { purchase, session } = await openPurchase(env, stripe, "signal_150");
+    const { purchase, session } = await openPurchase(env, stripe, "signal_200");
     await processStripeEvent(env, event(type, session), stripe);
     assert.equal(purchase.status, expected);
     assert.equal(db.transactions.length, 0);

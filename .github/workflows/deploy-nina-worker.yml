@@ -60,4 +60,6 @@ jobs:
           apiToken: ${{ env.CLOUDFLARE_API_TOKEN }}
           workingDirectory: anam-token-worker
           wranglerVersion: "4"
-          command: deploy --keep-vars
+          command: |
+            d1 execute nina-fok-memory --remote --file migrations/20261202_daily_signal.sql
+            deploy --keep-vars

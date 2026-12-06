@@ -1857,9 +1857,11 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
  }
  body.editorial-web #panel-style .editorial-styling-direction-input #styling-direction{
   min-height:100px;
+  /* WebKit auto-zooms focused text controls below 16px on iPhone. */
+  font-size:16px;
  }
  body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-label{
-  display:inline!important;white-space:normal;font-size:13px;
+  display:inline!important;position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip-path:none!important;white-space:normal;font-size:13px;
  }
  body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-verb{
   font-weight:650;
@@ -2246,4 +2248,10 @@ body.editorial-web #editorial-flow #panel-model #saved-character-gallery .editor
  background-size:calc(4 * var(--atlas-cell)) calc(2 * var(--atlas-cell));
  background-position:calc(50% + (1.5 - var(--atlas-column)) * var(--atlas-cell))
                      calc(50% + (.5 - var(--atlas-row)) * var(--atlas-cell));
+}
+
+/* Do not reserve a phantom 56px thumbnail strip when all garments are
+   assigned directly to character rows and no extra photos were uploaded. */
+@media(max-width:800px){
+ body.editorial-web #panel-style #styling-selection-home:has(#outfit-thumbs:empty){display:none!important}
 }

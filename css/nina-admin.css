@@ -126,3 +126,123 @@ td:first-child,td:last-child { font-family: 'Courier New',monospace; text-transf
 .admin-call-notice p{margin:0;max-width:760px;color:#b5b5b1;font:14px/1.55 Inter,sans-serif}
 .admin-call-notice button{flex-shrink:0}
 @media(max-width:600px){.admin-call-notice{flex-direction:column;gap:12px}}
+
+
+/* Nina owner workspace: adapted from lab/owner.css (PV Owner Sans, shell, sidebar,
+   compact metric strip, neutral controls and table density). Scoped to Nina:
+   no dependency on PV LAB account logic or its full dashboard stylesheet. */
+@font-face{font-family:'PV Owner Sans';src:url('../lab/fonts/dm-sans-latin-v17.woff2') format('woff2');font-style:normal;font-weight:100 900;font-display:swap}
+:root{color-scheme:dark;--admin-sidebar-width:200px}
+html,body{background:#101010;color:#edece8;font:14px/1.5 'PV Owner Sans','DM Sans',Arial,sans-serif}
+a{color:inherit;text-decoration:none}
+button,input,select{font:inherit}
+:where(a,button,input,select):focus-visible{outline:2px solid #e6e4db;outline-offset:3px}
+.admin-skip{position:fixed;top:-100px;left:16px;z-index:100;padding:12px;background:#fff;color:#111}
+.admin-skip:focus{top:8px}
+.admin-header{display:flex;justify-content:space-between;gap:14px;min-height:62px;padding:0 clamp(16px,3vw,52px);background:#0d0d0d;border-color:#292929;font:inherit;letter-spacing:0;text-transform:none}
+.admin-header>a{font-size:20px;letter-spacing:-.055em}
+.admin-header>span{color:#858585;font-size:12px}
+.admin-header-actions{display:flex;align-items:center;gap:20px;margin-left:auto}
+.admin-header button,.admin-header-actions a{font:inherit;text-transform:none;letter-spacing:0;color:#d7d7d7}
+.admin-header button{border:1px solid #555;border-radius:24px;padding:8px 15px}
+.admin-sidebar{position:fixed;left:0;top:0;bottom:0;z-index:20;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;width:var(--admin-sidebar-width);padding:27px 13px 25px;background:#0d0d0d;border-right:1px solid #292929}
+.admin-sidebar-brand{display:flex;flex-direction:column;gap:9px;padding:0 15px 24px}
+.admin-sidebar-brand>a{font-size:20px;font-weight:400;letter-spacing:-.055em;color:#f1f0ec}
+.admin-sidebar-brand>span{font-size:12px;letter-spacing:.08em;color:#858585}
+.admin-side-nav{display:grid;gap:3px}
+.admin-side-nav a,.admin-sidebar-bottom a{display:flex;align-items:center;min-height:46px;padding:11px 15px;border-radius:3px;font-size:14px;color:#b3b3b3}
+.admin-side-nav a:hover,.admin-sidebar-bottom a:hover{background:#1c1c1c;color:#f6f6f6}
+.admin-side-nav a[aria-current=page]{background:#242424;color:#fff}
+.admin-sidebar-bottom{margin-top:auto;padding-top:18px;border-top:1px solid #303030}
+.admin-main{width:auto;max-width:none;margin:0;padding:24px clamp(20px,3vw,52px) 30px}
+.admin-intro{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:8px 20px;padding:0 0 16px;border:0}
+.admin-intro h1{margin:0;font:400 clamp(30px,3.2vw,44px)/1.1 'PV Owner Sans',Arial,sans-serif;letter-spacing:-.055em;text-transform:none}
+.admin-status{font-size:12px;color:#a6a6a6}
+.admin-intro #adminSignIn{margin:0}
+.admin-window{padding:18px 0 24px;border-bottom:1px solid #303030;scroll-margin-top:78px;min-width:0}
+.admin-view>.admin-window:first-child,.admin-overview-grid>.admin-window{padding-top:0}
+.admin-section-heading{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin-bottom:14px}
+.admin-section-heading h2{margin:0;font:400 25px/1.2 'PV Owner Sans',Arial,sans-serif;letter-spacing:-.035em;text-transform:none}
+.admin-section-heading>a{font-size:13px;color:#ddd;white-space:nowrap}
+.admin-section-heading>a:hover,.admin-shortcuts a:hover{text-decoration:underline;text-underline-offset:3px}
+.admin-section-heading .admin-section-kicker,.admin-note,.admin-generated{font:400 12px/1.5 'PV Owner Sans',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#a4a4a4}
+.admin-section-heading .admin-section-kicker{margin:5px 0 0}
+.admin-metrics,.admin-funnel,.admin-cost{display:grid;gap:1px;background:#343434;border:0;border-top:1px solid #343434;border-bottom:1px solid #343434;max-width:none}
+.admin-metrics{grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-funnel{grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-cost{grid-template-columns:repeat(3,minmax(0,1fr))}
+.admin-metric,.admin-funnel div,.admin-cost div{min-height:92px;padding:16px;background:#101010}
+.admin-metric span,.admin-funnel span,.admin-cost span{min-height:0;color:#b8b8b8;font:400 14px/1.4 'PV Owner Sans',Arial,sans-serif;letter-spacing:0;text-transform:none}
+.admin-metric strong,.admin-funnel strong,.admin-cost strong{margin-top:7px;color:#f1f0ec;font:400 clamp(25px,2.4vw,34px)/1.15 'PV Owner Sans',Arial,sans-serif;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.admin-cost strong{font-size:clamp(20px,2.2vw,30px)}
+.admin-overview-grid{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:26px;margin-top:22px}
+.admin-shortcuts{display:grid;border-top:1px solid #383838}
+.admin-shortcuts a{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #2d2d2d}
+.admin-shortcuts span{color:#a7a7a7}
+.admin-generated{margin-top:18px}
+.admin-table-wrap{max-width:100%;scrollbar-width:thin}
+table{font:400 13px/1.5 'PV Owner Sans',Arial,sans-serif;font-variant-numeric:tabular-nums;min-width:680px}
+.admin-preview-table{min-width:470px}
+th,td{padding:10px 10px 10px 0;border-bottom-color:#2d2d2d}
+th{font:400 12px/1.4 'PV Owner Sans',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#a7a7a7;white-space:nowrap;border-top:1px solid #383838}
+td,td:first-child,td:last-child{font-family:inherit;font-size:13px;text-transform:none;overflow-wrap:anywhere}
+.admin-session-user{min-width:155px}
+.admin-session-user span{font:400 11px/1.4 'PV Owner Sans',Arial,sans-serif}
+.admin-session-name-toggle,.admin-preview-toggle{font:500 13px/1.4 'PV Owner Sans',Arial,sans-serif;color:#eee}
+.admin-preview-toggle{padding:0;border:0;background:none;text-align:left;cursor:pointer;overflow-wrap:anywhere}
+.admin-preview-toggle:hover{text-decoration:underline}
+.admin-button{min-height:40px;margin-top:10px;padding:8px 14px;border:1px solid #555;border-radius:4px;background:#202020;color:#eee;font:400 13px/1.4 'PV Owner Sans',Arial,sans-serif;letter-spacing:0;text-transform:none}
+.admin-button:hover:not(:disabled){background:#2b2b2b}
+.admin-form{gap:7px;max-width:680px}
+.admin-form label,.admin-user-result span,.admin-form-status,.admin-export-status{font:400 13px/1.5 'PV Owner Sans',Arial,sans-serif;letter-spacing:0;text-transform:none;color:#b5b5b1}
+.admin-form input,.admin-form select{height:42px;border-radius:3px;background:#191919;font:400 14px/1.5 'PV Owner Sans',Arial,sans-serif}
+.admin-form .admin-checkbox input{height:20px}
+.admin-form-status{margin:9px 0 0}
+.admin-form-status:empty{display:none}
+.admin-form button[type=submit]{justify-self:start}
+.admin-pagination{margin:9px 0}
+.admin-pagination p{font:400 12px/1.5 'PV Owner Sans',Arial,sans-serif}
+.admin-pagination .admin-button{letter-spacing:0}
+.admin-call-panel{padding:20px;background:#151515;box-shadow:none}
+.admin-call-hero{padding-bottom:12px}
+.admin-call-hero h3{font:400 23px/1.2 'PV Owner Sans',Arial,sans-serif;letter-spacing:-.03em}
+.admin-call-hero p,.admin-call-label,.admin-call-close,.admin-call-stats span,.admin-call-stats strong,.admin-turn strong,.admin-turn span,.admin-call-history div,.admin-call-notice p,.admin-call-empty,.admin-turn p,.admin-session-detail-row td{font-family:'PV Owner Sans',Arial,sans-serif!important;letter-spacing:0}
+.admin-call-stats{margin:14px 0}
+.admin-call-stats>div{background:#101010;padding:11px}
+.admin-call-label{margin:16px 0 8px}
+.admin-turn{padding:12px 2px}
+.admin-turn p{font-size:14px}
+.admin-session-row:hover,.admin-session-row[data-expanded=true]{background:#191919}
+@media(min-width:901px){
+  body:has(#adminDashboard:not([hidden])) .admin-header{margin-left:var(--admin-sidebar-width)}
+  body:has(#adminDashboard:not([hidden])) .admin-main{margin-left:var(--admin-sidebar-width)}
+  body:has(#adminDashboard:not([hidden])) .admin-header>a,body:has(#adminDashboard:not([hidden])) .admin-header>span,body:has(#adminDashboard:not([hidden])) .admin-header-actions>a{display:none}
+}
+@media(min-width:1400px){#todayMetrics{grid-template-columns:repeat(6,minmax(0,1fr))}}
+@media(max-width:900px){
+  .admin-sidebar{position:static;width:auto;padding:0 0 14px;background:none;border:0;overflow:visible}
+  .admin-sidebar-brand,.admin-sidebar-bottom{display:none}
+  .admin-side-nav{display:flex;gap:5px;flex-wrap:wrap;border-bottom:1px solid #303030;padding-bottom:10px}
+  .admin-side-nav a{min-height:42px;padding:8px 12px;font-size:13px}
+  .admin-overview-grid{grid-template-columns:1fr;gap:16px}
+}
+@media(max-width:600px){
+  .admin-main{padding:18px 16px 28px}
+  .admin-header{min-height:60px;padding:0 16px}
+  .admin-header>span{display:none}
+  .admin-header-actions{gap:12px}
+  .admin-intro{padding-bottom:12px}
+  .admin-metrics,.admin-funnel{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .admin-cost{grid-template-columns:1fr}
+  .admin-metric,.admin-funnel div,.admin-cost div{padding:12px;min-height:80px}
+  .admin-metric span,.admin-funnel span,.admin-cost span{font-size:13px}
+  .admin-section-heading h2{font-size:22px}
+  .admin-form input,.admin-form select{font-size:16px}
+  .admin-button,.admin-side-nav a{min-height:44px}
+  .admin-inline,.admin-form-grid{grid-template-columns:minmax(0,1fr)}
+  .admin-form-grid .admin-button{grid-column:1}
+  .admin-call-panel{padding:14px}
+  .admin-call-hero{flex-wrap:wrap}
+  .admin-export-dates{grid-template-columns:minmax(0,1fr)}
+}
+@media(prefers-reduced-motion:reduce){*{scroll-behavior:auto!important;transition:none!important}}

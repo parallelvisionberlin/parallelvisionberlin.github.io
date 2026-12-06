@@ -1,3 +1,13 @@
+## 2026-12-06 / Mobile Styling Describe focus zoom
+- Owner's iPhone Chrome screenshot shows a magnified horizontal view after opening Styling → Describe. The existing `#styling-direction` input uses a 13px font in the phone layout, below the 16px threshold that triggers automatic WebKit input-focus zoom.
+- Fix only that textarea's computed font size to 16px at <=800px in `full-editorial-atelier.css`; preserve native keyboard behavior, user zoom controls, the viewport meta tag, content, form state, credit logic, and the locked desktop layout.
+- Bump the existing versioned stylesheet and update its four source contract assertions. Mock browser test selects Describe, verifies autofocus, >=16px computed font and no horizontal page overflow at existing phone widths, then restores Reference Looks.
+- An emulator cannot verify the actual iPhone keyboard/visual viewport scale. Keep physical iOS Chrome/Safari confirmation explicitly unresolved until observed. GitHub CI, merge and Cloudflare release must be recorded separately.
+
+## 2026-12-06 / Styling tab wording: My Wardrobe
+- Owner approved replacing the ambiguous `My uploads` tab with `My Wardrobe` in Full Editorial → Styling. UI text only; `data-style-view="upload"`, upload control, saved garments, source switching, price/credit logic, and the original deck geometry remain unchanged.
+- Source: `lab/full-editorial.html`; PR and deployment evidence recorded in GitHub. Verify the Cloudflare Pages check and actual public HTML before treating it as live.
+
 ## 2026-11-24 / Styling still differs: real responsive source mismatch, PR #1206
 - Owner reports continued mismatch after multiple CSS parity patches. Identity is locked.
 - Forensic source review confirmed previous fixes still missed **later active Identity desktop breakpoint declarations**. At 801–1550px Identity uses `clamp(215px,18vw,244px)`; at >=1551px it uses `min(280px,calc((100% - 64px)*.2))`. Styling incorrectly used `clamp(211px,17vw,254px)` at all desktop widths.

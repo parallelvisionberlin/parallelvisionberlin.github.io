@@ -1,0 +1,234 @@
+{
+  "daylight": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/daylight-master.png",
+      "sha256": "149231390e4d487dc54ffb2dcff8404167d2cd5887ec84cba2b44589e16ca40c",
+      "bytes": 2257469,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/daylight-preview.webp",
+      "sha256": "8c45b628d15649984516c87f622d33d2c8a6afac47efa8cb1176b38bce8cf047",
+      "bytes": 114622,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/daylight-card.webp",
+      "sha256": "f6761e31c78d0fc244a9e2606c3d38ba320f3834de8dde25206b748050dbca93",
+      "bytes": 22318,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "softbox": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/softbox-master.png",
+      "sha256": "147a0ea2f697afcbd4aaa78e7bb4eb5f91474386c3d73bef88464bdd20e64b5a",
+      "bytes": 2134991,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/softbox-preview.webp",
+      "sha256": "d527866c792f6cd37c1179f339d461cc45ee741d1789acbcee47f3cde8ce8758",
+      "bytes": 85270,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/softbox-card.webp",
+      "sha256": "cdcde7cdd56eb77ed985e3ffff0d3b3db6580c75d0fdd6e7edd849c8231feaf6",
+      "bytes": 13642,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "flash": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/flash-master.png",
+      "sha256": "3499b9a49a21757dc793e23ed9196c9d003ac8d52df4ee957b29e8328e5e5983",
+      "bytes": 2322309,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/flash-preview.webp",
+      "sha256": "9aa5258688ea4144154b29bf170120da08d21364734ae44e5da7090b595917df",
+      "bytes": 107628,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/flash-card.webp",
+      "sha256": "8e0ea24ba49f44c3f23b5018690de0059008968010b010c3dd957888244156f6",
+      "bytes": 16704,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "side": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/side-master.png",
+      "sha256": "2d7661cc030e6ddff3829f7649f7aba703ab568b63b830999e76dadf3f98eccc",
+      "bytes": 2023165,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/side-preview.webp",
+      "sha256": "53c08b4b292a89bdc51645847d9bac5ada5b6cfa4b4fb5a1a6d87410f4f9b5c6",
+      "bytes": 81036,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/side-card.webp",
+      "sha256": "797815c7e29c9f2b7ba8e3c26eea0f2738c5cce97ecbf2243b7af3726d7d0695",
+      "bytes": 14012,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "low-key": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/low-key-master.png",
+      "sha256": "4a3795697e78036f54451d0820af91b704aa17fc02bf5fe85f8939c1c941e846",
+      "bytes": 1935641,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/low-key-preview.webp",
+      "sha256": "47c4b4b5afd32be23e30bb65d6c7007a29f3790f59984a86801f5cbe2e680ebb",
+      "bytes": 72846,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/low-key-card.webp",
+      "sha256": "7432c686f09f48aff287347d5f68d76ab79fd6e53ccf623074578bfd1067d0fb",
+      "bytes": 10590,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "window": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/window-master.png",
+      "sha256": "ff1f4cafa49f944bbaf583ab793223ab8fb1f99db51eb9d49bfeaf52cb1b4d7b",
+      "bytes": 2163597,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/window-preview.webp",
+      "sha256": "777e3d5ecc334fa332cb1219c1fd6c434e21f51fa5b9124b7bdbcfd5ed612d3b",
+      "bytes": 86430,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/window-card.webp",
+      "sha256": "e554a8878d11ded41069dbe78b2ce9cff9abf70d146925e18a41d198191df85b",
+      "bytes": 15028,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "rim": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/rim-master.png",
+      "sha256": "6a738aaf480d7bac68dd306dfef06d587514fe3708fbe77ea6e24d70639dfa8c",
+      "bytes": 2331312,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/rim-preview.webp",
+      "sha256": "9a2e76f7a46b98bce8e424f13ce06de241cfaf96d10373b6975935ae78490ad9",
+      "bytes": 141574,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/rim-card.webp",
+      "sha256": "55b9e7944be6459816b38bf7e969e30c770be4cd11d1a5442cd08108f692f80b",
+      "bytes": 25482,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  },
+  "high-key": {
+    "master": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/high-key-master.png",
+      "sha256": "88f5809d2e5c2389e69ec087396f90503af54f964fe99cf3695c1db3db43b9f7",
+      "bytes": 2137665,
+      "dimensions": [
+        1254,
+        1254
+      ]
+    },
+    "preview": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/high-key-preview.webp",
+      "sha256": "afe9b118466319f91b2fa8fd69ee85423ba401c73fa81fe2557a5c0dfaa8f481",
+      "bytes": 96798,
+      "dimensions": [
+        896,
+        896
+      ]
+    },
+    "card": {
+      "path": "lab/visuals/beauty/atelier/light-20261205/high-key-card.webp",
+      "sha256": "9909920659822e74619a635f1ead1dd0fddef744c4eaebae8e98880c9fa603b6",
+      "bytes": 16586,
+      "dimensions": [
+        384,
+        384
+      ]
+    }
+  }
+}

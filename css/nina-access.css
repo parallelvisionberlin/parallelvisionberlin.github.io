@@ -2650,3 +2650,103 @@ body #ninaOverlay .nina-intro:has(.nina-balance-buy) #ninaEligibilityStatus { bo
 .nina-web-flow .nina-live-time-controls { flex-direction: column; align-items: flex-end; gap: 0; }
 .nina-web-flow .nina-memory-controls { pointer-events: none; }
 .nina-web-flow .nina-memory-controls button { pointer-events: auto; }
+
+.nina-commerce-summary { white-space: pre-line; line-height: 1.55; }
+.nina-commerce-offers { display: grid; gap: .45rem; }
+.nina-commerce-offers button:disabled { opacity: .55; }
+
+/* Nina Signal Credits: owner-approved compact monochrome terminal.
+   Preserve the original Michroma/Courier typography and whole-row checkout controls.
+   Avoid desktop scrolling at normal viewport heights. */
+.nina-credits-purchase {
+  padding: 18px;
+  overscroll-behavior: contain;
+}
+.nina-credits-purchase-panel {
+  box-sizing: border-box;
+  width: min(568px, 100%);
+  max-height: calc(100dvh - 36px);
+  padding: 30px 34px 25px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid rgba(255,255,255,.26);
+  border-radius: 0;
+  background: #030304;
+  box-shadow: 0 32px 100px rgba(0,0,0,.78);
+}
+.nina-credits-purchase-code {
+  margin-right: 36px;
+  font-size: 10px;
+}
+.nina-credits-purchase-title {
+  margin-top: 15px;
+  font-size: clamp(22px, 3vw, 29px);
+  letter-spacing: .045em;
+}
+.nina-credits-purchase-lead {
+  margin-top: 12px;
+  font-size: 15px !important;
+  line-height: 1.5;
+}
+.nina-credits-pack-list {
+  margin-top: 21px;
+}
+.nina-commerce-summary {
+  margin: 0;
+  padding: 0 0 5px;
+  color: rgba(255,255,255,.57);
+  font: 11px/1.45 Inter, Arial, sans-serif;
+  white-space: pre-line;
+}
+.nina-commerce-offers {
+  display: grid;
+  gap: 0;
+}
+.nina-credits-pack {
+  min-height: 74px;
+  padding: 12px 8px 12px 7px;
+  border: 0;
+  border-bottom: 1px solid rgba(255,255,255,.16);
+  border-radius: 0;
+  background: transparent;
+  gap: 12px;
+  transform: none;
+}
+.nina-credits-pack.nina-credits-pack-featured {
+  min-height: 78px;
+  margin: 4px -9px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255,255,255,.43);
+  border-radius: 0;
+  background: rgba(255,255,255,.045);
+}
+.nina-credits-pack-copy { gap: 3px; }
+.nina-credits-pack-time { font-size: 18px; letter-spacing: .085em; }
+.nina-credits-pack-title { font-size: 10.5px; letter-spacing: .07em; }
+.nina-credits-pack strong { font-size: 18px; letter-spacing: .045em; white-space: nowrap; }
+.nina-credits-pack:hover,
+.nina-credits-pack:focus-visible {
+  transform: none;
+  border-color: rgba(255,255,255,.57);
+  background: rgba(255,255,255,.035);
+}
+.nina-credits-about summary { padding: 13px 1px; font-size: 11.5px; }
+.nina-credits-purchase-panel .nina-credits-purchase-close {
+  border-radius: 0;
+}
+@media (max-width: 560px) {
+  .nina-credits-purchase { padding: 10px; align-items: end; }
+  .nina-credits-purchase-panel {
+    width: 100%;
+    max-height: calc(100dvh - 20px);
+    padding: 28px 20px 19px;
+  }
+  .nina-credits-purchase-title { font-size: clamp(19px, 5.8vw, 26px); letter-spacing: .025em; }
+  .nina-credits-purchase-lead { font-size: 13px !important; }
+  .nina-credits-pack { min-height: 68px; padding: 10px 7px 10px 4px; }
+  .nina-credits-pack.nina-credits-pack-featured { min-height: 72px; padding: 10px 12px; margin: 3px -6px; }
+  .nina-credits-pack-time { font-size: 17px; }
+  .nina-credits-pack-title { font-size: 10px; }
+  .nina-credits-pack strong { font-size: 17px; }
+  .nina-credits-about summary { font-size: 11px; }
+}

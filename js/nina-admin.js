@@ -161,6 +161,7 @@ function renderCost(cost) {
 
 
 function clearSessionDetails() {
+  clearUsers();
   detailAuthGeneration += 1;
   for (const controller of transcriptDownloads) controller.abort();
   transcriptDownloads.clear();
@@ -171,6 +172,7 @@ function clearSessionDetails() {
   expandedSessionId = null;
   recentSessions = [];
   elements.sessions.replaceChildren();
+  $("adminRecentPreview")?.replaceChildren();
 }
 
 async function fetchSessionDetail(sessionId) {
@@ -318,7 +320,7 @@ function renderSessionInspector(container, detail) {
       event.stopPropagation(); $("transcriptUser").value = detail.session.userId;
       $("transcriptPeriod").value = "custom";
       $("transcriptFrom").value = $("transcriptTo").value = berlinDate(detail.session.startedAt);
-      syncTranscriptDates(); $("transcriptExport").scrollIntoView({ block: "start" }); $("transcriptUser").focus({ preventScroll: true });
+      syncTranscriptDates(); showAdminView("transcripts"); $("transcriptExport").scrollIntoView({ block: "start" }); $("transcriptUser").focus({ preventScroll: true });
     });
     container.append(choose);
   }
@@ -478,18 +480,135 @@ function renderCreditAdmin(data) {
 
 async function loadCreditAdmin() { renderCreditAdmin(await creditApi("/api/signal-credits/admin")); }
 
+
+let userOffset = 0, userQuery = "", userRequest = 0;
+function clearUsers() {
+  userRequest++;
+  $("adminUsersRows")?.replaceChildren();
+  $("adminUsersMetrics")?.replaceChildren();
+  if ($("adminUsersStatus")) $("adminUsersStatus").textContent = "";
+  if ($("adminUsersPrev")) $("adminUsersPrev").disabled = true;
+  if ($("adminUsersNext")) $("adminUsersNext").disabled = true;
+  if ($("adminUsersQuery")) $("adminUsersQuery").value = "";
+  userOffset = 0; userQuery = "";
+}
+async function loadUsers() {
+  if (!$("adminUsersRows") || elements.dashboard.hidden) return;
+  const request = ++userRequest, generation = detailAuthGeneration;
+  const rows = $("adminUsersRows"), status = $("adminUsersStatus");
+  const prev = $("adminUsersPrev"), next = $("adminUsersNext"), metrics = $("adminUsersMetrics");
+  rows.replaceChildren(); metrics.replaceChildren(); prev.disabled = next.disabled = true;
+  status.textContent = "Loading accounts…";
+  try {
+    const params = new URLSearchParams({ view: "users", offset: String(userOffset), query: userQuery });
+    const data = await creditApi("/api/nina/analytics/dashboard?" + params);
+    if (request !== userRequest || generation !== detailAuthGeneration || elements.dashboard.hidden) return;
+    if (!Array.isArray(data.accounts)) throw new Error("Account directory needs the latest Worker deployment.");
+    for (const account of data.accounts) {
+      const row = document.createElement("tr");
+      for (const value of [
+        [account.name, account.email].filter(Boolean).join(" / ") || account.id,
+        dateTime(account.createdAt), dateTime(account.lastLogin), number(account.sessions), duration(account.seconds),
+        account.balance == null ? "—" : number(account.balance),
+        new Intl.NumberFormat("en", {style:"currency",currency:"EUR"}).format(account.paidCents / 100)
+      ]) { const cell = document.createElement("td"); cell.textContent = value; row.append(cell); }
+      rows.append(row);
+    }
+    const today = berlinDate();
+    metric(metrics, "Accounts on page", number(data.accounts.length));
+    metric(metrics, "Last signed in today · page", number(data.accounts.filter(a => a.lastLogin && berlinDate(a.lastLogin) === today).length));
+    metric(metrics, "Nina users · page", number(data.accounts.filter(a => a.sessions > 0).length));
+    metric(metrics, "Paid pack customers · page", number(data.accounts.filter(a => a.paidCents > 0).length));
+    status.textContent = data.accounts.length ? "Accounts " + (userOffset + 1) + "–" + (userOffset + data.accounts.length) : "No matching accounts.";
+    if (!data.accounts.length) tableMessage(rows, 7, "No matching accounts.");
+    prev.disabled = userOffset === 0; next.disabled = !data.hasMore;
+  } catch (error) {
+    if (request !== userRequest || generation !== detailAuthGeneration) return;
+    status.textContent = error.message || "Account directory unavailable.";
+    prev.disabled = userOffset === 0;
+  }
+}
+$("adminUsersSearch")?.addEventListener("submit", event => { event.preventDefault(); userQuery = $("adminUsersQuery").value.trim(); userOffset = 0; void loadUsers(); });
+$("adminUsersPrev")?.addEventListener("click", () => { userOffset = Math.max(0, userOffset - 50); void loadUsers(); });
+$("adminUsersNext")?.addEventListener("click", () => { userOffset += 50; void loadUsers(); });
+
+const ADMIN_VIEWS = Object.freeze({ overview: "Overview", users: "Users", activity: "Activity", sessions: "Sessions", sales: "Sales & conversion", costs: "Costs", promotions: "Promotions", transcripts: "Transcripts" });
+function showAdminView(name, updateHash = true) {
+  if (!Object.hasOwn(ADMIN_VIEWS, name)) name = "overview";
+  document.querySelectorAll("[data-admin-view]").forEach(view => { view.hidden = view.dataset.adminView !== name; });
+  document.querySelectorAll(".admin-side-nav [data-admin-nav]").forEach(link => {
+    if (link.dataset.adminNav === name) link.setAttribute("aria-current", "page");
+    else link.removeAttribute("aria-current");
+  });
+  $("adminViewTitle").textContent = ADMIN_VIEWS[name];
+  if (name === "users" && !elements.dashboard.hidden) void loadUsers();
+  if (updateHash && location.hash !== "#" + name) location.hash = name;
+}
+document.querySelectorAll("[data-admin-nav]").forEach(link => link.addEventListener("click", event => {
+  if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || event.button !== 0) return;
+  event.preventDefault();
+  showAdminView(link.dataset.adminNav);
+  window.scrollTo(0, 0);
+}));
+window.addEventListener("hashchange", () => {
+  const name = location.hash.slice(1);
+  if (!name || Object.hasOwn(ADMIN_VIEWS, name)) {
+    showAdminView(name, false);
+    window.scrollTo(0, 0);
+  }
+});
+showAdminView(location.hash.slice(1), false);
+
+function renderRecentPreview(sessions) {
+  const container = $("adminRecentPreview");
+  container.replaceChildren();
+  for (const session of sessions.slice(0, 5)) {
+    const row = document.createElement("tr"), identity = document.createElement("td");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "admin-preview-toggle";
+    button.textContent = session.authenticated ? (session.displayName || session.email || session.userIdentifier || "Account") : "Anonymous visitor";
+    button.addEventListener("click", () => {
+      const index = recentSessions.findIndex(item => item.id === session.id);
+      if (index < 0) return;
+      showAdminView("sessions");
+      sessionPage = Math.floor(index / SESSION_PAGE_SIZE);
+      expandedSessionId = session.id;
+      renderSessionPage();
+      window.scrollTo(0, 0);
+      focusCallToggle(session.id);
+    });
+    identity.append(button); row.append(identity);
+    for (const value of [dateTime(session.startedAt), duration(session.connectedSeconds), session.status]) {
+      const cell = document.createElement("td"); cell.textContent = value; row.append(cell);
+    }
+    container.append(row);
+  }
+  if (!container.children.length) tableMessage(container, 4, "No sessions yet.");
+}
+
 async function loadDashboard() {
   try {
     const data = await fetchDashboard();
+    const wasHidden = elements.dashboard.hidden;
     elements.status.textContent = "Owner access verified.";
     elements.dashboard.hidden = false;
+    if (wasHidden && location.hash === "#users") void loadUsers();
     elements.signOut.hidden = false;
     renderRange(elements.today, data.ranges.today, true);
     renderRange(elements.week, data.ranges.days7);
     renderRange(elements.month, data.ranges.days30);
     renderFunnel(data.funnel);
+    const sales = $("overviewSalesMetrics");
+    sales.replaceChildren();
+    for (const [label, item] of [
+      ["Account signups", data.funnel.accountSignups],
+      ["Checkouts created", data.funnel.checkoutStarts],
+      ["Paid purchases", data.funnel.purchases]
+    ]) metric(sales, label, item?.available ? number(item.value) : "N/A");
     renderCost(data.cost);
     renderSessions(data.sessions || []);
+    renderRecentPreview(data.sessions || []);
     await loadCreditAdmin();
     elements.generated.textContent = `Generated ${dateTime(data.generatedAt)} · Today resets at 00:00 Europe/Berlin · Active window ${data.activeWindowSeconds} seconds`;
   } catch (error) {

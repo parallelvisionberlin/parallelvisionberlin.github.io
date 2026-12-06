@@ -194,6 +194,7 @@ try{
         document.dispatchEvent(new Event('visibilitychange'));
       });
       assert.equal(submissions,before+1,'One explicit click creates exactly one job while the tab is hidden');
+      await page.waitForFunction(()=>document.getElementById('image-composer-generate').dataset.accepting==='false',undefined,{timeout:3500});
       assert.equal(await generate.getAttribute('data-accepting'),'false','Click feedback ends after preparation and the existing cooldown');
       const job=[...inlineJobs.values()].at(-1),card=page.locator('#history .card[data-job="'+job.id+'"]');
       await card.waitFor({state:'visible'});

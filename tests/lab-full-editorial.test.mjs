@@ -185,7 +185,7 @@ test('Composition remains visible for zero, one and several selected models',()=
 test('Styling matches Identity rhythm while keeping real wardrobe references and direction',()=>{
  const stage=html.slice(html.indexOf('id="panel-style"'),html.indexOf('id="panel-mood"'));
  const styleCss=read('lab/full-editorial-atelier.css');
- assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261206-styling-ios-focus1/);
  assert.match(stage,/id="wardrobe-heading"/);
  assert.match(stage,/id="outfit-gallery"/);
  assert.match(stage,/id="outfit-files"/);
@@ -401,7 +401,7 @@ test('Styling and Generate reuse approved compact Identity stage without changin
  assert.match(documentHtml,/class="stage-visual stage-visual--generate"/);
  assert.match(documentHtml,/<h2 id="settings-heading">Generate<\/h2>/);
  assert.match(documentHtml,/PHOTOGRAPHIC INSPIRATION \/ NOT A PREVIEW/);
- assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
+ assert.match(documentHtml,/full-editorial-atelier\.css\?v=20261206-styling-ios-focus1/);
  assert.match(documentHtml,/id="editorial-generate"/);
  assert.match(documentHtml,/id="editorial-cost"/);
  assert.match(documentHtml,/id="review-model-text"/);
@@ -509,7 +509,7 @@ test('Identity selected model remove circles are not clipped, while Styling open
  assert.match(idFix,/@media\(min-width:801px\)/);
  assert.match(idFix,/#model-thumbs\.editorial-selected-cast\{\s*overflow:visible!important/);
  assert.match(html,/full-editorial-identity-refresh\.css\?v=20261123-thumb-chip-clip1/);
- assert.match(html,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
+ assert.match(html,/full-editorial-atelier\.css\?v=20261206-styling-ios-focus1/);
  assert.match(html,/full-editorial\.js\?v=20261130-location-deck1/);
  assert.match(html,/<p>Build your look\.<\/p>/);
  const approvedCanon=styling.slice(styling.indexOf('/* PVLAB_IDENTITY_CANONICAL_STYLING_20261123'));
@@ -559,7 +559,7 @@ test('Styling uses FINAL approved Identity card rules rather than superseded sty
  assert.match(canon,/width:var\(--editorial-card-width\)!important/);
  assert.match(canon,/@media\(min-width:1551px\)/);
  assert.match(canon,/--editorial-card-width:min\(280px,calc\(\(100cqw - 64px - var\(--editorial-reserved-width,0px\)\)\/5\)\)/);
- assert.match(source,/full-editorial-atelier\.css\?v=20261204-shared-cards1/);
+ assert.match(source,/full-editorial-atelier\.css\?v=20261206-styling-ios-focus1/);
 });
 
 test('Identity, Styling and Location share responsive card dimensions and preserve the upload column',()=>{

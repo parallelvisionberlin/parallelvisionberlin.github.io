@@ -1,15 +1,16 @@
+import { processDailyEvent } from "./daily-signal.js";
 import Stripe from "stripe";
 import { creditSignalCredits, getSignalCreditBalance } from "./credits.js";
 import { rewardQualifyingReferral } from "./referrals.js";
 import { hashNinaMetaEmail, sendNinaMetaEvent } from "./meta-capi.js";
 
-const PACK_DEFINITIONS = Object.freeze({
-  signal_60: Object.freeze({ packId: "signal_60", credits: 60, amountEurCents: 350, stripePriceId: "price_1UAJ2o5JckUXomBnKOtBxCAV", enabled: true }),
-  signal_150: Object.freeze({ packId: "signal_150", credits: 150, amountEurCents: 899, stripePriceId: "price_1UD2BH5JckUXomBnDg3gEbJS", enabled: true }),
-  signal_300: Object.freeze({ packId: "signal_300", credits: 300, amountEurCents: 1599, stripePriceId: "price_1UD2BP5JckUXomBnRm5cSScY", enabled: true }),
-  signal_600: Object.freeze({ packId: "signal_600", credits: 600, amountEurCents: 2799, stripePriceId: "price_1UD2BW5JckUXomBnZUbqS4kE", enabled: true }),
-  signal_1200: Object.freeze({ packId: "signal_1200", credits: 1200, amountEurCents: 5499, stripePriceId: "price_1UD2Bd5JckUXomBnXUEMBTXm", enabled: true })
-});
+const PACKS = [
+  [200,1199,"price_1UiIdI5JckUXomBn64ofGfax"],
+  [300,1599,"price_1UD2BP5JckUXomBnRm5cSScY"],
+  [600,2799,"price_1UD2BW5JckUXomBnZUbqS4kE"],
+  [1200,4999,"price_1UiIdJ5JckUXomBnlZgmThM6"],
+  [3000,9999,"price_1UiIdJ5JckUXomBn7UoO4Tjs"]
+];
 
 const CHECKOUT_SESSION_ID_PATTERN = /^cs_[A-Za-z0-9_]+$/;
 
@@ -22,8 +23,14 @@ export class StripePurchaseError extends Error {
   }
 }
 
-export function signalCreditCatalog() {
-  return Object.fromEntries(Object.values(PACK_DEFINITIONS).map(definition => [definition.packId, { ...definition }]));
+export function signalCreditCatalog(env = {}) {
+  const enabled = new Set((env.NINA_ENABLED_PACKS ?? "signal_300,signal_600").split(","));
+  const test = /^(sk|rk)_test_/.test(env.STRIPE_SECRET_KEY || "");
+  return Object.fromEntries(PACKS.map(([credits, amountEurCents, livePrice]) => {
+    const packId = "signal_" + credits;
+    const stripePriceId = test ? env["STRIPE_PRICE_" + packId.toUpperCase()] : livePrice;
+    return [packId, {packId, credits, amountEurCents, stripePriceId, enabled: enabled.has(packId) && Boolean(stripePriceId)}];
+  }));
 }
 
 function configuredPack(env, packId) {
@@ -33,12 +40,21 @@ function configuredPack(env, packId) {
   return pack;
 }
 
-function stripeClient(env) {
+export function stripeClient(env) {
   if (!env.STRIPE_SECRET_KEY) throw new StripePurchaseError("stripe_not_configured", "Signal Credit purchases are unavailable", 503);
   return new Stripe(env.STRIPE_SECRET_KEY, {
     httpClient: Stripe.createFetchHttpClient(),
     maxNetworkRetries: 2
   });
+}
+
+export async function verifySalePrice(stripe,id,cents,monthly=false) {
+  const price = await stripe.prices.retrieve(id);
+  if (!price.active || price.id !== id || price.currency !== "eur" || price.unit_amount !== cents ||
+      (monthly ? price.type !== "recurring" || price.recurring?.interval !== "month" || price.recurring?.interval_count !== 1
+        : price.type !== "one_time")) {
+    throw new StripePurchaseError("price_unavailable","Checkout price is unavailable",503);
+  }
 }
 
 function checkoutBase(origin) {
@@ -131,6 +147,7 @@ export async function createSignalCreditCheckout(env, identity, packId, origin, 
   let session;
   try {
     stripe = client || stripeClient(env);
+    await verifySalePrice(stripe,pack.stripePriceId,pack.amountEurCents);
     session = await stripe.checkout.sessions.create({
       mode: "payment",
       line_items: [{ price: pack.stripePriceId, quantity: 1 }],
@@ -201,7 +218,9 @@ function paymentIntentId(session) {
 }
 
 async function validatePaidSession(env, stripe, eventSession, purchase) {
-  const pack = configuredPack(env, purchase.pack_id);
+  // The row is the immutable server quote. Retired packs and old prices still settle.
+  const pack = {packId: purchase.pack_id, credits: purchase.credits,
+    stripePriceId: purchase.stripe_price_id, amountEurCents: purchase.amount_total};
   const session = await stripe.checkout.sessions.retrieve(eventSession.id, { expand: ["line_items.data.price"] });
   const lineItems = session?.line_items?.data;
   const line = Array.isArray(lineItems) && lineItems.length === 1 ? lineItems[0] : null;
@@ -299,6 +318,11 @@ export async function reconcileSignalCreditCheckout(env, identity, sessionId, cl
 export async function processStripeEvent(env, event, client = null) {
   const session = event?.data?.object;
   const stripe = client || stripeClient(env);
+  if (env.NINA_DAILY_SCHEMA === "true") {
+    const result = await processDailyEvent(env, event, stripe);
+    if (result) return result;
+  }
+  if (session?.mode === "subscription") return {ignored:true};
   if (event.type === "checkout.session.completed") {
     if (session?.mode !== "payment" || session?.payment_status !== "paid") return { fulfilled: false, status: "open" };
     return fulfillPaidSession(env, stripe, session);
@@ -323,6 +347,9 @@ export async function verifyAndProcessStripeWebhook(env, rawBody, signature, cli
     );
   } catch {
     throw new StripePurchaseError("invalid_signature", "Invalid Stripe signature");
+  }
+  if (event.livemode !== /^(sk|rk)_live_/.test(env.STRIPE_SECRET_KEY || "")) {
+    throw new StripePurchaseError("invalid_mode","Unexpected Stripe event mode");
   }
   return processStripeEvent(env, event, stripe);
 }

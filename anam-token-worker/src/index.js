@@ -1,3 +1,7 @@
+export { DailyDeadline } from "./daily-deadline.js";
+import { cancelDailyForDeletion, dailyCheckout, dailyPortal, dailyState } from "./daily-signal.js";
+import { refreshDailyReservation, reserveDailyCall, dailyCallAction } from "./daily-calls.js";
+import { signalCreditCatalog } from "./stripe.js";
 import { knowledgeToolDescription, optimizeKnowledgeInstructions } from './knowledge-policy.js';
 import { workspaceEnabled, memoryControls, correctionContext, saveMemoryControl, MemoryEditError } from './memory-controls.js';
 import { memoryWorkspace } from './memory-workspace.js';
@@ -411,6 +415,56 @@ async function handleNinaAnalyticsDashboard(request, env, origin) {
   const owner = await authenticateAccountRequest(request, env);
   if (!owner) return jsonResponse({ error: "Account authentication required", code: "sign_in_required" }, 401, origin);
   if (owner.role !== "owner") return jsonResponse({ error: "Owner access required", code: "owner_required" }, 403, origin);
+  const params = new URL(request.url).searchParams;
+  if (params.get("view") === "users") {
+    try {
+      const offset = Number(params.get("offset") || 0);
+      if (!Number.isSafeInteger(offset) || offset < 0 || offset > 1000000) return jsonResponse({ error: "Invalid page" }, 400, origin);
+      const query = (params.get("query") || "").trim().slice(0, 254);
+      const listUrl = new URL("https://api.clerk.com/v1/users");
+      listUrl.searchParams.set("limit", "51");
+      listUrl.searchParams.set("offset", String(offset));
+      listUrl.searchParams.set("order_by", "-created_at");
+      if (query) listUrl.searchParams.set("query", query);
+      if (!env.CLERK_SECRET_KEY) throw new Error("Missing configuration");
+      const response = await fetch(listUrl, { headers: { Authorization: "Bearer " + env.CLERK_SECRET_KEY, Accept: "application/json" }, redirect: "manual", signal: AbortSignal.timeout(15000) });
+      if (!response.ok) throw new Error("Account directory unavailable");
+      const directory = await response.json();
+      if (!Array.isArray(directory)) throw new Error("Invalid directory");
+      const accounts = directory.slice(0, 50).map(account => ({
+        id: account.id,
+        name: [account.first_name, account.last_name].filter(Boolean).join(" "),
+        email: account.email_addresses?.find(item => item.id === account.primary_email_address_id)?.email_address || null,
+        createdAt: account.created_at || null,
+        lastLogin: account.last_sign_in_at || null
+      }));
+      if (accounts.length) {
+        const ids = accounts.map(account => account.id);
+        const placeholders = ids.map(() => "?").join(",");
+        const result = await env.NINA_MEMORY_DB.prepare(`
+          SELECT u.auth_subject, c.balance,
+            (SELECT COUNT(*) FROM nina_analytics_sessions s WHERE s.user_id = u.id) AS sessions,
+            (SELECT COALESCE(SUM(s.connected_seconds), 0) FROM nina_analytics_sessions s WHERE s.user_id = u.id) AS seconds,
+            (SELECT COALESCE(SUM(p.amount_total), 0) FROM signal_credit_purchases p WHERE p.user_id = u.id AND p.status = 'paid' AND lower(p.currency) = 'eur') AS paid_cents
+          FROM users u LEFT JOIN signal_credit_accounts c ON c.user_id = u.id
+          WHERE u.auth_provider = 'clerk' AND u.auth_subject IN (${placeholders})
+        `).bind(...ids).all();
+        const stats = new Map((result.results || []).map(row => [row.auth_subject, row]));
+        for (const account of accounts) {
+          const row = stats.get(account.id);
+          account.sessions = row?.sessions ?? 0;
+          account.seconds = row?.seconds ?? 0;
+          account.balance = row?.balance ?? null;
+          account.paidCents = row?.paid_cents ?? 0;
+        }
+      }
+      const result = jsonResponse({ accounts, offset, hasMore: directory.length > 50 }, 200, origin);
+      result.headers.set("Cache-Control", "private, no-store");
+      return result;
+    } catch {
+      return jsonResponse({ error: "Account directory temporarily unavailable. Please retry." }, 503, origin);
+    }
+  }
   const sessionId = new URL(request.url).searchParams.get("session");
   if (sessionId) {
     try {
@@ -552,11 +606,18 @@ async function handleSessionToken(request, env, origin) {
     audioInput: audioInputDiagnostics(personaConfig)
   };
   let usage;
-  try { usage = await timing.measure("eligibility", () => createLiveNinaSession(env, identity)); }
+  try { usage = await timing.measure("eligibility", async () => {
+    if (env.NINA_DAILY_SCHEMA === "true" && !owner && identity.account_authenticated) {
+      const reserved = await reserveDailyCall(env, identity.user_id);
+      if (reserved) return reserved;
+    }
+    return createLiveNinaSession(env, identity);
+  }); }
   catch (error) {
     if (error instanceof SignalCreditError && error.code === "insufficient_credits") {
       return jsonResponse({ error: "No Signal Credits", code: "insufficient_credits", balance: 0, remainingSeconds: 0 }, 402, origin);
     }
+    if (error instanceof SignalCreditError) return jsonResponse({error:error.message,code:error.code},409,origin);
     throw error;
   }
   // Recovery after the cumulative greeting allowance is spent stays silent
@@ -566,24 +627,34 @@ async function handleSessionToken(request, env, origin) {
     personaConfig.uninterruptibleGreeting = false;
     delete personaConfig.initialMessage;
   }
+  if (usage.dailyToken) personaConfig.maxSessionLengthSeconds = usage.maxSessionLengthSeconds;
   let anamResponse;
   try {
-    anamResponse = await timing.measure("anamToken", () => fetch("https://api.anam.ai/v1/auth/session-token", {
+    if (usage.deadline) {
+      const gate = env.NINA_DEADLINES.get(env.NINA_DEADLINES.idFromName(usage.sessionId));
+      anamResponse = await gate.fetch("https://internal/prepare", {
+        method: "POST",
+        body: JSON.stringify({ ...usage.deadline, personaConfig })
+      });
+    } else anamResponse = await timing.measure("anamToken", () => fetch("https://api.anam.ai/v1/auth/session-token", {
       method: "POST",
       headers: { "Authorization": `Bearer ${env.ANAM_API_KEY}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ personaConfig })
+      body: JSON.stringify({ personaConfig, ...usage.dailyToken })
     }));
   } catch (error) {
-    if (usage.sessionId) await failLiveNinaSession(env, identity.user_id, usage.sessionId);
+    if (usage.dailyToken) await env.NINA_MEMORY_DB.prepare("UPDATE nina_daily_calls SET used=0 WHERE id=? AND used IS NULL").bind(usage.sessionId).run();
+    else if (usage.sessionId) await failLiveNinaSession(env, identity.user_id, usage.sessionId);
     throw error;
   }
   if (!anamResponse.ok) {
-    if (usage.sessionId) await failLiveNinaSession(env, identity.user_id, usage.sessionId);
+    if (usage.dailyToken) await env.NINA_MEMORY_DB.prepare("UPDATE nina_daily_calls SET used=0 WHERE id=? AND used IS NULL").bind(usage.sessionId).run();
+    else if (usage.sessionId) await failLiveNinaSession(env, identity.user_id, usage.sessionId);
     return jsonResponse({ error: "Unable to start session" }, 502, origin);
   }
   const data = await anamResponse.json();
   if (typeof data.sessionToken !== "string" || !data.sessionToken) {
-    if (usage.sessionId) await failLiveNinaSession(env, identity.user_id, usage.sessionId);
+    if (usage.dailyToken) await env.NINA_MEMORY_DB.prepare("UPDATE nina_daily_calls SET used=0 WHERE id=? AND used IS NULL").bind(usage.sessionId).run();
+    else if (usage.sessionId) await failLiveNinaSession(env, identity.user_id, usage.sessionId);
     return jsonResponse({ error: "Invalid session response" }, 502, origin);
   }
   try { await recordSessionSetup(env,identity.user_id,conversationId,{
@@ -594,6 +665,7 @@ async function handleSessionToken(request, env, origin) {
   console.log("nina_session_startup", JSON.stringify({ ...startupDiagnostics, serverTimingsMs }));
   return jsonResponse({
     sessionToken: data.sessionToken,
+    ...(usage.deadline ? {dailyEngine:true} : {}),
     conversationDiagnosticsEnabled: workspaceEnabled(env),
     ...(conversationId ? { conversationId } : {}),
     usageSessionId: usage.sessionId,
@@ -615,6 +687,10 @@ async function handleLiveNinaUsage(request, env, origin, action) {
   if (!user) return jsonResponse({ error: "Account authentication required", code: "sign_in_required" }, 401, origin);
   const body = await request.json().catch(() => ({}));
   try {
+    if (env.NINA_DAILY_SCHEMA === "true" && user.role !== "owner") {
+      const daily = await dailyCallAction(env,user.id,body.sessionId,action);
+      if (daily) return jsonResponse(daily,200,origin);
+    }
     const result = action === "activate"
       ? await activateLiveNinaSession(env, user, body.sessionId)
       : action === "ready"
@@ -739,6 +815,12 @@ async function handleDelete(request, env, origin) {
   return jsonResponse({ deleted }, 200, origin);
 }
 
+function publicSignalCreditPacks(env) {
+  return Object.values(signalCreditCatalog(env)).map(({ packId, credits, amountEurCents, enabled }) => ({
+    packId, credits, amountEurCents, enabled
+  }));
+}
+
 async function handleSignalCredits(request, env, origin) {
   const identity = await authenticateAccountIdentity(request, env);
   if (!identity) return jsonResponse({ error: "Account authentication required" }, 401, origin);
@@ -747,8 +829,13 @@ async function handleSignalCredits(request, env, origin) {
     if (trial.verificationRequired) {
       return jsonResponse({ error: "Confirm your email to open the signal.", code: "email_verification_required", balance: 0, remainingSeconds: 0 }, 403, origin);
     }
-    const account = trial.account || await getSignalCreditBalance(env, identity.user.id);
-    return jsonResponse({ ...account, remainingSeconds: creditsToSeconds(account.balance), ownerBypass: identity.user.role === "owner" }, 200, origin);
+    const dailySchema = env.NINA_DAILY_SCHEMA === "true" && identity.user.role !== "owner";
+    if (dailySchema) await refreshDailyReservation(env,identity.user.id);
+    const account = (!dailySchema && trial.account) || await getSignalCreditBalance(env, identity.user.id);
+    const daily = env.NINA_DAILY_SCHEMA === "true" ? await dailyState(env,identity.user.id) : null;
+    const balance = account.balance + (daily?.remaining || 0);
+    const packs = publicSignalCreditPacks(env);
+    return jsonResponse({ ...account, balance, walletBalance:account.balance, daily, packs, remainingSeconds: creditsToSeconds(account.balance) + (daily?.remainingSeconds || 0), ownerBypass: identity.user.role === "owner" }, 200, origin);
   } catch (error) {
     if (error instanceof ClerkVerificationError) {
       return jsonResponse({ error: "Unable to confirm email verification.", code: error.code }, 503, origin);
@@ -827,6 +914,11 @@ async function handleSignalCreditCheckout(request, env, origin) {
     const identity = await authenticateAccountIdentity(request, env);
     if (!identity) return jsonResponse({ error: "Account authentication required" }, 401, origin);
     const body = await request.json().catch(() => ({}));
+    if (body?.packId === "daily_signal" || body?.packId === "daily_portal") {
+      if (env.NINA_DAILY_SCHEMA !== "true") return jsonResponse({error:"Daily Signal is unavailable"},503,origin);
+      const response = body.packId === "daily_signal" ? await dailyCheckout(env,identity.user) : await dailyPortal(env,identity.user);
+      return jsonResponse(response,200,origin);
+    }
     const packId = typeof body?.packId === "string" ? body.packId.trim() : "";
     return jsonResponse(await createSignalCreditCheckout(env, identity, packId, origin), 200, origin);
   } catch (error) {
@@ -913,6 +1005,7 @@ async function handleAccountDeletion(request, env, origin) {
   }
   try {
     await verifyClerkUserAvailable(env, identity.clerkUserId);
+    if (env.NINA_DAILY_SCHEMA === "true") await cancelDailyForDeletion(env,identity.user.id);
     await deleteClerkUser(env, identity.clerkUserId);
   } catch (error) {
     if (error instanceof ClerkVerificationError) return jsonResponse({ error: "Account identity deletion failed", code: error.code }, 502, origin);
@@ -1036,6 +1129,15 @@ export default {
     if (!isAllowedOrigin(origin, env)) return jsonResponse({ error: "Origin not allowed" }, 403);
     if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: corsHeaders(origin) });
     try {
+      const engine = /^\/api\/nina\/daily-engine\/([0-9a-f-]{36})\/v1\/engine\/session$/.exec(url.pathname);
+      if (engine && request.method === "POST") {
+        const gate = env.NINA_DEADLINES.get(env.NINA_DEADLINES.idFromName(engine[1]));
+        const reply = await gate.fetch("https://internal/start", {
+          method: "POST",
+          headers: { Authorization: request.headers.get("Authorization") || "" }
+        });
+        return jsonResponse(await reply.json(), reply.status, origin);
+      }
       if(['/api/nina/memory-workspace','/api/nina/journal','/api/nina/catalog','/api/nina/conversation-events','/api/nina/conversation-diagnostics','/api/nina/relationship-reassess'].includes(url.pathname))return await handleMemoryWorkspaceRequest(request,env,origin,url);
       if (url.pathname === "/api/nina/runtime-version" && request.method === "GET") return jsonResponse({ runtimeRevision: RUNTIME_REVISION }, 200, origin);
       if (url.pathname === "/api/nina/runtime-diagnostic" && request.method === "GET") return await handleRuntimeDiagnostic(request, env, origin);
@@ -1058,6 +1160,9 @@ export default {
       if (url.pathname === "/memory/metadata" && request.method === "GET") return handleMetadata(request, env, origin);
       if (url.pathname === "/memory/export" && request.method === "GET") return handleExport(request, env, origin);
       if (url.pathname === "/memory" && request.method === "DELETE") return handleDelete(request, env, origin);
+      if (url.pathname === "/api/nina/credits/catalog" && request.method === "GET") {
+        return jsonResponse({ packs: publicSignalCreditPacks(env) }, 200, origin);
+      }
       if (url.pathname === "/api/nina/credits" && request.method === "GET") return handleSignalCredits(request, env, origin);
       if (url.pathname === "/api/nina/credits/history" && request.method === "GET") return handleSignalCreditHistory(request, env, origin);
       if (url.pathname === "/api/signal-credits/grant" && request.method === "POST") return handleSignalCreditGrant(request, env, origin);

@@ -63,7 +63,7 @@ import {videoUpscaleParameters,inspectUpscaleMp4,inspectUpscaleVideoRanges,quote
 import {SOUL_PRO_MODELS,soulProParameters,soulProEstimateMicros,buildSoulProInput} from './soul-pro.mjs';
 import {findFalRequest} from './fal-recovery.mjs';
 import {falUploadImage} from './fal-storage.mjs';
-import {REFERENCE_ROLES,normalizeReferenceLabel,supportsReferenceGuidance,compileImagePrompt,canUseReferenceGuidance,referenceGuidanceError,builtInMoodReferenceCount} from '../lab/reference-guidance.js';
+import {REFERENCE_ROLES,normalizeReferenceLabel,supportsReferenceGuidance,compileImagePrompt,imagePromptRecords,canUseReferenceGuidance,referenceGuidanceError,builtInMoodReferenceCount} from '../lab/reference-guidance.js';
 import {BERLIN_RAVE_REFERENCES,BERLIN_RAVE_REFERENCE_VERSION} from './berlin-rave-references.mjs';
 import {HONG_KONG_REFERENCES,HONG_KONG_REFERENCE_VERSION} from './hong-kong-references.mjs';
 import {hongKongReferenceError,HONG_KONG_REFERENCE_MANIFEST} from '../lab/hong-kong-reference-policy.js';
@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-05-editorial-reference-verification';
+export const VERSION='pv-lab-2026-12-06-reference-interpretation-v2';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -414,6 +414,10 @@ function parameters(value){
   const hkError=hongKongReferenceError(p,p.referenceRoles?.length||0);if(hkError)fail(400,hkError);
   // Exact Prompt skips optional quality guidance but retains all reference instructions.
   if(p?.type==='image'&&supportsReferenceGuidance(p)&&value?.exactPrompt===true)p.exactPrompt=true;
+  if(supportsReferenceGuidance(p)&&typeof value.customerPrompt==='string'){
+    if(value.customerPrompt.length>5000)fail(400,'Use no more than 5,000 customer prompt characters.');
+    p.customerPrompt=value.customerPrompt;
+  }
   const replacement=normalizeImageReplacement(value?.replacement,p,fail);
   if(replacement){p.replacement=replacement;p.replacementFinalized=false;}
   return p;
@@ -434,6 +438,7 @@ function assembledPrompt(p) {
     const error=referenceGuidanceError(p.referenceRoles,p);if(error)fail(400,error);
     const prompt=compileImagePrompt(p.prompt,p.referenceRoles,p);
     if(prompt.length>5000)fail(400,'Prompt plus automatic reference instructions is too long. Shorten the direction or reference notes.');
+    const records=imagePromptRecords(p,prompt);if(records)Object.assign(p,records);
     return prompt;
   }
   const labels=(p.referenceRoles||[]).slice(0,p.referenceSourceIds?.length||0).map((r,i)=>r.role!=='none'||r.note?'Reference '+(i+1)+(r.name?' ('+r.name+')':'')+': '+(r.role!=='none'?r.role+'. ':'')+r.note:'').filter(Boolean);
@@ -1183,7 +1188,9 @@ async function geminiParts(env,owner,p,referenceSourceIds=[]){
     const obj=await env.LAB_MEDIA.get(a.object_key);if(!obj)fail(404,'A reference image is missing from private storage.');
     const bytes=new Uint8Array(await obj.arrayBuffer());if(bytes.length!==a.bytes||!sniff(bytes,a.mime))fail(409,'A stored reference image failed verification.');
     const label=p.referenceRoles?.[i],note=[label?.role&&label.role!=='none'?label.role:'',label?.note||''].filter(Boolean).join('. ');
-    if(note)parts.push({text:'Reference '+(i+1)+': '+note});
+    // The new shared compiler already contains the ordered, resolved role map
+    // and authored notes. Sending the raw role again could contradict Auto.
+    if(note&&typeof p.customerPrompt!=='string')parts.push({text:'Reference '+(i+1)+': '+note});
     parts.push({inlineData:{mimeType:a.mime,data:standardBase64(bytes)}});
   }
   for(const a of builtIn)parts.push({inlineData:{mimeType:a.mime,data:a.data}});

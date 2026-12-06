@@ -102,6 +102,36 @@ try{
    await page.locator('#outfit-gallery .atelier-look').first().click();
    await page.waitForFunction(()=>document.querySelector('#outfit-gallery .atelier-look').getAttribute('aria-pressed')==='true');
    await assertStylingFooterClearsCards(page);
+   if(width<=600){
+    // Describe must open the native keyboard without triggering WebKit focus zoom.
+    // Chromium checks the 16px threshold, active focus and horizontal layout.
+    // Physical iOS keyboard behavior still requires device verification.
+    await page.locator('[data-style-view="describe"]').click();
+    const focused=await page.locator('#styling-direction').evaluate(field=>({
+      focused:document.activeElement===field,
+      fontSize:parseFloat(getComputedStyle(field).fontSize),
+      clientWidth:document.documentElement.clientWidth,
+      scrollWidth:document.documentElement.scrollWidth
+    }));
+    assert.equal(focused.focused,true,'Describe focuses the existing Styling textarea');
+    assert.ok(focused.fontSize>=16,'Styling textarea avoids automatic iPhone focus zoom: '+JSON.stringify(focused));
+    assert.ok(focused.scrollWidth<=focused.clientWidth+1,'Describe focus does not widen the phone layout');
+    await page.locator('[data-style-view="reference"]').click();
+    assert.equal(await page.locator('#panel-style').getAttribute('data-style-mode'),'reference');
+   }
+   if(width<=600){
+    const cta=await page.locator('#step-next').evaluate(button=>{
+     const label=button.querySelector('.editorial-next-label'),style=getComputedStyle(label),r=label.getBoundingClientRect(),b=button.getBoundingClientRect();
+     return {text:label.textContent,display:style.display,visibility:style.visibility,clip:style.clipPath,opacity:style.opacity,width:r.width,height:r.height,inside:r.left>=b.left-1&&r.right<=b.right+1&&r.top>=b.top-1&&r.bottom<=b.bottom+1};
+    });
+    assert.equal(cta.text,'Continue to location');
+    assert.equal(cta.clip,'none','Phone Styling CTA is not clipped by the casting selector');
+    assert.ok(cta.display!=='none'&&cta.visibility==='visible'&&Number(cta.opacity)>0&&cta.width>40&&cta.height>10&&cta.inside,'Phone Styling CTA visibly fits its button: '+JSON.stringify(cta));
+    const ghost=await page.locator('#styling-selection-home').evaluate(panel=>{
+     const row=panel.querySelector('#outfit-thumbs');return {empty:row.childElementCount===0,display:getComputedStyle(panel).display};
+    });
+    if(ghost.empty)assert.equal(ghost.display,'none','Phone Styling does not reserve an empty secondary thumbnail strip');
+   }
    const styling=await page.locator('#panel-style').evaluate(panel=>({
     hero:panel.querySelector('.stage-visual').getBoundingClientRect().height,
     width:panel.querySelector('.atelier-look').getBoundingClientRect().width,

@@ -1,0 +1,109 @@
+/* Approved PV LAB Character Studio: keep Identity's casting and the existing hero.
+   Only the public selected-character workspace is editorially rearranged. */
+.character-studio .cs-main [hidden]{display:none!important}
+.character-studio .cs-public-preview{
+ display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1.38fr) minmax(0,3.35fr);
+ align-items:center;gap:clamp(16px,1.7vw,32px);margin:18px 0 0;
+ padding-top:16px;border-top:1px solid #303132;
+}
+.character-studio .cs-preview-photo{
+ display:block;position:relative;align-self:stretch;min-height:320px;
+ background:#161719;overflow:hidden;border-radius:3px;cursor:zoom-in;
+}
+.character-studio .cs-preview-photo img{
+ display:block;position:absolute;inset:0;width:100%;height:100%;
+ object-fit:cover;object-position:center 21%;
+}
+.character-studio .cs-preview-details{
+ display:flex;flex-direction:column;justify-content:center;min-width:0;
+ gap:clamp(25px,2.4vw,48px);padding:10px 0;
+}
+.character-studio .cs-preview-details h2{
+ margin:0;color:#f3f0e9;font:750 clamp(42px,4.2vw,72px)/.95 Impact,'Arial Narrow',DM,sans-serif;
+ text-transform:uppercase;letter-spacing:-.02em;
+}
+.character-studio .cs-preview-actions{display:grid;border-top:1px solid #333537}
+.character-studio .cs-preview-action{
+ display:grid;grid-template-columns:30px minmax(0,1fr);align-items:center;gap:12px;
+ width:100%;min-height:58px;padding:13px 3px;border:0;border-bottom:1px solid #303234;
+ border-radius:0;background:transparent;color:#eeeae3;font:650 12px/1.35 DM,Arial,sans-serif;
+ text-align:left;letter-spacing:.065em;cursor:pointer;
+}
+.character-studio .cs-preview-action svg{
+ display:block;width:21px;height:21px;fill:none;stroke:currentColor;
+ stroke-width:1.55;stroke-linecap:round;stroke-linejoin:round;
+}
+.character-studio .cs-preview-action:hover,
+.character-studio .cs-preview-action:focus-visible{color:#fff;background:#ffffff0b}
+.character-studio .cs-preview-action:disabled{opacity:.55;cursor:progress}
+.character-studio #cs-preview-status{min-height:1em;margin:0;color:#ffbaa7;font-size:11px;line-height:1.4}
+.character-studio .cs-view-grid{
+ display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center;
+ gap:clamp(7px,.8vw,13px);min-width:0;
+}
+.character-studio .cs-view-card{
+ position:relative;min-width:0;margin:0;aspect-ratio:2/3;
+ overflow:hidden;border-radius:3px;background-color:#191919;
+}
+.character-studio .cs-view-card img,.character-studio .cs-view-sprite{
+ position:absolute;inset:0;display:block;width:100%;height:100%;
+ object-fit:cover;object-position:center 25%;
+}
+.character-studio .cs-view-sprite{
+ background-image:url('./visuals/character-casting/slate-reference-angles-20261206.webp');
+ background-repeat:no-repeat;background-size:auto 200%;
+}
+.character-studio .cs-view-front{background-position:7% 0}
+.character-studio .cs-view-side{background-position:93% 0}
+.character-studio .cs-view-full-body{background-position:7% 100%}
+.character-studio .cs-view-back{background-position:93% 100%}
+.character-studio #panel-model .editorial-cast-track .cs-card.is-selected img{
+ outline:2px solid #f0eee8;outline-offset:-2px;border-color:#f0eee8;
+}
+.character-studio #panel-model .editorial-cast-track .cs-card.is-selected::before{display:none!important}
+.character-studio #panel-model .cs-create.is-selected{outline:1px solid #f0eee8;outline-offset:-1px}
+.character-studio #cs-create-view{margin:20px 0 0;padding:24px 0 0;border-top:1px solid #353638}
+/* Dedicated fullscreen route remains available from the large preview portrait. */
+.character-studio.cs-fullscreen #cs-profile{max-width:1690px;padding-top:22px}
+.character-studio.cs-fullscreen .cs-profile-hero{min-height:min(65svh,690px);background:#121212}
+.character-studio.cs-fullscreen .cs-profile-hero>img{width:75%;object-position:center 22%}
+.character-studio.cs-fullscreen .cs-profile-hero::after{background:linear-gradient(90deg,#08090a 7%,#08090ae5 24%,#08090a7c 48%,transparent 77%)}
+.character-studio.cs-fullscreen .cs-profile-copy{padding:clamp(16px,3.8vw,52px)}
+.character-studio.cs-fullscreen .cs-profile-copy h1{font-size:clamp(58px,8vw,138px);margin:13px 0}
+.character-studio.cs-fullscreen .cs-profile-copy p:nth-of-type(2){max-width:36ch;line-height:1.6;color:#c2c0bc}
+.character-studio.cs-fullscreen .cs-profile-copy #cs-editorial{background:#f0ede6;color:#101111;border-color:#f0ede6;margin-top:12px}
+.character-studio.cs-fullscreen #cs-public-reference{display:block;margin:32px 0 16px}
+.character-studio.cs-fullscreen #cs-public-reference .cs-refs-head{margin-bottom:20px}
+.character-studio.cs-fullscreen #cs-immersive-views{max-width:1200px;gap:18px}
+/* Desktop Identity-size casting cards, without touching Full Editorial itself. */
+@media(min-width:801px){
+ body.character-studio.editorial-web #editorial-flow{
+  --editorial-rail-height:clamp(290px,calc(33svh + 10px),324px);
+ }
+ body.character-studio.editorial-web #panel-model .cs-hero{height:170px!important;min-height:170px!important}
+ body.character-studio.editorial-web #panel-model .stage-copy{bottom:55px!important}
+ body.character-studio.editorial-web #panel-model .stage-copy h2{
+  font-size:clamp(52px,4.8vw,70px)!important;line-height:.93;margin:7px 0 5px!important
+ }
+ body.character-studio.editorial-web #panel-model .stage-copy p{font-size:12px!important}
+ body.character-studio.editorial-web #panel-model .atelier-workspace{padding-top:8px}
+}
+@media(min-width:801px) and (max-width:1150px){
+ .character-studio .cs-public-preview{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:18px}
+ .character-studio .cs-preview-photo{min-height:320px}
+ .character-studio .cs-view-grid{grid-column:1/-1}
+}
+@media(max-width:800px){
+ .character-studio .cs-public-preview{grid-template-columns:minmax(0,1fr);gap:16px}
+ .character-studio .cs-preview-photo{min-height:0;height:clamp(260px,48svh,400px)}
+ .character-studio .cs-preview-details{gap:15px;padding:4px 0}
+ .character-studio .cs-preview-details h2{font-size:clamp(44px,9vw,66px)}
+ .character-studio .cs-preview-action{min-height:52px;padding:11px 3px;font-size:12px}
+ .character-studio .cs-view-grid{gap:8px;grid-template-columns:repeat(2,minmax(0,1fr))}
+ .character-studio.cs-fullscreen .cs-profile-hero{min-height:440px}
+ .character-studio.cs-fullscreen .cs-profile-hero>img{width:100%;filter:brightness(.7);object-position:center 23%}
+ .character-studio.cs-fullscreen .cs-profile-hero::after{background:linear-gradient(0deg,#08090a 0%,#08090a77 42%,#08090a14 78%)}
+ .character-studio.cs-fullscreen .cs-profile-copy{align-self:flex-end;padding:16px}
+ .character-studio.cs-fullscreen .cs-profile-copy h1{font-size:60px}
+ .character-studio.cs-fullscreen #cs-immersive-views{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+}

@@ -43,10 +43,11 @@ window.testHoldVideo=true;
 const AnamEvent={CONNECTION_ESTABLISHED:'connected',VIDEO_PLAY_STARTED:'playing',CONNECTION_CLOSED:'closed',MESSAGE_HISTORY_UPDATED:'history',MESSAGE_STREAM_EVENT_RECEIVED:'stream',INPUT_AUDIO_STREAM_STARTED:'input'};
 function createClient(){const c={handlers:{},switches:0,addListener(k,f){(this.handlers[k]??=[]).push(f)},removeListener(k,f){this.handlers[k]=(this.handlers[k]||[]).filter(x=>x!==f)},getActiveSessionId(){return 'sdk1'},emit(k,arg){for(const f of [...(this.handlers[k]||[])])f(arg)},startVideo(){window.testHoldVideo=false;this.video._testPlaying=true;this.emit('playing')},async streamToVideoElement(id,stream){this.video=document.getElementById(id);this.video.srcObject=stream;this.emit('input',stream);this.emit('connected');if(!window.testHoldVideo)this.startVideo()},async changeAudioInputDevice(id){this.switches++;this.emit('input',await navigator.mediaDevices.getUserMedia({audio:{deviceId:{exact:id}},video:false}))},async stopStreaming(){this.video?.pause()}};window.testClient=c;return c}
 window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options.body});let data={};
+ if(String(url).endsWith('/api/nina/credits/catalog')) return new Response(JSON.stringify(window.publicCatalog),{status:window.publicCatalog ? 200 : 404});
  if(String(url).includes('/session-token'))data={sessionToken:'t',conversationId:'22222222-2222-4222-8222-222222222222',usageSessionId:'33333333-3333-4333-8333-333333333333',balance:30,remainingSeconds:180,settlementSeconds:30,trialActivationPending:true};
  else if(String(url).includes('/credits/checkout/status'))data={status:window.paymentVerified?'paid':'open',paymentStatus:window.paymentVerified?'paid':'unpaid',sessionId:'cs_test_return',balance:window.paymentVerified?90:30};
  else if(String(url).includes('/credits/checkout'))return new Response(JSON.stringify({error:'Synthetic provider failure'}),{status:502});
- else if(String(url).includes('/credits'))data={balance:window.unrelatedCredits||window.paymentVerified?90:30,remainingSeconds:180,ownerBypass:false};
+ else if(String(url).includes('/credits'))data={balance:window.unrelatedCredits||window.paymentVerified?90:30,remainingSeconds:180,ownerBypass:false,...window.testCatalog};
  else if(String(url).includes('/live/ready'))data={trialActivationPending:true};
  else if(String(url).includes('/live/activate'))data={remainingSeconds:30,settlementSeconds:30,status:'active'};
  else if(String(url).includes('/live/end'))data={remainingSeconds:180,balance:30,status:'ended'};
@@ -55,7 +56,7 @@ window.fetch=async(url,options={})=>{requests.push({url:String(url),body:options
 };
 '''
 # Make lexical helpers testable without touching production exports.
-end='''window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};'''
+end='''window.testRefreshBalance=()=>loadSignalCreditBalance(window.testClerk,true);window.testState=()=>({action:ninaScrimAction,pending:ninaCreditsPurchasePending,web:NINA_WEB_FLOW,disabled:ninaScrimButton.disabled});window.testOpen=openNinaExperience; window.testRender=renderNinaCommerce; window.testCreditOpen=openSignalCreditPurchase; window.testEnd=showSignalEnded; window.testConnect=connectNina;window.testAuthResume=resumeNinaWebAuth;window.testPurchaseReturn=handleSignalCreditReturn;window.testLocation=testLocation;window.testStoreAuth=storeNinaAuthReturn;window.testPurchase=()=>{testLocation.search='?ninaCredits=success&session_id=cs_test_return'; sessionStorage.setItem('nina_signal_credit_checkout_v1',JSON.stringify({sessionId:'cs_test_return',packId:'signal_60',startedAt:new Date().toISOString()}));};void 0;'''
 # Inspect the real pre-call pages with local styles/assets and scripts disabled.
 # No authentication, microphone access, payments or Anam sessions.
 def verify_precall_composition(browser):
@@ -130,6 +131,7 @@ def verify_access_recovery(browser):
     testClerk.session.getToken = async options => scenario === 'token' ? pending() : options?.skipCache ? 'fresh' : 'token';
     const originalFetch = window.fetch;
     window.fetch = async (url, options={}) => {
+      url=String(url);
       const account = url.endsWith('/api/account'), credits = url.endsWith('/api/nina/credits');
       if (!account && !credits) return originalFetch(url, options);
       requests.push({url});
@@ -148,9 +150,38 @@ def verify_access_recovery(browser):
   page.locator('[data-nina-open]').first.dispatch_event('click')
   if mode == 'guest':
    expect(page.locator('#ninaAccess')).to_have_class(re.compile('is-open'))
+   page.evaluate("document.getElementById('ninaAccess').classList.remove('is-open')")
+   page.evaluate("""window.publicCatalog={packs:[{packId:'signal_200', credits:200, amountEurCents:1199, enabled:true}]}""")
+   page.locator('.home-utility-controls [data-nina-buy]').dispatch_event('click')
+   guest_pack=page.locator('[data-pack-id="signal_200"]')
+   guest_signin=page.locator('[data-nina-catalog-sign-in]')
+   expect(guest_signin).to_be_visible()
+   guest_signin.click()
+   page.wait_for_function('window.promptedSignIn')
+   assert page.evaluate("JSON.parse(sessionStorage.getItem('nina_auth_return_v1')).action") == 'credits'
+   page.evaluate("window.promptedSignIn=false")
+   page.locator('.home-utility-controls [data-nina-buy]').dispatch_event('click')
+   expect(guest_pack).to_contain_text('20 MIN')
+   expect(guest_pack).to_contain_text('11.99')
+   guest_pack.click()
+   page.wait_for_function('window.promptedSignIn')
+   assert page.evaluate("JSON.parse(sessionStorage.getItem('nina_auth_return_v1')).action") == 'credits'
+   page.evaluate("testClerk.isSignedIn=true;testClerk.listener()")
+   expect(page.locator('.nina-credits-purchase')).to_be_visible()
+   expect(page.locator('.nina-credits-pack-featured')).to_contain_text('30 MIN')
+   assert not page.evaluate("requests.some(r=>r.url.endsWith('/credits/checkout'))"), page.evaluate("requests")
+
   else:
    expect(page.locator('#ninaEligibilityStatus')).to_contain_text(expected)
    expect(page.locator('#startNina')).to_be_enabled()
+  if mode == 'owner':
+   page.evaluate("window.publicCatalog={packs:[{packId:'signal_200',credits:200,amountEurCents:1199,enabled:true}]}")
+   page.locator('.nina-balance-buy').dispatch_event('click')
+   expect(page.locator('[data-pack-id="signal_200"]')).to_contain_text('11.99')
+   expect(page.locator('.nina-commerce-summary')).to_have_text('Balance temporarily unavailable.')
+   expect(page.locator('[data-nina-catalog-sign-in]')).to_be_hidden()
+   assert not page.evaluate("requests.some(r=>r.url.endsWith('/credits/checkout'))")
+   page.keyboard.press('Escape')
   if mode == 'expired':
    page.locator('#startNina').dispatch_event('click')
    page.wait_for_function('window.promptedSignIn && !testClerk.isSignedIn')
@@ -161,7 +192,7 @@ def verify_access_recovery(browser):
    else:
     page.locator('#startNina').dispatch_event('click')
    expect(page.locator('#ninaEligibilityStatus')).to_contain_text('30 CREDITS')
-  assert not page.evaluate(r"requests.some(r=>/session-token$|checkout|live\//.test(r.url))"), mode
+  assert not page.evaluate(r"requests.some(r=>/session-token$|checkout|live\//.test(r.url))"), (mode,page.evaluate("requests"))
   assert not errors, (mode, errors)
   page.close()
  print('PASS 12 mobile eligibility scenarios', flush=True)
@@ -176,6 +207,10 @@ with sync_playwright() as p:
   page.set_content(html,wait_until='domcontentloaded');page.evaluate(setup+'\n'+trialmodule+'\n'+helper+'\n'+audiohelper+'\n'+mediahelper+'\n'+source+'\n'+end)
   page.locator('.home-utility-controls [data-nina-buy]').click()
   expect(page.locator('.nina-credits-purchase')).to_be_visible()
+  # Measure the standalone desktop dialog, not the live-stage embedded variant.
+  standalone=page.locator('.nina-credits-purchase-panel').evaluate("el=>({width:el.getBoundingClientRect().width,scroll:el.scrollHeight,inner:el.clientHeight})")
+  if width == 1280: assert 540 <= standalone['width'] <= 590, standalone
+  assert standalone['scroll'] <= standalone['inner'] + 2, standalone
   page.locator('.nina-credits-purchase-close').click()
   page.evaluate('testOpen()');page.wait_for_timeout(200)
   page.locator('.nina-balance-buy').click()
@@ -236,11 +271,57 @@ with sync_playwright() as p:
   page.locator('#ninaScrimButton').click();page.wait_for_timeout(200)
   expect(page.locator('.nina-credits-purchase')).to_be_visible()
   assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==0
+  featured=page.locator('.nina-credits-pack-featured[data-pack-id="signal_300"]')
+  expect(featured).to_contain_text('30 MIN')
+  expect(featured).to_contain_text('See price at checkout')
+  expect(page.locator('.nina-commerce-offers button')).to_have_count(2)
+  def refresh_catalog(catalog):
+   page.evaluate("catalog => { window.testCatalog = catalog; return window.testRefreshBalance(); }",catalog)
+  refresh_catalog({'packs':[]})
+  expect(page.locator('.nina-commerce-summary')).to_contain_text('No offers are available')
+  expect(page.locator('.nina-commerce-offers button')).to_have_count(0)
+  refresh_catalog({'packs':[{'packId':'signal_200','credits':200,'amountEurCents':1199,'enabled':False},
+                            {'packId':'signal_300','credits':300,'amountEurCents':1599,'enabled':True}]})
+  expect(featured).to_contain_text('15.99')
+  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_200')
+  expect(page.locator('[data-pack-id="signal_200"]')).to_be_disabled()
+  tier_values=[(200,1199),(300,1599),(600,2799),(1200,4999),(3000,9999)]
+  refresh_catalog({'ownerBypass':True,'daily':{'available':False,'amountEurCents':7999,'status':'none'},
+                   'packs':[{'packId':f'signal_{credits}','credits':credits,'amountEurCents':cents,'enabled':True}
+                            for credits,cents in tier_values]})
+  expect(page.locator('.nina-commerce-summary')).to_contain_text('Owner signal · unmetered')
+  expect(page.locator('.nina-credits-pack-list')).not_to_contain_text('Daily Signal')
+  expect(page.locator('.nina-commerce-offers button')).to_have_count(5)
+  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_200')
+  for credits,cents in tier_values:
+   pack=page.locator(f'[data-pack-id="signal_{credits}"]')
+   expect(pack).to_contain_text(f'{credits//10} MIN')
+   expect(pack).to_contain_text(f'{cents/100:.2f}')
+  # Refreshing wallet/catalog must not tear down the open dialog or its focused purchase controls.
+  page.evaluate("""() => {
+    window.__creditOfferNode = document.querySelector('[data-pack-id="signal_300"]');
+    window.testRender();
+    window.testRender();
+    window.testCreditOpen();
+  }""")
+  assert page.evaluate("document.querySelector('[data-pack-id=\"signal_300\"]') === window.__creditOfferNode")
+  assert page.locator('.nina-credits-purchase').is_visible()
+  page.locator('.nina-credits-purchase-close').click()
+  page.evaluate("window.testRender();window.testRender()")
+  expect(page.locator('.nina-credits-purchase')).to_be_hidden()
+  page.evaluate("window.testCreditOpen()")
+  expect(page.locator('.nina-credits-purchase')).to_be_visible()
+  # Full catalog may be embedded in the caller's smaller live stage; retain
+  # its functional visibility check without applying the desktop geometry contract.
+  expect(page.locator('.nina-credits-purchase-title')).to_have_text('Signal Credits')
+  assert page.locator('.nina-credits-pack-featured').evaluate("el => getComputedStyle(el).borderTopWidth") == '1px'
+  page.screenshot(path=str(out/f'nina-credit-packs-{width}.png'))
+  if width == 390: refresh_catalog({})
   page.locator('[data-pack-id="signal_300"]').evaluate('(el)=>{el.click();el.click()}')
   page.wait_for_timeout(200)
   assert page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).length")==1
   checkout=page.evaluate("requests.filter(x=>x.url.includes('/credits/checkout')).at(-1)")
-  assert checkout and json.loads(checkout['body'])['packId']=='signal_300'
+  assert checkout and json.loads(checkout['body'])=={'packId':'signal_300'}
   assert page.locator('.nina-credits-purchase-status').text_content()=='Checkout unavailable. Please try again.'
   # Pure auth resume uses the real production listener and stored return intent.
   page.evaluate("testLocation.search=''; document.getElementById('ninaOverlay').classList.remove('is-open');testStoreAuth('signal');testClerk.listener()")

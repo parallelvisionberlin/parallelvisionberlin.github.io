@@ -103,7 +103,7 @@ test("newsletter menu follows authenticated account role and resets on logout", 
     ninaAccountShell:null,ninaAccountLoggedOut:null,ninaAccountLoggedIn:null,
     ninaCreditsUserId:"user-a",ninaCreditsRequest:0,ninaCreditsBalance:null,
     ninaCreditsLoadPromise:null,ninaCreditsLoadUserId:"",ninaOwnerBypass:false,
-    clearSignalCreditSnapshot(){},syncNinaAccountCreditActions(){},
+    clearSignalCreditSnapshot(){},syncNinaAccountCreditActions(){},renderNinaCommerce(){},
     ninaSignalCredits:null,ninaLiveTime:null,ninaAccountPanel:null
   };
   vm.createContext(state);

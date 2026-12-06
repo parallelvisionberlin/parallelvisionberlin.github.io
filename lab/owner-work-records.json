@@ -7669,8 +7669,8 @@
       "title": "ALTER Skin and Light masters and Full Editorial completion",
       "component": "Studios",
       "status": "needs_verification",
-      "summary": "Skin is published and independently verified from the recovered final approved December 3 package. All 24 public files match their approved source hashes. Full Editorial parity, Platform and explicit ALTER expansion were already published and remain verified. Four native high-resolution Light originals remain unlocated.",
-      "nextAction": "Recover the exact native high-resolution Daylight, Soft studio, Low key and Window photographs. Skin release #907 is merged, published and independently verified. Retain the eight approved Light options and reuse the completed source/browser evidence.",
+      "summary": "Skin is published and independently verified from the recovered final approved December 3 package. All 24 public files match their approved source hashes. Full Editorial parity, Platform and explicit ALTER expansion were already published and remain verified. The owner has now approved a new eight-photograph Light collection, superseding recovery of the previous images. Integration is staged for release verification.",
+      "nextAction": "Verify the approved Light collection candidate, then publish and independently verify the new card and full-preview bytes. Skin release #907 remains published and independently verified.",
       "baselineSha": "5ed03afc26928b9e1e0a23239fbd74da901f60b6",
       "reviewedSha": "fd5c05cd0f0195dd75ceee085d71036b2e5b669a",
       "branch": "fix/alter-catalog-cache-20261107",
@@ -7678,6 +7678,10 @@
         "lab/beauty.html",
         "lab/beauty-category-labels.css",
         "lab/visuals/beauty/atelier/skin-20261203",
+        "lab/visuals/beauty/atelier/light-20261205",
+        "lab/beauty-look-catalog.js",
+        "tests/fixtures/alter-light-collection.json",
+        "tests/lab-beauty-light-color-previews.test.mjs",
         "tests/fixtures/alter-skin-collection.json",
         "tests/lab-beauty-skin.test.mjs",
         "tests/lab-beauty-ui.mjs",
@@ -7768,7 +7772,7 @@
         "observedAt": "2026-12-05T01:31:22.320Z",
         "evidenceUrl": "https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/runs/145488348142",
         "limitations": [
-          "Skin deployment 6ddcbfbc-af9d-4b4c-babd-ed7ef17bcc8a is verified. Four native Light masters remain unlocated.",
+          "Skin deployment 6ddcbfbc-af9d-4b4c-babd-ed7ef17bcc8a is verified. The newly approved Light candidate still requires release verification.",
           "Responsive production review used desktop Chromium at 1363 px and 390/320 CSS-pixel frames. Real signed-in provider output and payments were not exercised."
         ]
       },
@@ -7831,13 +7835,11 @@
           ]
         }
       ],
-      "blockers": [
-        "Native high-resolution originals for Light Daylight, Soft studio, Low key and Window remain unlocated after saved-file, conversation and repository recovery. Current recovered delivery files are 444 × 278."
-      ],
+      "blockers": [],
       "doNotRepeat": [
         "Reuse published #1329 Platform, #1332 three-deck parity and #1303/#1306/#1309 ALTER layout implementations.",
         "The final December 3 Skin release has specific later approval. Do not block it using the earlier common-model draft.",
-        "Retain the eight approved Light photographs while recovering their exact native masters.",
+        "The December 5 owner-approved eight-image Light redesign supersedes the old photographs and recovery work. Preserve its exact masters and delivery files.",
         "The separate production stability work and its administrative/provider blockers are outside this task."
       ],
       "updatedAt": "2026-12-05T01:35:25Z"
@@ -8286,9 +8288,9 @@
       "title": "Immediate Image Deck preparation in the result card",
       "component": "Image / queue / cancellation",
       "status": "needs_verification",
-      "summary": "Replace the normal Image Deck's five-second floating hold with its existing local result cards. Generate is one click; a read-only preparation can be cancelled before the paid handoff. A batch can cancel its unsent remainder without touching submitted jobs. No change to Worker pricing, authorization or accounting.",
-      "nextAction": "Run and inspect the protected checks and the focused held-quote browser tests on Chromium and WebKit. Confirm the current main integration before merging. Verify the Cloudflare deployment and production asset bytes separately.",
-      "updatedAt": "2026-12-05",
+      "summary": "Replace the normal Image Deck's five-second floating hold with its existing local result cards. Generate is one click with lightweight feedback; read-only preparation can be cancelled explicitly before the paid handoff. A hidden but open browser tab does not cancel. A batch can cancel its unsent remainder without touching submitted jobs. No change to Worker pricing, authorization or accounting.",
+      "nextAction": "Validate the reconciled candidate on protected customer safety, approved Image UI, credit purchase, focused Chromium/WebKit hidden-tab/held-quote tests and exact main baseline. Verify release and Cloudflare Pages asset bytes separately. Investigate normal Nano Banana 2.1/Pro durable acknowledgement: the current /api/gemini/jobs Worker awaits Google generation and saving, and the existing fast handoff excludes Gemini. Target immediate visual response and roughly one-second composer availability with valid capacity and authorization; do not unlock paid concurrency without atomic reservation/spend and uncertain-job recovery verification. Reuse existing infrastructure.",
+      "updatedAt": "2026-12-06",
       "baselineSha": "253613248311f2707dc15c4daf2168cf5cf718d3",
       "reviewedSha": null,
       "branch": "fix/image-deck-inline-preparation",
@@ -8321,7 +8323,7 @@
         {
           "label": "Mock browser handoff",
           "result": "not_run",
-          "scope": "Owner and customer, Seedream and PV Still, 390/1440px, held quote cancellation, pagehide, one submission, no five-second hold, queued/running/completed and recovery.",
+          "scope": "Owner and customer, Seedream and PV Still, 390/1440px, held quote cancellation, pagehide, one submission, no five-second hold, queued/running/completed and recovery. Hidden-but-open tab must continue to one paid acknowledgement; Generate feedback ends after the existing cooldown.",
           "source": "tests/lab-first-image-instant-browser.mjs"
         },
         {
@@ -8348,10 +8350,19 @@
           "limitations": [
             "Candidate is not yet verified by GitHub Actions or on production."
           ]
+        },
+        {
+          "kind": "source",
+          "summary": "Hidden-tab cancellation removed and Generate label feedback added in 6bdf2bb63113bbd5f6bbca5afb941e835164828b. New browser assertions are pending validation.",
+          "scope": "Normal Image Deck; actual pagehide and explicit cancellation remain guarded.",
+          "source": "lab/lab.js",
+          "limitations": [
+            "Nano Banana normal Worker still awaits provider completion; no live speed or signed-in generation measurement."
+          ]
         }
       ],
       "blockers": [
-        "Required checks, focused browser verification and production deployment evidence are pending."
+        "Re-run protected and focused browser checks on reconciled head, compare broader failures to current main, and verify production asset bytes. Nano Banana synchronous Worker acknowledgement remains unresolved; no new paid concurrency or provider execution path enabled."
       ],
       "doNotRepeat": [
         "Do not use paid generation to verify preparation or cancellation.",
