@@ -1,3 +1,7 @@
+## 2026-12-06 / Styling tab wording: My Wardrobe
+- Owner approved replacing the ambiguous `My uploads` tab with `My Wardrobe` in Full Editorial → Styling. UI text only; `data-style-view="upload"`, upload control, saved garments, source switching, price/credit logic, and the original deck geometry remain unchanged.
+- Source: `lab/full-editorial.html`; PR and deployment evidence recorded in GitHub. Verify the Cloudflare Pages check and actual public HTML before treating it as live.
+
 ## 2026-11-24 / Styling still differs: real responsive source mismatch, PR #1206
 - Owner reports continued mismatch after multiple CSS parity patches. Identity is locked.
 - Forensic source review confirmed previous fixes still missed **later active Identity desktop breakpoint declarations**. At 801–1550px Identity uses `clamp(215px,18vw,244px)`; at >=1551px it uses `min(280px,calc((100% - 64px)*.2))`. Styling incorrectly used `clamp(211px,17vw,254px)` at all desktop widths.
