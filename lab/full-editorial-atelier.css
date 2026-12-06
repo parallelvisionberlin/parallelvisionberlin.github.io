@@ -1859,7 +1859,7 @@ body.editorial-web #panel-style .editorial-styling-direction-input #styling-dire
   min-height:100px;
  }
  body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-label{
-  display:inline!important;white-space:normal;font-size:13px;
+  display:inline!important;position:static!important;width:auto!important;height:auto!important;overflow:visible!important;clip-path:none!important;white-space:normal;font-size:13px;
  }
  body.editorial-web .flow-main:has(#panel-style:not([hidden])) #step-next .editorial-next-verb{
   font-weight:650;
