@@ -166,6 +166,10 @@ try{
    assert.match(await fashion.locator('#fashion-wardrobe-selected').textContent(),/Mercury Skin/);
    assert.equal(await fashion.locator('#garment-file').inputValue(),'','Curated garment is not a customer-owned upload');
    assert.equal(await fashion.locator('#garment-preview').isVisible(),true);
+   await page.waitForFunction(()=>{
+    const image=document.querySelector('#fashion-studio').shadowRoot.querySelector('#garment-preview');
+    return image.complete&&image.naturalWidth>0;
+   },null,{timeout:10000});
    assert.equal(calls.some(x=>x.path==='/api/uploads'||x.path==='/api/fashion/quote'||x.path==='/api/fashion/submit'),false,'Browsing and selection alone make no paid or upload request');
    await fashion.locator('#fashion-garment-remove').click();
    assert.equal(await fashion.locator('#garment-preview').isVisible(),false);
@@ -324,6 +328,11 @@ try{
    await fashion.locator('.wardrobe-empty-hero').waitFor({state:'visible'});
    assert.equal(await fashion.locator('.wardrobe-item').count(),0,'Zero saved Outfits never becomes fake collections');
    assert.equal(await fashion.locator('.wardrobe-empty-example img').count(),4,'Approved empty composition shows four reference photos');
+   await fashion.locator('.wardrobe-empty-examples').scrollIntoViewIfNeeded();
+   await page.waitForFunction(()=>{
+    const images=[...document.querySelector('#fashion-studio').shadowRoot.querySelectorAll('.wardrobe-empty-example img')];
+    return images.length===4&&images.every(img=>img.complete&&img.naturalWidth>0);
+   },null,{timeout:10000});
    const emptyDesktop=await fashion.locator('#fashion-wardrobe').evaluate(dialog=>{
      const shadow=dialog.getRootNode();
      const header=shadow.querySelector('.wardrobe-dialog-head');
