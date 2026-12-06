@@ -191,7 +191,8 @@ test('Auto uses a requested property and fails closed on unclear intent',()=>{
  const result=resolveAutoReferenceRoles(settings.customerPrompt,refs,settings);
  assert.equal(result.issue,'');
  assert.deepEqual(result.effective.map(ref=>ref.role),['base','outfit','none','body']);
- assert.match(referenceGuidanceError(refs,{customerPrompt:''}),/Reference 2: what should/);
+ assert.match(referenceGuidanceError(refs.slice(0,2),{customerPrompt:''}),/Reference 2: what should/);
+ assert.equal(referenceGuidanceError(refs,{customerPrompt:''}),'','An explicitly assigned Body reference resolves the edit without another dialog.');
  assert.match(compileImagePrompt(settings.customerPrompt,refs,{...settings,engine:'seedream55'}),/Reference 2 \[Clothing/);
 });
 test('empty customer direction stays empty; generated prompt never becomes Reuse input',()=>{

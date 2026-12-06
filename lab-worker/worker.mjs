@@ -72,7 +72,7 @@ import {SYNTHETIC_ROMANCE_REFERENCES,SYNTHETIC_ROMANCE_REFERENCE_VERSION} from '
 import {moodBoardsRoute} from './moodboards.mjs';
 import {moodCreatorRoute} from './mood-creator-service.mjs';
 import {characterPreview as soulCharacterPreview,SOUL_TEXT_MODEL,readyReinterpretCharacter,listCharacters as listSoulCharacters,createDataset as createSoulDataset,createCharacter as createSoulCharacter,deleteCharacter as deleteSoulCharacter,resolveCharacter as resolveSoulCharacter,retryCharacter as retrySoulCharacter,publicDataset as publicSoulDataset,publicWeight as publicSoulWeight,readyCharacter as readySoulCharacter,weightUrl as soulWeightUrl,maintenance as soulMaintenance} from './soul.mjs';
-export const VERSION='pv-lab-2026-12-06-reference-interpretation-v1';
+export const VERSION='pv-lab-2026-12-06-reference-interpretation-v2';
 // Production redeploy sync: PV Soul frontend/backend.
 const UPSCALER = 'spicyapi/image-upscaler-v1/upscale';
 const CONCURRENCY = Object.freeze({image:10,video:3});
@@ -1188,7 +1188,9 @@ async function geminiParts(env,owner,p,referenceSourceIds=[]){
     const obj=await env.LAB_MEDIA.get(a.object_key);if(!obj)fail(404,'A reference image is missing from private storage.');
     const bytes=new Uint8Array(await obj.arrayBuffer());if(bytes.length!==a.bytes||!sniff(bytes,a.mime))fail(409,'A stored reference image failed verification.');
     const label=p.referenceRoles?.[i],note=[label?.role&&label.role!=='none'?label.role:'',label?.note||''].filter(Boolean).join('. ');
-    if(note)parts.push({text:'Reference '+(i+1)+': '+note});
+    // The new shared compiler already contains the ordered, resolved role map
+    // and authored notes. Sending the raw role again could contradict Auto.
+    if(note&&typeof p.customerPrompt!=='string')parts.push({text:'Reference '+(i+1)+': '+note});
     parts.push({inlineData:{mimeType:a.mime,data:standardBase64(bytes)}});
   }
   for(const a of builtIn)parts.push({inlineData:{mimeType:a.mime,data:a.data}});
