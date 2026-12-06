@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync,existsSync,statSync} from 'node:fs';
-import {DOLL_UNIVERSE,DOLL_UNIVERSE_PUBLISHED,PUBLIC_DOLL_IDS,dollMoodLink,prepareDollMoodPrompt} from '../lab/doll-universe-draft.js';
+import {DOLL_UNIVERSE,DOLL_UNIVERSE_PUBLISHED,PUBLIC_DOLL_IDS,dollMoodLink,dollCampaignLink,prepareDollMoodPrompt} from '../lab/doll-universe-draft.js';
 import {MOODS,MOOD_MODELS,moodById} from '../lab/moods.js';
 import {compileImagePrompt} from '../lab/reference-guidance.js';
 const lab=new URL('../lab/',import.meta.url);
@@ -42,8 +42,11 @@ test('all seven direct links select a Mood, never submit a job',()=>{
     const link=new URL(dollMoodLink(id),'https://pvlab.studio');
     assert.equal(link.pathname,'/lab/studio.html');
     assert.deepEqual([...link.searchParams.entries()],[['tool','image'],['mood',id]]);
+    const campaign=new URL(dollCampaignLink(id),'https://pvlab.studio');
+    assert.equal(campaign.pathname,'/lab/moods.html');
+    assert.deepEqual([...campaign.searchParams.entries()],[['mood',id]]);
   }
-  assert.equal(dollMoodLink('unknown'),null);
+  assert.equal(dollMoodLink('unknown'),null);assert.equal(dollCampaignLink('unknown'),null);
 });
 test('all seven recipes preserve optional direction and reject empty or oversized requests',()=>{
   for(const mood of DOLL_UNIVERSE)for(const engine of MOOD_MODELS){
