@@ -113,3 +113,30 @@ export const DOLL_UNIVERSE=Object.freeze([
     "avoid": "unrelated faces, mandatory blonde hair or blue eyes, age changes, unintended body reshaping, added people, unintended nudity, text, logos, watermarks"
   }
 ].map(Object.freeze));
+
+
+// Release gate: enable only after all seven approved cover files are installed
+// and preview/Worker/Studio integration checks pass. Never use public placeholders.
+export const DOLL_UNIVERSE_PUBLISHED=false;
+export const PUBLIC_DOLL_MOODS=Object.freeze(DOLL_UNIVERSE_PUBLISHED?[...DOLL_UNIVERSE]:[]);
+export const PUBLIC_DOLL_IDS=Object.freeze(PUBLIC_DOLL_MOODS.map(m=>m.id));
+export const dollMoodById=id=>DOLL_UNIVERSE.find(m=>m.id===id)||null;
+export const dollMoodLink=id=>dollMoodById(id)?'/lab/studio.html?tool=image&mood='+encodeURIComponent(id):null;
+
+// The existing reference compiler remains authoritative for role and Character
+// interpretation. Do not select the Base face over an assigned Identity.
+export function prepareDollMoodPrompt(input='',id='',amount=85,{engine='seedream55',referenceCount=0,referenceMode='base'}={}){
+  const original=String(input||'').trim(),mood=dollMoodById(id);
+  if(!mood)return {prompt:original,metadata:{},error:'Unknown Doll Universe Mood.'};
+  const intensity=Math.max(1,Math.min(100,Math.round(Number(amount)||mood.defaultIntensity)));
+  const level=intensity<=34?mood.subtle:intensity<=69?mood.moderate:intensity<100?mood.intense:mood.climax;
+  const anchor=referenceCount===0?'Create the subject described by the user.':
+    referenceMode==='references'?'Use each reference only for its assigned role. Identity and Body sources define the resulting person where supplied.':
+    'Use the Base for the scene and pose unless explicitly changed. Assigned Identity and Body sources take priority for the resulting person; otherwise preserve the Base person.';
+  const direction='Create a premium physically manufactured fashion doll, not a human with a cosmetic filter. '+mood.direction+' Strength '+intensity+'/100: '+level+' '+anchor+
+    ' Preserve recognizable facial structure, age, ethnicity, complexion, eye and hair color, physique, and subject count of the resulting person. Adapt material, wardrobe and environment coherently; retain original clothing coverage unless the user explicitly requests otherwise. Do not invent hidden anatomy. Explicit user direction and assigned reference roles override Mood defaults. Cover photographs are illustrative, never identity or provider references. Avoid: '+mood.avoid+'.';
+  const prompt=[original,'PV LAB MOOD / '+mood.name+': '+direction].filter(Boolean).join('\n\n');
+  const budget=engine==='seedreamlite'?3000:5000;
+  return {prompt,metadata:{moodId:id,moodIntensity:intensity,moodOriginalPrompt:original},
+    error:prompt.length>budget?'Direction and Mood exceed '+budget.toLocaleString()+' characters by '+(prompt.length-budget).toLocaleString()+'. Shorten your direction.':(!original&&!referenceCount?'Describe a subject or add an image before generating with a mood.':'')};
+}
