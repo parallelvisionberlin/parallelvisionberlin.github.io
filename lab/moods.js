@@ -693,7 +693,7 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   const aboutButton=panel.querySelector('#composer-moods-about');
   const aboutDetails=panel.querySelector('#composer-moods-explanation');
   const backdrop=panel.parentElement.querySelector('#composer-moods-backdrop');
-  let selected=null,intensity=60,category='All',personalMoods=[],hkVariation='original';
+  let selected=null,intensity=60,category='All',personalMoods=[],hkVariation='original',dollOnly=false;
   const finishPanel=document.createElement('div');finishPanel.hidden=true;
   const finishControls=createFilmFinishControls(finishPanel,{onChange:()=>onChange(),compact:true});
   const controlDeck=panel.querySelector('.moods-controls');
@@ -749,8 +749,10 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   const tabs=new Map(),cards=new Map();
   for(const name of [...MOOD_DISCOVERY_GROUPS,'My Moods']){
     const tab=document.createElement('button');tab.type='button';tab.className='moods-filter';tab.textContent=name;
-    tab.onclick=()=>{category=name;grid.scrollTop=0;render();fitGridViewport();fitPanelViewport();};filters.append(tab);tabs.set(name,tab);
+    tab.onclick=()=>{category=name;dollOnly=false;grid.scrollTop=0;render();fitGridViewport();fitPanelViewport();};filters.append(tab);tabs.set(name,tab);
   }
+  const dollFilter=PUBLIC_DOLL_MOODS.length?document.createElement('button'):null;
+  if(dollFilter){dollFilter.type='button';dollFilter.className='moods-filter';dollFilter.textContent='Doll Universe';dollFilter.onclick=()=>{category='Transformations';dollOnly=!dollOnly;grid.scrollTop=0;render();fitGridViewport();fitPanelViewport();};filters.append(dollFilter);}
   const emptyPersonal=document.createElement('div');
   emptyPersonal.className='moods-my-empty';emptyPersonal.hidden=true;
   const emptyTitle=document.createElement('strong');emptyTitle.textContent='Your private moodboards';
@@ -762,12 +764,13 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
   function appendMoodCard(mood,onChoose){
     const card=document.createElement('button');card.type='button';card.className='moods-card';
     card.setAttribute('aria-label','Select '+mood.name);if(!onChoose)card.setAttribute('aria-pressed','false');
+    if(mood.collection)card.dataset.moodCollection='doll-universe';
     card.title=mood.description;card.setAttribute('aria-description',moodDiscoveryGroup(mood.id)?mood.description+' '+moodDiscoveryDisclosure(mood.id):mood.description);
     const media=document.createElement('span');media.className='moods-card-media moods-look-'+mood.id;
     const image=document.createElement('img');image.src=moodPreviewURL(mood);image.onerror=()=>{image.onerror=null;image.src=mood.preview;};image.alt='';image.loading='lazy';image.decoding='async';media.append(image);
     const info=document.createElement('span');info.className='moods-card-copy';
     const title=document.createElement('strong');title.textContent=mood.name;
-    const subtitle=document.createElement('small');subtitle.textContent=onChoose?mood.description:mood.ownerOnly?'PV Soul · Owner test':captions[mood.id]||mood.description;info.append(title,subtitle);
+    const subtitle=document.createElement('small');subtitle.textContent=onChoose?mood.description:mood.ownerOnly?'PV Soul · Owner test':captions[mood.id]||(mood.collection?mood.collection+' · '+mood.description:mood.description);info.append(title,subtitle);
     card.append(media,info);
     if(onChoose)card.onclick=onChoose;else card.onclick=()=>{selected=selected===mood.id?null:mood.id;if(mood.ownerOnly&&!getOwner()){selected=null;render();return;}if(selected==='hong-kong-nights'){hkVariation='original';finishControls.set(HONG_KONG_FILM_FINISH);}if(selected&&mood.defaultIntensity)intensity=mood.defaultIntensity;if(selected&&mood.ownerOnly)chooseEngine('soul2');render();fitPanelViewport();onChange({selectedMood:true});};
     grid.append(card);cards.set(mood.id,card);
@@ -794,12 +797,13 @@ export function createMoodSelector({panel,button,getEngine,getOwner=()=>false,ch
     const nightFlashFinishCard=cards.get(nightFlashFinishId);
     if(nightFlashFinishCard)nightFlashFinishCard.hidden=!getOwner()||!['All','Photography'].includes(category);
     for(const [name,tab] of tabs){tab.classList.toggle('is-selected',category===name);tab.setAttribute('aria-pressed',String(category===name));}
+    if(dollFilter){dollFilter.hidden=category!=='Transformations';dollFilter.style.display=dollFilter.hidden?'none':'';dollFilter.classList.toggle('is-selected',dollOnly);dollFilter.setAttribute('aria-pressed',String(dollOnly));}
     for(const mood of [...MOODS,...(getOwner()?OWNER_MOODS:[]),...personalMoods]){
       const key=mood.category==='My Moods'?'custom:'+mood.id:mood.id,card=cards.get(key);
       if(!card)continue;
       const group=mood.category==='My Moods'?'My Moods':moodDiscoveryGroup(mood.id)||
         (mood.category==='Experimental'?'Transformations':mood.category==='Analog'?'Photography':mood.category);
-      const hidden=category!=='All'&&category!==group;
+      const hidden=(category!=='All'&&category!==group)||(dollOnly&&mood.collection!=='Doll Universe');
       card.hidden=hidden;if(card.customWrap)card.customWrap.hidden=hidden;
       card.classList.toggle('is-selected',key===selected);
       card.setAttribute('aria-pressed',String(key===selected));
