@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_IDS} from './doll-universe-draft.js';
 import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
 import {takeModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
@@ -2241,9 +2242,9 @@ $('image-composer-generate')?.addEventListener('click',event=>{
 },true);
 window.addEventListener('pv-inspiration-concept',event=>{
   const scene=event.detail;
-  if(!scene||typeof scene.prompt!=='string'||!scene.prompt.trim()||!owner
+  if(!scene||typeof scene.prompt!=='string'||(!scene.prompt.trim()&&!PUBLIC_DOLL_IDS.includes(scene.moodId))||!owner
     ||tool!=='image'||busy||imageSubmissionPending||$('lab-welcome-start')?.hidden)return;
-  const text=scene.prompt.slice(0,5000);
+  const text=(PUBLIC_DOLL_IDS.includes(scene.moodId)?$('prompt').value:scene.prompt).slice(0,5000);
   ++inspirationSceneRevision;
   inspirationScenePending=false;
   $('image-composer-generate')?.classList.remove('scene-reference-pending');
