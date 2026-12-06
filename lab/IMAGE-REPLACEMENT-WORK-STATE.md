@@ -1,3 +1,12 @@
+## Image Studio reference interpretation candidate, 2026-12-06
+
+- Existing PR #1380, branch `fix/image-reference-interpretation-20261206`; current main baseline `0f09956a55b7495517445e2c8c1e6210f85126d6`. No second PR.
+- Implemented property-specific reference operations (whole person, face, body, clothing, environment, style, lighting, explicit combined properties), deterministic Auto with explicit role precedence and targeted ambiguity handling, Character identity priority for compatible Moods, and separate original/enhancement/provider records with original-only Reuse. Existing curated Mood images, authored notes and reference order are retained.
+- Reused the existing private Element visual-profile cache and view metadata; no new analysis service, infrastructure, provider call or paid generation. Historical paid provider records inaccessible in this session: **UNVERIFIED**. Their absence is not a deployment gate for the application correction.
+- Source-level fixture harness: 33/33 focused assertions passed at `46523d45334a11e09ad91f102880d3385fe314dd`. Full Mood/engine/intensity matrix: 307 of 324 fit, no failed Character identity/notes assertions; 17 existing Seedream Lite 3,000-character overflows remain. Prior baseline comparison of 312 scenarios found 41 newly introduced overflows removed, 13 older overflows resolved. Authored directions and notes are never truncated to force a provider request.
+- Broad CI baseline had 32 failures on unchanged main: https://github.com/parallelvisionberlin/parallelvisionberlin.github.io/actions/runs/47601887065/job/145931736920. Earlier candidate had four new failures, diagnosed and corrected in the source/test fixtures: invalid saved Character view tags, role-only fallback contract, 80s blank-Base fallback contract and curated Dream Blur style misclassification. Browser fixtures now distinguish Auto from explicit General without removing the no-quote/no-job assertions. Current CI and reviewed Worker release must pass independently before merge.
+- Runtime changes are staged by the existing trusted Worker-first protocol; no changes to deployment controls, migrations, wallet logic, model pricing or approved deck styling. Production publication and signed-in visual fidelity remain **UNVERIFIED** until separately evidenced.
+
 # Image replacement flow
 
 ## Latest verified viewer update, 2026-11-08

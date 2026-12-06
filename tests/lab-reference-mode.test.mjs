@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from '../lab/reference-guidance.js';
+import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError,resolveAutoReferenceRoles,originalImageDirection,imagePromptRecords} from '../lab/reference-guidance.js';
 test('reference-only composition has no inherited base instructions',()=>{
  const roles=[{role:'identity'},{role:'body'},{role:'detail',target:'hair'}].map(normalizeReferenceLabel);
  assert.equal(referenceGuidanceError(roles),'');assert.equal(roles[1].role,'body');
@@ -165,4 +165,76 @@ test('legacy untagged Character photos preserve manual roles and incomplete stor
   const compiled=compileImagePrompt('A portrait.',[ref],{replacement:{scope:'face'}});
   assert.ok(compiled.includes('Use the eyes only.'));
   assert.ok(compiled.includes('facial identity only'));
+});
+
+test('typed direction retains whole-person Character transfer and every saved note',()=>{
+  const group={elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab',elementName:'Test Character',elementCategory:'characters',elementCount:8};
+  const refs=[{role:'base'},...Array.from({length:8},(_,i)=>({...group,role:'identity',elementView:i,note:'Authored view '+i,characterView:['face-front','face-side','body-front','body-back'][i%4]}))];
+  const before=structuredClone(refs);
+  const settings={type:'image',mode:'image',engine:'seedream55',referenceMode:'base'};
+  const direction='Keep the pose; make the lighting softer.';
+  const compiled=compileImagePrompt(direction,refs,settings);
+  assert.match(compiled,/WHOLE-PERSON TRANSFER/);
+  assert.match(compiled,/do not retain or blend the original Base person/i);
+  assert.ok(compiled.includes(direction));
+  for(let i=0;i<8;i++)assert.ok(compiled.includes('Authored view '+i));
+  assert.ok(compiled.length<=5000);
+  assert.deepEqual(refs,before);
+  assert.doesNotMatch(compileImagePrompt('Replace the face only.',refs,settings),/WHOLE-PERSON TRANSFER/);
+  assert.doesNotMatch(compileImagePrompt(direction,refs.map(r=>({...r,roleExplicit:true})),settings),/WHOLE-PERSON TRANSFER/);
+  assert.match(compileImagePrompt(direction,refs,{...settings,moodId:'dreamcore'}),/WHOLE-PERSON TRANSFER/);
+});
+
+test('Auto uses a requested property and fails closed on unclear intent',()=>{
+ const refs=[{role:'base'},{role:'auto'},{role:'none'},{role:'body',roleExplicit:true}];
+ const settings={customerPrompt:'Use reference 2 for clothing.'};
+ const result=resolveAutoReferenceRoles(settings.customerPrompt,refs,settings);
+ assert.equal(result.issue,'');
+ assert.deepEqual(result.effective.map(ref=>ref.role),['base','outfit','none','body']);
+ assert.match(referenceGuidanceError(refs.slice(0,2),{customerPrompt:''}),/Reference 2: what should/);
+ assert.equal(referenceGuidanceError(refs,{customerPrompt:''}),'','An explicitly assigned Body reference resolves the edit without another dialog.');
+ assert.match(compileImagePrompt(settings.customerPrompt,refs,{...settings,engine:'seedream55'}),/Reference 2 \[Clothing/);
+});
+test('empty customer direction stays empty; generated prompt never becomes Reuse input',()=>{
+ const settings={customerPrompt:'',prompt:'An automatic direction'};
+ const records=imagePromptRecords(settings,'REFERENCE MAP\nREQUESTED IMAGE: An automatic direction');
+ assert.equal(records.customerPrompt,'');
+ assert.equal(records.promptEnhancement,records.providerPrompt);
+ assert.equal(originalImageDirection({...settings,...records}).text,'');
+ assert.equal(originalImageDirection({prompt:records.providerPrompt}).text,'');
+ const written={customerPrompt:'A natural portrait',prompt:'A natural portrait'};
+ const first=imagePromptRecords(written,'Reference instructions\nREQUESTED IMAGE: A natural portrait');
+ assert.equal(first.promptEnhancement,'Reference instructions');
+ assert.equal(originalImageDirection({...written,...first}).text,'A natural portrait');
+});
+
+test('Auto does not ask for clarification when references-only composition or a saved Character already resolves the intention',()=>{
+ const base={role:'base'},auto={role:'auto'},character={role:'identity',elementCategory:'characters',elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab'};
+ assert.equal(referenceGuidanceError([auto],{customerPrompt:'',referenceMode:'references',moodId:'dream-blur'}),'');
+ assert.equal(referenceGuidanceError([base,auto,character],{customerPrompt:''}),'');
+ assert.equal(referenceGuidanceError([base,auto],{customerPrompt:'Create a cinematic portrait.'}),'');
+ assert.match(referenceGuidanceError([base,auto],{customerPrompt:'Use reference 2.'}),/what should/);
+ const resolved=resolveAutoReferenceRoles('Copy the lighting and keep the original face.',[base,auto],{});
+ assert.equal(resolved.effective[1].role,'lighting');
+ assert.equal(resolveAutoReferenceRoles('Use reference 2 for clothing.',[base,{role:'body',roleExplicit:true}],{}).effective[1].role,'body');
+});
+test('Operation-specific changes preserve other properties and do not inject the generic Base refinement',()=>{
+ const base={role:'base'};
+ const opts={type:'image',mode:'image',engine:'seedream55',referenceMode:'base',customerPrompt:''};
+ for(const [role,pattern] of [['identity',/FACE-ONLY TRANSFER/],['body',/BODY TRANSFER/],['outfit',/CLOTHING REPLACEMENT/],['room',/ENVIRONMENT REPLACEMENT/],['style',/STYLE TRANSFORMATION/],['lighting',/LIGHTING EDIT/]]){
+   const out=compileImagePrompt('',[base,{role,roleExplicit:true}],opts);
+   assert.match(out,pattern);assert.doesNotMatch(out,/Refine the supplied image conservatively/);
+ }
+ const out=compileImagePrompt('',[base,{role:'identity',roleExplicit:true},{role:'body',roleExplicit:true}],opts);
+ assert.match(out,/ASSIGNED PROPERTY EDIT/);
+ assert.match(out,/Reference 2 \[Identity\]/);assert.match(out,/Reference 3 \[Body\]/);
+});
+
+test('Auto accepts a single named reference in a new composition without a clarification',()=>{
+  const references=[{role:'auto'}];
+  assert.equal(referenceGuidanceError(references,{customerPrompt:'Use reference 1.',referenceMode:'references'}),'');
+  const resolved=resolveAutoReferenceRoles('Copy the lighting.',[{role:'base'},{role:'lighting',roleExplicit:true},{role:'auto'}],{});
+  assert.equal(resolved.issue,'');
+  assert.equal(resolved.effective[1].role,'lighting');
+  assert.equal(resolved.effective[2].role,'auto','Do not duplicate a property already assigned explicitly');
 });

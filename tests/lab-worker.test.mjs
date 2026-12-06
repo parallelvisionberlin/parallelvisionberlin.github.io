@@ -7,7 +7,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {readFileSync} from 'node:fs';
 import worker,{mcpBridge} from '../lab-worker/worker.mjs';
 import {grantVerifiedWelcome} from '../lab-worker/welcome-guard.mjs';
-import {compileImagePrompt} from '../lab/reference-guidance.js';
+import {compileImagePrompt,originalImageDirection} from '../lab/reference-guidance.js';
 import {storedImageDimensions} from '../lab-worker/fal-upscale.mjs';
 import {buildSoulProInput} from '../lab-worker/soul-pro.mjs';
 import {BERLIN_RAVE_REFERENCES} from '../lab-worker/berlin-rave-references.mjs';
@@ -1120,6 +1120,50 @@ test('Seedream 5.5 sends the ordered private Character bytes, angle map and auth
       assert.deepEqual(stored.referenceRoles.slice(1).map(r=>[r.characterView,r.note]),labels.map(r=>[r.characterView,r.note]));
       console.log('Seedream 5.5 mocked Base + '+count+': '+input.image_urls.length+' ordered inputs, '+input.prompt.length+' prompt characters.');
     }
+  }finally{restore();maxPrice=oldPrice;}
+});
+
+test('Seedream 5.5 normal Image persists the exact compiled provider prompt and all ordered Character references without a second enhancement',async()=>{
+  const oldPrice=maxPrice,{staged,restore}=mockOrderedSpicyUploads();
+  createMode='ok';providerState='queued';
+  try{
+    const {env}=fixture();await setup(env);
+    const base=await seedreamTestReference(env,'base.png',90);
+    const ids=[],labels=[];
+    for(let i=0;i<8;i++){
+      ids.push(await seedreamTestReference(env,'view-'+i+'.png',i+1));
+      labels.push({role:'identity',characterView:['face-front','face-side','body-front','body-back'][i],note:'Exact saved note '+i+'.'});
+    }
+    const savedPack=await req(env,'/api/packs',{method:'POST',data:{name:'PVSCENE1|characters|Muse',engine:'seedance',referenceSourceIds:ids,referenceRoles:labels}});
+    assert.equal(savedPack.status,201,await savedPack.clone().text());
+    const pack=await savedPack.json();
+    assert.ok(pack.id,'The saved Character has a real grouped identity');
+    const group={elementId:pack.id,elementName:'Muse',elementCategory:'characters',elementCount:8};
+    const light=await seedreamTestReference(env,'light.png',99);
+    const referenceSourceIds=[base,...ids,light],referenceRoles=[{role:'base'},...labels.map((ref,i)=>({...ref,...group,elementView:i})),{role:'auto'}];
+    const customerPrompt='Use reference 10 for lighting. Keep the Base pose.';
+    const settings={...imageSettings,type:'image',mode:'image',engine:'seedream55',prompt:customerPrompt,customerPrompt,resolution:'1.5k',aspectRatio:'1:1',referenceMode:'base',referenceRoles};
+    maxPrice='0.02';
+    const response=await req(env,'/api/quotes',{method:'POST',data:{settings,referenceSourceIds}});
+    assert.equal(response.status,200,await response.clone().text());
+    const quote=await response.json(),input=quotedRequest.input;
+    assert.equal(quotedRequest.model,'bytedance/seedream-5.5/edit');
+    assert.deepEqual(input.image_urls.map(uri=>staged.get(uri.split('/').at(-1)).bytes.at(-1)),[90,1,2,3,4,5,6,7,8,99]);
+    assert.match(input.prompt,/WHOLE-PERSON TRANSFER/);
+    assert.match(input.prompt,/Reference 10 \[Lighting\]/);
+    assert.equal(input.prompt,compileImagePrompt(customerPrompt,referenceRoles,{...settings,referenceSourceIds}));
+    assert.equal(quote.settings.customerPrompt,customerPrompt);
+    assert.equal(quote.settings.providerPrompt,input.prompt);
+    assert.ok(!quote.settings.promptEnhancement.includes(customerPrompt));
+    const submitted=await req(env,'/api/jobs',{method:'POST',data:{quoteId:quote.id,confirm:true}});
+    assert.equal(submitted.status,202,await submitted.clone().text());
+    const {job}=await submitted.json();
+    const history=await (await req(env,'/api/jobs')).json(),saved=history.jobs.find(x=>x.id===job.id).settings;
+    assert.deepEqual(saved.referenceSourceIds,referenceSourceIds);
+    assert.equal(saved.referenceRoles.at(-1).role,'auto');
+    assert.equal(saved.providerPrompt,input.prompt);
+    assert.equal(originalImageDirection(saved).text,customerPrompt);
+    assert.equal(compileImagePrompt(originalImageDirection(saved).text,saved.referenceRoles,saved),input.prompt);
   }finally{restore();maxPrice=oldPrice;}
 });
 

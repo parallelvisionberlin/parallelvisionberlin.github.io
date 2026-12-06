@@ -210,7 +210,7 @@ try{
   await page.locator('#pack-studio-save').click();
   await page.waitForFunction(()=>document.querySelector('#pack-studio-library-status')?.textContent.includes('saved privately'));
   assert.equal(packs.length,2);
-  assert.deepEqual(packs[1].refs.map(r=>r.role),['base','none','none']);
+  assert.deepEqual(packs[1].refs.map(r=>r.role),['base','none','auto']);
   assert.equal(await page.locator('#reference-list .reference-item').count(),3);
   noPaid();
   const deleteBtn=page.locator('#pack-studio-grid .pack-studio-card-delete').last();
