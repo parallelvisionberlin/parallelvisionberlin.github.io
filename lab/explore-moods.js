@@ -1,3 +1,4 @@
+import {mountDollAtlasCards} from './doll-universe-draft.js';
 import {recoverMoodRead} from './mood-job-recovery.js?v=20261127-recovery1';
 import {localizePrices} from './local-currency.js?v=20261102-1';
 import {moodById} from './moods.js?v=20261018-girard-originals2&old=20261011-midnight-reverie1&hd=20261011&raveBudget=1&editorialHD=2&hongKongStreet=1&moodImageHD=1&raveNight=4&hongKongRefs=4&dreamcore=7&syntheticRefs=1&raveIdentity=1&filmRevision=4&hkContinuity=4&hkScene=5&hkCinematography=1&midnightFlashV2=1&moodLock=20261014-mood-consistency1&berlinCard=20261015&dreamBlur=20261015v1&filmCapture=20261016v2&hkRestore=20261018v1&hkFidelity=20261018v2&hkAtmosphere=20261019v1&hkCanon=20261020v1&hkImage3=20261020v1&hkLight=20261021v10&fisheye=20261020v1&fisheyeCover=20261021v1&hkRefs=20261023two1&dreamBlurBase=20261024v1&fisheyeY2K=20261024v1&eightiesTape=20261024v3&hyperPopMaterial=20261024v1&dreamBlurCover=20261024v1&hkCinema=20261025v1&dreamBlurExposure=20261102v2&cinemaNatural=20261107v1&softPastelV2=20261111a&fallenAngel=20261112a';
@@ -13,6 +14,7 @@ export function moodExploreDestination(moodId,{create=false,handoff=null,moodVar
 }
 function initialize(){
   const $=id=>document.getElementById(id);
+  mountDollAtlasCards($('mc-look-grid'));
   const dialog=$('mc-look-dialog'),zone=$('mc-look-dropzone'),fileInput=$('mc-look-file');
   const direction=$('mc-look-direction'),status=$('mc-look-status');
   const uploadError=$('mc-look-upload-error'),uploadErrorTitle=$('mc-look-upload-error-title'),
