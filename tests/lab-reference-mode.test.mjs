@@ -175,14 +175,14 @@ test('typed direction retains whole-person Character transfer and every saved no
   const direction='Keep the pose; make the lighting softer.';
   const compiled=compileImagePrompt(direction,refs,settings);
   assert.match(compiled,/WHOLE-PERSON TRANSFER/);
-  assert.match(compiled,/Do not retain or blend the original Base person/);
+  assert.match(compiled,/do not retain or blend the original Base person/i);
   assert.ok(compiled.includes(direction));
   for(let i=0;i<8;i++)assert.ok(compiled.includes('Authored view '+i));
   assert.ok(compiled.length<=5000);
   assert.deepEqual(refs,before);
   assert.doesNotMatch(compileImagePrompt('Replace the face only.',refs,settings),/WHOLE-PERSON TRANSFER/);
   assert.doesNotMatch(compileImagePrompt(direction,refs.map(r=>({...r,roleExplicit:true})),settings),/WHOLE-PERSON TRANSFER/);
-  assert.doesNotMatch(compileImagePrompt(direction,refs,{...settings,moodId:'dreamcore'}),/WHOLE-PERSON TRANSFER/);
+  assert.match(compileImagePrompt(direction,refs,{...settings,moodId:'dreamcore'}),/WHOLE-PERSON TRANSFER/);
 });
 
 test('Auto uses a requested property and fails closed on unclear intent',()=>{
@@ -205,4 +205,26 @@ test('empty customer direction stays empty; generated prompt never becomes Reuse
  const first=imagePromptRecords(written,'Reference instructions\nREQUESTED IMAGE: A natural portrait');
  assert.equal(first.promptEnhancement,'Reference instructions');
  assert.equal(originalImageDirection({...written,...first}).text,'A natural portrait');
+});
+
+test('Auto does not ask for clarification when references-only composition or a saved Character already resolves the intention',()=>{
+ const base={role:'base'},auto={role:'auto'},character={role:'identity',elementCategory:'characters',elementId:'f35c9ba6-9f4d-40c5-8535-e3b12b748cab'};
+ assert.equal(referenceGuidanceError([auto],{customerPrompt:'',referenceMode:'references',moodId:'dream-blur'}),'');
+ assert.equal(referenceGuidanceError([base,auto,character],{customerPrompt:''}),'');
+ assert.equal(referenceGuidanceError([base,auto],{customerPrompt:'Create a cinematic portrait.'}),'');
+ assert.match(referenceGuidanceError([base,auto],{customerPrompt:'Use reference 2.'}),/what should/);
+ const resolved=resolveAutoReferenceRoles('Copy the lighting and keep the original face.',[base,auto],{});
+ assert.equal(resolved.effective[1].role,'lighting');
+ assert.equal(resolveAutoReferenceRoles('Use reference 2 for clothing.',[base,{role:'body',roleExplicit:true}],{}).effective[1].role,'body');
+});
+test('Operation-specific changes preserve other properties and do not inject the generic Base refinement',()=>{
+ const base={role:'base'};
+ const opts={type:'image',mode:'image',engine:'seedream55',referenceMode:'base',customerPrompt:''};
+ for(const [role,pattern] of [['identity',/FACE-ONLY TRANSFER/],['body',/BODY TRANSFER/],['outfit',/CLOTHING REPLACEMENT/],['room',/ENVIRONMENT REPLACEMENT/],['style',/STYLE TRANSFORMATION/],['lighting',/LIGHTING EDIT/]]){
+   const out=compileImagePrompt('',[base,{role,roleExplicit:true}],opts);
+   assert.match(out,pattern);assert.doesNotMatch(out,/Refine the supplied image conservatively/);
+ }
+ const out=compileImagePrompt('',[base,{role:'identity',roleExplicit:true},{role:'body',roleExplicit:true}],opts);
+ assert.match(out,/ASSIGNED PROPERTY EDIT/);
+ assert.match(out,/Reference 2 \[Identity\]/);assert.match(out,/Reference 3 \[Body\]/);
 });

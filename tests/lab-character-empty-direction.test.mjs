@@ -43,7 +43,7 @@ test('Character fallback preserves authored directions, Moods, photo-only fideli
  const base={role:'base'},refs=[base,...character()];
  const typed='Keep the room, replace its person with Alma.';
  assert.equal(direction(refs,{typed}),typed);
- assert.equal(direction(refs,{mood:true}),'Create a natural photographic variation of the base image, preserving its subject and overall composition.');
+ assert.equal(direction(refs,{mood:true}),'','A Mood must not inject a Base identity lock over the selected Character');
  assert.equal(direction([base]),AUTO_IMAGE_REINTERPRET_PROMPT);
  assert.equal(direction([base,...character().slice(0,2)]),AUTO_IDENTITY_PERSON_TRANSFER_PROMPT);
  assert.equal(direction(character(),{mode:'references'}),'');
