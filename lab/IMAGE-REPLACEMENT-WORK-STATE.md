@@ -1,3 +1,10 @@
+## Image Studio reference interpretation candidate, 2026-12-06
+
+- Draft PR #1380 on `fix/image-reference-interpretation-20261206`; baseline `0f09956a55b7495517445e2c8c1e6210f85126d6`.
+- Found: the shared compiler enabled whole-person transfer only on blank/default direction, new unassigned photos defaulted to optional General, and Reuse did not have a dedicated original customer field.
+- Candidate adds deterministic Auto interpretation with an ambiguity error, explicit Character transfer priority for typed non-Mood directions, separate original/enhancement/provider prompt records, original-only Reuse, and focused regression assertions. Existing ordered Character attachments and paid submission safeguards are retained.
+- Remaining: full operation-aware compiler and Moods compatibility, complete mocked request review, test results, Worker-first release, Pages asset verification, and historical provider-job integrity checks. No production provider request or credit-consuming test was authorized or performed. This is a draft candidate, not verified or published.
+
 # Image replacement flow
 
 ## Latest verified viewer update, 2026-11-08

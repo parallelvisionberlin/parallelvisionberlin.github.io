@@ -8,7 +8,7 @@ export {referenceRoleAdvisories};
 export const AUTO_IMAGE_REINTERPRET_PROMPT = "Refine the supplied image conservatively into a cleaner, more believable version of the same scene, not a new composition. Treat the actual image as authoritative: preserve its original visual medium, scene, lighting direction, viewpoint, perspective, background, key objects and overall framing. If people are present, keep the same number of people and their recognizable identities, facial features, expressions, skin tones, clothing coverage, relative positions, silhouettes and approximate poses. Keep visible heads, faces, arms, hands, legs and feet anatomically consistent, including overlaps and contact with the environment. Do not invent, duplicate, merge, remove or relocate people, faces, limbs or body parts. If a face, limb or object is partly hidden, keep the original occlusion instead of revealing or reconstructing unseen details. If no people are present, preserve the main subject, object count, shapes, perspective and spatial relationships with the same restraint. Improve only subtle, appropriate image qualities such as tonal balance, color, natural detail, texture, lighting coherence and very minor framing when helpful. Do not assume or change the depicted time of day, location, wardrobe, visual style or narrative. Avoid strong restaging, artificial sharpening, plastic surfaces and generic AI beauty treatment. Explicit user instructions and assigned reference roles take priority. Deliver a faithful refinement of the source, not a substantially different scene.";
 export const AUTO_IDENTITY_PERSON_TRANSFER_PROMPT = "Replace the primary person in the Base photograph with the person in the Identity references. Transfer their face, skin tone, hair color and hairstyle, and body shape and proportions wherever supported by visible photos. Face-only views cannot define the full body. Preserve the Base pose and expression, camera, framing, scene, outfit coverage, objects and other people. Fit clothing naturally to the replacement body. Keep occlusions and anatomy intact. Improve photographic clarity, light integration, color and existing environmental detail without restaging the setting. Avoid identity blending, extra limbs, plastic skin and artificial beautification.";
 export const REFERENCE_ROLES = Object.freeze([
-  ['none','General reference'],['base','Base image'],['identity','Identity'],
+  ['auto','Auto'],['none','General reference'],['base','Base image'],['identity','Identity'],
   ['pose','Pose only'],['body','Body'],['composition','Composition'],['detail','Detail'],
   ['outfit','Clothing'],['object','Object'],['room','Environment'],
   ['style','Style'],['lighting','Lighting'],['custom','Custom instruction']
@@ -28,6 +28,7 @@ const descriptions = Object.freeze({
   style:'Use only the photographic treatment, palette and texture. Do not copy subjects, pose, clothing or scene layout.',
   lighting:'Use only the light direction, softness and color. Do not copy identity, pose, clothing or background.',
   custom:'Use only for the specific instruction below.',
+  auto:'Apply the explicitly requested property only. Do not infer identity or override assigned reference roles.',
   none:'General visual reference. Use only details relevant to the requested image or its specific reference note. Do not replace the base identity, composition, clothing, pose or environment unless the prompt explicitly asks for that change.'
 });
 const compactDescriptions = Object.freeze({
@@ -40,6 +41,7 @@ const compactDescriptions = Object.freeze({
   style:'Use photographic treatment, palette and texture only; not people, pose, clothing or layout.',
   lighting:'Use light direction, softness and color only; not identity, pose or background.',
   custom:'Follow only the attached custom instruction.',
+  auto:'Apply only the intended reference property; do not override assigned roles.',
   none:'General visual reference: optional cues only; never override the Base, specified roles or requested edit.'
 });
 export function supportsReferenceGuidance(p){
@@ -75,6 +77,82 @@ export function normalizeReferenceLabel(x){
   if(REFERENCE_TARGETS[role])label.target=REFERENCE_TARGETS[role].some(([id])=>id===x?.target)?x.target:(role==='outfit'?'full':'');
   return label;
 }
+// Auto is a deterministic interpretation of direction and stored metadata,
+// not a claim that the system has visually analyzed an untagged photograph.
+const autoProperties=[
+  ['identity',/\b(face|facial identity|facial features|rostro|cara)\b/i],
+  ['body',/\b(body|physique|build|silhouette|proportions|cuerpo|silueta|proporciones)\b/i],
+  ['outfit',/\b(outfit|wardrobe|clothes|clothing|garment|dress|jacket|ropa|vestuario|atuendo)\b/i],
+  ['room',/\b(environment|background|location|setting|room|scene|fondo|ubicacion|entorno)\b/i],
+  ['lighting',/\b(lighting|light direction|illumination|iluminacion|luz)\b/i],
+  ['style',/\b(style|aesthetic|palette|color grading|estilo|paleta)\b/i],
+  ['pose',/\b(pose|posture|postura)\b/i],
+  ['composition',/\b(composition|framing|camera angle|composicion|encuadre)\b/i],
+  ['object',/\b(object|prop|product|objeto|producto)\b/i]
+];
+function requestedProperty(value){
+  const text=String(value||'').normalize('NFD').replace(/\p{M}/gu,'');
+  const clauses=text.split(/[.!?;,\n]+/).filter(clause=>
+    /\b(use|match|copy|transfer|apply|adapt|replace|swap|change|take|usar|usa|copia|transfiere|aplica|adapta|reemplaza|cambia|sustituye)\b/i.test(clause)&&
+    !/\b(do not|don't|never|no cambiar|no reemplazar)\b/i.test(clause));
+  const actionable=clauses.join(' ');
+  const person=/\b(?:replace|swap|use|match|transfer|reemplaza|sustituye|usa)\s+(?:(?:the|this|that|same|primary|main|selected|attached|saved|base|original|la|el|este|esta)\s+)*(?:person|woman|man|subject|character|model|persona|mujer|hombre|personaje|modelo)\b/i.test(actionable);
+  const hits=autoProperties.filter(([,pattern])=>pattern.test(actionable)).map(([role])=>role);
+  if(person&&!hits.some(role=>!['identity','body'].includes(role)))return 'person';
+  if(hits.length===2&&hits.includes('identity')&&hits.includes('body'))return 'person';
+  return hits.length===1?hits[0]:'';
+}
+export function resolveAutoReferenceRoles(direction,labels=[],settings={}){
+  const roles=labels.map(normalizeReferenceLabel),text=String(settings.customerPrompt??settings.moodOriginalPrompt??direction??'');
+  const clauses=text.split(/[.!?;\n,]+/),global=requestedProperty(text);
+  const numbered=clauses.some(clause=>/\b(?:reference|ref|photo|image|foto|imagen)\s*#?\s*\d+\b/i.test(clause));
+  const issues=[],wholePersonIndices=[];
+  const effective=roles.map((ref,index)=>{
+    if(ref.role!=='auto')return ref;
+    const named=clauses.filter(clause=>new RegExp('\\b(?:reference|ref|photo|image|foto|imagen)\\s*#?\\s*'+(index+1)+'\\b','i').test(clause)).join(' ');
+    const specific=requestedProperty(named);
+    const metadata={characters:'person',outfits:'outfit',locations:'room',props:'object'}[ref.elementCategory]||
+      (ref.characterView?.startsWith('face-')?'identity':ref.characterView?.startsWith('body-')?'body':'');
+    const note=requestedProperty(ref.note);
+    const resolved=specific||note||metadata||(!numbered?global:'');
+    if(!resolved){
+      issues.push('Reference '+(index+1)+': what should this photograph control? Choose Identity, Body, Clothing, Environment, Lighting, Style or General.');
+      return ref;
+    }
+    if(resolved==='person')wholePersonIndices.push(index);
+    return {...ref,role:resolved==='person'?'identity':resolved,...(resolved==='outfit'?{target:'full'}:{})};
+  });
+  return {effective,issue:issues[0]||'',wholePersonIndices};
+}
+// Historical prompts may lack reliable provenance. Never inject a recognized
+// compiled map into the editor; keep the saved record itself unchanged.
+export function originalImageDirection(settings={}){
+  if(typeof settings.customerPrompt==='string')return {text:settings.customerPrompt,known:true};
+  if(typeof settings.moodOriginalPrompt==='string')return {text:settings.moodOriginalPrompt,known:true};
+  const text=typeof settings.prompt==='string'?settings.prompt:'';
+  if(text===AUTO_IMAGE_REINTERPRET_PROMPT||text===AUTO_IDENTITY_PERSON_TRANSFER_PROMPT)return {text:'',known:false};
+  if(/(?:^|\n)\s*(?:REFERENCE MAP\b|REQUESTED IMAGE:|PV LAB MOOD\s*\/|REVIEWED REPLACEMENT:|ELEMENT CONTINUITY:|WHOLE-PERSON TRANSFER:)/i.test(text))
+    return {text:'',known:false};
+  return {text,known:false};
+}
+// Derive records from the actual compiler output, not a second enhancement pass.
+export function imagePromptRecords(settings,providerPrompt){
+  const original=settings.customerPrompt;
+  if(typeof original!=='string')return null;
+  const authored=original.trim(),final=String(providerPrompt||'');
+  let enhancement=final;
+  if(authored){
+    const marker='REQUESTED IMAGE: '+authored,at=final.lastIndexOf(marker);
+    if(at>=0)enhancement=final.slice(0,at)+final.slice(at+marker.length);
+    else if(final===authored)enhancement='';
+    else if(final.startsWith(authored+'\n'))enhancement=final.slice(authored.length);
+    else if(final.indexOf(authored)>=0&&final.indexOf(authored)===final.lastIndexOf(authored)){
+      const i=final.indexOf(authored);enhancement=final.slice(0,i)+final.slice(i+authored.length);
+    }
+  }
+  return {customerPrompt:original,promptEnhancement:enhancement.trim(),providerPrompt:final};
+}
+
 export function builtInMoodReferenceCount(settings={}){
   if(settings.moodId==='hong-kong-nights')return hongKongReferenceCount(settings);
   return settings.type==='image'&&settings.mode==='image'&&['berlin-rave','dreamcore','synthetic-romance'].includes(settings.moodId)&&['gptimage','seedream55','seedream','seedreamlite','gemini','gemini21'].includes(settings.engine)?3:0;
@@ -84,7 +162,10 @@ export function referenceGuidanceError(labels,settings={}){
   if(settings.moodId!=='hong-kong-nights'&&builtInMoodReferenceCount(settings)&&labels.length>7)return ({'dreamcore':'Dreamcore','synthetic-romance':'Synthetic Romance','berlin-rave':'Berlin Rave'}[settings.moodId])+' accepts up to 7 uploaded photos. Remove a photo or choose another mood.';
   if(labels.filter(r=>r.role==='base').length>1)return 'Choose one Base image. Assign the other references only the properties to copy.';
   if(labels.findIndex(r=>r.role==='base')>0)return 'Move the Base image to Reference 1. The first image also controls the automatic aspect ratio.';
-  // General references are valid without manual labels. Explicit roles remain available for precision.
+  // General is intentionally optional. Auto must have interpretable intent.
+  if(typeof settings.customerPrompt==='string'||typeof settings.prompt==='string'){
+    const auto=resolveAutoReferenceRoles(settings.prompt,labels,settings);if(auto.issue)return auto.issue;
+  }
   for(let i=0;i<labels.length;i++){
     const r=labels[i];
     if(r.role==='detail'&&!r.target)return 'Choose a detail for Reference '+(i+1)+'.';
@@ -225,8 +306,9 @@ export function compileImagePrompt(direction,labels=[],settings={}){
   // automatic Style photographs, or the verbose no-Base wrapper alone can push
   // the complete provider prompt beyond 5,000 characters.
   // Custom references-only workflows start with their detailed role map.
-  const normalized=labels.map(normalizeReferenceLabel);
-  const typedTransfer=typedCharacterTransfer(direction,normalized,settings);
+  const interpretation=resolveAutoReferenceRoles(direction,labels,settings);
+  const normalized=interpretation.effective;
+  const typedTransfer=typedCharacterTransfer(direction,normalized,settings)||(normalized[0]?.role==='base'&&!settings.replacement&&!settings.moodId&&Boolean(String(direction||'').trim())&&interpretation.wholePersonIndices.length>0);
   const {effective:roles,lines,characterContinuity}=characterPromptMap(normalized,settings);
   labels=roles;
   const photoRules=compact=>roles.length?[...lines,characterContinuity&&(compact

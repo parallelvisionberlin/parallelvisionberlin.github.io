@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError} from '../lab/reference-guidance.js';
+import {compileImagePrompt,normalizeReferenceLabel,referenceGuidanceError,resolveAutoReferenceRoles,originalImageDirection,imagePromptRecords} from '../lab/reference-guidance.js';
 test('reference-only composition has no inherited base instructions',()=>{
  const roles=[{role:'identity'},{role:'body'},{role:'detail',target:'hair'}].map(normalizeReferenceLabel);
  assert.equal(referenceGuidanceError(roles),'');assert.equal(roles[1].role,'body');
@@ -183,4 +183,26 @@ test('typed direction retains whole-person Character transfer and every saved no
   assert.doesNotMatch(compileImagePrompt('Replace the face only.',refs,settings),/WHOLE-PERSON TRANSFER/);
   assert.doesNotMatch(compileImagePrompt(direction,refs.map(r=>({...r,roleExplicit:true})),settings),/WHOLE-PERSON TRANSFER/);
   assert.doesNotMatch(compileImagePrompt(direction,refs,{...settings,moodId:'dreamcore'}),/WHOLE-PERSON TRANSFER/);
+});
+
+test('Auto uses a requested property and fails closed on unclear intent',()=>{
+ const refs=[{role:'base'},{role:'auto'},{role:'none'},{role:'body',roleExplicit:true}];
+ const settings={customerPrompt:'Use reference 2 for clothing.'};
+ const result=resolveAutoReferenceRoles(settings.customerPrompt,refs,settings);
+ assert.equal(result.issue,'');
+ assert.deepEqual(result.effective.map(ref=>ref.role),['base','outfit','none','body']);
+ assert.match(referenceGuidanceError(refs,{customerPrompt:''}),/Reference 2: what should/);
+ assert.match(compileImagePrompt(settings.customerPrompt,refs,{...settings,engine:'seedream55'}),/Reference 2 \[Clothing/);
+});
+test('empty customer direction stays empty; generated prompt never becomes Reuse input',()=>{
+ const settings={customerPrompt:'',prompt:'An automatic direction'};
+ const records=imagePromptRecords(settings,'REFERENCE MAP\nREQUESTED IMAGE: An automatic direction');
+ assert.equal(records.customerPrompt,'');
+ assert.equal(records.promptEnhancement,records.providerPrompt);
+ assert.equal(originalImageDirection({...settings,...records}).text,'');
+ assert.equal(originalImageDirection({prompt:records.providerPrompt}).text,'');
+ const written={customerPrompt:'A natural portrait',prompt:'A natural portrait'};
+ const first=imagePromptRecords(written,'Reference instructions\nREQUESTED IMAGE: A natural portrait');
+ assert.equal(first.promptEnhancement,'Reference instructions');
+ assert.equal(originalImageDirection({...written,...first}).text,'A natural portrait');
 });

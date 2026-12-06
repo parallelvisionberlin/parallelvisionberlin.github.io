@@ -342,6 +342,7 @@ export const moodById=id=>ALL_MOODS.find(m=>m.id===id)||OWNER_MOODS.find(m=>m.id
 // This is intentionally presentation-only. Jobs retain the full provider prompt for
 // reproduction, but the viewer and History show only user-authored text.
 export function userFacingImagePrompt(settings={}){
+  if(typeof settings.customerPrompt==='string')return settings.customerPrompt;
   const raw=typeof settings?.prompt==='string'?settings.prompt.trim():'';
   const marker=raw.search(/(?:^|\n)\s*PV LAB MOOD\s*\//i);
   if(settings?.moodId){
