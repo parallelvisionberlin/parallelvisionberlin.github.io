@@ -50,7 +50,7 @@ try{
   };
   assertFit(await measure(),visibleHeight);
   assert.equal(await page.locator('.pv-studios-tile').count(),4);
-  assert.deepEqual(await page.locator('.pv-studios-tile strong').allTextContents(),['ALTER','FashionStudio','FullEditorial','CharacterStudio']);
+  assert.deepEqual(await page.locator('.pv-studios-tile strong').allTextContents(),['CharacterStudio','ALTER','FullEditorial','FashionStudio']);
   assert.equal(await page.locator('.pv-studios-retouch-link').count(),0);
   assert.match(await page.locator('.pv-studios-character-link').getAttribute('href'),/character-studio\.html$/);
   if(width<=900){
@@ -65,7 +65,7 @@ try{
   await page.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);
   await trigger.focus();await page.keyboard.press('ArrowDown');
   assert.equal(await panel.isVisible(),true);
-  assert.equal(await page.locator('.pv-studios-beauty a').evaluate(el=>el===document.activeElement),true,'Keyboard opens at first photo destination');
+  assert.equal(await page.locator('.pv-studios-character-link').evaluate(el=>el===document.activeElement),true,'Keyboard opens at first photo destination');
   await page.keyboard.press('Escape');assert.equal(await panel.isVisible(),false);
   assert.deepEqual(errors,[]);await context.close();
   console.log('PASS Studios menu '+width+'x'+height+', visual viewport '+visibleHeight+': all four cards/labels visible, resize, keyboard and no overflow');
