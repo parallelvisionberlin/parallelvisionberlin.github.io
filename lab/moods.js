@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_MOODS,PUBLIC_DOLL_IDS,prepareDollMoodPrompt} from './doll-universe-draft.js';
 import {WON_KAR_NIGHT,prepareWonKarNight} from './won-kar-night.js?v=20261106v1';
 import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryDisclosure} from './mood-discovery-taxonomy.js?v=20261121-groups1';
 import {prepareSoulNightFlash} from './night-flash-soul.js?v=20261106v1';
@@ -329,7 +330,7 @@ const ALL_MOODS=Object.freeze([
   }
 ]);
 // Keep the public catalogue shared by Studio, My Moods and Mood Creator.
-export const MOODS=ALL_MOODS;
+export const MOODS=Object.freeze([...ALL_MOODS,...PUBLIC_DOLL_MOODS]);
 export const OWNER_MOODS=Object.freeze([WON_KAR_NIGHT]);
 export function moodPreviewURL(mood,{detail=false}={}){
   if(!mood.ownerOnly&&typeof window!=='undefined'&&window.__PV_LAB_NATIVE__===1&&mood.id!=='fisheye-2000'&&mood.mobilePreview!==false)
@@ -338,7 +339,7 @@ export function moodPreviewURL(mood,{detail=false}={}){
 }
 
 export const MOOD_MODELS=Object.freeze(['gptimage','seedream55','seedream','seedreamlite','krea3','gemini','gemini21','qwen3','zspicy']);
-export const moodById=id=>ALL_MOODS.find(m=>m.id===id)||OWNER_MOODS.find(m=>m.id===id)||null;
+export const moodById=id=>MOODS.find(m=>m.id===id)||OWNER_MOODS.find(m=>m.id===id)||null;
 // This is intentionally presentation-only. Jobs retain the full provider prompt for
 // reproduction, but the viewer and History show only user-authored text.
 export function userFacingImagePrompt(settings={}){
@@ -380,6 +381,7 @@ export function prepareMoodPrompt(input='',id='',amount=60,{engine='seedream',re
     return prepareSoulNightFlash(original,intensity,{hasBase:referenceCount===1});
   }
   if(!MOOD_MODELS.includes(engine))return {prompt:original,metadata:{},error:'This image model does not support Moods. Choose Seedream Pro or Lite, Krea 3, Nano Banana, Qwen Image 3.0 or Z-Image Spicy.'};
+  if(PUBLIC_DOLL_IDS.includes(mood.id))return prepareDollMoodPrompt(original,mood.id,intensity,{engine,referenceCount,referenceMode});
   // Maximum optical reinterpretation is isolated to an actual Base photograph.
   if(mood.id==='fallen-angel'){
     if(engine==='zspicy')return {prompt:original,metadata:{},error:'Fallen Angel needs a model with curated image references. Choose Seedream, Nano Banana, Qwen Image or Krea.'};
