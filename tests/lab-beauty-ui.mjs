@@ -100,7 +100,9 @@ try{
   assert.ok(composition.galleryTop>=layout.panel.bottom && composition.galleryScrolls);
   assert.equal(composition.galleryCount,20);
   assert.ok(parseFloat(composition.title)<=46);
-  await page.locator('.beauty-breadcrumb button').click({trial:true});
+  assert.equal(await page.locator('.beauty-breadcrumb').count(),0,'ALTER workspace has no redundant breadcrumb');
+  assert.equal(await page.locator('#beauty-form h1').textContent(),'ALTER Studio');
+  await page.locator('.beauty-header .pv-studios-trigger').click({trial:true});
   assert.equal(await page.locator('link[rel="icon"]').getAttribute('href'),'./branding/pv-mark.png');
   await page.locator('#beauty-generate').click({trial:true});
   await page.screenshot({path:'test-results/beauty-fit-'+width+'x'+height+'.png',fullPage:true});
