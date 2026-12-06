@@ -373,7 +373,7 @@ try{
   assert.equal(await receiver.evaluate(()=>sessionStorage.getItem('pv-lab-editorial-model-token-v1')),null,'The local handoff expires after attachment');
   assert.equal(jobs,before,'Attaching a public character to '+destination+' never submits a generation');
   if(destination==='image')assert.equal(await receiver.locator('#image-reference-mode').inputValue(),'references','Image uses identity references, not an edit of the portrait');
-  if(destination==='video')assert.equal(receiver.locator('#mode-reference').getAttribute('aria-selected'),'true','Video opens Reference mode');
+  if(destination==='video')assert.equal(await receiver.locator('#mode-reference').getAttribute('aria-selected'),'true','Video opens Reference mode');
   await receiver.close();
  }
  console.log('PASS public character attaches to Image and Video through one-use local handoffs, without paid jobs');
