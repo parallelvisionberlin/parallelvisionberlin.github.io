@@ -2663,6 +2663,7 @@ body #ninaOverlay .nina-intro:has(.nina-balance-buy) #ninaEligibilityStatus { bo
   overscroll-behavior: contain;
 }
 .nina-credits-purchase-panel {
+  box-sizing: border-box;
   width: min(568px, 100%);
   max-height: calc(100dvh - 36px);
   padding: 30px 34px 25px;
