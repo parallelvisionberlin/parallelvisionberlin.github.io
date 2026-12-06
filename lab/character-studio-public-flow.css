@@ -63,3 +63,12 @@
  .character-studio.cs-fullscreen .cs-profile-copy h1{font-size:60px}
  .character-studio.cs-fullscreen #cs-immersive-views{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
+
+/* Desktop approved composition. Full Editorial keeps its canonical geometry. */
+@media(min-width:801px){
+ .character-studio #panel-model .cs-hero{height:170px;min-height:170px}
+ .character-studio #panel-model .atelier-workspace{padding-top:8px}
+ .character-studio #panel-model .atelier-cast-gallery .atelier-reference,
+ .character-studio #panel-model .atelier-cast-gallery .editorial-own-cast{height:210px}
+ .character-studio #panel-model .atelier-cast-gallery .atelier-reference img{height:210px;aspect-ratio:auto;object-fit:cover}
+}

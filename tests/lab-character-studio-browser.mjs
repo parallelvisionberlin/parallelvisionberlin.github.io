@@ -93,6 +93,10 @@ try{
   const readsBefore=packReads,rolesBefore=roleReads;
   await page.goto(base+'/lab/character-studio.html');
   assert.equal(await page.locator('#cs-public-gallery .cs-card').count(),10);
+  await page.locator('#cs-preview-name').waitFor();
+  assert.equal(await page.locator('#cs-preview-name').textContent(),'SLATE','Slate is selected without leaving the catalog');
+  assert.equal(await page.locator('#cs-preview-views .cs-view-card').count(),4,'Four Slate display angles are visible');
+  assert.equal(await page.locator('#cs-profile').isVisible(),false,'Fullscreen is a deliberate navigation action');
   assert.equal(roleReads,rolesBefore,'Discovery does not request owner training capabilities');
   const reference=await browser.newPage({viewport:{width,height:900}});
   await reference.route('https://**/*',route=>route.abort());
@@ -119,7 +123,13 @@ try{
   assert.deepEqual(await page.locator('.editorial-cast-pinned').boundingBox(),pinned);
   await page.locator('#cs-public-gallery .is-previous').click();
   assert.deepEqual(actual.font,canonical.font);assert.deepEqual(actual.photo,canonical.photo);
-  assert.deepEqual(actual.boxes,canonical.boxes,'Shared header, rail and card dimensions');
+  if(width>800){
+    assert.deepEqual(actual.boxes[0],canonical.boxes[0],'Shared site navigation remains unchanged');
+    assert.ok(actual.boxes[1][3]>=150&&actual.boxes[1][3]<=185,'The approved Character Studio hero is compact');
+    assert.ok(actual.boxes[3][3]>=195&&actual.boxes[3][3]<=225,'The pinned Create Character tile is compact');
+    assert.ok(actual.boxes[4][3]>=195&&actual.boxes[4][3]<=225,'The casting portraits are compact');
+    for(const i of [2,3,4])assert.equal(actual.boxes[i][0],canonical.boxes[i][0],'The shared horizontal alignment is preserved');
+   }else assert.deepEqual(actual.boxes,canonical.boxes,'Mobile retains the shared canonical geometry');
   await page.waitForFunction(()=>document.querySelector('#cs-private-track img')?.naturalWidth>0);
   assert.equal(await page.locator('#cs-private-gallery').isVisible(),false);
   assert.equal(packReads-readsBefore,1,'Private library and cover preloaded before the first click');
