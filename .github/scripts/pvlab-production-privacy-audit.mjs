@@ -43,13 +43,13 @@ if(!valid){
     for(const f of fields){
       const label=role+' '+f;
       const paths=[pathFor(f,fixture[f])];
-      if(f==='image'||f==='reference')paths.push(paths[0]+'/thumbnail');
+      // Thumbnail GET may generate a new cached derivative; excluded from strict read-only audit.
       for(const [index,path] of paths.entries()){
         const suffix=index?' thumbnail':'';
         const url=root+path;
         let own;
         await check(label+suffix+' owner access',async()=>{own=await classify(url,auth);return (f.endsWith('Job')?own.ok:own.media)?'PASS':'UNVERIFIED';});
-        for(const other of roles.filter(r=>r!==role))await check(label+suffix+' denied to '+other,async()=>{if(!own?.ok)return 'UNVERIFIED';const r=await classify(url,auths[other]);return r.denied?'PASS':r.ok?'FAIL':'UNVERIFIED';});
+        for(const other of roles.filter(r=>r!==role))await check(label+suffix+' denied to '+other,async()=>{if(!(f.endsWith('Job')?own?.ok:own?.media))return 'UNVERIFIED';const r=await classify(url,auths[other]);return r.denied?'PASS':r.ok?'FAIL':'UNVERIFIED';});
         await check(label+suffix+' anonymous denial',async()=>{if(!own?.ok)return 'UNVERIFIED';const r=await classify(url);return r.denied?'PASS':r.ok?'FAIL':'UNVERIFIED';});
         await check(label+suffix+' CDN isolation',async()=>{if(!own?.ok)return 'UNVERIFIED';const again=await classify(url,auth);const anon=await classify(url);return again.ok&&again.cache&&own.cache&&anon.denied?'PASS':anon.ok||!again.cache||!own.cache?'FAIL':'UNVERIFIED';});
       }
@@ -65,21 +65,20 @@ if(!valid){
     await check(role+' provider output URL anonymous access',async()=>{
       const urls=fixture.providerUrls;
       if(!Array.isArray(urls)||!urls.length)return 'UNVERIFIED';
-      let unknown=false;
+      
       for(const value of urls){
         const u=new URL(value);
-        if(u.protocol!=='https:'||u.username||u.password||!/(^|\.)(spicyapi\.ai|higgsfield\.ai|fal\.media|fashn\.ai|cloudfront\.net|r2\.cloudflarestorage\.com)$/.test(u.hostname)){unknown=true;continue;}
-        const response=await request(u.href,undefined,'HEAD');const exposed=media(response);const status=response.status;await discard(response);
+        if(u.protocol!=='https:'||u.username||u.password||!/(^|\.)(spicyapi\.ai|higgsfield\.ai|fal\.media|fashn\.ai|cloudfront\.net|r2\.cloudflarestorage\.com)$/.test(u.hostname)){continue;}
+        const response=await request(u.href,undefined,'HEAD');const exposed=media(response);await discard(response);
         if(exposed)return 'FAIL';
         // HEAD denial does not prove GET denial, and expired fixtures prove little.
-        if(status!==401&&status!==403)unknown=true;
-        else unknown=true;
       }
-      return unknown?'UNVERIFIED':'UNVERIFIED';
+      return 'UNVERIFIED';
     });
   }
   // These require independently approved paths/browser fixtures/provider account policy.
   for(const name of ['Static asset exposure','Browser cache isolation','Provider retention'])report(name,'UNVERIFIED');
 }
+report('Production thumbnail isolation (may create a cached derivative)','UNVERIFIED');
 console.log('Audit complete; no generation, deployment, or mutation performed.');
 process.exitCode=failed?1:incomplete?2:0;
