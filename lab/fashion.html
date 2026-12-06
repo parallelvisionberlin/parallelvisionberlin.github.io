@@ -17,8 +17,8 @@ location.replace(fashionStudioUrl.href);
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Bodoni+Moda:ital,opsz,wght@1,6..96,400&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="./fashion.css?v=20261105-approved-empty1">
-<script type="module" src="./fashion.js?v=20261105-approved-empty1&prior=20261011-no-emoji1&studioAuth=20261015-1&optionalFastReady=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&stability=20261204-1"></script>
+<link rel="stylesheet" href="./fashion.css?v=20261206-unified-wardrobe1">
+<script type="module" src="./fashion.js?v=20261105-approved-empty1&prior=20261011-no-emoji1&studioAuth=20261015-1&optionalFastReady=20261015-1&creditCurrency=20261024v1&publicLabels=20261026&fashionPrice=20261026-inline1&stability=20261204-1&wardrobe=20261206-1"></script>
 <link rel="stylesheet" href="/lab/site-footer.css?v=20261023-focused-tools1">
 </head>
 <body>
@@ -76,11 +76,12 @@ location.replace(fashionStudioUrl.href);
       </span>
       <span class="slot-caption">GARMENT </span>
      </label>
-     <button id="fashion-wardrobe-open" class="wardrobe-launch" type="button" aria-haspopup="dialog" aria-controls="fashion-wardrobe" title="Choose a saved outfit from Elements">
+     <button id="fashion-wardrobe-open" class="wardrobe-launch" type="button" aria-haspopup="dialog" aria-controls="fashion-wardrobe" title="Choose a curated or saved garment">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.45" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5a2 2 0 1 0-2-2"/><path d="m12 5 9 8a1.5 1.5 0 0 1-1 2.6H4A1.5 1.5 0 0 1 3 13l9-8Z"/></svg>
       <span>Wardrobe</span>
      </button>
      <span id="fashion-wardrobe-selected" class="wardrobe-selected" hidden></span>
+     <button id="fashion-garment-remove" class="fashion-garment-remove" type="button" aria-label="Remove garment" hidden>×</button>
     </div>
     <p class="source-note">JPG, PNG, WEBP <span aria-hidden="true">·</span> 20 MB MAX EACH <span aria-hidden="true">·</span> USE IMAGES YOU HAVE RIGHTS TO EDIT</p>
    </section>
@@ -153,9 +154,9 @@ location.replace(fashionStudioUrl.href);
   <dialog id="fashion-wardrobe" class="fashion-wardrobe" aria-labelledby="fashion-wardrobe-title" aria-describedby="fashion-wardrobe-subtitle">
    <div class="wardrobe-dialog-head">
     <div class="wardrobe-heading">
-     <p class="wardrobe-eyebrow">PV LAB <span aria-hidden="true">/</span> PERSONAL ARCHIVE</p>
+     <p class="wardrobe-eyebrow">PV LAB <span aria-hidden="true">/</span> WARDROBE</p>
      <h2 id="fashion-wardrobe-title">The Wardrobe.</h2>
-     <p class="wardrobe-subtitle" id="fashion-wardrobe-subtitle">Your private fashion archive. Saved looks, ready to wear again.</p>
+     <p class="wardrobe-subtitle" id="fashion-wardrobe-subtitle">Explore collections. Select your next look.</p>
     </div>
     <div class="wardrobe-header-actions">
      <button type="button" class="wardrobe-create" id="fashion-wardrobe-new">Add an outfit</button>
@@ -165,13 +166,19 @@ location.replace(fashionStudioUrl.href);
    <div class="wardrobe-dialog-tools">
     <button id="fashion-wardrobe-back" type="button" class="wardrobe-back" hidden>← The Wardrobe</button>
     <div id="fashion-wardrobe-tabs" class="wardrobe-tabs" role="tablist" aria-label="Wardrobe view">
-     <button type="button" class="wardrobe-tab is-active" role="tab" id="fashion-wardrobe-tab-collections" aria-selected="true" aria-controls="fashion-wardrobe-items" data-wardrobe-tab="collections">Collections</button>
+     <button type="button" class="wardrobe-tab is-active" role="tab" id="fashion-wardrobe-tab-curated" aria-selected="true" aria-controls="fashion-wardrobe-items" data-wardrobe-tab="curated">PV LAB Collections</button>
+     <button type="button" class="wardrobe-tab" role="tab" id="fashion-wardrobe-tab-collections" aria-selected="false" aria-controls="fashion-wardrobe-items" data-wardrobe-tab="collections" tabindex="-1">My Wardrobe</button>
      <button type="button" class="wardrobe-tab" role="tab" id="fashion-wardrobe-tab-photos" aria-selected="false" aria-controls="fashion-wardrobe-items" data-wardrobe-tab="photos">All photographs</button>
     </div>
-    <label class="wardrobe-search-wrap"><span class="sr-only">Search saved outfits</span><input id="fashion-wardrobe-search" type="search" placeholder="Search your archive" aria-label="Search saved outfits" maxlength="80"></label>
+    <label class="wardrobe-search-wrap"><span class="sr-only">Search wardrobe</span><input id="fashion-wardrobe-search" type="search" placeholder="Search wardrobe..." aria-label="Search wardrobe" maxlength="80"></label>
    </div>
    <div id="fashion-wardrobe-items" class="wardrobe-items" role="region" aria-label="Saved outfits" aria-live="polite"></div>
-   <p class="wardrobe-footer">PRIVATE ARCHIVE <span aria-hidden="true">/</span> Synced with Elements · Browsing uses no credits</p>
+   <div id="fashion-wardrobe-selection" class="wardrobe-selection" hidden>
+    <img id="fashion-wardrobe-selection-photo" alt="">
+    <div><strong id="fashion-wardrobe-selection-name"></strong><small id="fashion-wardrobe-selection-collection"></small></div>
+    <button id="fashion-wardrobe-use" type="button" class="wardrobe-create">Use this garment <span aria-hidden="true">→</span></button>
+   </div>
+   <p class="wardrobe-footer">PV LAB COLLECTIONS / PRIVATE ARCHIVE · Browsing uses no credits</p>
   </dialog>
   <aside class="result-panel" aria-label="Generation result">
    <div class="section-header result-header"><h2>02 <span>/</span> Result</h2><span>OUTPUT PHOTOGRAPH</span></div>

@@ -804,7 +804,7 @@ async function media(request,env,a) {
   if(partial)h.set('Content-Range',`bytes ${partial.offset}-${partial.offset+partial.length-1}/${obj.size}`);
   return new Response(request.method==='HEAD'?null:obj.body,{status:partial?206:200,headers:h});
 }
-function jobView(j) {const p=JSON.parse(j.params);return {creditCost:j.estimate_microusd>0?(Number.isSafeInteger(p.customerChargeCredits)&&p.customerChargeCredits>=7?p.customerChargeCredits:creditsForJobUsd(j.estimate_microusd/1000000,p)):null,id:j.id,sourceId:j.source_id,settings:JSON.parse(j.params),status:j.state,outputId:j.output_id,estimatedUsd:j.estimate_microusd>0?j.estimate_microusd/1000000:null,settledUsd:j.settled_cost,providerTaskId:j.provider_id,error:j.error,createdAt:j.created_at,updatedAt:j.updated_at};}
+function jobView(j) {const p=JSON.parse(j.params);return {creditCost:j.estimate_microusd>0?(Number.isSafeInteger(p.customerChargeCredits)&&p.customerChargeCredits>=7?p.customerChargeCredits:creditsForJobUsd(j.estimate_microusd/1000000,p)):null,id:j.id,sourceId:j.source_id,settings:JSON.parse(j.params),status:j.state,outputId:j.output_id,estimatedUsd:j.estimate_microusd>0?j.estimate_microusd/1000000:null,settledUsd:j.settled_cost,providerTaskId:j.provider_id,error:p.curatedGarmentId&&j.error?'The Fashion job needs review. Check its status before retrying.':j.error,createdAt:j.created_at,updatedAt:j.updated_at};}
 function safeVideoUrl(value) {
   const u=new URL(value);const host=u.hostname.toLowerCase();
   if(u.protocol!=='https:'||u.username||u.password||(u.port&&u.port!=='443')||!(host==='spicyapi.ai'||host.endsWith('.spicyapi.ai')||host==='higgsfield.ai'||host.endsWith('.higgsfield.ai')||host==='fal.media'||host.endsWith('.fal.media')||host==='cdn.fashn.ai'||host==='media.fashn.ai'||host.endsWith('.r2.cloudflarestorage.com')||host.endsWith('.cloudfront.net')))throw new Error('Unexpected provider output location.');
@@ -1779,7 +1779,7 @@ async function route(request,env,ctx,mcpIdentity=null) {
     reserveFalImageJob,submitReservedFalJob,jobView,json,limitedBody,sniff,creditsForJobUsd,
     requireConfigured,vendorRequest,micros
   });
-  if(path.startsWith('/api/fashion/'))return json(await fashionRoute(request,env,owner,url,{fail,body,first,run,stmt,jobView,source,signedInput,config,storedImageDimensions,falImageBytes,falSubmit}),path==='/api/fashion/submit'?202:200);
+  if(path.startsWith('/api/fashion/'))return json(await fashionRoute(request,env,owner,url,{fail,body,first,run,stmt,jobView,source,signedInput,config,storedImageDimensions,falImageBytes,falSubmit,limitedBody,sniff,standardBase64}),path==='/api/fashion/submit'?202:200);
   if(path.startsWith('/api/higgsfield/')){
     // For customer accounts require separate commercial API resale permission.
     // Keep the existing owner-only creative service unchanged.

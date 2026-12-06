@@ -45,3 +45,9 @@ Status: recovered for current main from unmerged PR #813, with mobile test corre
 - The current photo picker uses the previously approved `assetBlob` and `fileKeys` transfer mechanism.
 - Saved assets remain private through the existing authenticated Worker routes.
 - No new Worker code, storage table, migration, billing logic or public homepage imagery was changed.
+
+## 2026-12-06 | Unified curated and personal wardrobe
+
+- Approved four-step workflow: Replace Outfit -> Wardrobe -> PV LAB Collections -> Use this garment. Existing modal and private Elements/Outfits archive retained, with a default curated tab and separate My Wardrobe and All photographs tabs.
+- Both Fashion and Full Editorial consume `editorial-wardrobe-catalog.js`; no new photographs or duplicate garment assets. Existing public catalog photographs and detail previews are reused. The selected curated ID, never a customer-supplied reference URL, is bound in the server quote. The Worker validates only allowlisted public preview paths; no private high-resolution original mapping was verified, so those originals are not used or copied. Oversized FLUX preview inputs are resized in memory before paid reservation; other model settings remain unchanged.
+- Mocked browser and backend tests cover curated selection, search, replacement, ownership, no duplicate upload, all three provider input shapes, FLUX resizing and idempotency. Actual production provider quality requires a separately approved paid generation. Publication requires existing CI and deployment checks.
