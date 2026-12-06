@@ -1,5 +1,6 @@
 import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
 import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
+import {takeModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
 import {returnWithCharacterPortrait} from './character-portrait-handoff.js?v=20261203-1';
 import {openLabSignIn} from './auth-google.js?v=20261117-pv-google1';
 import {createImageRatioPicker} from './image-ratio-picker.js?v=20261123-soul2-unified-ratio1';
@@ -6417,6 +6418,7 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
   // Preserve the user's requested destination before any config reconciliation.
   const requestedRoute=studioRoute();
   const characterHandoff=new URLSearchParams(location.search).get('useCharacter');
+  const publicCharacterPhoto=new URLSearchParams(location.search).get('publicCharacterPhoto');
   $('app').removeAttribute('data-guest-preview');window.__pvLabBootStage?.('Preparing your workspace');owner=true;ownerAccount=data.owner===true&&data.customer!==true;customerMode=!!data.customer;customerVideoProfile=customerMode?data:{};customerGenerationReady=!!data.generationReady;customerTrialGenerationPaused=!!data.trialGenerationPaused;customerBillingReady=!!data.billingReady;userId=clerk.user.id;syncImagePreviewAccount();void deviceMediaCache.select(userId);wallet.connect(data);studioAccount.update({signed:true,user:clerk.user,profile:data});hf.setCustomerPricing(customerMode?{trainingCredits:data.soulIdTrainingCredits,imageCredits:data.soul2ImageCredits}:null);if(customerMode)void claimReferral(code=>api('/api/customer/referrals/claim',{method:'POST',body:{code}}));applyConfig(data.config);refreshEffectsView();$('identity').textContent=customerMode?'My workspace':'Owner workspace';if(window.__PV_LAB_NATIVE__===1&&!window.__pvNativeRouteResolved)document.documentElement.classList.add('pv-native-route-pending');$('gate').hidden=true;$('app').hidden=false;$('signin').hidden=true;$('signin').disabled=true;showFirstCreditToast(data);$('connection').hidden=customerMode;$('logout').hidden=false;
     if(data.accountClosed){
       // The old Clerk identity can remain signed in while deletion is queued.
@@ -6518,6 +6520,36 @@ async function sync(){if(syncing)return;syncing=true;try{if(!clerk.isSignedIn){l
         if(!references.some(ref=>ref.elementId===item.id))throw Error('Choose a compatible model with enough reference slots, then select your character.');
         const clean=new URL(location.href);clean.searchParams.delete('useCharacter');history.replaceState(history.state,'',clean);
       }catch(error){notify(error.message,true);}
+    }
+    // A public casting portrait enters the requested tool as a one-use, same-tab
+    // File. Never invent a private pack ID, submit a job, or spend credits.
+    if(publicCharacterPhoto&&owner&&['image','video'].includes(requestedRoute)&&tool===requestedRoute){
+      try{
+        const handoffEpoch=epoch;
+        const [photo]=await takeModelPhotos(publicCharacterPhoto);
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        if(tool==='video'){
+          if(!VIDEO_MODELS[engine].modes.includes('reference')||VIDEO_MODELS[engine].maxImages<1){
+            const available=videoSelectionEngines().find(id=>VIDEO_MODELS[id]?.modes.includes('reference')&&VIDEO_MODELS[id].maxImages>=1);
+            if(!available)throw Error('No compatible Reference-to-Video model is available for this account.');
+            engine=available;$('video-engine').value=engine;
+          }
+          setMode('reference');
+        }else{
+          if(!usesReferenceGuidance()||imageEngine==='kling'){
+            imageEngine=config.seedream55Enabled===true?'seedream55':'seedream';
+            $('image-engine').value=imageEngine;setTool('image');
+          }
+          if(usesReferenceGuidance())setImageReferenceMode('references');
+        }
+        await addReferences([photo],[],[{role:'identity',roleExplicit:true}]);
+        if(!owner||epoch!==handoffEpoch)throw Error('Your account changed.');
+        notify('Character reference attached. Describe what to create, then review the price before generating.');
+      }catch(error){notify('Could not attach the selected character. '+error.message,true);}
+      finally{
+        const clean=new URL(location.href);clean.searchParams.delete('publicCharacterPhoto');
+        history.replaceState(history.state,'',clean);
+      }
     }
     void pricingOverlay.resumeAfterSignIn().catch(()=>{});
     if(!fashionActive&&fashionController)void fashionController.sync();if(customerMode&&new URLSearchParams(location.search).get('billing')==='success'){void wallet.refresh();}}catch(e){
