@@ -64,6 +64,13 @@
  .character-studio.cs-fullscreen #cs-immersive-views{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
 }
 
+/* The shared editorial rail reads its dimensions from #editorial-flow, including
+   high-specificity !important casting rules. Override the source variable only
+   for Character Studio; Full Editorial retains its locked 307px rail. */
+@media(min-width:801px){
+ body.character-studio.editorial-web #editorial-flow{--editorial-rail-height:210px}
+}
+
 /* Approved compact desktop viewport. Scoped overrides intentionally beat the
    shared Full Editorial Identity !important dimensions without changing that studio. */
 @media(min-width:801px){
