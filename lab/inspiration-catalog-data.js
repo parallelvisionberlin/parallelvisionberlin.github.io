@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_MOODS} from './doll-universe-draft.js';
 import {PUBLISHED_INSPIRATION_SCENE_IDS} from './inspiration-approved-cards.js?v=20261121-curated1&pastel=20261204';
 // PV LAB first-image Inspiration concepts. Independent of the Moods backend and credit pricing.
 // Existing 8 cards remain untouched; concepts with identical names to existing cards are not duplicated.
@@ -62,7 +63,7 @@ export const EXPLORE_MOOD_CARDS=Object.freeze([
   ["sumi-ink", "Japanese Sumi-e", "Atmospheres", "mood-previews/hd/japanese-sumi-e-20261011.jpg", "A woman with dark hair reclines across an ivory sofa, her chin resting on one hand. Translate the quiet portrait into black sumi ink on warm washi, with dry-brush edges, spare architectural marks and open paper."],
   ["midnight-reverie", "Midnight Reverie", "After Hours", "visuals/inspiration-sets/explore/midnight-reverie.webp", "A dark-haired woman glances back at night. Slow-sync flash catches her face while cyan shop lights trail across the background. Keep the warm skin, imperfect focus and grain of a handheld film exposure."],
   ["fallen-angel", "Fallen Angel", "Atmospheres", "visuals/inspiration-sets/explore/fallen-angel.webp", "An adult figure in a flowing ivory dress stands on a rooftop, white wings spread across the frame. A low orange sun catches the feather edges and hair above the dark industrial skyline."]
-].map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:'./'+cover,prompt})));
+].concat(PUBLIC_DOLL_MOODS.map(m=>[m.id,m.name,'Atmospheres',m.preview.replace(/^\/lab\//,''),''])).map(([id,title,category,cover,prompt])=>Object.freeze({id,title,category,cover:'./'+cover,prompt})));
 
 // Exact existing Mood IDs never get an extra scene attachment.
 const catalogMoodIds=new Set(['night-flash','soft-pastel-film',...EXPLORE_MOOD_CARDS.map(item=>item.id)]);
