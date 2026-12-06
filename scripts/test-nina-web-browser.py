@@ -279,7 +279,7 @@ with sync_playwright() as p:
   refresh_catalog({'packs':[{'packId':'signal_200','credits':200,'amountEurCents':1199,'enabled':False},
                             {'packId':'signal_300','credits':300,'amountEurCents':1599,'enabled':True}]})
   expect(featured).to_contain_text('15.99')
-  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_300')
+  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_200')
   expect(page.locator('[data-pack-id="signal_200"]')).to_be_disabled()
   tier_values=[(200,1199),(300,1599),(600,2799),(1200,4999),(3000,9999)]
   refresh_catalog({'ownerBypass':True,'daily':{'available':False,'amountEurCents':7999,'status':'none'},
@@ -288,7 +288,7 @@ with sync_playwright() as p:
   expect(page.locator('.nina-commerce-summary')).to_contain_text('Owner signal · unmetered')
   expect(page.locator('.nina-credits-pack-list')).not_to_contain_text('Daily Signal')
   expect(page.locator('.nina-commerce-offers button')).to_have_count(5)
-  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_300')
+  expect(page.locator('.nina-commerce-offers button').first).to_have_attribute('data-pack-id','signal_200')
   for credits,cents in tier_values:
    pack=page.locator(f'[data-pack-id="signal_{credits}"]')
    expect(pack).to_contain_text(f'{credits//10} MIN')
@@ -308,8 +308,12 @@ with sync_playwright() as p:
   page.evaluate("window.testCreditOpen()")
   expect(page.locator('.nina-credits-purchase')).to_be_visible()
   if width == 1280:
-   assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.getBoundingClientRect().width") >= 700
+   assert 540 <= page.locator('.nina-credits-purchase-panel').evaluate("el => el.getBoundingClientRect().width") <= 590
    assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.scrollHeight <= el.clientHeight + 2")
+  # Full five-pack catalog stays compact and visible without internal scrolling.
+  assert page.locator('.nina-credits-purchase-panel').evaluate("el => el.scrollHeight <= el.clientHeight + 2")
+  expect(page.locator('.nina-credits-purchase-title')).to_have_text('Signal Credits')
+  assert page.locator('.nina-credits-pack-featured').evaluate("el => getComputedStyle(el).borderTopWidth") == '1px'
   page.screenshot(path=str(out/f'nina-credit-packs-{width}.png'))
   if width == 390: refresh_catalog({})
   page.locator('[data-pack-id="signal_300"]').evaluate('(el)=>{el.click();el.click()}')
