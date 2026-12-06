@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_IDS} from '../lab/doll-universe-draft.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -12,8 +13,8 @@ test('Mood Atlas classifies all 18 existing Moods without changing their backend
   assert.deepEqual(MOOD_DISCOVERY_GROUPS,['All','Transformations','Photography','Cinema','Fashion']);
   assert.equal(ids.length,18);
   assert.equal(new Set(ids).size,18);
-  assert.equal(MOODS.length,18);
-  assert.deepEqual(new Set(ids),new Set(MOODS.map(m=>m.id)));
+  assert.equal(MOODS.length,18+PUBLIC_DOLL_IDS.length);
+  assert.deepEqual(new Set([...ids,...PUBLIC_DOLL_IDS]),new Set(MOODS.map(m=>m.id)));
   const counts={Photography:0,Cinema:0,Fashion:0,Transformations:0};
   for(const mood of MOODS){
     const group=moodDiscoveryGroup(mood.id);
@@ -22,7 +23,7 @@ test('Mood Atlas classifies all 18 existing Moods without changing their backend
     assert.ok(moodDiscoveryDisclosure(mood.id).length>25);
     assert.ok(['Photo treatment','Creative transformation'].includes(moodDiscoveryKind(mood.id)));
   }
-  assert.deepEqual(counts,{Photography:6,Cinema:4,Fashion:2,Transformations:6});
+  assert.deepEqual(counts,{Photography:6,Cinema:4,Fashion:2,Transformations:6+PUBLIC_DOLL_IDS.length});
   assert.equal(moodDiscoveryGroup('fallen-angel'),'Transformations');
   assert.equal(moodDiscoveryGroup('synthetic-romance'),'Transformations');
   assert.equal(moodDiscoveryKind('berlin-rave'),'Creative transformation');

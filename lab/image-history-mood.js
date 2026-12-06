@@ -1,7 +1,9 @@
+import {PUBLIC_DOLL_MOODS} from './doll-universe-draft.js';
 // History-only recovery: explicit saved identifiers win. Only known PV LAB
 // recipe headers or saved reference manifests recover missing metadata.
 // Do not modify jobs, prompts, generation settings or provider requests.
 export const HISTORY_MOOD_NAMES=Object.freeze({
+  ...Object.fromEntries(PUBLIC_DOLL_MOODS.map(m=>[m.id,m.name])),
   'dream-blur':'Dream Blur','midnight-reverie':'Midnight Reverie',
   'hong-kong-nights':'Hong Kong Nights','night-flash':'Night Flash',
   'fisheye-2000':'Fisheye 2000','dreamcore':'Dreamcore','90s-cinema':'90s Cinema',

@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_IDS} from '../lab/doll-universe-draft.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {existsSync,readFileSync} from 'node:fs';
@@ -201,7 +202,7 @@ test('Explore all hides misleading photo/title pairs while preserving every orig
     'every published concept exists with its original direction');
   const published=[...originalIds.map(id=>({id,original:true})),
     ...INSPIRATION_SCENES.filter(item=>approved.has(item.id)),...EXPLORE_MOOD_CARDS];
-  assert.equal(published.length,31,'eight featured looks, fourteen reviewed concepts and nine more public Moods');
+  assert.equal(published.length,31+PUBLIC_DOLL_IDS.length,'eight featured looks, fourteen reviewed concepts and nine more public Moods');
   const covers=published.filter(item=>!item.original).map(item=>item.cover);
   assert.equal(new Set(covers).size,covers.length,'no repeated primary image among reviewed concepts');
   const categorySizes=new Map(INSPIRATION_FILTERS.slice(1).map(name=>[name,0]));
@@ -296,12 +297,14 @@ test('every public Mood is represented and each additional card carries its own 
   const publicIds=new Set([...read('moods.html').matchAll(/data-mood-id="([^"]+)"/g)].map(match=>match[1]));
   const galleryIds=EXPLORE_INSPIRATION_LAYOUT.map(([id])=>id);
   assert.equal(publicIds.size,18);
+  for(const id of PUBLIC_DOLL_IDS)publicIds.add(id);
   assert.deepEqual(new Set(galleryIds.filter(id=>publicIds.has(id))),publicIds);
   for(const item of EXPLORE_MOOD_CARDS){
     assert.ok(publicIds.has(item.id));
     assert.equal(inspirationCatalogMoodId(item.id),item.id);
     assert.equal(inspirationSceneReference(item),null);
     assert.ok(existsSync(new URL('../lab/'+item.cover,import.meta.url)));
-    assert.ok(item.prompt.length>100);
+    if(PUBLIC_DOLL_IDS.includes(item.id))assert.equal(item.prompt,'');
+    else assert.ok(item.prompt.length>100);
   }
 });

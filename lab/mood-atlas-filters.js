@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_IDS,mountDollAtlasCards} from './doll-universe-draft.js';
 // Filter the existing 18 Mood Atlas cards without creating a second gallery.
 // No Mood ID, prompt recipe, upload handler or generation action is modified.
 import {MOOD_DISCOVERY_GROUPS,moodDiscoveryGroup,moodDiscoveryKind,moodDiscoveryDisclosure}
@@ -7,6 +8,7 @@ const grid=document.getElementById('mc-look-grid');
 const collection=grid?.parentElement;
 const nav=collection?.querySelector(':scope > .mc-mood-family-filters');
 if(grid&&collection&&nav){
+  mountDollAtlasCards(grid);
   const originalCards=[...grid.querySelectorAll(':scope > .mc-look-card[data-mood-id]')];
   const knownIds=new Set(originalCards.map(card=>card.dataset.moodId));
   const originalNumbers=new Map(originalCards.map(card=>[card,card.querySelector('.mc-look-index')?.textContent||'']));
@@ -14,12 +16,16 @@ if(grid&&collection&&nav){
   const buttons=new Map([...nav.querySelectorAll('button[data-mood-family]')]
     .map(button=>[button.dataset.moodFamily,button]));
   const count=nav.querySelector('.mc-mood-family-count');
-  if(originalCards.length===18&&knownIds.size===18&&
-    originalCards.every(card=>moodDiscoveryGroup(card.dataset.moodId))&&
+  const completeCatalog=originalCards.length===18+PUBLIC_DOLL_IDS.length&&knownIds.size===18+PUBLIC_DOLL_IDS.length&&PUBLIC_DOLL_IDS.every(id=>knownIds.has(id));
+  const validCatalog=originalCards.every(card=>moodDiscoveryGroup(card.dataset.moodId))&&
     count&&buttons.size===MOOD_DISCOVERY_GROUPS.length&&
-    MOOD_DISCOVERY_GROUPS.every(name=>buttons.has(name))){
+    MOOD_DISCOVERY_GROUPS.every(name=>buttons.has(name));
+  if(originalCards.length===18&&knownIds.size===18&&validCatalog&&!PUBLIC_DOLL_IDS.length||completeCatalog&&validCatalog){
+    let dollOnly=false;
+    const dollFilter=PUBLIC_DOLL_IDS.length?nav.querySelector('button[data-mood-collection="doll-universe"]'):null;
+    if(dollFilter)dollFilter.addEventListener('click',()=>{dollOnly=!dollOnly;choose('Transformations');});
     function choose(category,initial=false){
-      const visible=originalCards.filter(card=>category==='All'||moodDiscoveryGroup(card.dataset.moodId)===category);
+      const visible=originalCards.filter(card=>(category==='All'||moodDiscoveryGroup(card.dataset.moodId)===category)&&(!dollOnly||PUBLIC_DOLL_IDS.includes(card.dataset.moodId)));
       // Restore the approved photo sequence in All. Fallen Angel leads only the
       // transformation family, with keyboard and reading order matching the visual order.
       const ordered=category==='Transformations'?
@@ -37,6 +43,7 @@ if(grid&&collection&&nav){
         button.setAttribute('aria-pressed',String(name===category));
         button.classList.toggle('is-active',name===category);
       }
+      if(dollFilter){dollFilter.hidden=category!=='Transformations';dollFilter.style.display=dollFilter.hidden?'none':'';dollFilter.setAttribute('aria-pressed',String(dollOnly));dollFilter.classList.toggle('is-active',dollOnly);}
       grid.dataset.category=category;
       count.textContent=visible.length+' Moods';
       // The hero remains a separate visual: browsing filters changes its
@@ -46,7 +53,7 @@ if(grid&&collection&&nav){
       }));
     }
     for(const [name,button] of buttons)
-      button.addEventListener('click',()=>choose(name));
+      button.addEventListener('click',()=>{dollOnly=false;choose(name);});
     for(const card of originalCards){
       const id=card.dataset.moodId;
       // Keep the photography unobstructed. Type is conveyed through the

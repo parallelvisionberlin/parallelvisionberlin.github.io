@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_IDS} from './doll-universe-draft.js';
 // Visual-discovery taxonomy only. Original Mood IDs, recipes, reference
 // policies, model routing, pricing and saved moodboards remain authoritative.
 export const MOOD_DISCOVERY_GROUPS=Object.freeze([
@@ -21,7 +22,8 @@ const categories=Object.freeze({
   'dreamcore':'Transformations',
   'hyper-pop':'Transformations',
   'frutiger-aero':'Transformations',
-  'sumi-ink':'Transformations'
+  'sumi-ink':'Transformations',
+  ...Object.fromEntries(PUBLIC_DOLL_IDS.map(id=>[id,'Transformations']))
 });
 export function moodDiscoveryGroup(id){return categories[id]||null;}
 export function moodDiscoveryKind(id){

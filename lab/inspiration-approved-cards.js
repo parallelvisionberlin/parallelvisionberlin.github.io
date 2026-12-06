@@ -1,3 +1,4 @@
+import {PUBLIC_DOLL_MOODS} from './doll-universe-draft.js';
 // PV LAB Inspiration publication gate, 2026-11-21.
 // Only display scenes whose existing covers can credibly represent their titles.
 // The complete scene library and all prompts remain available in catalog-data.
@@ -75,5 +76,6 @@ export const EXPLORE_INSPIRATION_LAYOUT=Object.freeze([
   ['synthetic-romance',16,9],
   ['night-flash',4,3],
   ['silver-uniform',4,5,'50% 25%'],
-  ['chrome-oracle',3,2]
+  ['chrome-oracle',3,2],
+  ...PUBLIC_DOLL_MOODS.map(m=>[m.id,4,5,'50% 40%'])
 ]);
