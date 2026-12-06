@@ -569,10 +569,13 @@ body>#studio-header .tool-switch{
 /* Immediate local feedback, before the provider has accepted a generation. */
 #app #history .submission-card{background:#1c1d20;cursor:default}
 #app #history .submission-progress{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:18px;text-align:center;font-family:'DM Sans',Arial,sans-serif}
-#app #history .submission-mark{width:28px;height:28px;background:url('./branding/pv-mark.png') center/contain no-repeat;opacity:.35;animation:pv-preview-pulse 1.8s ease-in-out infinite alternate}
+#app #history .submission-mark{display:block;box-sizing:border-box;width:26px;height:26px;flex:none;border:1.5px solid rgba(255,255,255,.18);border-top-color:#e4e4e2;border-radius:50%;animation:pv-image-submission-spin 1.15s linear infinite}
+@keyframes pv-image-submission-spin{to{transform:rotate(360deg)}}
 #app #history .submission-title{font-size:15px;font-weight:500;line-height:1.25;letter-spacing:0}
 #app #history .submission-detail{display:block;color:#999da5;font-size:12px;line-height:1.45;max-width:32ch;overflow-wrap:anywhere;max-height:4.35em;overflow:auto}
-#app #history .submission-dismiss{padding:4px 8px;background:transparent;border:0;color:#bfc1c6;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+ #app #history .submission-cancel,#app #history .submission-dismiss{padding:4px 8px;background:transparent;border:0;color:#bfc1c6;font:inherit;font-size:12px;text-decoration:underline;text-underline-offset:3px}
+ #app #history .submission-cancel[hidden],#app #history .submission-dismiss[hidden]{display:none}
+#app #history .image-job-progress .submission-mark{margin:0 auto 5px}
 #app #history .submission-card[aria-busy="false"] .submission-mark{display:none;animation:none}
 @media(prefers-reduced-motion:reduce){#app #history .submission-mark{animation:none}}
 
@@ -1626,3 +1629,8 @@ body:has(#app[hidden])>#studio-header .studio-assets-icon{display:none!important
    Hide the shared redundant Video badge and overlapping legacy label. */
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"]>.asset-video-badge,
 #app.upscale-studio-active:not(.assets-active):not(.fashion-studio-active) #history .card[data-kind="video"] .pv-video-upscale-history-label{display:none!important}
+
+/* Image Deck click feedback: no new layout, countdown or provider claim. */
+#image-composer #image-composer-generate[data-accepting="true"] .composer-generate-label{animation:pv-image-generate-ack .9s ease-in-out infinite}
+@keyframes pv-image-generate-ack{0%,100%{opacity:1}50%{opacity:.62}}
+@media(prefers-reduced-motion:reduce){#image-composer #image-composer-generate[data-accepting="true"] .composer-generate-label{animation:none}}

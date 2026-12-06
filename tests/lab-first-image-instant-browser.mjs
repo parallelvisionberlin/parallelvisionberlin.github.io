@@ -4,6 +4,7 @@ import http from 'node:http';
 import {readFileSync,existsSync} from 'node:fs';
 import {resolve,extname,sep} from 'node:path';
 import {pathToFileURL} from 'node:url';
+import {soul2Parameters,SOUL2_TEXT_MODEL} from '../lab-worker/higgsfield.mjs';
 const runtimes=await import(pathToFileURL(process.env.PV_PLAYWRIGHT_MODULE).href);
 const chromium=runtimes[process.env.PV_BROWSER_ENGINE||'chromium'];
 const root=resolve('.'),source=readFileSync('lab/lab.js','utf8');
@@ -14,9 +15,11 @@ const mock=source.slice(0,start)+source.slice(end+1)+`
 clerk={isSignedIn:true,user:{id:'welcome-mock'},session:{id:'welcome-session',getToken:async()=> 'synthetic-token'}};
 const mockRole=new URL(location.href).searchParams.get('mockRole')||'customer';
 const mockBalance=mockRole==='new'?0:200;
+const inlineFixture=new URL(location.href).searchParams.has('mockInline');
 owner=true;ownerAccount=mockRole==='owner';customerMode=!ownerAccount;customerGenerationReady=true;userId='welcome-mock';
 config={enabled:true,configured:true,seedream55Enabled:true,gptImageEnabled:true,geminiEnabled:true,falEnabled:true,higgsfieldEnabled:false,
   concurrency:{image:4,video:1}};
+if(inlineFixture)applyConfig({...config,higgsfieldEnabled:true});
 wallet.connect({customer:customerMode,balanceCredits:mockBalance,billingReady:true,products:[]});
 $('app').hidden=false;$('gate').hidden=true;
 setTool('image');
@@ -36,6 +39,8 @@ window.__welcomeMockGalleryChanged=()=>syncImageGalleryEmpty();
 window.__welcomeMockSelectedMood=()=>[moodUI.selected(),moodUI.intensity()];
 window.__welcomeMockInspiration=open=>setMoodDiscoveryOpen(open);
 window.__welcomeMockSubmissionPending=()=>imageSubmissionPending;
+window.__inlineMockIdle=()=>!imageSubmissionPending&&!customerPriceIntentPending&&!busy&&!fastImageHandoff.slots('spicy')&&!fastImageHandoff.slots('higgsfield');
+window.__inlineMockPoll=()=>poll();
 window.__welcomeMockHistoryRace=()=>{
   const previousPage=historyHasPage,previousMood=historyMoodFilter;
   try{
@@ -61,6 +66,9 @@ const browser=await chromium.launch({headless:true});
 const context=await browser.newContext({viewport:{width:1536,height:864}});
 const page=await context.newPage(),api='https://parallel-vision-lab.parallelvision.workers.dev';
 const errors=[],requests=[],quotes=new Map();let seq=1,submissions=0;
+const inlineOnly=process.argv.includes('--cancel-window-only'),inlineJobs=new Map();
+let heldQuote=null,heldPaid=null,inlineQuoteFailure=false,inlinePaidUncertain=false;
+
 const id=()=> '30000000-0000-4000-8000-'+String(seq++).padStart(12,'0');
 page.on('pageerror',error=>errors.push(error.message));
 await context.route('https://**/*',async route=>{
@@ -69,10 +77,41 @@ await context.route('https://**/*',async route=>{
   const path=url.pathname,data=request.headers()['content-type']?.includes('application/json')?request.postDataJSON():{};
   requests.push({path,method:request.method(),data});
   const send=(body,status=200)=>route.fulfill({status,contentType:'application/json',body:JSON.stringify(body)});
-  if(path==='/api/jobs'&&request.method()==='GET')return send({jobs:[],activeJobs:[],next:null,concurrency:{image:4,video:1}});
+  if(path==='/api/jobs'&&request.method()==='GET'){
+    const jobs=inlineOnly?[...inlineJobs.values()]:[];
+    return send({jobs,activeJobs:jobs.filter(job=>['queued','running','saving','submitting','uncertain'].includes(job.status)),next:null,concurrency:{image:4,video:1}});
+  }
+  if(inlineOnly&&path.startsWith('/api/jobs/')&&request.method()==='GET')return send({job:inlineJobs.get(path.split('/')[3])});
+  if(inlineOnly&&path.startsWith('/api/assets/'))return route.fulfill({contentType:'image/jpeg',body:readFileSync('lab/mood-previews/hd/night-flash-20261011.jpg')});
+  if(inlineOnly&&path==='/api/higgsfield/characters')return send({characters:[]});
+  if(inlineOnly&&path==='/api/moodboards')return send({moodboards:[]});
   if(path==='/api/packs')return send({packs:[]});
   if(path==='/api/soul-pro/identity')return send({configured:false,count:0,refs:[]});
   if(path==='/api/uploads')return send({id:id()},201);
+  if(inlineOnly&&(path==='/api/quotes'||path==='/api/higgsfield/quote')){
+    if(heldQuote)await heldQuote.promise;
+    if(inlineQuoteFailure)return send({error:'Fixture preparation failed'},503);
+    const still=path==='/api/higgsfield/quote';
+    let settings={...data.settings,type:'image',mode:'image'};
+    if(still){
+      settings=soul2Parameters(data.settings,(status,message)=>{throw Error(message);},{hasBase:!!data.sourceId});
+      if(!data.sourceId){settings.model=SOUL2_TEXT_MODEL;settings.mode='image';}
+      if(settings.aspectRatio==='source')settings.aspectRatio='3:4';
+    }
+    const make=()=>{
+      const q={id:id(),provider:still?'Higgsfield':'SpicyAPI',sourceId:data.sourceId||null,settings,
+        maxUsd:still?.0057:.04,estimatedUsd:still?.0057:.04,creditCost:still?7:20,expiresAt:Date.now()+300000};
+      quotes.set(q.id,q);return q;
+    };
+    return send(data.count>1?{quotes:Array.from({length:data.count},make)}:make());
+  }
+  if(inlineOnly&&(path==='/api/jobs'||path==='/api/higgsfield/generate')&&request.method()==='POST'){
+    assert.equal(data.confirm,true);assert.ok(quotes.has(data.quoteId));
+    const q=quotes.get(data.quoteId),job={id:id(),status:inlinePaidUncertain?'uncertain':'queued',error:inlinePaidUncertain?'Fixture provider acknowledgement uncertain':undefined,createdAt:Date.now(),settings:q.settings,sourceId:q.sourceId,estimatedUsd:q.estimatedUsd,providerTaskId:'synthetic-inline'};
+    submissions++;inlineJobs.set(job.id,job);
+    if(heldPaid)await heldPaid.promise;
+    return send({job},202);
+  }
   if(path==='/api/quotes'){
     await new Promise(done=>setTimeout(done,1400));
     // Model resolution must flow all the way into the bound provider quote.
@@ -95,31 +134,145 @@ await context.route('https://**/*',async route=>{
   return send({error:'Unmocked '+path},404);
 });
 try{
-  if(process.argv.includes('--cancel-window-only')){
-    await page.setViewportSize({width:390,height:844});
-    await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockRole=owner');
-    await page.waitForFunction(()=>window.__welcomeMockReady===true);
-    await page.locator('#image-composer-prompt').fill('Editorial portrait in natural daylight.');
-    const generate=page.locator('#image-composer-generate');
-    const hold=page.locator('.pv-pre-submit');
-    for(const cancel of ['button','pagehide']){
+  if(inlineOnly){
+    const isQuote=r=>['/api/quotes','/api/higgsfield/quote'].includes(new URL(r.url()).pathname)&&r.method()==='POST';
+    const isPaid=r=>['/api/jobs','/api/higgsfield/generate'].includes(new URL(r.url()).pathname)&&r.method()==='POST';
+    for(const viewport of [{width:390,height:844},{width:1440,height:900}])for(const role of ['owner','customer'])for(const model of ['seedream','soulpro']){
+      inlineJobs.clear();quotes.clear();
+      await page.setViewportSize(viewport);
+      await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockInline=1&mockRole='+role);
+      await page.waitForFunction(()=>window.__welcomeMockReady===true);
+      await page.locator('#image-composer-model').click();
+      await page.locator('.composer-model-option[data-value="'+model+'"]').click();
+      const generate=page.locator('#image-composer-generate'),prompt=page.locator('#image-composer-prompt');
+      const local=page.locator('[data-local-submission]');
+      const before=submissions;
+      for(const cancel of ['button','pagehide']){
+        heldQuote=Promise.withResolvers();
+        const quote=page.waitForRequest(isQuote);
+        await prompt.fill('Editorial portrait in natural daylight. '+cancel);
+        await generate.click();
+        await local.first().waitFor({state:'visible'});
+        await quote;
+        assert.equal(await page.locator('.pv-pre-submit').count(),0,'No floating send panel');
+        assert.equal(submissions,before,'No paid route during preparation');
+        if(cancel==='button')await local.first().getByRole('button',{name:'Cancel image before generation',exact:true}).click();
+        else await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
+        await local.first().waitFor({state:'detached'});
+        const response=page.waitForResponse(r=>isQuote(r.request()));
+        heldQuote.resolve();heldQuote=null;await response;
+        await page.waitForFunction(()=>window.__inlineMockIdle());
+        assert.equal(submissions,before,'Cancelling preparation never submits');
+        assert.equal(await prompt.inputValue(),'Editorial portrait in natural daylight. '+cancel);
+      }
+      heldQuote=Promise.withResolvers();heldPaid=Promise.withResolvers();
+      const quote=page.waitForRequest(isQuote);
+      await prompt.fill('A new editorial portrait, no artificial wait.');
       await generate.click();
-      await hold.waitFor({state:'visible'});
-      assert.equal(submissions,0,'No paid route during the cancellation window');
-      if(cancel==='button')await hold.getByRole('button',{name:'Cancel image before generation',exact:true}).click();
-      else await page.evaluate(()=>window.dispatchEvent(new PageTransitionEvent('pagehide',{persisted:true})));
-      await hold.waitFor({state:'detached'});
-      assert.equal(submissions,0,'Cancellation never submits a job');
-      assert.equal(await page.locator('#image-composer-prompt').inputValue(),'Editorial portrait in natural daylight.');
+      await local.first().waitFor({state:'visible'});
+      await quote;
+      assert.equal(await generate.getAttribute('data-accepting'),'true','Generate acknowledges preparation without a countdown');
+      assert.equal(await generate.locator('.composer-generate-label').evaluate(el=>getComputedStyle(el).animationName),'pv-image-generate-ack');
+      // Simulate a hidden but open browser tab deterministically in both engines.
+      // Keep it hidden through the quote, paid request and acknowledgement.
+      await page.evaluate(()=>{
+        Object.defineProperties(document,{hidden:{value:true,configurable:true},visibilityState:{value:'hidden',configurable:true}});
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      assert.equal(await local.count(),1,'Switching tabs must not cancel an authorized preparation');
+      const outgoing=page.waitForRequest(isPaid,{timeout:4000});
+      const accepted=page.waitForResponse(r=>isPaid(r.request()));
+      heldQuote.resolve();heldQuote=null;
+      await outgoing; // Old five-second timer cannot pass this boundary.
+      assert.equal(await page.locator('.pv-pre-submit').count(),0);
+      assert.equal(await local.first().getByRole('button',{name:'Cancel image before generation',exact:true}).count(),0,'Never offer cancellation after the paid handoff');
+      assert.match(await local.first().locator('.submission-title').textContent(),/Submitting/);
+      heldPaid.resolve();heldPaid=null;await accepted;
+      await page.waitForFunction(()=>window.__inlineMockIdle());
+      await page.evaluate(()=>{
+        delete document.hidden;delete document.visibilityState;
+        document.dispatchEvent(new Event('visibilitychange'));
+      });
+      assert.equal(submissions,before+1,'One explicit click creates exactly one job while the tab is hidden');
+      await page.waitForFunction(()=>document.getElementById('image-composer-generate').dataset.accepting==='false',undefined,{timeout:3500});
+      assert.equal(await generate.getAttribute('data-accepting'),'false','Click feedback ends after preparation and the existing cooldown');
+      const job=[...inlineJobs.values()].at(-1),card=page.locator('#history .card[data-job="'+job.id+'"]');
+      await card.waitFor({state:'visible'});
+      assert.equal(await card.getAttribute('data-state'),'queued');
+      assert.equal(await page.locator('#quote-dialog').isVisible(),false);
+      await page.reload();
+      await page.waitForFunction(()=>window.__welcomeMockReady===true);
+      await card.waitFor({state:'visible'});
+      assert.equal(await card.getAttribute('data-state'),'queued','Refresh recovers the server job, not a local replay');
+      job.status='running';await page.evaluate(()=>window.__inlineMockPoll());
+      await page.waitForFunction(id=>document.querySelector('#history [data-job="'+id+'"]')?.dataset.state==='running',job.id);
+      job.status='completed';job.outputId=id();await page.evaluate(()=>window.__inlineMockPoll());
+      await page.waitForFunction(id=>document.querySelector('#history [data-job="'+id+'"]')?.dataset.state==='completed',job.id);
+      assert.equal(await card.locator('.history-media.is-result').count(),1,'The completed photo replaces the pending state');
+      assert.equal(submissions,before+1,'Recovery never resubmits');
+      console.log('INLINE_IMAGE_OK='+role+' '+model+' '+viewport.width+' '+(process.env.PV_BROWSER_ENGINE||'chromium'));
     }
-    const accepted=page.waitForResponse(r=>new URL(r.url()).pathname==='/api/jobs'&&r.request().method()==='POST');
-    await generate.click();
-    await hold.waitFor({state:'visible'});
-    assert.equal(submissions,0);
-    await accepted;
-    await hold.waitFor({state:'detached'});
-    assert.equal(submissions,1,'One explicit click submits exactly once after five seconds');
-    console.log('PRE_SUBMIT_CANCEL_BROWSER_OK='+ (process.env.PV_BROWSER_ENGINE||'chromium'));
+    // Exercise the credit-sensitive batch handoff independently of unrelated
+    // Mood catalogue/layout assertions in the broader Studio suite.
+    for(const [role,model,width] of [['customer','soulpro',390],['customer','soulpro',1440],['owner','seedream',1440]])for(const scenario of ['cancel-preparation','cancel-remainder','complete-batch','uncertain-first','quote-failure']){
+      inlineJobs.clear();quotes.clear();
+      inlineQuoteFailure=scenario==='quote-failure';
+      inlinePaidUncertain=scenario==='uncertain-first';
+      heldQuote=null;heldPaid=null;
+      await page.setViewportSize({width,height:width===390?844:900});
+      await page.goto('http://127.0.0.1:'+server.address().port+'/lab/studio.html?tool=image&mockInline=1&mockRole='+role);
+      await page.waitForFunction(()=>window.__welcomeMockReady===true);
+      await page.locator('#image-composer-model').click();
+      await page.locator('.composer-model-option[data-value="'+model+'"]').click();
+      const counter=page.locator('#image-composer-count-wrap');
+      if(width<=899&&!await counter.isVisible())await page.locator('#image-composer-mobile-more').click();
+      await page.locator('#image-composer-count-increase').click();
+      assert.equal(await page.locator('#image-count').inputValue(),'2');
+      const generate=page.locator('#image-composer-generate'),prompt=page.locator('#image-composer-prompt');
+      const local=page.locator('[data-local-submission]');
+      const before=submissions,requestStart=requests.length;
+      heldQuote=Promise.withResolvers();
+      if(scenario==='cancel-remainder')heldPaid=Promise.withResolvers();
+      const quote=page.waitForRequest(isQuote);
+      await prompt.fill('Two editorial portraits. '+scenario);
+      await generate.click();
+      await local.first().waitFor({state:'visible'});
+      assert.equal(await local.count(),2,'One provisional result card per requested image');
+      await quote;
+      assert.equal(submissions,before,'Preparation is not a paid job');
+      assert.equal(await page.locator('.pv-pre-submit').count(),0);
+      if(scenario==='cancel-preparation'){
+        await local.first().getByRole('button',{name:'Cancel image before generation',exact:true}).click();
+        await local.first().waitFor({state:'detached'});
+        heldQuote.resolve();heldQuote=null;
+      }else if(scenario==='quote-failure'){
+        heldQuote.resolve();heldQuote=null;
+      }else{
+        const outgoing=page.waitForRequest(isPaid,{timeout:4000});
+        heldQuote.resolve();heldQuote=null;
+        await outgoing;
+        if(scenario==='cancel-remainder'){
+          assert.equal(await local.count(),2,'First job is awaiting acknowledgement; second is unsent');
+          const remaining=local.getByRole('button',{name:'Cancel remaining images before submission',exact:true});
+          assert.equal(await remaining.count(),1,'Only the unsent image can be cancelled');
+          await remaining.click();
+          assert.equal(await local.count(),1,'Do not remove the submitted job while it awaits acknowledgement');
+          heldPaid.resolve();heldPaid=null;
+        }
+      }
+      await page.waitForFunction(()=>window.__inlineMockIdle());
+      const expected=['cancel-preparation','quote-failure'].includes(scenario)?0:scenario==='complete-batch'?2:1;
+      assert.equal(submissions-before,expected,'Unexpected paid-request count for '+scenario);
+      const submitted=requests.slice(requestStart).filter(x=>x.method==='POST'&&['/api/jobs','/api/higgsfield/generate'].includes(x.path));
+      assert.equal(submitted.length,expected);
+      assert.equal(new Set(submitted.map(x=>x.data.quoteId)).size,expected,'Every dispatched image has its own bound quote');
+      assert.equal(await page.locator('#quote-dialog').isVisible(),false);
+      if(expected){
+        for(const job of inlineJobs.values())await page.locator('#history .card[data-job="'+job.id+'"]').waitFor({state:'visible'});
+      }
+      console.log('INLINE_BATCH_OK='+role+' '+model+' '+width+' '+scenario+' '+(process.env.PV_BROWSER_ENGINE||'chromium'));
+    }
+    inlineQuoteFailure=false;inlinePaidUncertain=false;
   }else if(process.argv.includes('--inspiration-toggle-only')){
     // Same signed-in Studio, auth/API mocks and real touch surface as the
     // full regression; isolate navigation from pre-existing layout failures.

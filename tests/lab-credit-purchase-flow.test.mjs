@@ -3,12 +3,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {Script} from 'node:vm';
 import {webcrypto} from 'node:crypto';
+import {createImagePreparationGate} from '../lab/pre-submit-cancel.js';
 import {createCustomerImagePricing} from '../lab/customer-image-pricing.js';
 
 const source=readFileSync('lab/lab.js','utf8');
 function section(start,end){const a=source.indexOf(start),b=end?source.indexOf(end,a):source.length;assert.ok(a>=0&&b>a);return source.slice(a,b);}
 const apiCode=section('async function api(path,options={}) {','async function action(fn)');
-const feedbackCode=section('function beginImageFeedback(count,selected,ratio){','let assetLibrary=null;');
+const feedbackCode=section('function beginImageFeedback(','let assetLibrary=null;');
 const submitCode=section('async function submitImageSnapshot(){');
 
 function fixture({balance=100,response='credit',explicit=true,intent=null,reviewResult=true,issue=''}={}){
@@ -17,13 +18,13 @@ function fixture({balance=100,response='credit',explicit=true,intent=null,review
   const settings={type:'image',mode:'image',engine:'seedream',prompt:'A photographic portrait',resolution:'1k',aspectRatio:'16:9'};
   const priced={kind:'bound',provider:'spicy',count:1,credits:35,inputs:{sourceId:null,referenceSourceIds:[]},quotes:[{id:'q',settings,maxUsd:.1,expiresAt:Date.now()+90000}]};
   const env={console,Error,TypeError,JSON,Date,Number,Math,Set,Map,Array,Blob,ArrayBuffer,AbortController,setTimeout,clearTimeout,setInterval,clearInterval,structuredClone,crypto:webcrypto,
-    waitForGenerationWindow:async()=>{},isPreSubmitCancelled:e=>e?.code==='PV_LAB_PRE_SUBMIT_CANCELLED',
+    createImagePreparationGate,isPreSubmitCancelled:e=>e?.code==='PV_LAB_PRE_SUBMIT_CANCELLED',
     owner:true,ownerAccount:false,epoch:1,userId:'customer',customerMode:true,customerBillingReady:true,customerGenerationReady:true,customerTrialGenerationPaused:false,
     customerCreditBalance:balance,tool:'image',busy:false,imageSubmissionPending:explicit,customerPriceIntentPending:false,imageSubmissionStage:'Sending…',
-    imageEngine:'seedream',imageProcessing:'normal',fashionActive:false,activeJobs:[],slotStates:new Set(['submitting','queued','running','uncertain']),
-    window:{__PV_LAB_NATIVE__:0},config:{enabled:true,imageReplacementEnabled:true},sourceId:null,file:null,poseMapSourceId:null,references:[],inspirationMoodId:'',sourceWidth:900,sourceHeight:1200,
+    imageEngine:'seedream',imageProcessing:'normal',fashionActive:false,activeJobs:[],activeStates:new Set(['queued','running','submitting']),slotStates:new Set(['submitting','queued','running','uncertain']),
+    window:{__PV_LAB_NATIVE__:0,addEventListener(){},removeEventListener(){}},document:{hidden:false,addEventListener(){},removeEventListener(){}},config:{enabled:true,imageReplacementEnabled:true},sourceId:null,file:null,poseMapSourceId:null,references:[],inspirationMoodId:'',sourceWidth:900,sourceHeight:1200,
     pendingImageCards:pending,requestControllers:new Set(),assetLibrary:{active:()=>false},
-    $:id=>controls.get(id),notify:(...args)=>notices.push(args),
+    $:id=>id==='history'?{children:[]}:id==='lab-welcome-start'?{hidden:true}:controls.get(id),notify:(...args)=>notices.push(args),
     sessionRequest:async(path,options)=>{
       calls.push({path,method:options.method});
       if(response==='network')throw new TypeError('Failed to fetch');

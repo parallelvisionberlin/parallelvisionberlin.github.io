@@ -1,4 +1,4 @@
-import {waitForGenerationWindow,isPreSubmitCancelled} from './pre-submit-cancel.js?v=20261204-window2';
+import {waitForGenerationWindow,isPreSubmitCancelled,createImagePreparationGate} from './pre-submit-cancel.js?v=20261204-window2&imageInCard=1';
 import {watchCharacterLibrary} from './character-library-events.js?v=20261203-1';
 import {takeModelPhotos} from './editorial-model-handoff.js?v=20261102-eight-photos1';
 import {returnWithCharacterPortrait} from './character-portrait-handoff.js?v=20261203-1';
@@ -206,45 +206,104 @@ function renderPendingImageCards(){
       const detail=document.createElement('span');detail.className='submission-detail';
       const dismiss=document.createElement('button');dismiss.className='submission-dismiss';dismiss.type='button';dismiss.textContent='Dismiss';
       dismiss.onclick=()=>{pendingImageCards.delete(entry.id);syncImageGalleryEmpty();};
-      content.append(mark,title,detail,dismiss);card.append(content);$('history').prepend(card);
+      const cancel=document.createElement('button');cancel.className='submission-cancel';cancel.type='button';cancel.textContent='Cancel';
+      cancel.onclick=()=>entry.cancel?.();
+      content.append(mark,title,detail,cancel,dismiss);card.append(content);$('history').prepend(card);
     }
     card.dataset.state=entry.error?'submission-error':'preparing';card.setAttribute('aria-busy',String(!entry.error));
     card.querySelector('.submission-title').textContent=entry.title;
     card.querySelector('.submission-detail').textContent=entry.detail;
+    const cancel=card.querySelector('.submission-cancel');
+    cancel.hidden=!entry.cancel||entry.error;
+    cancel.textContent=entry.cancelLabel||'Cancel';
+    cancel.setAttribute('aria-label',entry.cancelLabel==='Cancel remaining'?'Cancel remaining images before submission':'Cancel image before generation');
     card.querySelector('.submission-dismiss').hidden=!entry.error;
   }
   if(pendingImageCards.size)$('emptyarchive').hidden=true;
 }
-function beginImageFeedback(count,selected,ratio){
+function beginImageFeedback(count,selected,ratio,{current=null}={}){
   for(const [id,entry] of pendingImageCards)if(entry.error)pendingImageCards.delete(id);
   const ids=Array.from({length:count},()=> 'local-'+crypto.randomUUID());
-  for(const id of ids)pendingImageCards.set(id,{id,ratio,settings:selected,title:'Preparing',detail:detailModelName({settings:selected}),error:false});
+  // A hidden tab is still an authorized, open editor. Only explicit cancellation,
+  // page departure or an invalid session/editor may stop unsent preparation.
+  const gate=current?createImagePreparationGate({current}):null;
+  let inFlight=0,started=false,drivesComposerButton=true;
+  let signalCancel;
+  const cancelSignal=new Promise(resolve=>{signalCancel=resolve;});
+  const cancelRemaining=()=>{
+    if(!gate||ids.length<=inFlight||!gate.cancel())return;
+    for(const id of ids.splice(inFlight))pendingImageCards.delete(id);
+    signalCancel(gate.error());
+    syncImageGalleryEmpty();
+  };
+  for(const id of ids)pendingImageCards.set(id,{id,ratio,settings:selected,title:'Preparing',detail:detailModelName({settings:selected}),error:false,cancel:gate?cancelRemaining:null});
+  if(gate){
+    window.addEventListener('pagehide',cancelRemaining);
+    // Reveal the existing output area immediately, including a first image.
+    if(moodDiscoveryOpen||!$('lab-welcome-start').hidden)setMoodDiscoveryOpen(false);
+  }
   syncImageGalleryEmpty();
-  let drivesComposerButton=true;
-  return {
+  const feedback={
     detachButton(){drivesComposerButton=false;},
+    check(){gate?.check();},
+    waitForPreparation(promise){return Promise.race([promise,cancelSignal.then(error=>{throw error;})]);},
+    get cancelled(){return gate?.cancelled===true;},
+    cancellationError(){return gate?.error();},
     phase(title,detail=''){
-      const publicTitle=title==='Preparing provider files'?'Preparing image':title;
+      const publicTitle=gate&&['Checking live price','Checking price'].includes(title)?'Preparing':title==='Preparing provider files'?'Preparing image':title;
       for(const id of ids){const entry=pendingImageCards.get(id);if(entry){entry.title=publicTitle;entry.detail='';}}
       if(drivesComposerButton&&imageSubmissionPending){
         imageSubmissionStage=publicTitle+'…';
-        // Keep the paid action fixed; progress lives outside the Generate button.
         const status=$('image-composer-status');
         if(status){status.textContent=imageSubmissionStage;status.hidden=false;}
       }
       renderPendingImageCards();
     },
-    accept(){const id=ids.shift();if(id)pendingImageCards.delete(id);renderPendingImageCards();},
+    dispatch(count=1){
+      gate?.dispatch();
+      started=true;
+      inFlight=Math.min(count,ids.length);
+      feedback.phase('Submitting');
+      for(let i=0;i<ids.length;i++){
+        const entry=pendingImageCards.get(ids[i]);if(!entry)continue;
+        entry.title=i<inFlight?'Submitting':'Preparing';
+        entry.cancel=gate&&i>=inFlight?cancelRemaining:null;
+        entry.cancelLabel=started?'Cancel remaining':'Cancel';
+      }
+      renderPendingImageCards();
+    },
+    accept(job){
+      const id=ids.shift();
+      if(inFlight>0)inFlight--;
+      if(id){
+        const local=[...$('history').children].find(el=>el.dataset.localSubmission===id);
+        pendingImageCards.delete(id);
+        if(local&&job?.id){
+          const existing=[...$('history').children].find(el=>el.dataset.job===job.id);
+          // Keep the placeholder's position when the authoritative job arrives.
+          if(existing)local.remove();
+          else{delete local.dataset.localSubmission;local.dataset.job=job.id;}
+        }
+      }
+      renderPendingImageCards();
+    },
     fail(error,dispatched){
       const first=ids.shift();
       for(const id of ids.splice(0))pendingImageCards.delete(id);
       const entry=pendingImageCards.get(first);
-      if(entry){entry.error=true;entry.title=dispatched?'Request not confirmed':'Could not prepare';entry.detail=dispatched?'Check History before trying again. '+error.message:error.message;}
+      if(entry){entry.error=true;entry.cancel=null;entry.title=dispatched?'Request not confirmed':'Could not prepare';entry.detail=dispatched?'Check History before trying again. '+error.message:error.message;}
       syncImageGalleryEmpty();
     },
-    finish(){for(const id of ids)pendingImageCards.delete(id);syncImageGalleryEmpty();}
+    finish(){
+      gate?.close();
+      if(gate)window.removeEventListener('pagehide',cancelRemaining);
+      for(const id of ids)pendingImageCards.delete(id);
+      syncImageGalleryEmpty();
+    }
   };
+  return feedback;
 }
+
 let assetLibrary=null;
 let sceneLibrary=null;
 let retouchActive=false;
@@ -353,18 +412,18 @@ async function submitMoodGeneration(generation,moodId){
   const sessionEpoch=epoch;
   imageSubmissionPending=true;imageSubmissionStage='Generating…';update();
   const ratio=references[0]?.width/references[0]?.height;
-  const feedback=beginImageFeedback(1,q.settings,ratio>0?ratio:16/9);
+  const feedback=beginImageFeedback(1,q.settings,ratio>0?ratio:16/9,{current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
   let dispatched=false;
   try{
-    await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
-    feedback.phase('Submitting','Starting '+(moodById(moodId)?.name||'your Mood')+'.');
+    feedback.dispatch();
     dispatched=true;
-    await submitQuotedGeneration(q,sessionEpoch);
+    await submitQuotedGeneration(q,sessionEpoch,job=>feedback.accept(job));
     feedback.finish();
   }catch(error){
     if(isPreSubmitCancelled(error)){feedback.finish();notify(error.message);}
     else{feedback.fail(error,dispatched);notify(error.message,true);}
   }finally{
+    feedback.finish();
     if(epoch===sessionEpoch){imageSubmissionPending=false;imageSubmissionStage='Sending…';update();}
   }
 }
@@ -2575,6 +2634,8 @@ function syncImageComposer(){
   generate.setAttribute('aria-label',creditCost?'Generate · '+creditCost:generateActionLabel);
   generate.removeAttribute('aria-controls');
   generate.classList.remove('is-submitting');
+  // Acknowledge the click without changing the fixed button geometry or price.
+  generate.dataset.accepting=String(imageSubmissionPending||customerPriceIntentPending||exactPreparing);
   generate.classList.toggle('is-long-label',generateActionLabel.length>16);
   const generateDisabled=generationButton.disabled||replacementReviewPending;
   generate.disabled=generateDisabled&&!showQueueState;
@@ -4499,7 +4560,7 @@ $('upscale-check-price').onclick=()=>action(async()=>{
   }catch(e){if(epoch===sessionEpoch){upscalePriceMessage='The price could not be checked. Try the price check again. Nothing was submitted.';}throw e;}
 });
 // Image Generate and Upscale authorize a paid request on click. Video keeps the quote dialog.
-async function submitQuotedGeneration(q, expectedEpoch=epoch) {
+async function submitQuotedGeneration(q, expectedEpoch=epoch, onImageAccepted=null) {
   if(!owner||epoch!==expectedEpoch)throw new Error('Session changed.');
   if(!q||!Number.isFinite(q.expiresAt)||Date.now()>=q.expiresAt)throw new Error('Quote expired. No generation submitted. Please try again.');
   if(tool==='upscale'&&q.settings?.mode==='upscale'){
@@ -4511,18 +4572,20 @@ async function submitQuotedGeneration(q, expectedEpoch=epoch) {
   if(!data?.job?.id)throw new Error('No generation record returned. Check History before retrying.');
   if(q.settings?.type==='image'&&moodDiscoveryOpen)setMoodDiscoveryOpen(false);
   if($('quote-dialog').open)$('quote-dialog').close();
+  onImageAccepted?.(data.job);
   resetPreview();setActive(data.job);surfaceHistoryJob(data.job);
   if(q.settings?.type==='video'&&tool==='video'){
     showVideoHistoryRecord(data.job,{play:hasResult(data.job)});
     videoFeedCenter.scrollTo({top:0,behavior:'instant'});
   }
-  autoPreview={id:data.job.id,revision:previewRevision};refreshHistorySoon();
+  if(!onImageAccepted)autoPreview={id:data.job.id,revision:previewRevision};refreshHistorySoon();
   if(q.settings?.mode==='upscale'){
     if(hasResult(data.job))await openVideo(data.job,{scroll:false,justFinished:true});
     else if(activeStates.has(data.job.status)&&data.job.status!=='uncertain')upscaleResultUI.processing();
   }
   const failed=['failed','uncertain','resolved'].includes(data.job.status);
-  if(q.settings?.type==='video'&&!failed){
+  if(onImageAccepted&&!failed){notify('');}
+  else if(q.settings?.type==='video'&&!failed){
     // The Video stage already shows the accepted request and its live status.
     notify('');
   }else{
@@ -4747,6 +4810,7 @@ async function poll(){
     responses.forEach((result,i)=>{
       if(result.status==='fulfilled'){
         const job=result.value.job;setActive(job);
+        if(tool==='image'&&!assetLibrary?.active()&&job.settings?.type==='image'&&job.settings.mode!=='upscale')surfaceHistoryJob(job);
         if(!activeStates.has(job.status))finished.push(job);
       }else error=result.reason;
     });
@@ -6006,6 +6070,7 @@ function updateHistorySelectionUi(){
   for(const card of $('history').querySelectorAll('.card')){
     const selectable=historySelectMode&&card.dataset.deletable==='true',selected=historySelected.has(card.dataset.job);
     card.classList.toggle('is-selectable',selectable);card.classList.toggle('is-selected',selected);
+    if(card.dataset.localSubmission){card.removeAttribute('tabindex');card.removeAttribute('role');card.removeAttribute('aria-selected');continue;}
     if(selectable){card.tabIndex=0;card.removeAttribute('role');card.setAttribute('aria-selected',String(selected));}
     else{card.tabIndex=0;card.setAttribute('role','button');card.setAttribute('aria-label',card.dataset.kind==='image'?'Open image details':card.dataset.state==='completed'?'Open saved video in large player':'View video generation status');card.removeAttribute('aria-selected');}
     const box=card.querySelector('.history-select-box');if(box){box.hidden=!historySelectMode;const input=box.querySelector('input');if(input)input.checked=selected;}
@@ -6136,6 +6201,9 @@ function renderCards(jobs,{upsert=false}={}){
         title.textContent=finishingReplacement?'Finish replacement':j.settings.mode==='soul-id-training'&&j.status==='completed'?'Soul ID ready':j.status==='draft'?'Saved draft':j.status==='failed'?imageFailureHeading(j.error):j.status==='uncertain'?'Status unknown':activeStates.has(j.status)?({submitting:'Submitting',queued:'Queued',running:'Generating',saving:'Saving'}[j.status]||'Result pending'):ready?'Video saved':j.status==='completed'?'Output unavailable':'No result';
         detail.textContent=finishingReplacement?'Your generated edit is saved. Finish preserving the original photo, or download the raw image if finishing cannot complete.':j.settings.mode==='soul-id-training'&&j.status==='completed'?'Choose this identity from the Soul ID photo tile to generate.':j.status==='draft'?'No generation submitted.':j.status==='failed'?(j.error||'The provider ended this request without a generated file.'):j.status==='uncertain'?'PV Lab could not confirm the provider state. Check the provider before retrying; nothing will be resubmitted automatically.':activeStates.has(j.status)?'The finished output will appear here.':ready?'Select this record to load and play the saved video.':'No generated file is available to view or download.';
         if(jobCreditNotice(j)){const creditNotice=document.createElement('small');creditNotice.className='content-restriction-credits';creditNotice.textContent=jobCreditNotice(j);empty.append(creditNotice);}
+        if(image&&j.settings.mode!=='upscale'&&['submitting','queued','running','saving'].includes(j.status)){
+          const mark=document.createElement('span');mark.className='submission-mark';mark.setAttribute('aria-hidden','true');empty.classList.add('image-job-progress');empty.append(mark);
+        }
         empty.append(title,detail);
       }
       card.append(empty);
@@ -6732,16 +6800,27 @@ async function submitImageSnapshot(){
   // one explicit Generate click immediately waits for/reuses that exact quote
   // and submits once. No additional click or speculative customer price.
   const priceEpoch=epoch;
+  let feedback=null;
+  const newFeedback=()=>{
+    const s=structuredClone(settings()),p=currentProvider(),count=Math.max(1,Math.min(imageProcessing==='batch'?20:4,Number($('image-count').value)||1));
+    const parts=String(s.aspectRatio||'').split(':').map(Number);
+    const inputRatio=imageEngine==='soulpro'||isReinterpret()?sourceWidth/sourceHeight:imageInputReferences()[0]?.width/imageInputReferences()[0]?.height;
+    const ratio=parts.length===2&&parts.every(n=>n>0)?parts[0]/parts[1]:inputRatio>0?inputRatio:16/9;
+    return beginImageFeedback(p==='fal'&&!['flash','kling','krea3'].includes(s.engine)?1:count,s,ratio,{current:()=>owner&&epoch===priceEpoch&&tool==='image'});
+  };
   const snapshot=customerMode?imageCreditQuoteSnapshot():null;
   const displayedStillPrice=snapshot?.provider==='higgsfield'?customerImagePricing.current():null;
   let customerPriced=customerMode?customerImagePricing?.consume(snapshot?.key):null;
   if(customerMode&&!customerPriced){
     if(!customerGenerationReady||!snapshot?.key||!customerImageProviderReady())return;
+    feedback=newFeedback();
     customerPriceIntentPending=true;update();
     try{
-      const refreshedPrice=await customerImagePricing.readyForClick(snapshot.key);
-      if(!owner||epoch!==priceEpoch)return;
+      const refreshedPrice=await feedback.waitForPreparation(customerImagePricing.readyForClick(snapshot.key));
+      feedback.check();
+      if(!owner||epoch!==priceEpoch){feedback.finish();return;}
       if(displayedStillPrice?.status==='ready'&&displayedStillPrice.key===snapshot.key&&refreshedPrice.credits!==displayedStillPrice.credits){
+        feedback.finish();
         customerPriceIntentPending=false;update();
         notify('The price is now '+refreshedPrice.credits.toLocaleString()+' credits. Press Generate to use the updated total.');
         return;
@@ -6751,14 +6830,18 @@ async function submitImageSnapshot(){
       $('generate').dataset.credits=(customerPriced.kind==='server-estimate'?'~':'')+
         customerPriced.credits.toLocaleString()+' credits';
     }catch(error){
+      if(feedback.cancelled)error=feedback.cancellationError();
+      feedback.finish();
       if(!owner||epoch!==priceEpoch)return;
       customerPriceIntentPending=false;
+      if(isPreSubmitCancelled(error)){notify(error.message);update();return;}
       if(owner&&error.code==='PV_LAB_CREDITS_REQUIRED'&&!error.creditPurchaseOpened)void pricingOverlay.open({oneTime:true});
       if(owner&&error.code!=='PV_LAB_CREDITS_REQUIRED')notify('Image price could not be confirmed. '+error.message,true);
       update();return;
     }
   }
   if(customerMode&&Number.isSafeInteger(customerPriced?.credits)&&customerPriced.credits>customerCreditBalance){
+    feedback?.finish();
     customerPriceIntentPending=false;
     clearImageComposerNotice();
     void pricingOverlay.open({oneTime:true});
@@ -6774,29 +6857,24 @@ async function submitImageSnapshot(){
   const ownerStill=window.__PV_LAB_NATIVE__!==1&&ownerAccount&&selected.soulProModel==='soul2'&&provider==='higgsfield';
   const fastEligible=!customerMode&&requested===1&&(['seedream','seedream55'].includes(selected.engine)&&provider==='spicy'||ownerStill);
   const requestKey=fastEligible?currentImageSubmissionKey(selected,requested):'';
-  const check=()=>{if(!owner||epoch!==sessionEpoch)throw new Error('Session changed. No further requests submitted.');};
-  let feedback=null,dispatched=false,detached=false,fastTicket=null;
+  const checkSession=()=>{if(!owner||epoch!==sessionEpoch)throw new Error('Session changed. No further requests submitted.');};
+  const check=()=>{checkSession();feedback?.check();};
+  let dispatched=false,detached=false,fastTicket=null;
   const record=job=>{
     if(!job)return;
-    check();dispatched=false;
+    checkSession();dispatched=false;
     if(moodDiscoveryOpen)setMoodDiscoveryOpen(false);
     // The real server queue replaces the local preparation reservation only
     // when the provider-bound job has been acknowledged.
     if(fastTicket){fastImageHandoff.release(fastTicket);fastTicket=null;}
-    feedback?.accept();
+    feedback?.accept(job);
     if(activeStates.has(job.status))setActive(job);
     surfaceHistoryJob(job);refreshHistorySoon();
     if(detached)update();
   };
-  let cancellationWindowPassed=false;
   const send=async(path,body,detail='Waiting for the provider to confirm.')=>{
     check();
-    if(!cancellationWindowPassed){
-      await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
-      cancellationWindowPassed=true;
-    }
-    check();
-    feedback?.phase('Submitting',detail);
+    feedback?.dispatch(path==='/api/gemini/jobs'?body.count||1:1);
     dispatched=true;
     const timeoutMs=path.startsWith('/api/fal/')||path==='/api/higgsfield/generate'?150000:undefined;
     return api(path,{method:'POST',body,timeoutMs});
@@ -6823,7 +6901,8 @@ async function submitImageSnapshot(){
     const ratioParts=String(selected.aspectRatio||'').split(':').map(Number);
     const inputRatio=sourceMode?sourceWidth/sourceHeight:chosen[0]?.ref?.width/chosen[0]?.ref?.height;
     const ratio=ratioParts.length===2&&ratioParts.every(n=>n>0)?ratioParts[0]/ratioParts[1]:inputRatio>0?inputRatio:16/9;
-    feedback=beginImageFeedback(provider==='fal'&&!['flash','kling','krea3'].includes(selected.engine)?1:requested,selected,ratio);
+    if(!feedback)feedback=beginImageFeedback(provider==='fal'&&!['flash','kling','krea3'].includes(selected.engine)?1:requested,selected,ratio,{current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
+    check();
     if(fastEligible){
       fastTicket=fastImageHandoff.reserve(requestKey,provider,requested);
       if(!fastTicket)throw new Error('Please wait a moment before generating another variation.');
@@ -6885,16 +6964,15 @@ async function submitImageSnapshot(){
         // Generate authorizes only the individually bound quotes behind its displayed batch total.
         const total=quotes.reduce((sum,q)=>sum+q.creditCost,0);
         if(total!==customerPriced.credits)throw new Error('The PV Still total changed. Check the updated price and try again.');
-        await waitForGenerationWindow({kind:'Image',current:()=>owner&&epoch===sessionEpoch&&tool==='image'});
         check();
         if(quotes.some(q=>q.expiresAt<=Date.now()))throw new Error('The PV Still price expired. Nothing submitted.');
         for(const q of quotes){
           check();
           if(q.expiresAt<=Date.now())throw new Error('The PV Still price expired. No further images submitted.');
-          feedback.phase('Submitting');
+          feedback.dispatch();
           dispatched=true;
-          const job=await submitQuotedGeneration(q,sessionEpoch);
-          dispatched=false;submitted++;feedback.accept();
+          const job=await submitQuotedGeneration(q,sessionEpoch,job=>feedback.accept(job));
+          dispatched=false;submitted++;
           if(['failed','uncertain','resolved'].includes(job.status))return;
         }
         return;
@@ -6945,7 +7023,7 @@ async function submitImageSnapshot(){
            (bound.inputs.sourceId||null)!==(inputs.sourceId||null))
           throw new Error('References changed after the price check. Nothing submitted.');
         inputs=bound.inputs;
-      }else inputs=await prepareQuoteInputs(inputs,{originals,engine:selected.engine,detached,onProgress:(...args)=>feedback.phase(...args)});
+      }else inputs=await prepareQuoteInputs(inputs,{originals,engine:selected.engine,detached,checkCurrent:check,onProgress:(...args)=>feedback.phase(...args)});
       if(!inputs)return;
       const batchSeedream=['gptimage','seedream55','seedream','flash'].includes(selected.engine)&&requested>1;
       const refCount=inputs.referenceSourceIds?.length||0;
@@ -6987,8 +7065,9 @@ async function submitImageSnapshot(){
         if(['failed','uncertain','resolved'].includes(data.job.status)){notify(data.job.error||'Request needs review in History.',true);return;}
       }
     }
-    check();notify(submitted+' image request'+(submitted===1?'':'s')+' recorded. Results appear in History.');
+    checkSession();notify('');
   }catch(e){if(owner&&epoch===sessionEpoch){
+    if(!dispatched&&feedback?.cancelled)e=feedback.cancellationError();
     if(isPreSubmitCancelled(e)){
       feedback?.finish();
       notify(e.message);
